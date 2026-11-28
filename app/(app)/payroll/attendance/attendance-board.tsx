@@ -1,0 +1,1060 @@
+"use client";
+
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Check, ChevronLeft, ChevronRight, FileText, Minus, Plus, Users, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { isoWeekday, type Holiday } from "@/lib/payroll/holidays";
+import { addDays } from "@/lib/payroll/schedule";
+import {
+  DAY_VALUE_LABEL,
+  EVIDENCE_LABEL,
+  NOTE_PRESETS,
+  ROSTER_GROUP_LABEL,
+  formatDays,
+  monthTotals,
+  normalizeOtHours,
+  rollHeadcountAt,
+  sameDraft,
+  toDraft,
+  type AttendanceDay,
+  type AttendanceSite,
+  type DayDraft,
+  type DayValue,
+  type Evidence,
+  type LogCheck,
+  type RosterGroup,
+  type RosterRules,
+} from "@/lib/payroll/attendance-days";
+import { savePayrollSettingAction } from "../actions";
+import { saveDayAttendanceAction } from "./actions";
+
+export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean };
+type CaseOpt = { id: string; label: string; code: string | null };
+type View = "day" | "month";
+
+const WEEKDAY_CHAR = ["", "一", "二", "三", "四", "五", "六", "日"];
+const ROLE_SHORT: Record<string, string> = {
+  owner: "核定人",
+  office_staff: "助理",
+  site_supervisor: "主任",
+  field_assistant: "現場",
+  reviewer: "審閱",
+};
+const GROUPS: RosterGroup[] = ["site", "office"];
+const key = (userId: string, date: string) => `${userId}|${date}`;
+
+export function AttendanceBoard({
+  month,
+  from,
+  to,
+  today,
+  initialDate,
+  initialView,
+  people,
+  rows,
+  cases,
+  holidays,
+  leaveMarks,
+  evidence = {},
+  logChecks = {},
+  roster,
+  readOnly = false,
+}: {
+  month: string;
+  from: string;
+  to: string;
+  today: string;
+  initialDate: string;
+  initialView: View;
+  people: BoardPerson[];
+  rows: AttendanceDay[];
+  cases: CaseOpt[];
+  holidays: Holiday[];
+  leaveMarks: Record<string, string>;
+  /** 「人|日期」→ 施工日誌 / 現場回報 / 打卡顯示他那天在哪個工地(只提示,按了才記) */
+  evidence?: Record<string, Evidence[]>;
+  /** 日期 → 那天送出的施工日誌(對照出工人數) */
+  logChecks?: Record<string, LogCheck[]>;
+  roster: RosterRules;
+  readOnly?: boolean;
+}) {
+  const router = useRouter();
+  const [view, setView] = useState<View>(initialView);
+  const [date, setDate] = useState(initialDate);
+  /** 剛存好、伺服器資料還沒回來前先蓋上去的值(null = 已取消點名) */
+  const [overlay, setOverlay] = useState<Record<string, AttendanceDay | null>>({});
+  /** 目前這一天還沒存的修改 */
+  const [edits, setEdits] = useState<Record<string, DayDraft>>({});
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [isSaving, startSaving] = useTransition();
+
+  const dates = useMemo(() => {
+    const out: string[] = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+    return out;
+  }, [from, to]);
+
+  const holidayByDate = useMemo(() => new Map(holidays.map((h) => [h.holiday_date, h])), [holidays]);
+  const isOff = (d: string) => {
+    const h = holidayByDate.get(d);
+    return h ? !h.is_workday : isoWeekday(d) >= 6;
+  };
+
+  /** 伺服器資料 + 剛存好的值 */
+  const cells = useMemo(() => {
+    const m = new Map<string, AttendanceDay>();
+    for (const r of rows) m.set(key(r.user_id, r.work_date), r);
+    for (const [k, v] of Object.entries(overlay)) {
+      if (v) m.set(k, v);
+      else m.delete(k);
+    }
+    return m;
+  }, [rows, overlay]);
+
+  const rosterPeople = useMemo(() => people.filter((p) => p.onRoster), [people]);
+  const byGroup = (g: RosterGroup) => rosterPeople.filter((p) => p.group === g);
+
+  const draftOf = (userId: string): DayDraft => edits[userId] ?? toDraft(cells.get(key(userId, date)));
+  const dirtyIds = Object.keys(edits).filter((id) => !sameDraft(edits[id], toDraft(cells.get(key(id, date)))));
+
+  function patch(userId: string, change: Partial<DayDraft>) {
+    if (readOnly) return;
+    const next = { ...draftOf(userId), ...change };
+    // 沒來 / 還沒點:不會有加班與工地
+    if (next.days === 0 || next.days === null) {
+      next.otHours = 0;
+      next.sites = [];
+    }
+    setEdits((prev) => ({ ...prev, [userId]: next }));
+  }
+
+  /** 每個人「上一次去的工地」— 點了出勤但還沒填工地時給一顆一鍵帶入 */
+  const lastSites = useMemo(() => {
+    const m = new Map<string, AttendanceSite[]>();
+    for (const p of rosterPeople) {
+      for (let d = addDays(date, -1); d >= from; d = addDays(d, -1)) {
+        const r = cells.get(key(p.id, d));
+        if (r && r.sites.length > 0) {
+          m.set(p.id, r.sites);
+          break;
+        }
+      }
+    }
+    return m;
+  }, [rosterPeople, cells, date, from]);
+
+  /** 工地建議:進行中的案件 + 這個月填過、不是案件的地方 */
+  const siteOptions = useMemo(() => {
+    const seen = new Set(cases.map((c) => c.label));
+    const extra: string[] = [];
+    for (const r of cells.values()) {
+      for (const s of r.sites) {
+        if (!s.case_id && !seen.has(s.label)) {
+          seen.add(s.label);
+          extra.push(s.label);
+        }
+      }
+    }
+    return { cases, extra };
+  }, [cases, cells]);
+
+  function save(after?: () => void) {
+    if (dirtyIds.length === 0) {
+      after?.();
+      return;
+    }
+    const savingDate = date;
+    const entries = dirtyIds.map((id) => {
+      const d = edits[id];
+      return { userId: id, days: d.days, otHours: d.otHours, sites: d.sites, note: d.note.trim() };
+    });
+    startSaving(async () => {
+      const res = await saveDayAttendanceAction({ date: savingDate, entries });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      setOverlay((prev) => {
+        const next = { ...prev };
+        for (const e of entries) {
+          next[key(e.userId, savingDate)] =
+            e.days === null
+              ? null
+              : {
+                  user_id: e.userId,
+                  work_date: savingDate,
+                  days: e.days,
+                  ot_hours: e.days === 0 ? 0 : normalizeOtHours(e.otHours),
+                  sites: e.days === 0 ? [] : e.sites,
+                  note: e.note || null,
+                  source: "manual",
+                };
+        }
+        return next;
+      });
+      setEdits({});
+      toast.success(`已儲存 ${shortDate(savingDate)} 的點名（${entries.length} 人）`);
+      router.refresh();
+      after?.();
+    });
+  }
+
+  /** 換日期 / 換月份 / 換檢視前,先把還沒存的存掉 */
+  const leaveDay = (then: () => void) => save(() => then());
+
+  function pickDate(d: string) {
+    if (d === date && view === "day") return;
+    leaveDay(() => {
+      setEdits({});
+      setDate(d);
+      setView("day");
+    });
+  }
+
+  function goMonth(delta: number) {
+    const [y, m] = month.split("-").map(Number);
+    const target = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+    leaveDay(() => router.push(`/payroll/attendance?month=${target}${view === "month" ? "&view=month" : ""}`));
+  }
+
+  // 還有沒存的修改就關分頁 → 瀏覽器先問一次
+  useEffect(() => {
+    if (dirtyIds.length === 0) return;
+    const handler = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirtyIds.length]);
+
+  function markRestAsFull() {
+    const next = { ...edits };
+    let n = 0;
+    for (const p of rosterPeople) {
+      const cur = draftOf(p.id);
+      if (cur.days === null) {
+        next[p.id] = { ...cur, days: 1 };
+        n += 1;
+      }
+    }
+    if (n === 0) {
+      toast.info("今天每個人都點過了");
+      return;
+    }
+    setEdits(next);
+  }
+
+  /** 還沒點、但施工日誌 / 現場回報 / 打卡顯示有到工地的人 */
+  const evidencePending = rosterPeople.filter(
+    (p) => p.group === "site" && draftOf(p.id).days === null && (evidence[key(p.id, date)]?.length ?? 0) > 0,
+  );
+
+  function applyEvidence() {
+    const next = { ...edits };
+    for (const p of evidencePending) {
+      const ev = evidence[key(p.id, date)] ?? [];
+      next[p.id] = { ...draftOf(p.id), days: 1, sites: ev.map((e) => ({ case_id: e.case_id, label: e.label })) };
+    }
+    setEdits(next);
+  }
+
+  const dayLogs = logChecks[date] ?? [];
+
+  /** 每一天的點名進度(日期列上的小橫條) */
+  const progress = useMemo(() => {
+    const m = new Map<string, "none" | "partial" | "full">();
+    for (const d of dates) {
+      let n = 0;
+      for (const p of rosterPeople) if (cells.has(key(p.id, d))) n += 1;
+      m.set(d, n === 0 ? "none" : n >= rosterPeople.length ? "full" : "partial");
+    }
+    return m;
+  }, [dates, rosterPeople, cells]);
+
+  const dayDrafts = rosterPeople.map((p) => draftOf(p.id));
+  const recorded = dayDrafts.filter((d) => d.days !== null).length;
+  const manDays = dayDrafts.reduce((s, d) => s + (d.days ?? 0), 0);
+  const otSum = dayDrafts.reduce((s, d) => s + d.otHours, 0);
+  const [y, mo] = month.split("-").map(Number);
+  const holiday = holidayByDate.get(date);
+
+  return (
+    <div>
+      {/* 標題列 */}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">出勤登記</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">每天點一次名。月底算薪水的出勤天數與加班，都以這裡為準。</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex h-10 items-center rounded-md border border-[#E0DCD6] bg-white">
+            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent" aria-label="上個月">
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="min-w-[6.5rem] px-1 text-center text-sm font-medium text-primary">
+              {y} 年 {mo} 月
+            </span>
+            <button
+              type="button"
+              onClick={() => goMonth(1)}
+              disabled={month >= today.slice(0, 7)}
+              className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+              aria-label="下個月"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+          <div className="inline-flex h-10 overflow-hidden rounded-md border border-[#E0DCD6] bg-white text-sm" role="tablist">
+            {(["day", "month"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={view === v}
+                onClick={() => (v === view ? null : leaveDay(() => setView(v)))}
+                className={`px-4 font-medium transition-colors ${view === v ? "bg-primary text-primary-foreground" : "text-[#5A5050] hover:bg-[#F5F1EC]"}`}
+              >
+                {v === "day" ? "每日點名" : "整月總表"}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setRosterOpen(true)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#5A5050] transition-colors hover:border-accent hover:text-accent"
+          >
+            <Users className="size-4" /> 調整名單
+          </button>
+        </div>
+      </div>
+
+      {view === "day" ? (
+        <>
+          {/* 日期列 */}
+          <div className="mb-5 overflow-x-auto rounded-md border border-[#E0DCD6] bg-card px-2 py-2">
+            <div className="flex min-w-[46rem] gap-0.5">
+              {dates.map((d) => {
+                const selected = d === date;
+                const future = d > today;
+                const off = isOff(d);
+                const p = progress.get(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    disabled={future}
+                    onClick={() => pickDate(d)}
+                    title={holidayByDate.get(d)?.name}
+                    className={`relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-md text-xs transition-colors disabled:opacity-35 ${
+                      selected
+                        ? "bg-primary text-primary-foreground"
+                        : off
+                          ? "bg-[#EFEAE3]/70 text-[#8A847C] hover:bg-[#E8E4DE]"
+                          : "text-[#5A5050] hover:bg-[#F5F1EC]"
+                    } ${d === today && !selected ? "ring-1 ring-inset ring-accent" : ""}`}
+                  >
+                    <span className={selected ? "opacity-80" : "opacity-70"}>{WEEKDAY_CHAR[isoWeekday(d)]}</span>
+                    <span className="text-sm font-semibold tabular-nums">{Number(d.slice(8))}</span>
+                    <span
+                      aria-hidden
+                      className={`absolute bottom-1 h-[3px] w-4 rounded-full ${
+                        p === "full" ? "bg-[#4A7C59]" : p === "partial" ? "bg-[#D97706]" : "bg-transparent"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 當天摘要 */}
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-xl font-semibold text-primary">
+                <span className="font-serif text-2xl tabular-nums">{Number(date.slice(5, 7))}</span> 月{" "}
+                <span className="font-serif text-2xl tabular-nums">{Number(date.slice(8))}</span> 日
+                <span className="ml-2 text-base font-normal text-[#8A847C]">星期{WEEKDAY_CHAR[isoWeekday(date)]}</span>
+              </h2>
+              {holiday && !holiday.is_workday && (
+                <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">{holiday.name}</span>
+              )}
+              {date === today && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">今天</span>}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#5A5050]">
+              <Stat label="已點名" value={`${recorded}`} suffix={`／${rosterPeople.length} 人`} />
+              <Stat label="出勤" value={formatDays(manDays)} suffix=" 人天" />
+              <Stat label="加班" value={formatDays(otSum)} suffix=" 小時" />
+              {!readOnly && evidencePending.length > 0 && (
+                <button
+                  type="button"
+                  onClick={applyEvidence}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-accent/50 bg-accent/[0.06] px-3 text-sm text-accent transition-colors hover:bg-accent/10"
+                >
+                  <FileText className="size-4" /> 照日誌帶入 {evidencePending.length} 人
+                </button>
+              )}
+              {!readOnly && recorded < rosterPeople.length && (
+                <button
+                  type="button"
+                  onClick={markRestAsFull}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-primary transition-colors hover:border-accent hover:text-accent"
+                >
+                  <Check className="size-4" /> 還沒點的都記全天
+                </button>
+              )}
+            </div>
+          </div>
+
+          {rosterPeople.length === 0 ? (
+            <div className="rounded-md border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+              名單是空的。按右上角「調整名單」把要點名的人勾起來。
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {dayLogs.length > 0 && <LogCheckCard logs={dayLogs} drafts={dayDrafts} />}
+              {GROUPS.map((g) => {
+                const list = byGroup(g);
+                if (list.length === 0) return null;
+                return (
+                  <section key={g} className="overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+                    <header className="flex items-center justify-between border-b border-[#E0DCD6] bg-[#FAF7F2] px-5 py-2.5">
+                      <h3 className="text-sm font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</h3>
+                      <span className="text-xs text-[#8A847C]">
+                        {list.filter((p) => draftOf(p.id).days !== null).length}／{list.length} 人已點
+                      </span>
+                    </header>
+                    <ul className="divide-y divide-[#F0EBE4]">
+                      {list.map((p) => (
+                        <PersonRow
+                          key={p.id}
+                          person={p}
+                          draft={draftOf(p.id)}
+                          dirty={dirtyIds.includes(p.id)}
+                          leaveMark={leaveMarks[key(p.id, date)]}
+                          evidence={evidence[key(p.id, date)]}
+                          lastSites={lastSites.get(p.id)}
+                          cases={siteOptions.cases}
+                          readOnly={readOnly}
+                          onChange={(c) => patch(p.id, c)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 工地建議(全頁共用一份) */}
+          <datalist id="attendance-site-options">
+            {siteOptions.cases.map((c) => (
+              <option key={c.id} value={c.label}>
+                {c.code ?? ""}
+              </option>
+            ))}
+            {siteOptions.extra.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+          <datalist id="attendance-note-options">
+            {NOTE_PRESETS.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+
+          {/* 儲存列 */}
+          {dirtyIds.length > 0 && (
+            <div className="sticky bottom-20 z-30 mt-6 md:bottom-5">
+              <div className="mx-auto flex max-w-xl items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary px-4 py-3 text-primary-foreground shadow-[0_6px_24px_rgba(0,49,83,0.18)]">
+                <span className="text-sm">
+                  <span className="font-serif text-lg tabular-nums">{dirtyIds.length}</span> 人有變更，還沒儲存
+                </span>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setEdits({})} className="rounded-md px-3 py-1.5 text-sm text-[#E8E4DE] hover:bg-white/10">
+                    放棄
+                  </button>
+                  <Button type="button" onClick={() => save()} disabled={isSaving} className="bg-accent text-white hover:bg-accent/90">
+                    {isSaving ? "儲存中…" : "儲存"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <MonthGrid
+          dates={dates}
+          today={today}
+          people={rosterPeople}
+          cells={cells}
+          isOff={isOff}
+          holidayByDate={holidayByDate}
+          onPickDate={pickDate}
+        />
+      )}
+
+      {rosterOpen && <RosterDialog people={people} roster={roster} onClose={() => setRosterOpen(false)} />}
+    </div>
+  );
+}
+
+function shortDate(d: string) {
+  return `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+}
+
+/**
+ * 施工日誌對照:那天每份日誌上填的「本日出工人數」vs 點名在那個工地的人數。
+ * 只是提醒 — 日誌的出工可能含外面叫來的人,數字不同不一定是錯。
+ */
+function LogCheckCard({ logs, drafts }: { logs: LogCheck[]; drafts: DayDraft[] }) {
+  return (
+    <section className="rounded-md border border-[#E0DCD6] bg-card">
+      <header className="flex items-center gap-2 border-b border-[#F0EBE4] px-5 py-2.5">
+        <FileText className="size-4 text-[#8A847C]" strokeWidth={1.75} />
+        <h3 className="text-sm font-semibold tracking-wider text-primary">今天的施工日誌</h3>
+        <span className="ml-auto text-xs text-[#8A847C]">日誌寫的出工人數，對照這裡點名在那個工地的人數</span>
+      </header>
+      <ul className="divide-y divide-[#F0EBE4]">
+        {logs.map((l) => {
+          const rolled = rollHeadcountAt(l.case_id, drafts);
+          const match = l.headcount !== null && l.headcount === rolled;
+          return (
+            <li key={l.log_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
+              <a href={`/logs/${l.log_id}`} target="_blank" rel="noopener" className="font-medium text-primary underline-offset-4 hover:text-accent hover:underline">
+                {l.label}
+              </a>
+              {l.supervisor && <span className="text-xs text-[#8A847C]">{l.supervisor} 填</span>}
+              <span className="ml-auto flex items-center gap-3 tabular-nums">
+                {l.noWork ? (
+                  <span className="text-[#8A847C]">本日無施工</span>
+                ) : (
+                  <>
+                    <span className="text-[#5A5050]">
+                      日誌 <span className="font-semibold">{l.headcount ?? "—"}</span> 人
+                    </span>
+                    <span className="text-[#5A5050]">
+                      點名 <span className="font-semibold">{rolled}</span> 人
+                    </span>
+                    {l.headcount !== null &&
+                      (match ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-[#4A7C59]">
+                          <Check className="size-3.5" /> 相符
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+                          差 {Math.abs(l.headcount - rolled)} 人
+                        </span>
+                      ))}
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Stat({ label, value, suffix }: { label: string; value: string; suffix: string }) {
+  return (
+    <span className="inline-flex items-baseline gap-1.5">
+      <span className="text-xs text-[#8A847C]">{label}</span>
+      <span className="font-serif text-lg font-semibold tabular-nums text-accent">{value}</span>
+      <span className="text-xs text-[#8A847C]">{suffix}</span>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 一個人一列                                                           */
+/* ------------------------------------------------------------------ */
+
+const DAY_OPTIONS: { value: DayValue; active: string }[] = [
+  { value: 1, active: "bg-primary text-primary-foreground" },
+  { value: 0.5, active: "bg-accent text-white" },
+  { value: 0, active: "bg-[#5A5050] text-white" },
+];
+
+function PersonRow({
+  person,
+  draft,
+  dirty,
+  leaveMark,
+  evidence,
+  lastSites,
+  cases,
+  readOnly,
+  onChange,
+}: {
+  person: BoardPerson;
+  draft: DayDraft;
+  dirty: boolean;
+  leaveMark?: string;
+  evidence?: Evidence[];
+  lastSites?: AttendanceSite[];
+  cases: CaseOpt[];
+  readOnly: boolean;
+  onChange: (c: Partial<DayDraft>) => void;
+}) {
+  const working = draft.days === 1 || draft.days === 0.5;
+  const isSite = person.group === "site";
+  // 一鍵帶入:優先用施工日誌 / 現場回報 / 打卡的線索(還沒點名也給),其次才是「同上次」
+  const hint: SiteHint | undefined =
+    !isSite || draft.sites.length > 0 || draft.days === 0
+      ? undefined
+      : evidence && evidence.length > 0
+        ? {
+            sites: evidence.map((e) => ({ case_id: e.case_id, label: e.label })),
+            tag: Array.from(new Set(evidence.flatMap((e) => e.kinds))).map((k) => EVIDENCE_LABEL[k]).join("・"),
+            strong: true,
+          }
+        : working && lastSites && lastSites.length > 0
+          ? { sites: lastSites, tag: "同上次", strong: false }
+          : undefined;
+  return (
+    <li
+      className={`grid grid-cols-1 items-center gap-x-5 gap-y-3 px-5 py-3.5 transition-colors ${
+        isSite ? "lg:grid-cols-[10rem_auto_minmax(0,1fr)_auto_11rem]" : "lg:grid-cols-[10rem_auto_auto_minmax(0,1fr)]"
+      } ${dirty ? "bg-[#FAF7F2]" : ""}`}
+    >
+      {/* 姓名 */}
+      <div className="flex items-center gap-2">
+        <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : draft.days === null ? "bg-[#E0DCD6]" : "bg-[#4A7C59]"}`} />
+        <div className="min-w-0">
+          <div className="truncate text-base font-medium text-primary">{person.name}</div>
+          <div className="flex items-center gap-1.5 text-xs text-[#8A847C]">
+            <span>{ROLE_SHORT[person.role] ?? person.role}</span>
+            {leaveMark && <span className="rounded-full bg-[#0369A1]/10 px-1.5 text-[#0369A1]">已請{leaveMark}</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* 出勤 */}
+      <div className="inline-flex h-10 w-fit overflow-hidden rounded-md border border-[#E0DCD6] bg-white" role="radiogroup" aria-label={`${person.name} 出勤`}>
+        {DAY_OPTIONS.map((o) => {
+          const selected = draft.days === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={readOnly}
+              onClick={() =>
+                onChange(
+                  selected
+                    ? { days: null }
+                    : o.value === 0 && leaveMark && !draft.note
+                      ? { days: 0, note: leaveMark }
+                      : { days: o.value },
+                )
+              }
+              className={`min-w-[3.75rem] border-l border-[#E0DCD6] px-3 text-sm font-medium transition-colors first:border-l-0 ${
+                selected ? o.active : "text-[#8A847C] hover:bg-[#F5F1EC] hover:text-[#5A5050]"
+              }`}
+            >
+              {DAY_VALUE_LABEL[String(o.value)]}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 工地(只有工地人員) */}
+      {isSite && (
+        <SitePicker
+          disabled={readOnly || !working}
+          sites={draft.sites}
+          cases={cases}
+          hint={readOnly ? undefined : hint}
+          onAcceptHint={() => hint && onChange({ days: draft.days ?? 1, sites: hint.sites })}
+          onChange={(sites) => onChange({ sites })}
+        />
+      )}
+
+      {/* 加班 */}
+      <OtStepper disabled={readOnly || !working} value={draft.otHours} onChange={(otHours) => onChange({ otHours })} />
+
+      {/* 備註 */}
+      <input
+        type="text"
+        list="attendance-note-options"
+        value={draft.note}
+        disabled={readOnly || draft.days === null}
+        onChange={(e) => onChange({ note: e.target.value })}
+        maxLength={60}
+        placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
+        aria-label={`${person.name} 備註`}
+        className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-[#B5AFA7] focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
+      />
+    </li>
+  );
+}
+
+type SiteHint = { sites: AttendanceSite[]; tag: string; strong: boolean };
+
+function SitePicker({
+  sites,
+  cases,
+  hint,
+  disabled,
+  onAcceptHint,
+  onChange,
+}: {
+  sites: AttendanceSite[];
+  cases: CaseOpt[];
+  hint?: SiteHint;
+  disabled: boolean;
+  onAcceptHint: () => void;
+  onChange: (s: AttendanceSite[]) => void;
+}) {
+  const [text, setText] = useState("");
+
+  function add(raw: string) {
+    // 沿用老闆娘的寫法:「大園.北投」一次填多個
+    const labels = raw.split(/[.、，,]/).map((s) => s.trim()).filter(Boolean);
+    if (labels.length === 0) return;
+    const next = [...sites];
+    for (const label of labels) {
+      if (next.some((s) => s.label === label)) continue;
+      const match = cases.find((c) => c.label === label);
+      next.push(match ? { case_id: match.id, label } : { label });
+    }
+    onChange(next.slice(0, 8));
+    setText("");
+  }
+
+  return (
+    <div
+      className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2 py-1 transition-colors ${
+        disabled ? "border-transparent" : "border-[#E0DCD6] bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25"
+      }`}
+    >
+      {sites.map((s) => (
+        <span key={s.label} className="inline-flex items-center gap-1 rounded bg-primary/[0.07] py-0.5 pl-2 pr-1 text-sm text-primary">
+          {s.label}
+          {!disabled && (
+            <button
+              type="button"
+              onClick={() => onChange(sites.filter((x) => x.label !== s.label))}
+              className="rounded p-0.5 text-primary/50 hover:bg-primary/10 hover:text-primary"
+              aria-label={`移除 ${s.label}`}
+            >
+              <X className="size-3" />
+            </button>
+          )}
+        </span>
+      ))}
+      {hint && text === "" && (
+        <button
+          type="button"
+          onClick={onAcceptHint}
+          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-sm text-accent transition-colors hover:bg-accent/10 ${
+            hint.strong ? "border-accent/60 bg-accent/[0.06]" : "border-dashed border-accent/50"
+          }`}
+        >
+          <Plus className="size-3" />
+          {hint.sites.map((s) => s.label).join("、")}
+          <span className="text-xs opacity-70">（{hint.tag}）</span>
+        </button>
+      )}
+      {!disabled && (
+        <input
+          type="text"
+          list="attendance-site-options"
+          value={text}
+          onChange={(e) => {
+            const v = e.target.value;
+            // 從建議清單點選(值剛好等於某個案件名)→ 直接加
+            if (cases.some((c) => c.label === v)) add(v);
+            else setText(v);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add(text);
+            } else if (e.key === "Backspace" && text === "" && sites.length > 0) {
+              onChange(sites.slice(0, -1));
+            }
+          }}
+          onBlur={() => add(text)}
+          placeholder={sites.length === 0 && !hint ? "工地（可填多個）" : ""}
+          aria-label="工地"
+          className="h-7 min-w-[7rem] flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-[#B5AFA7]"
+        />
+      )}
+      {disabled && sites.length === 0 && !hint && <span className="px-1 text-sm text-[#C9C3BB]">—</span>}
+    </div>
+  );
+}
+
+function OtStepper({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (n: number) => void }) {
+  return (
+    <div className={`inline-flex h-10 w-fit items-center rounded-md border ${disabled ? "border-transparent opacity-40" : "border-[#E0DCD6] bg-white"}`}>
+      <span className="pl-3 pr-1 text-xs text-[#8A847C]">加班</span>
+      <button
+        type="button"
+        disabled={disabled || value <= 0}
+        onClick={() => onChange(normalizeOtHours(value - 1))}
+        className="flex h-full w-7 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+        aria-label="加班減 1 小時"
+      >
+        <Minus className="size-3.5" />
+      </button>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        max={24}
+        step={0.5}
+        disabled={disabled}
+        value={value === 0 ? "" : value}
+        placeholder="0"
+        onChange={(e) => onChange(normalizeOtHours(Number(e.target.value)))}
+        aria-label="加班小時"
+        className={`w-9 bg-transparent text-center text-sm font-semibold tabular-nums outline-none [appearance:textfield] placeholder:font-normal placeholder:text-[#C9C3BB] [&::-webkit-inner-spin-button]:appearance-none ${value > 0 ? "text-accent" : ""}`}
+      />
+      <button
+        type="button"
+        disabled={disabled || value >= 24}
+        onClick={() => onChange(normalizeOtHours(value + 1))}
+        className="flex h-full w-7 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+        aria-label="加班加 1 小時"
+      >
+        <Plus className="size-3.5" />
+      </button>
+      <span className="pr-3 text-xs text-[#8A847C]">時</span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 整月總表                                                            */
+/* ------------------------------------------------------------------ */
+
+function MonthGrid({
+  dates,
+  today,
+  people,
+  cells,
+  isOff,
+  holidayByDate,
+  onPickDate,
+}: {
+  dates: string[];
+  today: string;
+  people: BoardPerson[];
+  cells: Map<string, AttendanceDay>;
+  isOff: (d: string) => boolean;
+  holidayByDate: Map<string, Holiday>;
+  onPickDate: (d: string) => void;
+}) {
+  const totalsById = new Map(
+    people.map((p) => [p.id, monthTotals(dates.map((d) => cells.get(key(p.id, d))).filter((r): r is AttendanceDay => !!r))]),
+  );
+  const grandDays = people.reduce((s, p) => s + (totalsById.get(p.id)?.days ?? 0), 0);
+  const grandOt = people.reduce((s, p) => s + (totalsById.get(p.id)?.otHours ?? 0), 0);
+  return (
+    <div>
+      <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+        {/* table-fixed + colgroup:31 天平均分掉中間的寬度,桌機不用橫向捲;窄螢幕才捲 */}
+        <table className="w-full min-w-[62rem] table-fixed border-collapse text-sm">
+          <colgroup>
+            <col className="w-[6.5rem]" />
+            {dates.map((d) => (
+              <col key={d} />
+            ))}
+            <col className="w-[4.25rem]" />
+            <col className="w-[3.75rem]" />
+          </colgroup>
+          <thead>
+            <tr className="border-b border-[#E0DCD6] bg-[#FAF7F2] text-xs text-[#8A847C]">
+              <th className="sticky left-0 z-10 bg-[#FAF7F2] px-4 py-2 text-left font-medium">姓名</th>
+              {dates.map((d) => (
+                <th key={d} className={`px-0 py-1.5 font-normal ${isOff(d) ? "bg-[#EFEAE3]/70" : ""}`}>
+                  <button
+                    type="button"
+                    disabled={d > today}
+                    onClick={() => onPickDate(d)}
+                    title={holidayByDate.get(d)?.name ?? "點一下去這天點名"}
+                    className={`flex w-full flex-col items-center leading-tight hover:text-accent disabled:opacity-40 ${d === today ? "font-semibold text-accent" : ""}`}
+                  >
+                    <span>{WEEKDAY_CHAR[isoWeekday(d)]}</span>
+                    <span className="tabular-nums text-[#5A5050]">{Number(d.slice(8))}</span>
+                  </button>
+                </th>
+              ))}
+              <th className="border-l border-[#E0DCD6] px-3 py-2 text-right font-medium">天數</th>
+              <th className="px-3 py-2 text-right font-medium">加班</th>
+            </tr>
+          </thead>
+          {GROUPS.map((g) => {
+            const list = people.filter((p) => p.group === g);
+            if (list.length === 0) return null;
+            return (
+              <tbody key={g}>
+                <tr className="border-b border-[#F0EBE4]">
+                  <td colSpan={dates.length + 3} className="sticky left-0 bg-card px-4 pb-1 pt-3 text-xs font-semibold tracking-wider text-primary">
+                    {ROSTER_GROUP_LABEL[g]}
+                  </td>
+                </tr>
+                {list.map((p) => {
+                  const t = totalsById.get(p.id) ?? monthTotals([]);
+                  return (
+                    <tr key={p.id} className="group border-b border-[#F0EBE4] last:border-b-0">
+                      <td className="sticky left-0 z-10 h-11 truncate bg-card px-4 font-medium text-primary group-hover:bg-[#FAF7F2]" title={p.name}>{p.name}</td>
+                      {dates.map((d) => {
+                        const r = cells.get(key(p.id, d));
+                        return (
+                          <td key={d} className={`relative h-11 p-0 text-center ${isOff(d) ? "bg-[#EFEAE3]/45" : ""} group-hover:bg-[#FAF7F2]`}>
+                            <button
+                              type="button"
+                              disabled={d > today}
+                              onClick={() => onPickDate(d)}
+                              title={r ? cellTitle(r) : undefined}
+                              className="flex h-full w-full items-center justify-center"
+                            >
+                              {r ? <CellMark row={r} /> : null}
+                            </button>
+                          </td>
+                        );
+                      })}
+                      <td className="border-l border-[#E0DCD6] px-3 text-right font-serif text-base font-semibold tabular-nums text-accent">
+                        {t.recorded > 0 ? formatDays(t.days) : <span className="font-sans text-sm font-normal text-[#C9C3BB]">—</span>}
+                      </td>
+                      <td className="px-3 text-right tabular-nums text-[#5A5050]">{t.otHours > 0 ? formatDays(t.otHours) : <span className="text-[#C9C3BB]">—</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            );
+          })}
+          <tfoot>
+            <tr className="border-t border-[#E0DCD6] bg-[#FAF7F2] text-sm">
+              <td className="sticky left-0 bg-[#FAF7F2] px-4 py-2.5 font-medium text-primary">合計</td>
+              <td colSpan={dates.length} />
+              <td className="border-l border-[#E0DCD6] px-3 text-right font-serif text-base font-semibold tabular-nums text-primary">{formatDays(grandDays)}</td>
+              <td className="px-3 text-right font-semibold tabular-nums text-primary">{formatDays(grandOt)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#8A847C]">
+        <span className="inline-flex items-center gap-1.5"><FullDot /> 全天</span>
+        <span className="inline-flex items-center gap-1.5"><HalfDot /> 半天</span>
+        <span className="inline-flex items-center gap-1.5"><span className="text-[#B91C1C]/80">特</span> 沒來（顯示原因第一個字）</span>
+        <span className="inline-flex items-center gap-1.5"><span className="font-semibold text-accent">+2</span> 加班小時</span>
+        <span>點任何一格可以回到那天修改</span>
+      </div>
+    </div>
+  );
+}
+
+function cellTitle(r: AttendanceDay): string {
+  const parts = [DAY_VALUE_LABEL[String(r.days)]];
+  if (r.sites.length > 0) parts.push(r.sites.map((s) => s.label).join("、"));
+  if (r.ot_hours > 0) parts.push(`加班 ${formatDays(r.ot_hours)} 小時`);
+  if (r.note) parts.push(r.note);
+  return parts.join("・");
+}
+
+const FullDot = () => <span className="inline-block size-2.5 rounded-full bg-primary" />;
+const HalfDot = () => (
+  <span className="inline-block size-2.5 rounded-full border border-primary" style={{ background: "linear-gradient(90deg, #003153 50%, transparent 50%)" }} />
+);
+
+function CellMark({ row }: { row: AttendanceDay }) {
+  if (row.days === 0) {
+    return <span className="text-xs text-[#B91C1C]/80">{row.note ? row.note.slice(0, 1) : "✕"}</span>;
+  }
+  return (
+    <>
+      {row.days === 1 ? <FullDot /> : <HalfDot />}
+      {row.ot_hours > 0 && (
+        <span className="absolute right-0.5 top-0.5 text-[10px] font-semibold leading-none tabular-nums text-accent">+{formatDays(row.ot_hours)}</span>
+      )}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 調整名單                                                            */
+/* ------------------------------------------------------------------ */
+
+function RosterDialog({ people, roster, onClose }: { people: BoardPerson[]; roster: RosterRules; onClose: () => void }) {
+  const router = useRouter();
+  const [checked, setChecked] = useState<Set<string>>(() => new Set(people.filter((p) => p.onRoster).map((p) => p.id)));
+  const [isPending, startTransition] = useTransition();
+  const defaultOn = (p: BoardPerson) => p.role !== "owner" && p.role !== "reviewer";
+
+  function save() {
+    const activeIds = new Set(people.map((p) => p.id));
+    // 保留名單上「目前停用、畫面沒列」的人原本的設定
+    const included = roster.included.filter((id) => !activeIds.has(id));
+    const excluded = roster.excluded.filter((id) => !activeIds.has(id));
+    for (const p of people) {
+      const on = checked.has(p.id);
+      if (on && !defaultOn(p)) included.push(p.id);
+      if (!on && defaultOn(p)) excluded.push(p.id);
+    }
+    startTransition(async () => {
+      const res = await savePayrollSettingAction({ section: "roster", value: { included, excluded } });
+      if (res.ok) {
+        toast.success("名單已更新");
+        onClose();
+        router.refresh();
+      } else toast.error(res.error);
+    });
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="w-full max-w-md rounded-lg border border-[#E0DCD6] bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-[#E0DCD6] px-5 py-3.5">
+          <div>
+            <h2 className="text-base font-semibold text-primary">調整名單</h2>
+            <p className="mt-0.5 text-xs text-[#8A847C]">勾起來的人才會出現在點名表。之前的紀錄不會被刪掉。</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-[#F5F1EC]" aria-label="關閉">
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="max-h-[60vh] overflow-y-auto px-5 py-3">
+          {GROUPS.map((g) => {
+            const list = people.filter((p) => p.group === g);
+            if (list.length === 0) return null;
+            return (
+              <div key={g} className="py-2">
+                <div className="mb-1 text-xs font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</div>
+                {list.map((p) => (
+                  <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-[#FAF7F2]">
+                    <input
+                      type="checkbox"
+                      checked={checked.has(p.id)}
+                      onChange={(e) => {
+                        const next = new Set(checked);
+                        if (e.target.checked) next.add(p.id);
+                        else next.delete(p.id);
+                        setChecked(next);
+                      }}
+                      className="size-5 accent-[#003153]"
+                    />
+                    <span className="flex-1 text-sm text-foreground">{p.name}</span>
+                    <span className="text-xs text-[#8A847C]">{ROLE_SHORT[p.role] ?? p.role}</span>
+                  </label>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-[#E0DCD6] px-5 py-3">
+          <span className="text-xs text-[#8A847C]">已選 {checked.size} 人</span>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" onClick={onClose} className="border-[#E0DCD6]">取消</Button>
+            <Button type="button" onClick={save} disabled={isPending}>{isPending ? "儲存中…" : "儲存"}</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

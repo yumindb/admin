@@ -1,0 +1,211 @@
+/**
+ * 每日出勤登記(attendance_days,migration-2.44)的型別與純函式。
+ *
+ * 裕民算薪水的依據是會計每天點名:每人每天 1 / 0.5 / 0 天、去了哪些工地、加班幾小時、備註。
+ * 工地人員以「天」計,只有加班算小時。月結(出勤天數 × 日薪 + 加班費)只看這張表。
+ *
+ * 「沒有列」跟「days = 0」是兩回事:前者 = 還沒點名,後者 = 明確記沒來。
+ */
+
+export type DayValue = 0 | 0.5 | 1;
+
+export type AttendanceSite = {
+  /** 對得到案件就帶 id(之後算各案人工成本用);倉庫、辦證這種不是案件的地方沒有 */
+  case_id?: string;
+  label: string;
+};
+
+export type AttendanceDay = {
+  user_id: string;
+  /** YYYY-MM-DD */
+  work_date: string;
+  days: DayValue;
+  ot_hours: number;
+  sites: AttendanceSite[];
+  note: string | null;
+  source: "manual" | "log";
+};
+
+/** 畫面上一個人一天的編輯狀態;days = null 代表還沒點名 */
+export type DayDraft = {
+  days: DayValue | null;
+  otHours: number;
+  sites: AttendanceSite[];
+  note: string;
+};
+
+export const EMPTY_DRAFT: DayDraft = { days: null, otHours: 0, sites: [], note: "" };
+
+export const DAY_VALUE_LABEL: Record<string, string> = {
+  "1": "全天",
+  "0.5": "半天",
+  "0": "沒來",
+};
+
+/** 備註的快速選項(沿用老闆娘 Excel 上的寫法) */
+export const NOTE_PRESETS = ["特休", "病假", "事假", "颱風", "補休", "公假"] as const;
+
+export type RosterGroup = "site" | "office";
+
+export const ROSTER_GROUP_LABEL: Record<RosterGroup, string> = {
+  site: "工地人員",
+  office: "辦公室人員",
+};
+
+/** 工地主任、現場人員 = 工地;其餘 = 辦公室 */
+export function rosterGroupOf(role: string): RosterGroup {
+  return role === "site_supervisor" || role === "field_assistant" ? "site" : "office";
+}
+
+export type RosterRules = { included: string[]; excluded: string[] };
+
+/**
+ * 這個帳號要不要出現在點名表。
+ * 明確列入 / 排除優先;沒指定的:核定人、審閱人不列,其餘都列。
+ */
+export function isOnRoster(
+  person: { id: string; role: string },
+  rules: RosterRules,
+): boolean {
+  if (rules.included.includes(person.id)) return true;
+  if (rules.excluded.includes(person.id)) return false;
+  return person.role !== "owner" && person.role !== "reviewer";
+}
+
+export function toDraft(row: AttendanceDay | undefined | null): DayDraft {
+  if (!row) return { ...EMPTY_DRAFT, sites: [] };
+  return { days: row.days, otHours: row.ot_hours, sites: row.sites, note: row.note ?? "" };
+}
+
+export function sameDraft(a: DayDraft, b: DayDraft): boolean {
+  return (
+    a.days === b.days &&
+    a.otHours === b.otHours &&
+    a.note.trim() === b.note.trim() &&
+    a.sites.length === b.sites.length &&
+    a.sites.every((s, i) => s.label === b.sites[i].label && (s.case_id ?? "") === (b.sites[i].case_id ?? ""))
+  );
+}
+
+/** DB 讀出來的 sites(jsonb)→ 乾淨的陣列;壞資料丟掉不炸 */
+export function parseSites(raw: unknown): AttendanceSite[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AttendanceSite[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const label = typeof (item as { label?: unknown }).label === "string" ? (item as { label: string }).label.trim() : "";
+    if (!label) continue;
+    const caseId = (item as { case_id?: unknown }).case_id;
+    out.push(typeof caseId === "string" && caseId ? { case_id: caseId, label } : { label });
+  }
+  return out;
+}
+
+export function isDayValue(v: unknown): v is DayValue {
+  return v === 0 || v === 0.5 || v === 1;
+}
+
+/** 加班小時:0.5 為單位、0–24 */
+export function normalizeOtHours(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  return Math.min(24, Math.round(v * 2) / 2);
+}
+
+export type MonthTotals = {
+  /** 出勤天數(半天算 0.5)— 老闆娘表上的「工資天數」 */
+  days: number;
+  otHours: number;
+  /** 已點名的天數(含記沒來的) */
+  recorded: number;
+  /** 記了沒來的天數 */
+  absent: number;
+};
+
+export function monthTotals(rows: readonly Pick<AttendanceDay, "days" | "ot_hours">[]): MonthTotals {
+  let days = 0;
+  let otHours = 0;
+  let absent = 0;
+  for (const r of rows) {
+    days += r.days;
+    otHours += r.ot_hours;
+    if (r.days === 0) absent += 1;
+  }
+  return { days, otHours, recorded: rows.length, absent };
+}
+
+/** user_id → work_date → row */
+export function indexAttendance(rows: readonly AttendanceDay[]): Map<string, Map<string, AttendanceDay>> {
+  const m = new Map<string, Map<string, AttendanceDay>>();
+  for (const r of rows) {
+    let byDate = m.get(r.user_id);
+    if (!byDate) m.set(r.user_id, (byDate = new Map()));
+    byDate.set(r.work_date, r);
+  }
+  return m;
+}
+
+/** 17.5 → "17.5";17 → "17" */
+export function formatDays(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+/* ------------------------------------------------------------------ */
+/* 跟施工日誌 / 現場回報 / 打卡的整合:只「提示」,不自動記                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 系統裡已經有的「這個人這天在哪個工地」的線索:
+ *   log    送出施工日誌的人(主任或代理人)→ 那天在那個案件
+ *   report 送出現場回報的人 → 那天在那個案件
+ *   clock  GPS 上班打卡 → 那天在那個案件
+ * 點名頁把它變成一顆「＋ 許公館（日誌）」的按鈕,會計按了才算數 — 出勤是算薪水的依據,不替她決定。
+ */
+export type EvidenceKind = "log" | "report" | "clock";
+
+export const EVIDENCE_LABEL: Record<EvidenceKind, string> = {
+  log: "日誌",
+  report: "現場回報",
+  clock: "打卡",
+};
+
+export type Evidence = { case_id: string; label: string; kinds: EvidenceKind[] };
+
+export type EvidenceSource = { user_id: string | null; case_id: string | null; date: string; kind: EvidenceKind };
+
+/** 「人|日期」→ 那天有線索的工地(同一個案件的多種線索合併) */
+export function buildEvidence(
+  sources: readonly EvidenceSource[],
+  caseLabel: (caseId: string) => string | undefined,
+): Record<string, Evidence[]> {
+  const out: Record<string, Evidence[]> = {};
+  for (const s of sources) {
+    if (!s.user_id || !s.case_id) continue;
+    const label = caseLabel(s.case_id);
+    if (!label) continue;
+    const k = `${s.user_id}|${s.date}`;
+    const list = (out[k] ??= []);
+    const hit = list.find((e) => e.case_id === s.case_id);
+    if (hit) {
+      if (!hit.kinds.includes(s.kind)) hit.kinds.push(s.kind);
+    } else {
+      list.push({ case_id: s.case_id, label, kinds: [s.kind] });
+    }
+  }
+  return out;
+}
+
+/** 某天某案件的施工日誌(給「日誌出工人數 vs 點名人數」對照用) */
+export type LogCheck = {
+  log_id: string;
+  case_id: string;
+  label: string;
+  supervisor: string | null;
+  /** 日誌上填的本日出工人數;沒填 = null */
+  headcount: number | null;
+  noWork: boolean;
+};
+
+/** 這一天點名在某個案件的人數(半天也算 1 個人 — 日誌的出工是人頭數) */
+export function rollHeadcountAt(caseId: string, drafts: readonly DayDraft[]): number {
+  return drafts.filter((d) => (d.days ?? 0) > 0 && d.sites.some((s) => s.case_id === caseId)).length;
+}

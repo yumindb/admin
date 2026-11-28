@@ -28,6 +28,7 @@ export const PAYROLL_SETTING_KEYS = {
   bonus: "payroll.bonus",
   payday: "payroll.payday",
   day_off: "payroll.day_off",
+  roster: "payroll.roster",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -154,6 +155,16 @@ export const DayOffSchema = z.object({
   min_days_ahead: z.number().int().min(0).max(60).default(1),
 });
 
+/**
+ * 出勤名單(migration-2.44):哪些帳號出現在每日點名表。
+ * 沒列在兩邊的:核定人、審閱人不列,其餘啟用中的都列(見 lib/payroll/attendance-days.ts isOnRoster)。
+ * 在「出勤登記」頁的「調整名單」改,不在規則設定頁。
+ */
+export const RosterSchema = z.object({
+  included: z.array(z.string().uuid()).max(500).default([]),
+  excluded: z.array(z.string().uuid()).max(500).default([]),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -162,6 +173,7 @@ export const PAYROLL_SCHEMAS = {
   bonus: BonusSchema,
   payday: PaydaySchema,
   day_off: DayOffSchema,
+  roster: RosterSchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -171,6 +183,7 @@ export type LeavePayRatios = z.infer<typeof LeavePayRatiosSchema>;
 export type BonusRules = z.infer<typeof BonusSchema>;
 export type PaydayRules = z.infer<typeof PaydaySchema>;
 export type DayOffRules = z.infer<typeof DayOffSchema>;
+export type RosterSettings = z.infer<typeof RosterSchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -180,6 +193,7 @@ export type PayrollSettings = {
   bonus: BonusRules;
   payday: PaydayRules;
   day_off: DayOffRules;
+  roster: RosterSettings;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -191,6 +205,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   bonus: "季績效獎金",
   payday: "發薪日",
   day_off: "排休",
+  roster: "出勤名單",
 };
 
 /**
@@ -224,6 +239,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     bonus: BonusSchema.parse({}),
     payday: PaydaySchema.parse({}),
     day_off: DayOffSchema.parse({}),
+    roster: RosterSchema.parse({}),
   };
 }
 

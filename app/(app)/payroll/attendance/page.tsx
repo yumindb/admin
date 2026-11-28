@@ -1,0 +1,211 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { tryGetActor } from "@/lib/auth/require-role";
+import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/db/fetch-all";
+import { todayLocalDate } from "@/lib/daily-log";
+import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import type { LeaveType } from "@/lib/types";
+import { addDays, isIsoDate } from "@/lib/payroll/schedule";
+import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
+import {
+  buildEvidence,
+  isDayValue,
+  isOnRoster,
+  parseSites,
+  rosterGroupOf,
+  type AttendanceDay,
+  type EvidenceSource,
+  type LogCheck,
+} from "@/lib/payroll/attendance-days";
+import type { Holiday } from "@/lib/payroll/holidays";
+import { NextStepHint } from "@/components/next-step-hint";
+import { AttendanceBoard, type BoardPerson } from "./attendance-board";
+
+export const dynamic = "force-dynamic";
+
+type SearchParams = Promise<{ month?: string; date?: string; view?: string }>;
+
+/**
+ * 出勤登記(office_staff / owner):會計每天點名的那張表。
+ * 每人每天 全天 / 半天 / 沒來、工地、加班小時、備註;月結的出勤天數與加班只看這裡。
+ * 一次把整個月撈回來(~25 人 × 31 天),切日期 / 切總表都在前端,不用再打伺服器。
+ */
+export default async function AttendanceSheetPage({ searchParams }: { searchParams: SearchParams }) {
+  const actor = await tryGetActor();
+  if (!actor) redirect("/login");
+  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+
+  const sp = await searchParams;
+  const today = todayLocalDate();
+  const month = isMonthKey(sp.month) ? sp.month : isIsoDate(sp.date) ? sp.date.slice(0, 7) : today.slice(0, 7);
+  const { from, to } = monthRange(month);
+  const initialDate =
+    isIsoDate(sp.date) && sp.date >= from && sp.date <= to
+      ? sp.date
+      : today >= from && today <= to
+        ? today
+        : today < from
+          ? from
+          : to;
+
+  const supabase = await createClient();
+  const fromIso = `${from}T00:00:00+08:00`;
+  const toIsoEnd = `${addDays(to, 1)}T00:00:00+08:00`;
+  const [settings, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
+    loadPayrollSettings(supabase),
+    supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
+    fetchAllRows<{ user_id: string; work_date: string; days: number; ot_hours: number; sites: unknown; note: string | null; source: string }>(
+      (lo, hi) =>
+        supabase
+          .from("attendance_days")
+          .select("user_id, work_date, days, ot_hours, sites, note, source")
+          .gte("work_date", from)
+          .lte("work_date", to)
+          .order("work_date")
+          .order("user_id")
+          .range(lo, hi),
+    ),
+    // 全部狀態都撈:工地下拉只給進行中 / 暫停的,但日誌可能掛在已結案的案件上,名稱要對得到
+    supabase.from("cases").select("id, code, name, status").order("created_at", { ascending: false }).limit(500),
+    supabase.from("holidays").select("holiday_date, name, is_workday").gte("holiday_date", from).lte("holiday_date", to),
+    supabase
+      .from("leave_requests")
+      .select("applicant_id, leave_type, start_at, end_at")
+      .eq("status", "approved")
+      .lt("start_at", toIsoEnd)
+      .gt("end_at", fromIso),
+    // ↓ 系統裡已經有的出勤線索(只拿來提示,不自動記):送出的施工日誌、現場回報、GPS 上班打卡
+    supabase
+      .from("daily_logs")
+      .select("id, case_id, supervisor_id, log_date, manpower")
+      .gte("log_date", from)
+      .lte("log_date", to)
+      .neq("status", "draft")
+      .order("log_date")
+      .limit(1000),
+    supabase.from("field_reports").select("author_id, case_id, created_at").gte("created_at", fromIso).lt("created_at", toIsoEnd).limit(1000),
+    supabase
+      .from("attendance_events")
+      .select("user_id, case_id, created_at")
+      .eq("event_type", "clock_in")
+      .gte("created_at", fromIso)
+      .lt("created_at", toIsoEnd)
+      .limit(1000),
+  ]);
+
+  const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
+  const nameById = new Map((profilesRes.data ?? []).map((p) => [p.id as string, p.full_name as string]));
+  const tpeDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+
+  const sources: EvidenceSource[] = [
+    ...(logsRes.data ?? []).map((l) => ({
+      user_id: (l.supervisor_id as string | null) ?? null,
+      case_id: (l.case_id as string | null) ?? null,
+      date: l.log_date as string,
+      kind: "log" as const,
+    })),
+    ...(reportsRes.data ?? []).map((r) => ({
+      user_id: (r.author_id as string | null) ?? null,
+      case_id: (r.case_id as string | null) ?? null,
+      date: tpeDate(r.created_at as string),
+      kind: "report" as const,
+    })),
+    ...(clocksRes.data ?? []).map((c) => ({
+      user_id: (c.user_id as string | null) ?? null,
+      case_id: (c.case_id as string | null) ?? null,
+      date: tpeDate(c.created_at as string),
+      kind: "clock" as const,
+    })),
+  ];
+  const evidence = buildEvidence(sources, (id) => caseLabelById.get(id));
+
+  // 每天有哪些施工日誌(日誌上的出工人數 vs 點名在那個工地的人數)
+  const logChecks: Record<string, LogCheck[]> = {};
+  for (const l of logsRes.data ?? []) {
+    const caseId = l.case_id as string | null;
+    const label = caseId ? caseLabelById.get(caseId) : undefined;
+    if (!caseId || !label) continue;
+    const mp = (l.manpower ?? {}) as { today_total?: unknown; no_work?: unknown };
+    const head = Number(mp.today_total);
+    (logChecks[l.log_date as string] ??= []).push({
+      log_id: l.id as string,
+      case_id: caseId,
+      label,
+      supervisor: l.supervisor_id ? (nameById.get(l.supervisor_id as string) ?? null) : null,
+      headcount: mp.today_total !== undefined && mp.today_total !== null && Number.isFinite(head) ? head : null,
+      noWork: mp.no_work === true,
+    });
+  }
+
+  const tableMissing = !!rowsRes.error;
+
+  const people: BoardPerson[] = (profilesRes.data ?? []).map((p) => ({
+    id: p.id as string,
+    name: p.full_name as string,
+    role: p.role as string,
+    group: rosterGroupOf(p.role as string),
+    onRoster: isOnRoster({ id: p.id as string, role: p.role as string }, settings.roster),
+  }));
+
+  const rows: AttendanceDay[] = rowsRes.data
+    .filter((r) => isDayValue(Number(r.days)))
+    .map((r) => ({
+      user_id: r.user_id,
+      work_date: r.work_date,
+      days: Number(r.days) as 0 | 0.5 | 1,
+      ot_hours: Number(r.ot_hours) || 0,
+      sites: parseSites(r.sites),
+      note: r.note,
+      source: r.source === "log" ? "log" : "manual",
+    }));
+
+  // 核准的假:攤成「人|日期 → 假別」給點名時提示(只是提示,不會自動記)
+  const leaveMarks: Record<string, string> = {};
+  for (const l of leavesRes.data ?? []) {
+    const start = new Date(l.start_at as string).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+    // end_at 是結束時間點(不含),往前一毫秒取最後一天
+    const end = new Date(new Date(l.end_at as string).getTime() - 1).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+    for (let d = start < from ? from : start; d <= end && d <= to; d = addDays(d, 1)) {
+      leaveMarks[`${l.applicant_id as string}|${d}`] = LEAVE_TYPE_LABEL[l.leave_type as LeaveType] ?? "請假";
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <nav className="mb-3 text-sm text-muted-foreground">
+        <Link href="/payroll" className="hover:text-accent">薪資</Link>
+        <span className="mx-1.5">／</span>
+        <span>出勤登記</span>
+      </nav>
+
+      {tableMissing && (
+        <NextStepHint tone="warning" title="出勤登記的資料表還沒建立" className="mb-5">
+          migration-2.44 尚未在資料庫執行,現在看得到畫面但存不進去。先跟 Evelyn 說一聲。
+        </NextStepHint>
+      )}
+
+      <AttendanceBoard
+        key={month}
+        month={month}
+        from={from}
+        to={to}
+        today={today}
+        initialDate={initialDate}
+        initialView={sp.view === "month" ? "month" : "day"}
+        people={people}
+        rows={rows}
+        cases={(casesRes.data ?? [])
+          .filter((c) => c.status === "active" || c.status === "paused")
+          .map((c) => ({ id: c.id as string, label: c.name as string, code: (c.code as string | null) ?? null }))}
+        evidence={evidence}
+        logChecks={logChecks}
+        holidays={(holidaysRes.data ?? []) as Holiday[]}
+        leaveMarks={leaveMarks}
+        roster={settings.roster}
+        readOnly={tableMissing}
+      />
+    </div>
+  );
+}

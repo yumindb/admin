@@ -175,7 +175,11 @@ function Dropdown({
           className="absolute left-0 top-full z-50 mt-2 min-w-[10rem] overflow-hidden rounded-md border border-[#E0DCD6] bg-card py-1 text-sm text-foreground shadow-lg"
         >
           {items.map((l) => {
-            const active = isActive(pathname, l.href);
+            // /payroll 與 /payroll/attendance 同時符合時,只亮最貼近的那一個
+            const best = items
+              .filter((i) => isActive(pathname, i.href))
+              .sort((a, b) => b.href.length - a.href.length)[0];
+            const active = best?.href === l.href;
             return (
               <Link
                 key={l.href}

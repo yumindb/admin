@@ -1,13 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  Banknote,
-  CalendarDays,
-  CalendarRange,
-  Clock3,
-  Settings2,
-  Users,
-} from "lucide-react";
+import { Banknote, CalendarDays, ClipboardCheck, ListPlus, Settings2, Users } from "lucide-react";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
@@ -98,56 +91,69 @@ export default async function PayrollHomePage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-primary md:text-3xl">薪資</h1>
-        <p className="mt-1.5 text-base text-muted-foreground">
-          薪資規則、假日行事曆、每位員工的薪制。排班與月結會接在這裡。
-        </p>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">薪資</h1>
+        <p className="mt-1.5 text-base text-muted-foreground">每個月照這三步走：每天點名、月底確認加減項、結算發薪。</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <EntryCard
-          href="/payroll/settings"
-          title="薪資規則設定"
-          description="正常工時、加班倍率、遲到扣款、請假給薪比例、季獎金、發薪日 — 全部在這裡改,不用改程式"
-          icon={<Settings2 className="size-6" strokeWidth={1.75} />}
+      {/* 每月三步驟 */}
+      <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <StepCard
+          step={1}
+          when="每天"
+          href="/payroll/attendance"
+          title="出勤登記"
+          description="每人每天全天、半天或沒來，去了哪個工地、加班幾小時。算薪水只看這張表。"
+          icon={<ClipboardCheck className="size-5" strokeWidth={1.75} />}
         />
-        <EntryCard
-          href="/payroll/holidays"
-          title="假日行事曆"
-          description="國定假日、補假、補班日。決定哪天出勤算假日倍率,也影響季獎金的滿勤天數"
-          icon={<CalendarDays className="size-6" strokeWidth={1.75} />}
+        <StepCard
+          step={2}
+          when="月底"
+          title="加減項與勞健保"
+          description="伙食津貼、技能加給這些固定項目，加上當月的運動津貼、借支、代墊，勞健保照級距帶入。"
+          icon={<ListPlus className="size-5" strokeWidth={1.75} />}
         />
-        <EntryCard
-          href="/staff"
-          title="人員薪制"
-          description={
-            payrollAccess
-              ? "到人員管理頁,每位人員卡片上的「薪制」按鈕可以設定月薪 / 日薪與生效日"
-              : "設定每位人員的月薪 / 日薪。需要核定人授權「可處理薪資」才看得到金額"
-          }
-          icon={<Users className="size-6" strokeWidth={1.75} />}
+        <StepCard
+          step={3}
+          when="發薪前"
+          title="月結與薪資單"
+          description="出勤天數乘日薪或底薪，加加班費與各項加減，確認後鎖定，每個人看得到自己的薪資單。"
+          icon={<Banknote className="size-5" strokeWidth={1.75} />}
         />
-        <EntryCard
-          href="/schedule"
-          title="排班表"
-          description="週曆排班、快速排班、複製上週;工人在打卡頁看自己的本週班表。遲到與季滿勤都以這張表為準"
-          icon={<CalendarRange className="size-6" strokeWidth={1.75} />}
-        />
-        <EntryCard
-          href="/reports/work-hours"
-          title="工時對帳"
-          description="打卡配對成工作段,扣休息、對排班,拆成正常 / 分段加班 / 假日時數;漏卡與缺勤列在最上面,月結前先對這張"
-          icon={<Clock3 className="size-6" strokeWidth={1.75} />}
-        />
-        <EntryCard
-          href="/payroll"
-          title="月結・薪資單"
-          description="下一階段:每月把工時乘上薪制產生薪資快照、季獎金、Excel;員工查自己的薪資單"
-          icon={<Banknote className="size-6" strokeWidth={1.75} />}
-          comingSoon
-        />
-      </div>
+      </ol>
+
+      {/* 設定:不常動的東西收在這裡 */}
+      <section className="mt-10">
+        <h2 className="mb-3 text-sm font-semibold tracking-wider text-primary">設定</h2>
+        <div className="divide-y divide-[#F0EBE4] overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+          <SettingRow
+            href="/staff"
+            icon={<Users className="size-4" strokeWidth={1.75} />}
+            title="人員薪制"
+            description={payrollAccess ? "每個人是月薪還是日薪、金額多少。在人員管理頁按「薪制」設定" : "每個人的月薪或日薪。要核定人授權「可處理薪資」才看得到金額"}
+          />
+          <SettingRow
+            href="/payroll/settings"
+            icon={<Settings2 className="size-4" strokeWidth={1.75} />}
+            title="薪資規則"
+            description="加班怎麼算、季獎金門檻、發薪日"
+          />
+          <SettingRow
+            href="/payroll/holidays"
+            icon={<CalendarDays className="size-4" strokeWidth={1.75} />}
+            title="假日行事曆"
+            description="國定假日、補假、補班日"
+          />
+        </div>
+        <p className="mt-3 text-xs text-[#8A847C]">
+          其他工具：
+          <Link href="/schedule" className="underline-offset-4 hover:text-accent hover:underline">排班表</Link>
+          <span className="mx-1.5">・</span>
+          <Link href="/reports/work-hours" className="underline-offset-4 hover:text-accent hover:underline">打卡工時對帳</Link>
+          <span className="ml-1.5">（裕民目前用每日點名，這兩個先備著）</span>
+        </p>
+      </section>
+
 
       {payrollAccess && (
         <section className="mt-8">
@@ -237,45 +243,71 @@ export default async function PayrollHomePage() {
   );
 }
 
-function EntryCard({
-  href,
+function StepCard({
+  step,
+  when,
   title,
   description,
   icon,
-  comingSoon = false,
+  href,
 }: {
-  href: string;
+  step: number;
+  when: string;
   title: string;
   description: string;
   icon: React.ReactNode;
-  comingSoon?: boolean;
+  href?: string;
 }) {
-  if (comingSoon) {
-    return (
-      <div className="flex items-start gap-4 rounded-lg border border-dashed border-[#E0DCD6] bg-card p-5 opacity-70">
-        <div className="text-muted-foreground">{icon}</div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-semibold text-primary">{title}</h3>
-            <span className="rounded-full border border-[#E0DCD6] bg-[#F5F1EC] px-2 py-0.5 text-[11px] text-muted-foreground">
-              即將推出
-            </span>
-          </div>
-          <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
-        </div>
+  const body = (
+    <>
+      <div className="flex items-center justify-between">
+        <span className="flex items-baseline gap-2">
+          <span className={`font-serif text-3xl font-semibold tabular-nums ${href ? "text-accent" : "text-[#C9C3BB]"}`}>{step}</span>
+          <span className="text-xs tracking-wider text-[#8A847C]">{when}</span>
+        </span>
+        <span className={href ? "text-primary transition-colors group-hover:text-accent" : "text-[#C9C3BB]"}>{icon}</span>
       </div>
-    );
-  }
+      <h3 className={`mt-4 text-lg font-semibold ${href ? "text-primary group-hover:text-accent" : "text-[#8A847C]"}`}>{title}</h3>
+      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+      <div className="mt-4 text-sm">
+        {href ? (
+          <span className="font-medium text-primary group-hover:text-accent">開始點名 →</span>
+        ) : (
+          <span className="rounded-full border border-[#E0DCD6] bg-[#F5F1EC] px-2.5 py-0.5 text-xs text-[#8A847C]">製作中</span>
+        )}
+      </div>
+    </>
+  );
   return (
-    <Link
-      href={href}
-      className="group flex items-start gap-4 rounded-lg border border-[#E0DCD6] bg-card p-5 transition-colors hover:border-accent"
-    >
-      <div className="text-primary group-hover:text-accent">{icon}</div>
-      <div className="min-w-0 flex-1">
-        <h3 className="text-lg font-semibold text-primary group-hover:text-accent">{title}</h3>
-        <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
-      </div>
+    <li className="list-none">
+      {href ? (
+        <Link href={href} className="group block h-full rounded-md border border-[#E0DCD6] bg-card p-6 transition-colors hover:border-accent">
+          {body}
+        </Link>
+      ) : (
+        <div className="h-full rounded-md border border-dashed border-[#E0DCD6] bg-card/60 p-6">{body}</div>
+      )}
+    </li>
+  );
+}
+
+function SettingRow({
+  href,
+  icon,
+  title,
+  description,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Link href={href} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[#FAF7F2]">
+      <span className="text-[#8A847C] group-hover:text-accent">{icon}</span>
+      <span className="w-28 shrink-0 text-sm font-medium text-primary group-hover:text-accent">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{description}</span>
+      <span className="text-[#C9C3BB] group-hover:text-accent">→</span>
     </Link>
   );
 }

@@ -49,6 +49,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll": "薪資",
   "/payroll/settings": "薪資規則設定",
   "/payroll/holidays": "假日行事曆",
+  "/payroll/attendance": "出勤登記",
   "/schedule": "排班表",
   "/schedule/templates": "班別範本",
   "/reports/work-hours": "工時對帳",
@@ -147,6 +148,7 @@ export const ACTION_LABELS: Record<string, string> = {
   copyWeekScheduleAction: "複製上週班表",
   toggleDayOffAction: "標／取消排休",
   exportWorkHoursXlsxAction: "下載工時對帳 Excel",
+  saveDayAttendanceAction: "儲存每日點名",
 };
 
 /**
