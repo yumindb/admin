@@ -29,6 +29,7 @@ export const PAYROLL_SETTING_KEYS = {
   payday: "payroll.payday",
   day_off: "payroll.day_off",
   roster: "payroll.roster",
+  insurance: "payroll.insurance",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -165,6 +166,37 @@ export const RosterSchema = z.object({
   excluded: z.array(z.string().uuid()).max(500).default([]),
 });
 
+/**
+ * 勞健保費率與投保級距(migration-2.45)。員工自付額的算法見 lib/payroll/insurance.ts。
+ * 預設值是 2026 年的公告費率;已用老闆娘 2026-10 的三個金額驗過
+ * (29,500 → 1,196;33,300 → 1,349;29,500 + 1 眷屬 → 1,654)。每年公告調整時在規則設定頁改。
+ */
+export const InsuranceSchema = z.object({
+  /** 勞保普通事故保險費率(%) */
+  labor_rate_pct: z.number().min(0).max(30).default(11.5),
+  /** 就業保險費率(%) */
+  employment_rate_pct: z.number().min(0).max(10).default(1),
+  /** 勞保 + 就保:員工負擔比例(%) */
+  labor_employee_share_pct: z.number().min(0).max(100).default(20),
+  /** 勞保投保薪資上限(超過的以這個數計) */
+  labor_max_salary: z.number().int().min(0).max(1_000_000).default(45800),
+  /** 健保費率(%) */
+  health_rate_pct: z.number().min(0).max(30).default(5.17),
+  /** 健保:員工負擔比例(%) */
+  health_employee_share_pct: z.number().min(0).max(100).default(30),
+  /** 健保眷屬最多計幾口(超過不加收) */
+  health_max_dependents: z.number().int().min(0).max(10).default(3),
+  /** 投保級距清單(下拉選單用;由小到大) */
+  grades: z
+    .array(z.number().int().min(1).max(1_000_000))
+    .max(120)
+    .default([
+      29500, 30300, 31800, 33300, 34800, 36300, 38200, 40100, 42000, 43900, 45800, 48200, 50600,
+      53000, 55400, 57800, 60800, 63800, 66800, 69800, 72800, 76500, 80200, 83900, 87600, 92100,
+      96600, 101100, 105600, 110100, 115500, 120900, 126300, 131700, 137100, 142500, 147900, 150000,
+    ]),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -174,6 +206,7 @@ export const PAYROLL_SCHEMAS = {
   payday: PaydaySchema,
   day_off: DayOffSchema,
   roster: RosterSchema,
+  insurance: InsuranceSchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -184,6 +217,7 @@ export type BonusRules = z.infer<typeof BonusSchema>;
 export type PaydayRules = z.infer<typeof PaydaySchema>;
 export type DayOffRules = z.infer<typeof DayOffSchema>;
 export type RosterSettings = z.infer<typeof RosterSchema>;
+export type InsuranceRules = z.infer<typeof InsuranceSchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -194,6 +228,7 @@ export type PayrollSettings = {
   payday: PaydayRules;
   day_off: DayOffRules;
   roster: RosterSettings;
+  insurance: InsuranceRules;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -206,6 +241,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   payday: "發薪日",
   day_off: "排休",
   roster: "出勤名單",
+  insurance: "勞健保",
 };
 
 /**
@@ -240,6 +276,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     payday: PaydaySchema.parse({}),
     day_off: DayOffSchema.parse({}),
     roster: RosterSchema.parse({}),
+    insurance: InsuranceSchema.parse({}),
   };
 }
 

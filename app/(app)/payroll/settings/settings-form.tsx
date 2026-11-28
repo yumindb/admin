@@ -13,6 +13,7 @@ import {
   WEEKDAY_LABEL,
   type BonusRules,
   type DayOffRules,
+  type InsuranceRules,
   type LateRules,
   type LeavePayRatios,
   type OvertimeRules,
@@ -271,6 +272,20 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
   const [bonus, setBonus] = useState<BonusRules>(initial.bonus);
   const [payday, setPayday] = useState<PaydayRules>(initial.payday);
   const [dayOff, setDayOff] = useState<DayOffRules>(initial.day_off);
+  const [insurance, setInsurance] = useState<InsuranceRules>(initial.insurance);
+  // 級距用一格文字編輯(逗號或換行分隔),存的時候轉回數字陣列
+  const [gradesText, setGradesText] = useState(() => initial.insurance.grades.join("、"));
+  const insuranceValue: InsuranceRules = {
+    ...insurance,
+    grades: [
+      ...new Set(
+        gradesText
+          .split(/[^0-9]+/)
+          .map((t) => Number(t))
+          .filter((n) => Number.isInteger(n) && n > 0),
+      ),
+    ].sort((a, b) => a - b),
+  };
 
   // 季覆寫用陣列編輯,存的時候再轉成物件
   const [overrides, setOverrides] = useState<{ quarter: string; days: number }[]>(() =>
@@ -697,6 +712,105 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 error={firstError(errors, "min_days_ahead")}
               />
             </div>
+          </div>
+        )}
+      </SectionCard>
+
+      <SectionCard
+        section="insurance"
+        description="員工自付的勞保、健保怎麼算。每個人的投保級距在「加減項與勞健保」頁設定;這裡是全公司共用的費率"
+        value={insuranceValue}
+      >
+        {(errors) => (
+          <div className="space-y-5">
+            <div>
+              <div className="mb-2 text-sm font-medium text-foreground">勞保</div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <NumField
+                  id="labor_rate_pct"
+                  label="普通事故費率"
+                  value={insurance.labor_rate_pct}
+                  onChange={(n) => setInsurance({ ...insurance, labor_rate_pct: n })}
+                  suffix="%"
+                  error={firstError(errors, "labor_rate_pct")}
+                />
+                <NumField
+                  id="employment_rate_pct"
+                  label="就業保險費率"
+                  value={insurance.employment_rate_pct}
+                  onChange={(n) => setInsurance({ ...insurance, employment_rate_pct: n })}
+                  suffix="%"
+                  error={firstError(errors, "employment_rate_pct")}
+                />
+                <NumField
+                  id="labor_employee_share_pct"
+                  label="員工負擔"
+                  value={insurance.labor_employee_share_pct}
+                  onChange={(n) => setInsurance({ ...insurance, labor_employee_share_pct: n })}
+                  suffix="%"
+                  error={firstError(errors, "labor_employee_share_pct")}
+                />
+                <NumField
+                  id="labor_max_salary"
+                  label="投保薪資上限"
+                  value={insurance.labor_max_salary}
+                  step="1"
+                  onChange={(n) => setInsurance({ ...insurance, labor_max_salary: n })}
+                  suffix="元"
+                  help="超過的以這個數計"
+                  error={firstError(errors, "labor_max_salary")}
+                />
+              </div>
+            </div>
+            <div>
+              <div className="mb-2 text-sm font-medium text-foreground">健保</div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <NumField
+                  id="health_rate_pct"
+                  label="費率"
+                  value={insurance.health_rate_pct}
+                  onChange={(n) => setInsurance({ ...insurance, health_rate_pct: n })}
+                  suffix="%"
+                  error={firstError(errors, "health_rate_pct")}
+                />
+                <NumField
+                  id="health_employee_share_pct"
+                  label="員工負擔"
+                  value={insurance.health_employee_share_pct}
+                  onChange={(n) => setInsurance({ ...insurance, health_employee_share_pct: n })}
+                  suffix="%"
+                  error={firstError(errors, "health_employee_share_pct")}
+                />
+                <NumField
+                  id="health_max_dependents"
+                  label="眷屬最多計"
+                  value={insurance.health_max_dependents}
+                  step="1"
+                  onChange={(n) => setInsurance({ ...insurance, health_max_dependents: n })}
+                  suffix="口"
+                  error={firstError(errors, "health_max_dependents")}
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="insurance_grades">投保級距(下拉選單的選項)</Label>
+              <textarea
+                id="insurance_grades"
+                value={gradesText}
+                onChange={(e) => setGradesText(e.target.value)}
+                rows={3}
+                className={`mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm tabular-nums text-foreground focus:border-primary focus:outline-none ${
+                  errors && Object.keys(errors).some((k) => k.startsWith("grades")) ? "border-[#FCA5A5]" : "border-[#E0DCD6]"
+                }`}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                用頓號、逗號或空白隔開。目前 {insuranceValue.grades.length} 個級距。基本工資調整或級距表改版時,把新的數字貼進來。
+              </p>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              算法:勞保 = 投保薪資 × 普通事故費率 × 員工負擔 + 投保薪資 × 就保費率 × 員工負擔(各自四捨五入);
+              健保 = 投保薪資 × 費率 × 員工負擔(四捨五入)×(本人 + 眷屬人數)。預設是 2026 年的費率。
+            </p>
           </div>
         )}
       </SectionCard>

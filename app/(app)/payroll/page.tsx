@@ -102,6 +102,7 @@ export default async function PayrollHomePage() {
           step={1}
           when="每天"
           href="/payroll/attendance"
+          cta="開始點名"
           title="出勤登記"
           description="每人每天全天、半天或沒來，去了哪個工地、加班幾小時。算薪水只看這張表。"
           icon={<ClipboardCheck className="size-5" strokeWidth={1.75} />}
@@ -109,6 +110,8 @@ export default async function PayrollHomePage() {
         <StepCard
           step={2}
           when="月底"
+          href="/payroll/items"
+          cta="確認加減項"
           title="加減項與勞健保"
           description="伙食津貼、技能加給這些固定項目，加上當月的運動津貼、借支、代墊，勞健保照級距帶入。"
           icon={<ListPlus className="size-5" strokeWidth={1.75} />}
@@ -250,6 +253,7 @@ function StepCard({
   description,
   icon,
   href,
+  cta,
 }: {
   step: number;
   when: string;
@@ -257,6 +261,7 @@ function StepCard({
   description: string;
   icon: React.ReactNode;
   href?: string;
+  cta?: string;
 }) {
   const body = (
     <>
@@ -271,7 +276,7 @@ function StepCard({
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-4 text-sm">
         {href ? (
-          <span className="font-medium text-primary group-hover:text-accent">開始點名 →</span>
+          <span className="font-medium text-primary group-hover:text-accent">{cta ?? "前往"} →</span>
         ) : (
           <span className="rounded-full border border-[#E0DCD6] bg-[#F5F1EC] px-2.5 py-0.5 text-xs text-[#8A847C]">製作中</span>
         )}

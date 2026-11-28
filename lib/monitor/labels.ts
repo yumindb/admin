@@ -50,6 +50,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/settings": "薪資規則設定",
   "/payroll/holidays": "假日行事曆",
   "/payroll/attendance": "出勤登記",
+  "/payroll/items": "加減項與勞健保",
   "/schedule": "排班表",
   "/schedule/templates": "班別範本",
   "/reports/work-hours": "工時對帳",
@@ -149,6 +150,10 @@ export const ACTION_LABELS: Record<string, string> = {
   toggleDayOffAction: "標／取消排休",
   exportWorkHoursXlsxAction: "下載工時對帳 Excel",
   saveDayAttendanceAction: "儲存每日點名",
+  savePayItemAction: "新增／修改薪資項目",
+  savePayLineAction: "儲存薪資加減項",
+  deletePayLineAction: "刪除薪資加減項",
+  saveInsuranceAction: "設定勞健保",
 };
 
 /**

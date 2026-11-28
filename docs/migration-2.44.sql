@@ -21,6 +21,7 @@
 --     (server action 先 requireRole office_staff / owner)。不開 INSERT / UPDATE / DELETE policy。
 --
 -- 跑法:Supabase SQL Editor 貼上執行。冪等。
+-- 狀態:✅ 2026-11-28 已套用正式站(MCP;事前乾跑、事後唯讀驗證)。
 -- ==========================================================================
 
 create table if not exists public.attendance_days (
