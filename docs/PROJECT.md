@@ -186,7 +186,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   加欄位不用 migration。
 - **attendance_events 是 immutable event log**：故意不開 UPDATE/DELETE，修正只能補新事件。
 - **Migration 流程**：新增 `docs/migration-2.X.sql`（必須冪等）→ 登記到 `docs/MIGRATIONS.md`
-  → 由 Evelyn 貼到裕民 Supabase SQL editor 手動執行。
+  → **先套測試站**（`yumin-admin-test`，見 [`TEST-ENV.md`](TEST-ENV.md)）在本機實際用過
+  → 再套正式站（Evelyn 明確同意後；貼 SQL editor 或用 MCP）。
 - ⚠ **用 Supabase MCP 前，先確認這條 MCP 現在連到哪個專案**。這件事會變：
   2026-08 以前這份文件寫「MCP 連的是 Evelyn 個人帳號、不是 production」，當時成立，
   後來已改指到裕民 production；之後也可能再換。**不要憑這份文件的記憶假設，每次自己查。**
@@ -196,8 +197,12 @@ draft →[主任填表+簽名 fill]→ submitted+audit
     **任何寫入（migration、資料修補）動手前先跟 Evelyn 確認**，執行時包在同一個
     transaction、附自我檢查（不符預期就 `raise exception` 整筆 rollback），
     並在改動前把原值留一份（例：寫進 `audit_logs`，retention 1 年）。
-  - **ref 不同 = 開發／個人環境**：可以自由試，但**它的結果不能拿來推論 production 狀態**，
-    也絕不能把 yumin migration 跑在上面；production 狀態以 MIGRATIONS.md + Evelyn 確認為準。
+  - **ref = `kpvszdxejuhtvmuifhdd` = 測試站**（2026-11-28 起，同一個裕民帳號底下的第二個專案）：
+    可以直接寫入、套 migration、灌資料。但它的結果**不能拿來推論 production 狀態**。
+    兩個專案 MCP 都碰得到，**每次呼叫都要核對 `project_id`**，不要靠「上一次用的是哪個」。
+    注意本機現在有兩份設定：`.env.local` 是正式站、`.env.development.local` 是測試站 — 比對 ref 時看清楚是哪一個檔。
+  - **其他的 ref = 不認識的環境（例如 Evelyn 個人帳號）**：它的結果不能拿來推論 production 狀態，
+    也不要把 yumin migration 跑在上面；production 狀態以 MIGRATIONS.md + Evelyn 確認為準。
   - **查不出來就當正式站處理**（保守優先），並在回報時說明無法確認。
 
 ## 部署與排程
@@ -301,6 +306,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 - [`docs/LINE.md`](LINE.md) — LINE 通知架構、後台設定、額度成本、疑難排解
 - [`docs/SECURITY.md`](SECURITY.md) — 資安 / 效能健檢紀錄（修了什麼、還要 Evelyn 處理什麼、第二批建議）
 - [`docs/BACKUP.md`](BACKUP.md) — 備份機制
+- [`docs/TEST-ENV.md`](TEST-ENV.md) — **測試站**（yumin-admin-test）：本機預設連它、色條怎麼看、migration 先套測試站再套正式站、怎麼複製正式站日誌過來
 - [`docs/SETUP.md`](SETUP.md) — 初始建置紀錄（歷史文件，內容為 POC 時期）
 - `docs/schema.sql` — 初始 schema（之後的變更都在 migration-2.X.sql）
 - `標單範例/` — Phil 給的真實標單供 parser 測試
