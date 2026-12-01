@@ -1824,6 +1824,10 @@ Evelyn 先前已跟 Phil 講過、Phil 同意每月多 10 美金。
 
 ### 還沒做
 
-- Evelyn 貼測試站的 service role key → 跑 `copy-prod-to-test.mjs` → 用測試帳號登入走一遍。
+- ~~Evelyn 貼測試站的 service role key → 跑 `copy-prod-to-test.mjs` → 用測試帳號登入走一遍。~~
+  ✅ 2026-12-01 完成：資料表全搬（26 個帳號、12 案件、6,857 工項、338 份日誌、1,105 筆簽核…），
+  檔案搬 10/17 之後的（字型 4、簽名 281、照片 1,330、PDF 104，共約 1.1 GB，0 失敗）。
+  用 `boss` 在本機登入成功（SQL 直接建的帳號可以登入）；`/payroll/items` 在測試站實際存一筆再刪掉都正常；
+  `/payroll/attendance` 10 月總表的合計跟老闆娘的表一致。六個假案件改名「（測試）…」避免跟真實案件同名。
 - Supabase 後台的 Auth 設定（關公開註冊等）測試站還沒跟正式站對齊 — 要 Evelyn 在後台看一眼。
 - 測試站還沒有對應的 Vercel 預覽站（只有本機）。要給 Phil 試新功能時再接。
