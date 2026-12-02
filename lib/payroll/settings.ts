@@ -30,6 +30,7 @@ export const PAYROLL_SETTING_KEYS = {
   day_off: "payroll.day_off",
   roster: "payroll.roster",
   insurance: "payroll.insurance",
+  day_pay: "payroll.day_pay",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -197,6 +198,21 @@ export const InsuranceSchema = z.object({
     ]),
 });
 
+/**
+ * 出勤登記算薪的公式(migration-2.46,月結用)。**照裕民現行做法**:
+ *   日薪人員   本薪 = 出勤天數 × 日薪
+ *   加班費     = 無條件進位( 日薪 ÷ 每日工時 ÷ ot_divisor × ot_multiplier × 加班小時 )
+ *              她的 Excel:ROUNDUP(日薪 / 8 / 1.33 * 1.67 * 小時, 0)
+ *   月薪人員   本薪 = 月薪(整月,不看出勤天數;請假扣款用加減項記)
+ *              有加班時,日薪以 月薪 ÷ work_rules.monthly_divisor_days 代入同一條公式
+ * 每日工時、月薪除數沿用 work_rules。這條公式約等於時薪 × 1.26,低於勞基法平日加班的 1.34 —
+ * 列為待跟老闆娘確認(PROJECT.md);確認後在規則設定頁改這兩個數字就好,不用動程式。
+ */
+export const DayPaySchema = z.object({
+  ot_divisor: z.number().min(0.1).max(10).default(1.33),
+  ot_multiplier: z.number().min(0).max(10).default(1.67),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -207,6 +223,7 @@ export const PAYROLL_SCHEMAS = {
   day_off: DayOffSchema,
   roster: RosterSchema,
   insurance: InsuranceSchema,
+  day_pay: DayPaySchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -218,6 +235,7 @@ export type PaydayRules = z.infer<typeof PaydaySchema>;
 export type DayOffRules = z.infer<typeof DayOffSchema>;
 export type RosterSettings = z.infer<typeof RosterSchema>;
 export type InsuranceRules = z.infer<typeof InsuranceSchema>;
+export type DayPayRules = z.infer<typeof DayPaySchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -229,6 +247,7 @@ export type PayrollSettings = {
   day_off: DayOffRules;
   roster: RosterSettings;
   insurance: InsuranceRules;
+  day_pay: DayPayRules;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -242,6 +261,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   day_off: "排休",
   roster: "出勤名單",
   insurance: "勞健保",
+  day_pay: "出勤計薪與加班費",
 };
 
 /**
@@ -277,6 +297,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     day_off: DayOffSchema.parse({}),
     roster: RosterSchema.parse({}),
     insurance: InsuranceSchema.parse({}),
+    day_pay: DayPaySchema.parse({}),
   };
 }
 

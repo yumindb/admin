@@ -13,6 +13,7 @@ import {
   WEEKDAY_LABEL,
   type BonusRules,
   type DayOffRules,
+  type DayPayRules,
   type InsuranceRules,
   type LateRules,
   type LeavePayRatios,
@@ -273,6 +274,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
   const [payday, setPayday] = useState<PaydayRules>(initial.payday);
   const [dayOff, setDayOff] = useState<DayOffRules>(initial.day_off);
   const [insurance, setInsurance] = useState<InsuranceRules>(initial.insurance);
+  const [dayPay, setDayPay] = useState<DayPayRules>(initial.day_pay);
   // 級距用一格文字編輯(逗號或換行分隔),存的時候轉回數字陣列
   const [gradesText, setGradesText] = useState(() => initial.insurance.grades.join("、"));
   const insuranceValue: InsuranceRules = {
@@ -810,6 +812,43 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
             <p className="text-xs text-muted-foreground">
               算法:勞保 = 投保薪資 × 普通事故費率 × 員工負擔 + 投保薪資 × 就保費率 × 員工負擔(各自四捨五入);
               健保 = 投保薪資 × 費率 × 員工負擔(四捨五入)×(本人 + 眷屬人數)。預設是 2026 年的費率。
+            </p>
+          </div>
+        )}
+      </SectionCard>
+
+      <SectionCard
+        section="day_pay"
+        description="月結用出勤登記算薪水時，加班費怎麼算。照裕民現行的做法；月薪人員的日薪用「工時基本規則」的月薪除數換算"
+        value={dayPay}
+      >
+        {(errors) => (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <NumField
+                id="ot_divisor"
+                label="除以"
+                value={dayPay.ot_divisor}
+                step="0.01"
+                onChange={(n) => setDayPay({ ...dayPay, ot_divisor: n })}
+                error={firstError(errors, "ot_divisor")}
+              />
+              <NumField
+                id="ot_multiplier"
+                label="乘以"
+                value={dayPay.ot_multiplier}
+                step="0.01"
+                onChange={(n) => setDayPay({ ...dayPay, ot_multiplier: n })}
+                error={firstError(errors, "ot_multiplier")}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              加班費 = 無條件進位（日薪 ÷ {work.daily_hours} ÷ {dayPay.ot_divisor} × {dayPay.ot_multiplier} × 加班小時）。
+              例：日薪 2,450、加班 1 小時 ={" "}
+              {dayPay.ot_divisor > 0 && work.daily_hours > 0
+                ? Math.ceil((2450 / work.daily_hours / dayPay.ot_divisor) * dayPay.ot_multiplier - 1e-6).toLocaleString("zh-TW")
+                : "—"}{" "}
+              元。改了只影響還沒鎖定的月份。
             </p>
           </div>
         )}

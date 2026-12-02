@@ -138,6 +138,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
 | `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索一鍵帶入 |
 | `/payroll/items` | **加減項與勞健保**（D2，要薪資權限）：每人一張卡 — 每月固定項目、當月單筆、勞健保自付額，右上角是「本薪以外」合計；項目目錄與勞健保投保級距都在這頁設定 |
+| `/payroll/close` | **月結**（D3，要薪資權限）：一個月每人實領多少 — 上面是合計與「本薪＋加班費＋加項−扣項−勞健保」，下面每人一列、點開看算式；確認鎖定後存成快照、出勤與當月單筆不能再改，可重新開啟；Excel 下載 |
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/api/cron/*` | Vercel cron 入口（見下方「排程」節） |
@@ -166,7 +167,9 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   field_reports, daily_log_revisions, extra_contracts, login_attempts, audit_logs,
   attendance_events, leave_requests, leave_approvals, line_bindings,
   notification_queue, app_messages, app_settings, request_logs, error_logs,
-  employee_pay_profiles, holidays, shift_templates, schedule_entries（+ storage buckets:
+  employee_pay_profiles, holidays, shift_templates, schedule_entries, day_off_requests,
+  attendance_days, pay_items, employee_pay_items, pay_month_items, employee_insurance,
+  pay_runs, pay_slips（+ storage buckets:
   daily-photos, signatures, daily-log-pdfs — 全部 private + signed URL）
 - **資料庫層的防線（migration-2.38）**：一般使用者只能改自己 profiles 的姓名／電話；
   `current_user_role()` 對停用帳號回 null；`trg_daily_logs_guard` 只准 owner 把日誌變成 approved、
@@ -208,6 +211,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 ## 部署與排程
 
 - **Push `main` → Vercel 自動 deploy**（Hobby plan）。
+- **Push `test` 分支 → Vercel 測試站**（2026-12-02 起）：同一個 Vercel 專案的 Preview 環境，環境變數指到測試站資料庫，
+  網址要先用 yumindb 登入 Vercel 才打得開。正式站的資料庫／LINE／排程金鑰只給 Production。見 [`TEST-ENV.md`](TEST-ENV.md)。
 - ⚠ **Vercel Hobby 限制**：cron 只能每日一次、數量有限。`vercel.json` 違反限制會造成
   **silent deploy failure**（push 後完全不 deploy、無報錯）— 踩過一次（2026-05-17）。
   改 `vercel.json` 後務必確認 deploy 有觸發。
@@ -343,6 +348,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 3. 「土水」「醫藥費」「慰問金」各是什麼情況？（目錄先照她的公式／所在區塊放：慰問金＝加項，土水、醫藥費＝扣項，可在「項目設定」改）
 4. 勞健保：三個金額用公式都重現了（29,500 → 1,196；33,300 → 1,349；29,500＋1 眷屬 → 1,654），所以**不需要級距表原檔**；要跟她確認的只剩每個人的投保薪資與眷屬人數（A、F 推定各有 1 位眷屬）。
 5. 辦公室「請假／遲到」扣款怎麼算？6. 日誌的「本日出工人數」含不含外面叫來的人（影響對照）。
+7. 月薪人員如果有加班怎麼算？（她的表上辦公室沒有加班欄；系統先用月薪 ÷ 30 當日薪套同一條公式，並在月結頁標出來。）
+8. 月結鎖定／重新開啟要不要限定只有核定人能做？（現在有薪資權限的人都可以，有紀錄。）
 
 | 階段 | 內容 | 狀態 |
 |---|---|---|
@@ -352,7 +359,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | **D1** | **每日出勤登記** `attendance_days`（migration-2.44）＋ `/payroll/attendance`（每日點名／整月總表／調整名單），施工日誌・現場回報・打卡的線索一鍵帶入、日誌出工人數對照 | ✅ 2026-11-28 程式完成 |
 | D1b | 施工日誌加「上工名單」（主任勾人）→ 自動預填出勤登記 | 未做 |
 | **D2** | **加減項與勞健保**（migration-2.45）＋ `/payroll/items`：項目目錄、每人每月固定項目、當月單筆、勞健保（投保薪資＋眷屬 → 自付額；費率在規則設定頁） | ✅ 2026-11-28 程式完成（migration 待套） |
-| D3 | 月結：出勤天數 × 日薪或底薪＋加班＋加減項 → 快照、確認鎖定、Excel（要重現上面六個數字） | 未做 |
+| **D3** | **月結**（migration-2.46）＋ `/payroll/close`：即時試算 → 結算前檢查 → 確認鎖定（存快照）→ Excel；可重新開啟。2026-10 六個數字在測試站重現 | ✅ 2026-12-02 程式完成（migration 待套正式站） |
 | D4 | 員工看自己的薪資單、季獎金（滿勤看出勤登記天數） | 未做 |
 
 **每日出勤登記**（`lib/payroll/attendance-days.ts`、`app/(app)/payroll/attendance/`）：
@@ -384,6 +391,24 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   **員工本人也讀不到**（他們之後看的是月結確認後的薪資單，不是草稿）。
 - 驗證：`lib/__tests__/pay-items.test.ts` 用她 2026-10 的數字 — 三個勞健保金額，以及辦公室三位
   「底薪＋加減項−勞健保」= 41,755／34,651／39,613。工地三位還要出勤天數與加班費（D3）。
+
+**月結**（`lib/payroll/month-close.ts` 純函式、`month-close-data.ts` 資料層、`app/(app)/payroll/close/`）：
+- 算法照老闆娘的表：日薪人員 **出勤天數 × 日薪**（逐日查當天生效的日薪，月中調薪前後分開算）、月薪人員**整月照底薪**（不看出勤天數，請假扣款記在加減項）；
+  加班費 = 無條件進位（日薪 ÷ 每日工時 ÷ 1.33 × 1.67 × 加班小時），月薪人員有加班時日薪以月薪 ÷ 30 代入並在畫面上標出來；
+  實領 = 本薪＋加班費＋加項 − 扣項 − 勞健保。加班公式的兩個數字在 `payroll.day_pay`（規則設定頁「出勤計薪與加班費」）。
+- **鎖定前畫面是即時試算，鎖定後是快照**（`pay_slips.detail` = 當下算出來的整張薪資單）。之後調薪、改每月固定項目、改勞健保或費率，
+  都不會動到已鎖定的月份。鎖定時 server 自己重算，不信任 client 傳的數字；client 只傳「畫面上的實領總額與人數」，對不上就退回（代表她看的時候有人改了東西）。
+- **鎖定的效果在 DB 層**（trigger `guard_closed_pay_month`）：那個月的 `attendance_days`、`pay_month_items` 不能增改刪；
+  出勤登記頁整頁唯讀、加減項頁的當月單筆鎖住（每月固定與勞健保照常可改，只影響還沒鎖的月份）。要改 → 月結頁「重新開啟」
+  （快照刪掉、舊值留在操作紀錄），改完再鎖一次。鎖定與重新開啟都是有薪資權限的人就能做，誰、什麼時候都記在 `pay_runs`。
+- **結算前檢查**（`checkBeforeClose`）：擋 — 月份還沒過完、沒有人可結、有人有出勤或加減項卻沒設薪制；
+  只提醒 — 勞健保沒設定（以 0 計）、日薪人員整月沒出勤、實領為負、月薪人員有加班、沒設薪制且沒資料的人（不列入）。
+- 名單沿用 `payroll.roster`；月底沒有生效薪制的人不產生薪資單。預設月份是**上個月**。
+- Excel（`lib/excel/payroll-month.ts`）：「薪資總表」一人一列、每個加減項各一欄、最後一列合計；「明細」一筆一列。還沒鎖的月份檔名帶「試算」。
+- **操作紀錄不再外洩金額**：薪資類資料表的修改紀錄（`audit_logs`）只有有薪資權限的人讀得到（2.46 一起修；之前所有助理都看得到）。
+- 驗證：`lib/__tests__/month-close.test.ts` 用她 2026-10 的資料重現六個數字（39,996／79,468／29,604／41,755／34,651／39,613），
+  測試站 `/payroll/close?month=2026-10` 實際鎖定、下載、重新開啟都走過。
+- 沒做（D4）：員工看自己的薪資單、季獎金。月中到離職的月薪按比例也沒做（用加減項手動調）。
 
 **權限分兩層**（`lib/payroll/access.ts`）：
 - 規則設定、假日行事曆 → `office_staff` / `owner`（`requireRole`）

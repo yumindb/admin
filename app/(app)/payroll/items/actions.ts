@@ -27,6 +27,7 @@ function dbError(error: { code?: string; message: string }, what: string): Payro
   if (error.code === "42P01" || error.code === "PGRST205") {
     return fail("薪資項目的資料表還沒建立(migration-2.45 尚未執行),請先跟 Evelyn 說");
   }
+  if (error.code === "YM001") return fail("這個月的薪資已經結算鎖定，要改請先到月結頁重新開啟");
   if (error.code === "23505") return fail("已經有同名的項目了");
   if (error.code === "23503") return fail("找不到對應的人員或項目,請重新整理頁面再試");
   return fail(`${what}失敗:${error.message}`);
@@ -42,6 +43,7 @@ async function actorId(): Promise<string | PayrollActionResult> {
 
 function done(): PayrollActionResult {
   revalidatePath("/payroll/items");
+  revalidatePath("/payroll/close");
   return { ok: true };
 }
 

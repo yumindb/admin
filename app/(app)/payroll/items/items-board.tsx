@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Minus, Plus, Repeat, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus, Repeat, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,6 +33,7 @@ import {
 } from "@/lib/payroll/pay-items";
 import { formatNTD, type EmploymentType } from "@/lib/payroll/pay-profiles";
 import type { InsuranceRules } from "@/lib/payroll/settings";
+import { Modal } from "@/components/payroll/modal";
 import { deletePayLineAction, saveInsuranceAction, savePayItemAction, savePayLineAction } from "./actions";
 
 export type ItemsPerson = {
@@ -61,6 +62,7 @@ export function ItemsBoard({
   insurance,
   rules,
   readOnly = false,
+  monthLocked = false,
 }: {
   month: string;
   /** 今天所在的月份 YYYY-MM */
@@ -72,6 +74,8 @@ export function ItemsBoard({
   insurance: EmployeeInsurance[];
   rules: InsuranceRules;
   readOnly?: boolean;
+  /** 這個月已經結算鎖定:當月單筆不能再動,只能改每月固定與勞健保(影響之後的月份) */
+  monthLocked?: boolean;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -185,6 +189,7 @@ export function ItemsBoard({
                       insuranceTotal={c.breakdown.total}
                       insuranceUnset={c.breakdown.source === "unset"}
                       readOnly={readOnly}
+                      monthLocked={monthLocked}
                       onAdd={() => setDialog({ type: "line", person: c.person })}
                       onEditLine={(line) => setDialog({ type: "line", person: c.person, line })}
                       onInsurance={() => setDialog({ type: "insurance", person: c.person })}
@@ -202,6 +207,7 @@ export function ItemsBoard({
           person={dialog.person}
           line={dialog.line}
           month={month}
+          monthLocked={monthLocked}
           items={items}
           recurringItemIds={recurring.filter((r) => r.user_id === dialog.person.id).map((r) => r.item_id)}
           onOpenCatalog={() => setDialog({ type: "catalog" })}
@@ -260,6 +266,7 @@ function PersonCard({
   insuranceTotal,
   insuranceUnset,
   readOnly,
+  monthLocked,
   onAdd,
   onEditLine,
   onInsurance,
@@ -272,6 +279,7 @@ function PersonCard({
   insuranceTotal: number;
   insuranceUnset: boolean;
   readOnly: boolean;
+  monthLocked: boolean;
   onAdd: () => void;
   onEditLine: (line: PayLine) => void;
   onInsurance: () => void;
@@ -296,7 +304,13 @@ function PersonCard({
       <ul className="divide-y divide-[#F0EBE4] border-t border-[#F0EBE4]">
         {lines.map((l) => (
           <li key={l.key}>
-            <button type="button" className={rowCls} disabled={readOnly} onClick={() => onEditLine(l)} title="點一下修改">
+            <button
+              type="button"
+              className={rowCls}
+              disabled={readOnly || (monthLocked && l.scope === "month")}
+              onClick={() => onEditLine(l)}
+              title={monthLocked && l.scope === "month" ? "這個月已結算鎖定" : "點一下修改"}
+            >
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="text-sm text-foreground">{l.name}</span>
                 {l.scope === "recurring" && <RecurringTag />}
@@ -344,51 +358,6 @@ function PersonCard({
 /* 對話框外殼                                                           */
 /* ------------------------------------------------------------------ */
 
-function Modal({
-  title,
-  subtitle,
-  onClose,
-  children,
-  footer,
-  wide = false,
-}: {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-  wide?: boolean;
-}) {
-  // Esc 關閉
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div
-        className={`flex max-h-[92vh] w-full flex-col rounded-t-lg border border-[#E0DCD6] bg-card sm:rounded-lg ${wide ? "sm:max-w-xl" : "sm:max-w-md"}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-[#E0DCD6] px-5 py-3.5">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-primary">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-[#8A847C]">{subtitle}</p>}
-          </div>
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-[#F5F1EC]" aria-label="關閉">
-            <X className="size-4" />
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex items-center justify-between gap-2 border-t border-[#E0DCD6] px-5 py-3">{footer}</div>}
-      </div>
-    </div>
-  );
-}
-
 /** 兩三個選項的分段按鈕 */
 function Segmented<T extends string>({
   value,
@@ -431,6 +400,7 @@ function LineDialog({
   person,
   line,
   month,
+  monthLocked,
   items,
   recurringItemIds,
   onOpenCatalog,
@@ -439,6 +409,7 @@ function LineDialog({
   person: ItemsPerson;
   line?: PayLine;
   month: string;
+  monthLocked: boolean;
   items: PayItem[];
   /** 這個人已經有的每月固定項目(再加一次 = 改金額,先提醒) */
   recurringItemIds: string[];
@@ -447,7 +418,7 @@ function LineDialog({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [scope, setScope] = useState<PayLineScope>(line?.scope ?? "month");
+  const [scope, setScope] = useState<PayLineScope>(line?.scope ?? (monthLocked ? "recurring" : "month"));
   const [itemId, setItemId] = useState<string | null>(line?.item_id ?? null);
   const [amountText, setAmountText] = useState(line ? String(line.amount) : "");
   const [note, setNote] = useState(line?.note ?? "");
@@ -512,7 +483,12 @@ function LineDialog({
       }
     >
       <div className="space-y-5">
-        {!line && (
+        {!line && monthLocked && (
+          <p className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+            {mo} 月已經結算鎖定，這裡只能加「每個月固定」的項目，從還沒結算的月份開始算。
+          </p>
+        )}
+        {!line && !monthLocked && (
           <div>
             <Label className="mb-1.5 block">多久一次</Label>
             <Segmented

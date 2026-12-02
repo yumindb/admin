@@ -51,6 +51,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/holidays": "假日行事曆",
   "/payroll/attendance": "出勤登記",
   "/payroll/items": "加減項與勞健保",
+  "/payroll/close": "月結",
   "/schedule": "排班表",
   "/schedule/templates": "班別範本",
   "/reports/work-hours": "工時對帳",
@@ -154,6 +155,9 @@ export const ACTION_LABELS: Record<string, string> = {
   savePayLineAction: "儲存薪資加減項",
   deletePayLineAction: "刪除薪資加減項",
   saveInsuranceAction: "設定勞健保",
+  closePayMonthAction: "鎖定月結",
+  reopenPayMonthAction: "重新開啟月結",
+  exportPayMonthXlsxAction: "下載薪資 Excel",
 };
 
 /**

@@ -25,7 +25,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 /**
  * /payroll 入口:規則設定、假日行事曆、人員薪制總覽。
- * 排班(Phase B)、工時對帳(C)、月結與薪資單(D)之後掛在這裡。
+ * 每月三步驟:出勤登記(D1)→ 加減項與勞健保(D2)→ 月結(D3)。員工薪資單(D4)還沒做。
  *
  * 進得來的人:office_staff / owner。薪制金額那段只給 hasPayrollAccess 的人。
  */
@@ -119,8 +119,10 @@ export default async function PayrollHomePage() {
         <StepCard
           step={3}
           when="發薪前"
-          title="月結與薪資單"
-          description="出勤天數乘日薪或底薪，加加班費與各項加減，確認後鎖定，每個人看得到自己的薪資單。"
+          href="/payroll/close"
+          cta="結算上個月"
+          title="月結"
+          description="出勤天數乘日薪或底薪，加加班費與各項加減、扣勞健保。逐一看過後鎖定，下載 Excel 發薪。"
           icon={<Banknote className="size-5" strokeWidth={1.75} />}
         />
       </ol>

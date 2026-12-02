@@ -9,6 +9,7 @@ import type { LeaveType } from "@/lib/types";
 import { addDays, isIsoDate } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
+import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import {
   buildEvidence,
   isDayValue,
@@ -53,8 +54,9 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const supabase = await createClient();
   const fromIso = `${from}T00:00:00+08:00`;
   const toIsoEnd = `${addDays(to, 1)}T00:00:00+08:00`;
-  const [settings, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
+  const [settings, monthLocked, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
     loadPayrollSettings(supabase),
+    isMonthClosed(supabase, month),
     supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
     fetchAllRows<{ user_id: string; work_date: string; days: number; ot_hours: number; sites: unknown; note: string | null; source: string }>(
       (lo, hi) =>
@@ -186,6 +188,14 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
         </NextStepHint>
       )}
 
+      {monthLocked && (
+        <NextStepHint tone="muted" title={`${Number(month.slice(5))} 月的薪資已經結算鎖定`} className="mb-5">
+          這個月的出勤只能看、不能改。發現記錯了，請有薪資權限的人到{" "}
+          <Link href={`/payroll/close?month=${month}`} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
+          {" "}重新開啟，改完再結一次。
+        </NextStepHint>
+      )}
+
       <AttendanceBoard
         key={month}
         month={month}
@@ -204,7 +214,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
         holidays={(holidaysRes.data ?? []) as Holiday[]}
         leaveMarks={leaveMarks}
         roster={settings.roster}
-        readOnly={tableMissing}
+        readOnly={tableMissing || monthLocked}
       />
     </div>
   );

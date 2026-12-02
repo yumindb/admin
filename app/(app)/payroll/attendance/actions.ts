@@ -14,6 +14,9 @@ import type { PayrollActionResult } from "../types";
  * 只有天數與時數、沒有金額,所以不需要薪資權限。寫入走 service-role(表沒開寫入 policy)。
  */
 
+/** 那個月已經月結鎖定(migration-2.46 的 trigger 擋下來,SQLSTATE YM001) */
+const LOCKED_MESSAGE = "這個月的薪資已經結算鎖定，出勤不能再改。要改請先到月結頁重新開啟";
+
 const SiteSchema = z.object({
   case_id: z.string().uuid().optional(),
   label: z.string().trim().min(1).max(40),
@@ -78,14 +81,16 @@ export async function saveDayAttendanceAction(
       if (error.code === "42P01" || error.code === "PGRST205") {
         return { ok: false, error: "出勤登記的資料表還沒建立(migration-2.44 尚未執行),請先跟 Evelyn 說" };
       }
+      if (error.code === "YM001") return { ok: false, error: LOCKED_MESSAGE };
       return { ok: false, error: "儲存失敗:" + error.message };
     }
   }
   if (clears.length > 0) {
     const { error } = await admin.from("attendance_days").delete().eq("work_date", date).in("user_id", clears);
-    if (error) return { ok: false, error: "儲存失敗:" + error.message };
+    if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗:" + error.message };
   }
 
   revalidatePath("/payroll/attendance");
+  revalidatePath("/payroll/close");
   return { ok: true, saved: entries.length };
 }

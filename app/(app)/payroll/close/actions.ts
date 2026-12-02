@@ -1,0 +1,154 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createServiceClient } from "@/lib/supabase/server";
+import { requirePayrollAccess } from "@/lib/payroll/access";
+import { todayLocalDate } from "@/lib/daily-log";
+import { isMonthKey } from "@/lib/payroll/work-hours-data";
+import { runTotals } from "@/lib/payroll/month-close";
+import { loadClosedSlips, loadLiveSlips, loadPayRun } from "@/lib/payroll/month-close-data";
+import { buildPayrollMonthXlsx } from "@/lib/excel/payroll-month";
+import type { ExcelDownloadResult } from "@/app/(app)/cases/[id]/excel-actions";
+import type { PayrollActionResult } from "../types";
+
+/**
+ * 月結(D3,migration-2.46)。全部帶金額 → requirePayrollAccess()。
+ *
+ * 結算不信任 client 傳來的數字:server 自己從資料庫重算一次再存快照。
+ * client 只傳「我畫面上看到的實領總額」— 對不上代表她看的時候有人改了東西,退回去請她重新整理。
+ * 「改 pay_runs + 換掉 pay_slips」由 DB function 包在同一個 transaction(close_pay_month / reopen_pay_month)。
+ */
+
+function fail(error: string): PayrollActionResult {
+  return { ok: false, error };
+}
+
+function dbMessage(error: { code?: string; message: string }, what: string): string {
+  if (error.code === "42P01" || error.code === "PGRST205" || error.code === "PGRST202" || error.code === "42883") {
+    return "月結的資料表還沒建立（migration-2.46 尚未執行），請先跟 Evelyn 說";
+  }
+  if (error.code === "YM002") return "這個月已經結算鎖定了，重新整理頁面看看";
+  if (error.code === "YM003") return "這個月目前沒有鎖定，重新整理頁面看看";
+  return `${what}失敗：${error.message}`;
+}
+
+async function actorId(): Promise<string | PayrollActionResult> {
+  try {
+    return (await requirePayrollAccess()).id;
+  } catch (e) {
+    return fail(e instanceof Error && e.message ? e.message : "權限不足");
+  }
+}
+
+function refresh() {
+  revalidatePath("/payroll/close");
+  revalidatePath("/payroll/items");
+  revalidatePath("/payroll/attendance");
+  revalidatePath("/payroll");
+}
+
+const CloseSchema = z.object({
+  month: z.string().refine(isMonthKey, "月份格式錯誤"),
+  /** 畫面上的實領總額 */
+  expectedNet: z.number().int(),
+  expectedPeople: z.number().int().min(1),
+});
+
+/** 確認鎖定:重算 → 檢查 → 存快照 */
+export async function closePayMonthAction(input: z.input<typeof CloseSchema>): Promise<PayrollActionResult> {
+  const actor = await actorId();
+  if (typeof actor !== "string") return actor;
+
+  const parsed = CloseSchema.safeParse(input);
+  if (!parsed.success) return fail("輸入格式錯誤");
+  const { month, expectedNet, expectedPeople } = parsed.data;
+
+  const admin = createServiceClient();
+  const live = await loadLiveSlips(admin, month, todayLocalDate());
+  if (live.missingTables) return fail("薪資的資料表還沒建齊（migration 尚未執行），請先跟 Evelyn 說");
+  if (live.check.blockers.length > 0) return fail(live.check.blockers[0]);
+
+  const totals = runTotals(live.slips);
+  if (totals.net !== expectedNet || totals.people !== expectedPeople) {
+    return fail("數字在你看的這段時間有變動（有人改了出勤或加減項）。請重新整理頁面，確認後再鎖定");
+  }
+
+  const { error } = await admin.rpc("close_pay_month", {
+    p_month: month,
+    p_actor: actor,
+    p_rules: { formula: live.formula, insurance: live.settings.insurance },
+    p_slips: live.slips,
+  });
+  if (error) return fail(dbMessage(error, "鎖定"));
+
+  refresh();
+  return { ok: true };
+}
+
+const MonthSchema = z.object({ month: z.string().refine(isMonthKey, "月份格式錯誤") });
+
+/** 重新開啟:快照刪掉(舊值留在操作紀錄),出勤與當月單筆恢復可改,改完再結一次 */
+export async function reopenPayMonthAction(input: z.input<typeof MonthSchema>): Promise<PayrollActionResult> {
+  const actor = await actorId();
+  if (typeof actor !== "string") return actor;
+
+  const parsed = MonthSchema.safeParse(input);
+  if (!parsed.success) return fail("輸入格式錯誤");
+
+  const admin = createServiceClient();
+  const { error } = await admin.rpc("reopen_pay_month", { p_month: parsed.data.month, p_actor: actor });
+  if (error) return fail(dbMessage(error, "重新開啟"));
+
+  refresh();
+  return { ok: true };
+}
+
+/** 月結 Excel:已鎖定的月份出快照,還沒鎖的出當下的試算(檔名與表頭會標「試算」) */
+export async function exportPayMonthXlsxAction(input: z.input<typeof MonthSchema>): Promise<ExcelDownloadResult> {
+  const actor = await actorId();
+  if (typeof actor !== "string") return { ok: false, error: actor.ok ? "權限不足" : actor.error };
+
+  const parsed = MonthSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "輸入格式錯誤" };
+  const { month } = parsed.data;
+
+  const admin = createServiceClient();
+  const { run } = await loadPayRun(admin, month);
+  const closed = run?.status === "closed";
+
+  let buffer: Buffer;
+  if (closed && run) {
+    const slips = await loadClosedSlips(admin, run.id);
+    if (slips.length === 0) return { ok: false, error: "讀不到這個月的結算資料，請重新整理頁面再試" };
+    const { data: runRow } = await admin.from("pay_runs").select("rules").eq("id", run.id).maybeSingle();
+    const formula = (runRow?.rules as { formula?: unknown } | null)?.formula;
+    buffer = buildPayrollMonthXlsx({
+      month,
+      statusLabel: `已結算鎖定（${(run.closed_at ?? "").slice(0, 10)}）`,
+      slips,
+      formula: isFormula(formula) ? formula : null,
+    });
+  } else {
+    const live = await loadLiveSlips(admin, month, todayLocalDate());
+    if (live.slips.length === 0) return { ok: false, error: "這個月還沒有可以算的資料" };
+    buffer = buildPayrollMonthXlsx({
+      month,
+      statusLabel: "試算（尚未鎖定，數字還會變）",
+      slips: live.slips,
+      formula: live.formula,
+    });
+  }
+
+  return {
+    ok: true,
+    dataUrl: `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${buffer.toString("base64")}`,
+    fileName: `薪資_${month}${closed ? "" : "_試算"}.xlsx`,
+  };
+}
+
+function isFormula(v: unknown): v is { dailyHours: number; monthlyDivisorDays: number; otDivisor: number; otMultiplier: number } {
+  if (!v || typeof v !== "object") return false;
+  const f = v as Record<string, unknown>;
+  return ["dailyHours", "monthlyDivisorDays", "otDivisor", "otMultiplier"].every((k) => typeof f[k] === "number");
+}

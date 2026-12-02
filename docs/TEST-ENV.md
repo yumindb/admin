@@ -10,7 +10,7 @@
 | 區域 | 東京 | 東京 |
 | 帳號（組織） | YU MIN DB | YU MIN DB（同一個） |
 | 資料 | 裕民的真實資料 | 九個假帳號＋假的薪資資料，加上一份**從正式站複製過來的施工日誌**；可以隨便改、隨便刪 |
-| 誰在用 | https://yumin-admin.vercel.app | 本機開發（`npm run dev`） |
+| 誰在用 | https://yumin-admin.vercel.app（`main` 分支） | 本機開發（`npm run dev`）＋ Vercel 測試網址（`test` 分支，見下面） |
 
 兩個專案**完全分開**：各自的資料庫、登入帳號、照片與 PDF 儲存空間。測試站壞掉、清空、重建，都碰不到正式站。
 
@@ -33,6 +33,24 @@ Next.js 讀設定檔的優先順序：`.env.development.local`（只有 `next de
 
 要暫時用本機連正式站（例如重現只有正式資料才有的問題）：把 `.env.development.local` 裡測試站那四行註解掉、重啟 `npm run dev`，
 確認色條變紅；用完改回來。
+
+## Vercel 上的測試網址（2026-12-02）
+
+不另外開 Vercel 專案，用現有 `yumin-admin` 專案的 **Preview 環境**：
+
+- 推到 `test` 分支 → Vercel 自動部署到 `https://yumin-admin-git-test-yumindbs-projects.vercel.app`（固定網址，跟著 `test` 分支最新的 commit）。
+  `main` 照舊是正式站。排程（cron）只在 Production 跑，測試網址不會觸發。
+- **環境變數分兩套**（Vercel → Settings → Environment Variables）：
+  - 只勾 Production：正式站的 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、
+    `LINE_CHANNEL_*`、`CRON_SECRET`。
+  - 只勾 Preview：測試站的 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_ENV_LABEL=測試站`。
+    沒有 LINE 的變數 → 測試網址不會發通知給真人。
+  - ⚠ 2026-12-02 以前所有變數是 Production＋Preview 都勾，**任何分支的預覽網址其實都連著正式站資料庫**。
+    新增變數時 Vercel 預設三個環境全勾，記得改。
+- **要先登入 Vercel 才打得開**：專案的 Deployment Protection（Vercel Authentication）對 production 網域以外的網址都開著，
+  所以測試網址要用 `yumindb` 這個 Vercel 帳號登入才看得到。測試站有真實姓名、電話、簽名，而且帳號共用一組密碼 — 這道門不要關。
+- 改了 Preview 的環境變數要**重新部署**才生效（再推一個 commit 到 `test`，或在 Vercel 上對那筆部署按 Redeploy）。
+- 流程：新功能先推 `test` → 在測試網址試 → 沒問題再合進 `main`（migration 也是先測試站、再正式站）。
 
 ## 測試帳號
 

@@ -10,6 +10,7 @@ import { isOnRoster, rosterGroupOf } from "@/lib/payroll/attendance-days";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance";
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
+import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ItemsBoard, type ItemsPerson } from "./items-board";
 
@@ -53,8 +54,9 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   const { to } = monthRange(month);
 
   const supabase = await createClient();
-  const [settings, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes] = await Promise.all([
+  const [settings, monthLocked, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes] = await Promise.all([
     loadPayrollSettings(supabase),
+    isMonthClosed(supabase, month),
     supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
     supabase
       .from("employee_pay_profiles")
@@ -138,6 +140,14 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
         </NextStepHint>
       )}
 
+      {monthLocked && (
+        <NextStepHint tone="muted" title={`${Number(month.slice(5))} 月的薪資已經結算鎖定`} className="mb-5">
+          這個月的單筆項目不能再改；每月固定項目和勞健保還是可以改，但只會影響還沒結算的月份。要改這個月，先到{" "}
+          <Link href={`/payroll/close?month=${month}`} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
+          {" "}重新開啟。
+        </NextStepHint>
+      )}
+
       <ItemsBoard
         key={month}
         month={month}
@@ -149,6 +159,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
         insurance={insurance}
         rules={settings.insurance}
         readOnly={tableMissing}
+        monthLocked={monthLocked}
       />
     </div>
   );
