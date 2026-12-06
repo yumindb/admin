@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { assertDeployEnv } from "./lib/env-guard";
+
+// 在 Vercel 上建置時,確認這個環境連的是對的資料庫(Production ↔ 正式站、Preview ↔ 測試站);
+// 勾錯環境變數的版本會在這裡建置失敗,上不了線。本機與 CI 不檢查。見 lib/env-guard.ts。
+assertDeployEnv(process.env);
 
 /**
  * 全站安全標頭(2026-09-26 資安健檢):

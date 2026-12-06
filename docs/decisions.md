@@ -1887,3 +1887,26 @@ Evelyn：「能幫我做 github > vercel 的測試站嗎？」
   另外新增 Preview 專用的測試站網址、anon key、`NEXT_PUBLIC_ENV_LABEL`。`SUPABASE_SERVICE_ROLE_KEY`（Preview）由 Evelyn 自己貼 — 金鑰不經過對話。
 - Vercel 的連線（MCP）一次只能登入一個帳號；這次 Evelyn 把它從個人帳號改登入成 `yumindb` 才看得到這個專案。
 - 流程因此改成：新功能先推 `test` → 測試網址看過 → 合進 `main`。
+
+## 2026-12-06 — 測試站上線前的防護（照 12-02 獨立審查的順序）
+
+12-02 另開一個 session 獨立審查「一個 Vercel 專案、兩個環境」的做法，結論是方向正確、不用拆成兩個專案，
+但對外開放測試網址之前要先補幾件事。Evelyn 12-06：「照這個順序做」。這一批做了其中三件：
+
+- **建置檢查**（`lib/env-guard.ts`）：Vercel 環境與 Supabase 專案對不上就建置失敗。
+  理由：12-02 才發現所有環境變數曾經同時勾了 Production 與 Preview；之後還要新增 Preview 的 service role key，
+  而 Vercel 新增變數預設全環境都勾 — 勾錯的後果是正式站下一次部署全員登不進去，或測試站悄悄寫進正式資料庫。
+  檢查寫在程式裡，設定勾錯會變成「建置失敗」而不是「上線後才發現」。
+  色條同時改成看實際連到哪個資料庫，不再只看 `NEXT_PUBLIC_ENV_LABEL`。
+- **只建 `main`／`test`**（`vercel.json` 的 `ignoreCommand`）：其他分支不建置，省額度、也少一批帶金鑰的預覽網址。
+  選 `ignoreCommand` 而不是在 Vercel 後台設：跟著程式碼走、看得到、改動有紀錄。
+- **測試站的真實帳號上鎖**（`scripts/lock-test-accounts.mjs`）：26 個從正式站複製來的帳號各換成沒人知道的隨機密碼；
+  九個假帳號維持共用測試密碼（17 字、四類字元）。選「換密碼」不選「停用」：停用的帳號會從人員選單、名單裡消失，
+  測試畫面就不像真的了。複製腳本同步改成新複製的帳號一律隨機密碼。
+  驗證：`boss`／`acct` 用測試密碼可登入；`admin`／`owner`／`wenyen`／`office` 用同一組密碼被拒。
+
+審查還糾正了兩件 12-02 文件寫錯的事：舊的預覽部署其實已經不在（不用刪）；測試站沒有電話資料（電話欄 0 筆）。
+
+還沒做（依序）：Evelyn 貼 Preview 的 service role key → 重新部署 `test` 並確認登入 → 幫 `test` 分支加短網址 →
+Evelyn 確認後關閉 Vercel 登入保護（到這一步 Phil 才能直接打開測試站）。
+簽名檔要不要換成樣本圖、兩個 Supabase 專案的「開放註冊／Leaked password protection」等 Evelyn 決定。

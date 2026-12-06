@@ -12,11 +12,13 @@
  *   - 來源一定是正式站、目的地一定是測試站 — 兩邊的 project ref 寫死在下面,對不上就不跑。
  *   - **對正式站只讀**:來源的連線用 readOnlyFetch 包住,任何不是「讀」的請求直接丟錯,送不出去。
  *   - 可以重複跑:已經有的列 / 檔案會跳過,不會覆蓋測試站上改過的東西(app_settings、holidays 除外,會跟正式站對齊)。
- *   - 正式站的帳號複製過去後,密碼一律是測試站共用密碼(.env.development.local 的 TEST_ACCOUNT_PASSWORD),
- *     不會、也沒辦法帶走正式站的密碼。
+ *   - 正式站的帳號複製過去後,每個帳號是一組**沒有人知道的隨機密碼**(不會、也沒辦法帶走正式站的密碼):
+ *     資料與姓名照樣在,但沒人能用他們的身分登入。要用某個真實帳號測試時,用測試帳號 boss 到「人員管理」重設密碼。
+ *     (2026-12-06 以前是共用測試密碼;測試網址對外開放後改掉。既有的帳號用 scripts/lock-test-accounts.mjs 上鎖。)
  *
  * 讀 .env.local(正式站)與 .env.development.local(測試站)。金鑰不會印出來。
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,7 +64,6 @@ const prodUrl = prodEnv.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const testUrl = testEnv.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const prodKey = prodEnv.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const testKey = testEnv.SUPABASE_SERVICE_ROLE_KEY ?? "";
-const testPassword = testEnv.TEST_ACCOUNT_PASSWORD ?? "";
 
 if (!prodUrl.includes(`${PROD_REF}.supabase.co`)) fail(".env.local 的網址不是正式站 — 不跑");
 if (!testUrl.includes(`${TEST_REF}.supabase.co`)) fail(".env.development.local 的網址不是測試站 — 不跑");
@@ -71,7 +72,6 @@ if (!testKey) fail(".env.development.local 還沒填測試站的 SUPABASE_SERVIC
 if (refOfKey(prodKey) && refOfKey(prodKey) !== PROD_REF) fail(".env.local 的金鑰不是正式站的");
 if (refOfKey(testKey) && refOfKey(testKey) !== TEST_REF) fail(".env.development.local 的金鑰不是測試站的(是不是貼成正式站的了?)");
 if (testKey === prodKey) fail("兩邊的金鑰一樣 — 測試站的金鑰貼錯了");
-if (!testPassword) fail(".env.development.local 沒有 TEST_ACCOUNT_PASSWORD");
 
 /** 來源(正式站)只准讀:GET / HEAD,加上 storage 的「列出檔案」(它是 POST 但不改資料) */
 const readOnlyFetch = (input, init = {}) => {
@@ -146,7 +146,7 @@ async function copyAccounts() {
     const { error } = await dst.auth.admin.createUser({
       id: u.id,
       email: u.email,
-      password: testPassword,
+      password: "Aa1!" + crypto.randomBytes(32).toString("base64url"),
       email_confirm: true,
       user_metadata: { full_name: u.user_metadata?.full_name ?? null },
     });
