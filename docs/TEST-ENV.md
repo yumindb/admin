@@ -43,7 +43,8 @@ Preview 不能帶 LINE 與排程金鑰。對不上就**建置失敗**，勾錯�
 
 不另外開 Vercel 專案，用現有 `yumin-admin` 專案的 **Preview 環境**：
 
-- 推到 `test` 分支 → Vercel 自動部署到 `https://yumin-admin-git-test-yumindbs-projects.vercel.app`（固定網址，跟著 `test` 分支最新的 commit）。
+- 推到 `test` 分支 → Vercel 自動部署到 **`https://yumin-admin-test.vercel.app`**（2026-12-06 加的短網址，在 Vercel 的 Domains 裡指定給 `test` 分支；
+  原本的 `https://yumin-admin-git-test-yumindbs-projects.vercel.app` 也還能用）。固定網址，跟著 `test` 分支最新的 commit。
   `main` 照舊是正式站。排程（cron）只在 Production 跑，測試網址不會觸發。
 - **環境變數分兩套**（Vercel → Settings → Environment Variables）：
   - 只勾 Production：正式站的 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`、
