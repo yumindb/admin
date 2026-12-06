@@ -30,23 +30,23 @@ export default async function RoadmapPage() {
         <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-white! md:text-4xl">
           先打好地基，
           <br />
-          之後的功能照 Phil 排的順序做
+          之後的功能一項一項往下做
         </h1>
         <p className="mt-4 max-w-2xl leading-relaxed opacity-90">
           Evelyn 全部透過 AI 開發工具（Claude Code）來做。寫程式本身很快，進度主要看裕民的資料和回覆、試用與上線後的調整，所以以「月」排，預計月份照過去 8 個月的實際進度推估。
         </p>
         <p className="mt-3 max-w-2xl leading-relaxed opacity-90">
           <b className="text-white">12 月到 2 月是地基</b>：權限與功能模組、首頁改版、AI 問答、NAS 連線，順序固定。
-          <b className="text-white">之後的功能請 Phil 排先後</b>，往下拉就可以排。
+          <b className="text-white">之後的功能 Evelyn 先排好建議順序</b>，Phil 有意見往下拉就可以調。
         </p>
       </header>
 
       <Gantt />
 
       <section className="mt-10" aria-labelledby="rank-h">
-        <h2 id="rank-h" className="font-serif text-2xl font-bold text-primary">請 Phil 排功能的先後</h2>
+        <h2 id="rank-h" className="font-serif text-2xl font-bold text-primary">功能的建議順序</h2>
         <p className="mt-2 max-w-2xl leading-relaxed">
-          用 ↑ ↓ 把最想先有的排到上面，排好按「儲存排序」，Evelyn 這邊就看得到。3 月起照這個順序做，每一項旁邊的「預計幾月完成」會跟著順序變。之後想改隨時回來改。
+          3 月起照這個順序做，每一項寫了為什麼排在這裡。Phil 沒意見就不用動；想先有哪一項，用 ↑ ↓ 調整後按「儲存排序」，Evelyn 這邊就看得到，「預計幾月完成」也會跟著變。之後想改隨時回來改。
         </p>
         <div className="mt-4">
           <RankingBoard
@@ -107,7 +107,7 @@ export default async function RoadmapPage() {
         <div>
           <h2 id="how-h" className="font-serif text-2xl font-bold text-primary">預計月份怎麼來的</h2>
           <p className="mt-3 leading-relaxed">
-            照 2026 年 4 月到現在實際做完的功能推估（下面「已經完成的工作」）：每個功能依大小，跟過去做過的類似功能比，再依 Phil 排的順序往後排。
+            照 2026 年 4 月到現在實際做完的功能推估（下面「已經完成的工作」）：每個功能依大小，跟過去做過的類似功能比，再照上面的順序往後排。
           </p>
           <p className="mt-2 leading-relaxed">
             寫程式本身很快 — 例如薪資月結，從開始做到用老闆娘 10 月的資料把六個人的實領金額都算對，一天內完成。

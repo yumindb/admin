@@ -12,7 +12,7 @@ const BY_KEY = new Map(FEATURES.map((f) => [f.key, f]));
 const DEFAULT_ORDER = FEATURES.map((f) => f.key);
 
 /**
- * 核定人排功能先後：↑ ↓ 調順序（手機也好按，不用拖曳），按「儲存」存進 app_settings。
+ * Evelyn 先給建議順序，核定人有意見再調：↑ ↓ 調順序（手機也好按，不用拖曳），按「儲存」存進 app_settings。
  * 不是核定人（例如之後開給助理看）只顯示目前存的順序，不能改。
  */
 export function RankingBoard({
@@ -75,6 +75,7 @@ export function RankingBoard({
               <div>
                 <p className="font-medium text-primary">{f.title}</p>
                 <p className="text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
+                {f.why && <p className="text-sm leading-relaxed text-foreground/80">建議：{f.why}</p>}
                 <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs">
                   <ForecastLabel at={forecast.get(key)} />
                   {f.need && <span className="text-muted-foreground">需要：{f.need}</span>}
@@ -152,7 +153,7 @@ export function RankingBoard({
                 setDirty(true);
               }}
             >
-              回到原始順序
+              回到建議順序
             </Button>
           </>
         )}
@@ -161,7 +162,7 @@ export function RankingBoard({
             ? "有改動還沒儲存"
             : last.at
               ? `上次儲存：${formatSavedAt(last.at)}${last.by ? `（${last.by}）` : ""}`
-              : "還沒儲存過，目前是 Evelyn 的預設順序"}
+              : "目前是 Evelyn 建議的順序"}
         </span>
       </div>
     </div>

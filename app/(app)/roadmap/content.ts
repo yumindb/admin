@@ -27,8 +27,8 @@ export const GANTT: GanttRow[] = [
   },
   { title: "正式改用系統算薪水", miles: [{ at: 1, label: "12 月薪資" }, { at: 2, label: "只用系統" }] },
   { title: "AI 問答", sub: "先給 Phil 與 Evelyn", bars: [{ from: 1, to: 2, label: "查詢" }] },
-  { title: "NAS 接上", bars: [{ from: 2, to: 3, label: "試點" }] },
-  { title: "功能", sub: "照 Phil 排的順序", bars: [{ from: 3, to: 8, label: "依序往下做", tone: "open" }] },
+  { title: "NAS 接上", sub: "經公司主機", bars: [{ from: 2, to: 3, label: "試點" }] },
+  { title: "功能", sub: "照建議順序，Phil 可調整", bars: [{ from: 3, to: 8, label: "依序往下做", tone: "open" }] },
 ];
 
 export type FoundationRow = { month: string; title: string; need: string; key?: boolean; done?: boolean };
@@ -38,38 +38,41 @@ export const FOUNDATION: FoundationRow[] = [
   { month: "12 月", title: "測試系統整備給薪資試用：老闆娘與 Phil 的試用帳號、打得開的試用網址、資料重新複製、試用說明", need: "老闆娘要不要開系統帳號" },
   { month: "12 月", title: "薪資月結內部試用：老闆娘在測試系統操作 10、11 月，11 月跟 Excel 平行對帳", need: "老闆娘一起操作一次、11 月薪資 Excel" },
   { month: "12 月", title: "功能模組與權限（後台）：功能清單、每個人可以個別開關權限、統一的頁面外框", need: "每個角色預設能用哪些功能" },
-  { month: "12 月", title: "整理公司規則文件（給 AI 用）", need: "Phil 排功能順序（這一頁）、最常想問的 20 句話、AI 每月預算、主機方案" },
+  { month: "12 月", title: "整理公司規則文件（給 AI 用）", need: "Phil 看過功能順序（這一頁）、最常想問的 20 句話、AI 每月預算、主機方案" },
   { month: "1 月", title: "12 月薪資用系統正式結算（Excel 同時算一次對照）", need: "老闆娘：每人投保薪資、眷屬人數", key: true },
   { month: "1 月", title: "首頁改版：功能卡片（含試用區、未開通可申請）、精簡選單（手機另設計）、待辦通知分功能、回報問題按鈕", need: "" },
   { month: "1 月", title: "AI 問答第一版：問答頁＋首頁搜尋列直接問；查案件進度、日誌、待簽、人力，附頁面連結與圖表；先給 Phil 與 Evelyn", need: "Phil 試問後回饋", key: true },
-  { month: "2 月", title: "NAS 接上（試點）：不開 port，AI 可以找檔、讀開放資料夾的文件", need: "NAS 型號、上傳頻寬、資料夾開放範圍；可能要到公司裝一次" },
+  { month: "2 月", title: "NAS 接上（試點）：經公司主機連 NAS，不對外開放；AI 可以找檔、讀開放資料夾的文件；主機每天把系統資料存一份副本到 NAS", need: "主機規格、NAS 型號、公司網路上傳速度、資料夾開放範圍；要到公司裝一次" },
   { month: "2 月", title: "1 月薪資只用系統結算，不再另做 Excel", need: "", key: true },
 ];
 
 /**
- * Phil 排序的候選功能。key 存進 app_settings，改名可以，key 不要改。
+ * 功能清單，陣列順序＝Evelyn 建議的順序（Phil 沒存過排序時就照這個做）。key 存進 app_settings，改名可以，key 不要改。
+ * why：為什麼建議排這裡，顯示給 Phil 看。
  * effort：相對工作量，用 2026-04～12 實際做過的功能校準（例：薪資月結 1.5、出勤登記＋加減項勞健保 2）。只拿來推估，不顯示。
  * after：要先做完的功能 key（排在它前面時畫面會提醒）。
  */
-export type Feature = { key: string; title: string; desc: string; effort: number; after?: string; need?: string };
+export type Feature = { key: string; title: string; desc: string; why?: string; effort: number; after?: string; need?: string };
 
 export const FEATURES: Feature[] = [
-  { key: "tender-ai", title: "丟標單給 AI 就建好新案", desc: "在 LINE 或網頁丟標單 Excel，AI 帶出案件與工項預覽，按確認才建立。（標單匯入現在就有，在案件頁上傳；這項是改成丟檔案、用講的就好）", effort: 3 },
-  { key: "log-pack", title: "AI 產檔：日誌打包、案件報表", desc: "某案某段期間的施工日誌 PDF 一次打包，案件報表 Excel", effort: 3 },
-  { key: "closeout", title: "完工檔案一鍵產出", desc: "把一個案件完工要交的東西整理成一包", effort: 4, need: "一個過去案件的完工檔案當範本" },
-  { key: "payslip", title: "員工薪資單", desc: "員工用手機看自己每月的薪資明細", effort: 1.5 },
-  { key: "annual-leave", title: "到職日＋特休", desc: "依勞基法年資自動算特休天數，請特休自動扣（勞基法義務，建議別排太後面）", effort: 3, need: "每個人的到職日" },
-  { key: "leave-types", title: "假別補齊", desc: "各種假的給薪規則，請假扣薪自動進月結", effort: 2, need: "各假別給薪規則" },
-  { key: "bonus", title: "季獎金", desc: "滿勤季獎金自動算", effort: 1, need: "季獎金規則確認" },
-  { key: "crew-list", title: "上工名單", desc: "主任在施工日誌勾今天上工的人，自動帶入出勤，會計少點名一次", effort: 2 },
-  { key: "line", title: "LINE 入口", desc: "直接在 LINE 問系統、在 LINE 收結果", effort: 4 },
-  { key: "nas-all", title: "NAS 擴大到全公司", desc: "試點之後，把其他案件與資料夾也接上", effort: 3, need: "NAS 資料夾分級定案" },
-  { key: "valuation", title: "估驗計價單", desc: "依工項進度產估驗單（工項進度已經在系統裡）", effort: 5, need: "現行估驗單範本" },
+  { key: "payslip", title: "員工薪資單", desc: "員工用手機看自己每月的薪資明細", why: "接在薪資月結後面，很小，員工馬上用得到", effort: 1.5 },
+  { key: "annual-leave", title: "到職日＋特休", desc: "依勞基法年資自動算特休天數，請特休自動扣", why: "勞基法義務，薪資正式改用系統後最先缺的一塊", effort: 3, need: "每個人的到職日" },
+  { key: "nas-save", title: "系統自動存檔到 NAS", desc: "核定的日誌 PDF、照片、竣工資料照案件自動存進 NAS；也可以請 AI 把新檔案存到指定資料夾（先確認位置）。只新增，不覆蓋、不刪除", why: "接在 2 月 NAS 試點後面，Phil 最想要的 NAS 功能之一", effort: 3, need: "NAS 上案件資料夾的規則" },
+  { key: "tender-ai", title: "丟標單給 AI 就建好新案", desc: "在 LINE 或網頁丟標單 Excel，AI 帶出案件與工項預覽，按確認才建立。（標單匯入現在就有，在案件頁上傳；這項是改成丟檔案、用講的就好）", why: "開新案最常用到，AI 問答上線後加上去很順", effort: 3 },
+  { key: "log-pack", title: "AI 產檔：日誌打包、案件報表", desc: "某案某段期間的施工日誌 PDF 一次打包，案件報表 Excel", why: "跟 AI 問答、NAS 存檔用同一套底，接著做省工", effort: 3 },
+  { key: "leave-types", title: "假別補齊", desc: "各種假的給薪規則，請假扣薪自動進月結", why: "讓請假扣薪不用再手動輸入", effort: 2, need: "各假別給薪規則" },
+  { key: "crew-list", title: "上工名單", desc: "主任在施工日誌勾今天上工的人，自動帶入出勤，會計少點名一次", why: "會計每天點名可以少做一次", effort: 2 },
+  { key: "nas-all", title: "NAS 擴大到全公司", desc: "試點之後，把其他案件與資料夾也接上", why: "試點與存檔都穩了再擴大", effort: 3, need: "NAS 資料夾分級定案" },
+  { key: "closeout", title: "完工檔案一鍵產出", desc: "把一個案件完工要交的東西整理成一包", why: "用到日誌打包和 NAS 存檔，放在它們後面", effort: 4, need: "一個過去案件的完工檔案當範本" },
+  { key: "nas-organize", title: "AI 整理 NAS", desc: "AI 看完資料夾，提出改名、搬移、分類的清單，人看過按執行才動；可以一鍵還原，永遠不刪檔。建議先從一個資料夾試", why: "風險最高（會動到現有檔案），等前面的 NAS 功能用順了再做", effort: 5, after: "nas-save", need: "命名與資料夾結構的規則；NAS 快照與異地備份要先開好" },
+  { key: "line", title: "LINE 入口", desc: "直接在 LINE 問系統、在 LINE 收結果", why: "問答在網頁上用順了，再搬到 LINE", effort: 4 },
+  { key: "bonus", title: "季獎金", desc: "滿勤季獎金自動算", why: "規則確認後很快，季底前插進來也可以", effort: 1, need: "季獎金規則確認" },
+  { key: "valuation", title: "估驗計價單", desc: "依工項進度產估驗單（工項進度已經在系統裡）", why: "新模組裡資料最齊的一個（工項進度已在系統）", effort: 5, need: "現行估驗單範本" },
   { key: "material", title: "材料送審", desc: "送審單與審查狀態追蹤", effort: 5, need: "現行送審表單與流程" },
-  { key: "purchase", title: "採購與發包", desc: "廠商、發包單、請款", effort: 7, need: "廠商名單、發包單範本" },
+  { key: "purchase", title: "採購與發包", desc: "廠商、發包單、請款", why: "專案成本要先有它", effort: 7, need: "廠商名單、發包單範本" },
   { key: "cost", title: "專案成本", desc: "人工＋材料＋發包，每案賺賠", effort: 5, after: "purchase" },
   { key: "ar-ap", title: "帳款與單據", desc: "請款、收款、單據歸檔", effort: 7, need: "現行請款／收款流程" },
-  { key: "estimate", title: "投標估價", desc: "單價庫，用過去的標單幫忙估價", effort: 8, need: "歷史標單與單價" },
+  { key: "estimate", title: "投標估價", desc: "單價庫，用過去的標單幫忙估價", why: "要累積足夠的標單與單價資料，放最後", effort: 8, need: "歷史標單與單價" },
 ];
 
 /**
