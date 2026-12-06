@@ -140,6 +140,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/payroll/items` | **加減項與勞健保**（D2，要薪資權限）：每人一張卡 — 每月固定項目、當月單筆、勞健保自付額，右上角是「本薪以外」合計；項目目錄與勞健保投保級距都在這頁設定 |
 | `/payroll/close` | **月結**（D3，要薪資權限）：一個月每人實領多少 — 上面是合計與「本薪＋加班費＋加項−扣項−勞健保」，下面每人一列、點開看算式；確認鎖定後存成快照、出勤與當月單筆不能再改，可重新開啟；Excel 下載 |
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
+| `/roadmap` | **預計時程**（2026-12，給 Phil）：選單沒有連結、只有 owner 看得到（其他人 404）。地基時程、Phil 排功能先後並存檔（`app_settings` 的 `roadmap.ranking`，service role 寫入）、照排序推估預計月份、已完成的工作。內容在 `app/(app)/roadmap/content.ts`，**頁面不顯示時數**；repo 公開，不放金額與內部細節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/api/cron/*` | Vercel cron 入口（見下方「排程」節） |
 | `/api/line/webhook` | LINE 官方帳號 webhook（綁定碼、解除綁定；詳見 [`docs/LINE.md`](LINE.md)） |
