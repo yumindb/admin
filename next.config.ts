@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
-import { assertDeployEnv } from "./lib/env-guard";
+import path from "node:path";
+
+// 用 __dirname 組出絕對路徑再 require,不寫 `import ... from "./lib/env-guard"`:
+// Next 轉譯 next.config.ts 時會把相對路徑改成相對於「啟動時所在的資料夾」,
+// 從別的資料夾啟動(例如預覽面板用 `next dev <專案路徑>`)就找不到檔案(2026-12-07 踩到)。
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { assertDeployEnv } = require(path.join(__dirname, "lib", "env-guard.ts")) as typeof import("./lib/env-guard");
 
 // 在 Vercel 上建置時,確認這個環境連的是對的資料庫(Production ↔ 正式站、Preview ↔ 測試站);
 // 勾錯環境變數的版本會在這裡建置失敗,上不了線。本機與 CI 不檢查。見 lib/env-guard.ts。
