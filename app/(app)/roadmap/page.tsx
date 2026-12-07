@@ -36,7 +36,7 @@ export default async function RoadmapPage() {
           Evelyn 全部透過 AI 開發工具（Claude Code）來做。寫程式本身很快，進度主要看裕民的資料和回覆、試用與上線後的調整，所以以「月」排，預計月份照過去 8 個月的實際進度推估。
         </p>
         <p className="mt-3 max-w-2xl leading-relaxed opacity-90">
-          <b className="text-white">12 月到 2 月是地基</b>：權限與功能模組、首頁改版、AI 問答、NAS 連線，順序固定。
+          <b className="text-white">12 月到 2 月是地基</b>：權限與功能模組、首頁改版、AI 窗口（1 月能問、2 月能交待工作）、NAS 連線，順序固定。
           <b className="text-white">之後的功能 Evelyn 先排好建議順序</b>，Phil 有意見往下拉就可以調。
         </p>
       </header>
@@ -117,7 +117,7 @@ export default async function RoadmapPage() {
         <div className="self-start rounded-lg bg-muted p-5">
           <p className="font-medium text-primary">會讓進度往後的，通常是這幾件事</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>裕民的資料晚到：20 句話、NAS 資訊、投保薪資、到職日、表單範本</li>
+            <li>裕民的資料晚到：財務系統的程式、20 句話、公司主機與 NAS、投保薪資、到職日、表單範本</li>
             <li>規則還沒拍板：假別給薪、季獎金、加班費算法</li>
             <li>試用後要調整的地方比預期多</li>
             <li>中途插進來的急事（會先跟 Phil 說要往後移哪一項）</li>
