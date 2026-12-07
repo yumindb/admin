@@ -148,6 +148,69 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 登入方式：**帳號（username）+ 密碼**，不是 email（server 端 username→email 映射）。
 
+## 功能清單、權限、站內連結（2026-12-07，模組化地基）
+
+> 這一節是「之後每個新功能都要照著做」的地基。**現在沒有任何人看到或能做的事因為它而改變** —
+> 清單寫的是現況，導覽列有基準測試釘住。why 與待決定的事在 decisions.md 2026-12-07「模組化地基」。
+
+**三個檔案，各管一件事：**
+
+| 檔案 | 管什麼 | 誰在用 |
+|---|---|---|
+| `lib/modules.ts` | **功能清單**：每個功能的 key、名稱、圖示、入口網址、一句話說明、區域、預設哪些角色有、底下有哪些頁、有哪些具名的操作（例：`payroll.money` 看薪資金額） | 導覽列、首頁導向、權限預設、資料庫的角色預設、監控頁的中文名稱檢查 |
+| `lib/perms/` | **有效權限** = 角色預設 ∪ 個人開通 − 個人關閉（關閉優先），再加上系統管理者名單帶來的 | layout、薪資頁、之後所有要問「這個人能不能」的地方 |
+| `lib/links.ts` | **站內連結**：某份日誌、某個案件、某張假單、某個月的月結…的網址只在這裡組 | 通知、清單、報表、redirect、revalidatePath |
+
+**權限 key 兩種**：`mod.<功能 key>`（進不進得去這個功能）與 `<功能>.<操作>`（功能裡的某個動作，例 `payroll.money`）。
+全部列在 `PERMS`；角色預設是 `roleDefaultPerms(role)`。
+
+**怎麼問權限（伺服器端）**：
+```ts
+const perms = await getPerms(actor);                 // Set<string>，同一個 request 只查一次
+if (await hasPerm(actor, "payroll.money")) { … }
+const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息可直接回給 client
+```
+資料庫端是 `has_perm(uid, key)`（SECURITY DEFINER；登入者只能問自己的，service role 可以問任何人）。
+`has_payroll_access()` 現在就是 `has_perm(auth.uid(), 'payroll.money')`，所有薪資的 RLS policy 沒有動。
+
+**資料表（migration-2.48）**：`role_perm_defaults`（角色預設，**內容由 `lib/modules.ts` 產生**，測試逐列比對 migration 檔與程式）、
+`user_perm_overrides`（個人開通／關閉，一人一個 key 最多一列）。兩張都開 RLS、沒有寫入 policy，
+只有 `lib/perms/admin.ts` 的 `setPermOverride()` 用 service role 寫；讀取只開放本人與核定人。
+
+**「可處理薪資」怎麼併進來的**：`profiles.can_manage_payroll` 欄位**留著**，`/staff` 的勾選框照舊寫它；
+資料庫 trigger（`trg_profiles_payroll_perm`）把它同步成一列 `payroll.money` 的開通。之後要拿掉欄位，
+先把 `/staff` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
+
+**誰可以開通什麼**（`lib/perms/rules.ts`，每次寫入都驗）：不能改自己的；只有清單上標 `wired` 且寫了 `grant` 規則的權限能個人設定
+（**目前只有 `payroll.money`：核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
+系統監控（`mod.system`）只認 `SYSTEM_ADMIN_USERNAMES`，資料庫裡寫了也不算。
+
+⚠ **`mod.*` 權限現在只決定「導覽列出不出現」**。頁面、server action、RLS 還是直接看角色（`requireRole`、`current_user_role()`）。
+要讓某個功能可以個人開通／關閉，三層都要改成問權限，才能在清單上標 `wired: true` — 沒標的 `setPermOverride()` 會拒絕，
+避免出現「選單有、點進去被擋」。
+
+**migration-2.48 還沒套的環境**（正式站目前就是）：`getPerms()` 讀不到表 → 退回「角色預設＋`can_manage_payroll`」，
+跟以前完全一樣，畫面不報錯。
+
+**清單上的 `roles` 與 `alsoOpenTo`**：`roles` = 現在選單上有入口的角色；`alsoOpenTo` = 打網址進得去、但選單沒有入口的角色
+（現況的寬鬆處，照實登記，沒有收緊 — 要不要收是待決定事項）。`pageOpensFor()` 把兩者合起來 = 現在實際的頁面檢查。
+
+**導覽列**（`lib/nav.ts`）：每個角色的排法還是一份（`NAV_LAYOUTS`：順序、名稱、哪些收進「人事 ▾」「更多 ▾」），
+每一格指向清單裡的一頁；沒有那一頁的權限就不出現；角色預設以外多出來的（系統管理者的「系統監控」、之後的個人開通）接在桌機導覽列最後。
+`lib/__tests__/fixtures/nav-baseline.json` 是改寫**之前**的程式產生的 48 種組合，`nav.test.ts` 逐一比對 —
+**基準檔只有在刻意改導覽列時才重產**（`WRITE_NAV_BASELINE=1`），並在 commit 訊息寫明改了什麼。
+
+**新增功能或頁面時**：
+1. `lib/modules.ts` 加一筆（或在既有功能的 `pages` 加一頁）；`lib/monitor/labels.ts` 加中文名稱 — 兩邊都有測試會擋。
+2. 角色預設有變 → 新的 migration 重寫 `role_perm_defaults`（照 2.48 的標記區塊寫，測試只比對**最新一份** migration）。
+3. 要出現在導覽列 → `lib/nav.ts` 的 `NAV_LAYOUTS` 加一格，重產基準檔。
+4. 連到「某一筆東西」的網址 → 用 `links.xxx()`；`links.test.ts` 會擋手拼的 /logs/${id} 這類樣板字串。新種類的連結先加進 `lib/links.ts`。
+
+**還沒收進 `lib/links.ts` 的**（只有一處在用，或是整串查詢參數）：各清單頁自己組的篩選網址
+（`/logs?…`、`/field-reports?…`、`/reports/audit?…`、`/reports/logins?…`、`/reports/attendance?…`）、
+`/logs?scope=…`、問題回報跳到使用足跡的那一條（`links.timeline()` 後面接查詢參數）、沒有參數的固定網址
+（`"/approvals"`、`"/logs"`、`"/leaves"` 這些直接寫字串，來源是功能清單的 `path`）。
+
 ## 通知有兩條路（兩條都送，互不影響）
 
 | | LINE 推播 | 站內消息 |
@@ -169,7 +232,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   field_reports, daily_log_revisions, extra_contracts, login_attempts, audit_logs,
   attendance_events, leave_requests, leave_approvals, line_bindings,
   notification_queue, app_messages, app_settings, request_logs, error_logs,
-  blocked_messages, feedback_reports,
+  blocked_messages, feedback_reports, role_perm_defaults, user_perm_overrides,
   employee_pay_profiles, holidays, shift_templates, schedule_entries, day_off_requests,
   attendance_days, pay_items, employee_pay_items, pay_month_items, employee_insurance,
   pay_runs, pay_slips（+ storage buckets:
@@ -308,6 +371,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
    - **日誌表單的工項／累計只撈「當下這一案」**（`lib/logs/case-form-data.ts`），
      換案時由 client 呼 `loadCaseFormDataAction` 補抓。不要再一次撈全部 active 案件。
 10. **不確定的事查證，查不到就明說，不要編造**（包含 production DB 狀態）
+11. **新功能先登記到 `lib/modules.ts`**；問「這個人能不能」用 `lib/perms`；連到某一筆東西的網址用 `lib/links.ts`
+    （見「功能清單、權限、站內連結」節 — 三件事都有測試擋）
 
 ## 設計原則（簡述；詳見 `.claude/agents/frontend-designer.md`）
 
@@ -326,6 +391,11 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 - `npm run lint`、`npm run test`（vitest，parser 等單元測試在 `lib/__tests__/`）、`npm run build`
 - UI 改動後：以對應角色視角實際走一遍流程（可用 sim subagents 審查）
+- **動到權限、導覽列、頁面的角色檢查時**，跑這兩個「要跑才跑」的檢查（都只讀、只碰測試站）：
+  - `PERMS_DB_CHECK=1 npx vitest run lib/__tests__/perms-db.test.ts` — 九個假帳號實際登入測試站資料庫：
+    角色預設與程式一致、薪資表與薪資類操作紀錄誰讀得到、不能看別人的權限、不能自己寫入。
+  - `LIVE_CHECK_URL=http://127.0.0.1:<port> LIVE_SYSADMINS=<名單上的假帳號> npx vitest run lib/__tests__/live-access.test.ts` —
+    九個假帳號實際登入本機開發站：導覽列、清單裡每個網址進得去／進不去、薪資金額、系統監控，都跟清單一致（約 10 分鐘）。
 - 完成一批功能後跑 `qa-reviewer` / `uiux-reviewer` / `guidance-reviewer` subagent
 
 ## Subagent 使用（`.claude/agents/`，13 個）
@@ -348,6 +418,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 - [`docs/LINE.md`](LINE.md) — LINE 通知架構、後台設定、額度成本、疑難排解
 - [`docs/SECURITY.md`](SECURITY.md) — 資安 / 效能健檢紀錄（修了什麼、還要 Evelyn 處理什麼、第二批建議）
 - [`docs/BACKUP.md`](BACKUP.md) — 備份機制
+- [`docs/PAGE-SHELL.md`](PAGE-SHELL.md) — 共用頁面外框的現況盤點與提案（2026-12；還沒實作，等介面改版）
 - [`docs/TEST-ENV.md`](TEST-ENV.md) — **測試站**（yumin-admin-test）：本機預設連它、色條怎麼看、migration 先套測試站再套正式站、怎麼複製正式站日誌過來
 - [`docs/SETUP.md`](SETUP.md) — 初始建置紀錄（歷史文件，內容為 POC 時期）
 - `docs/schema.sql` — 初始 schema（之後的變更都在 migration-2.X.sql）
@@ -451,8 +522,9 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 - 規則設定、假日行事曆 → `office_staff` / `owner`（`requireRole`）
 - 薪資金額、月結、薪資單 → `owner`，或老闆在 `/staff` 勾了「可處理薪資」的助理
   （`profiles.can_manage_payroll`；DB 端 `has_payroll_access()`）。
-  旗標**故意不放進 `loadActor`** — migration 沒跑時欄位不存在，放進去全站登入都壞；
-  `hasPayrollAccess()` 另外查一次，查不到一律當沒權限。
+  2026-12 起 `hasPayrollAccess()` = `hasPerm(actor, "payroll.money")`（見「功能清單、權限、站內連結」節）：
+  勾選框還是寫 `can_manage_payroll`，trigger 同步成個人開通；migration-2.48 沒套的環境直接讀那個欄位。
+  權限**故意不放進 `loadActor`** — 表或欄位不存在時放進去全站登入都壞；另外查一次，查不到一律當沒權限。
 
 **資料**：
 - `employee_pay_profiles` **append-only**：調薪 = 新增一列新的 `effective_from`，舊列保留；
@@ -506,6 +578,9 @@ Logo 文字 md 只放徽章、lg 起「裕民工務」、xl 起全名；姓名�
 
 - 人事／薪資 Phase B–E（見上節）；動工前要 Phil 確認的都已在 2026-09-26 拍板（見 decisions.md）
 
+- **模組化**：地基（功能清單、權限模型、導覽列由清單產生、共用連結）2026-12-07 完成，migration-2.48 **正式站還沒套**。
+  接下來：2027-01 介面改版（首頁卡片、新的導覽排法、申請開通、通知依功能分組）、共用頁面外框（`docs/PAGE-SHELL.md`）、
+  把各功能的頁面／操作／RLS 逐一改成問權限（標 `wired`）、核定人專用的權限編輯畫面（還沒做，待決定）
 - LINE 整合（Phase 5）：**通知推播已上線（2026-07，見 docs/LINE.md）**；LIFF 打卡未做
 - LINE 訊息額度觀察：免費方案 200 則/月，試用期後視用量決定是否升級中用量（NT$800/月）
 - 離線送出「日誌」（打卡與現場回報已有前景排隊；日誌還沒有）
