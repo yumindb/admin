@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { isSystemAdmin } from "@/lib/monitor/access";
 import { createClient } from "@/lib/supabase/server";
 import { readSetting } from "@/lib/settings";
 import { FOUNDATION, GANTT, HISTORY, LESSONS, MONTHS } from "./content";
@@ -12,12 +13,13 @@ export const metadata: Metadata = { title: "預計時程", robots: { index: fals
 
 /**
  * 預計時程（給 Phil）。選單裡沒有連結，直接打網址進來。
- * 只有核定人（owner）看得到；其他人 404，不透露有這一頁。
+ * 核定人（owner）可以看也可以存排序；系統管理者（Evelyn，SYSTEM_ADMIN_USERNAMES）只能看，
+ * 用來確認 Phil 看到的畫面。其他人 404，不透露有這一頁。
  */
 export default async function RoadmapPage() {
   const actor = await tryGetActor();
   if (!actor) redirect("/login?next=/roadmap");
-  if (actor.role !== "owner") notFound();
+  if (actor.role !== "owner" && !isSystemAdmin(actor)) notFound();
 
   const supabase = await createClient();
   const saved = parseSavedRanking(await readSetting(supabase, ROADMAP_RANKING_KEY));
