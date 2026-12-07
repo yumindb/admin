@@ -1,0 +1,2970 @@
+{
+  "field_assistant|admin=false|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=false|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=false|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/logs",
+        "label": "代理日誌"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=false|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/logs",
+        "label": "代理日誌"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/logs",
+        "label": "代理日誌"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/logs",
+        "label": "代理日誌"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/field-reports",
+        "label": "我的回報"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增回報"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/field-reports/new",
+        "label": "新增",
+        "icon": "plus"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/attendance",
+        "label": "打卡"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報"
+      },
+      {
+        "href": "/my-cases",
+        "label": "我的案場"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "tier": "secondary"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 0
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 3
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 0
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 3
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 0
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 3
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 0
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "badge": 3
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/approvals",
+        "label": "加簽"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 0
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 0
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 0
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 0
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 0
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/dashboard",
+        "label": "儀表板"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件總覽"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "badge": 2
+      },
+      {
+        "href": "/payroll/attendance",
+        "label": "出勤登記",
+        "group": "人事"
+      },
+      {
+        "href": "/payroll",
+        "label": "薪資",
+        "group": "人事"
+      },
+      {
+        "href": "/staff",
+        "label": "人員管理",
+        "group": "人事"
+      },
+      {
+        "href": "/schedule",
+        "label": "排班",
+        "group": "人事"
+      },
+      {
+        "href": "/approvals/history",
+        "label": "我簽過的",
+        "tier": "secondary"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場回報",
+        "tier": "secondary"
+      },
+      {
+        "href": "/reports",
+        "label": "報表",
+        "tier": "secondary"
+      },
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/staff",
+        "label": "人員",
+        "icon": "users"
+      }
+    ]
+  },
+  "unknown_role|admin=false|proxy=false|badges=0,0": {
+    "desktopNav": [],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=false|proxy=false|badges=3,2": {
+    "desktopNav": [],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=false|proxy=true|badges=0,0": {
+    "desktopNav": [],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=false|proxy=true|badges=3,2": {
+    "desktopNav": [],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=false|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=false|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=true|badges=0,0": {
+    "desktopNav": [
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=true|badges=3,2": {
+    "desktopNav": [
+      {
+        "href": "/system",
+        "label": "系統監控",
+        "tier": "secondary"
+      }
+    ],
+    "mobileTabs": []
+  }
+}
