@@ -21,6 +21,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { buildNav } from "@/lib/nav";
+import { effectivePerms } from "@/lib/perms/effective";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -94,7 +95,7 @@ export default async function AppLayout({
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
   const { desktopNav, mobileTabs } = buildNav({
     role: actor.role,
-    systemAdmin: isSystemAdmin(actor),
+    perms: effectivePerms({ role: actor.role, systemAdmin: isSystemAdmin(actor) }),
     approvalsBadge,
     leavesBadge,
     proxyActive,
