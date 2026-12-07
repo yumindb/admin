@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useBodyScrollLock, useEscToClose } from "@/lib/use-modal-behavior";
 import { QRCodeSVG } from "qrcode.react";
 import { X, QrCode } from "lucide-react";
+import { links } from "@/lib/links";
 
 export function CaseQrCodeButton({
   caseId,
@@ -19,7 +20,7 @@ export function CaseQrCodeButton({
   const url =
     typeof window !== "undefined"
       ? `${window.location.origin}/field-reports/new?case=${caseId}`
-      : `/field-reports/new?case=${caseId}`;
+      : links.fieldReportNew(caseId);
 
   return (
     <>

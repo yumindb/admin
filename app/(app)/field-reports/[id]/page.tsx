@@ -13,6 +13,7 @@ import { deleteFieldReportAction } from "../actions";
 // migration-2.16:office_staff/owner 處理回報的工具(下載照片、封存、刪除)
 import { OfficeReportTools } from "./office-report-tools";
 import type { FieldReport, FieldReportStatus, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
   pending: { label: "待整合", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
@@ -86,7 +87,7 @@ export default async function FieldReportDetailPage({
   // 編輯模式 — 只有作者本人 + pending 才能進
   if (editFlag === "1") {
     if (!canEdit || !profile || !REPORTERS.includes(profile.role as UserRole)) {
-      redirect(`/field-reports/${id}`);
+      redirect(links.fieldReport(id));
     }
 
     const { data: cases } = await supabase
@@ -108,7 +109,7 @@ export default async function FieldReportDetailPage({
             現場回報
           </Link>
           <span className="mx-1.5">／</span>
-          <Link href={`/field-reports/${id}`} className="hover:text-accent">
+          <Link href={links.fieldReport(id)} className="hover:text-accent">
             {formatTW(r.created_at)}
           </Link>
           <span className="mx-1.5">／</span>
@@ -155,7 +156,7 @@ export default async function FieldReportDetailPage({
         <div className="flex flex-wrap gap-2">
           {canEdit && (
             <Button asChild variant="outline" className="border-[#E0DCD6]">
-              <Link href={`/field-reports/${id}?edit=1`}>編輯</Link>
+              <Link href={links.fieldReportEdit(id)}>編輯</Link>
             </Button>
           )}
           {canEdit && (
@@ -189,7 +190,7 @@ export default async function FieldReportDetailPage({
           <NextStepHint tone="success" title="已整合進日誌">
             這筆回報已被併入{" "}
             <Link
-              href={`/logs/${r.merged_log.id}`}
+              href={links.log(r.merged_log.id)}
               className="font-medium text-accent underline"
             >
               {formatDateTW(r.merged_log.log_date)} 的施工日誌

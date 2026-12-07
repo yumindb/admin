@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formatDateTW } from "@/lib/datetime";
 import type { MyRejectedLog } from "@/lib/logs/rejected";
+import { links } from "@/lib/links";
 
 /**
  * /logs 最上面的退件提示 — 只列「自己填的」被退回日誌,每份附原因與「去修改」。
@@ -76,7 +77,7 @@ function RejectedRow({ log: l }: { log: MyRejectedLog }) {
         </p>
       </div>
       <Link
-        href={`/logs/${l.id}/edit`}
+        href={links.logEdit(l.id)}
         className="inline-flex h-11 shrink-0 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
       >
         去修改

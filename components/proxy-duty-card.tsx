@@ -6,6 +6,7 @@ import {
   proxyGraceEnd,
   type ProxyDelegation,
 } from "@/lib/leave-proxy";
+import { links } from "@/lib/links";
 
 /**
  * 現場人員的「請假代理」卡(migration-2.43)— 打卡、回報、日誌頁最上面。
@@ -50,7 +51,7 @@ export function ProxyDutyCard({
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
-                href={`/logs/new?leave=${d.leaveId}`}
+                href={links.logNew({ leave: d.leaveId })}
                 className="inline-flex h-12 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
               >
                 寫施工日誌

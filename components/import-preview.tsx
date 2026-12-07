@@ -15,6 +15,7 @@ import {
   confirmImportAction,
   type ImportMode,
 } from "@/app/(app)/cases/[id]/import/actions";
+import { links } from "@/lib/links";
 
 type ParsedState = ParseResult & { sheetName: string; fileName: string };
 
@@ -119,7 +120,7 @@ export function ImportPreview({
             : `匯入完成：新增 ${res.importedCount ?? 0} 項、更新 ${res.updatedCount ?? 0} 項，略過 ${res.skippedFromUI ?? 0} 項`
         );
         // 給 user 看 1 秒結果再跳走
-        setTimeout(() => router.push(`/cases/${caseId}`), 800);
+        setTimeout(() => router.push(links.case(caseId)), 800);
       }
     });
   }

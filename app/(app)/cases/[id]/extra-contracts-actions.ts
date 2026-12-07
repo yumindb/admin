@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { wrapDbError } from "@/lib/db/wrap-error";
+import { links } from "@/lib/links";
 
 /**
  * 追加合約 server actions(migration-2.16)。
@@ -160,7 +161,7 @@ export async function createExtraContractAction(
       };
     }
 
-    revalidatePath(`/cases/${data.case_id}`);
+    revalidatePath(links.case(data.case_id));
     return { ok: true, contractId };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "建立失敗" };
@@ -207,7 +208,7 @@ export async function updateExtraContractAction(
       .eq("id", data.contract_id);
     if (error) throw wrapDbError(error, "更新合約失敗");
 
-    revalidatePath(`/cases/${row.case_id as string}`);
+    revalidatePath(links.case(row.case_id as string));
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "更新失敗" };
@@ -260,7 +261,7 @@ export async function unbundleExtraContractAction(
       .eq("id", parsed.data.contract_id);
     if (error) throw wrapDbError(error, "刪除合約失敗");
 
-    revalidatePath(`/cases/${caseId}`);
+    revalidatePath(links.case(caseId));
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "拆解失敗" };

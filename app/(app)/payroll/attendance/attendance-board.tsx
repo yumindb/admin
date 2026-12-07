@@ -29,6 +29,7 @@ import {
 } from "@/lib/payroll/attendance-days";
 import { savePayrollSettingAction } from "../actions";
 import { saveDayAttendanceAction } from "./actions";
+import { links } from "@/lib/links";
 
 export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean };
 type CaseOpt = { id: string; label: string; code: string | null };
@@ -216,7 +217,7 @@ export function AttendanceBoard({
   function goMonth(delta: number) {
     const [y, m] = month.split("-").map(Number);
     const target = new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
-    leaveDay(() => router.push(`/payroll/attendance?month=${target}${view === "month" ? "&view=month" : ""}`));
+    leaveDay(() => router.push(links.payrollAttendance(target, view === "month" ? "month" : undefined)));
   }
 
   // 還有沒存的修改就關分頁 → 瀏覽器先問一次
@@ -520,7 +521,7 @@ function LogCheckCard({ logs, drafts }: { logs: LogCheck[]; drafts: DayDraft[] }
           const match = l.headcount !== null && l.headcount === rolled;
           return (
             <li key={l.log_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-sm">
-              <a href={`/logs/${l.log_id}`} target="_blank" rel="noopener" className="font-medium text-primary underline-offset-4 hover:text-accent hover:underline">
+              <a href={links.log(l.log_id)} target="_blank" rel="noopener" className="font-medium text-primary underline-offset-4 hover:text-accent hover:underline">
                 {l.label}
               </a>
               {l.supervisor && <span className="text-xs text-[#8A847C]">{l.supervisor} 填</span>}

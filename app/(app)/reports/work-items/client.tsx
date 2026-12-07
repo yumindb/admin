@@ -14,6 +14,7 @@ import { getCompanyShort } from "@/lib/companies";
 import { ExcelDownloadButton } from "@/components/excel-download-button";
 import { getCrossCaseSummaryXlsxAction } from "../reports-actions";
 import type { CrossCaseSummaryRow } from "@/lib/excel/cross-case-summary";
+import { links } from "@/lib/links";
 
 type CaseLite = {
   id: string;
@@ -257,7 +258,7 @@ export function WorkItemsReportClient({
                     <Td className="whitespace-nowrap">{r.caseCompany ? getCompanyShort(r.caseCompany) : "—"}</Td>
                     <Td className="break-keep">
                       <Link
-                        href={`/cases/${r.caseId}`}
+                        href={links.case(r.caseId)}
                         className="text-foreground hover:text-accent hover:underline underline-offset-2"
                       >
                         {r.caseName}

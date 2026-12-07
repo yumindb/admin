@@ -15,6 +15,7 @@ import {
   type UndoRow,
 } from "@/lib/import-plan";
 import type { ParsedNode } from "@/lib/tender-parser";
+import { links } from "@/lib/links";
 
 const UuidSchema = z.string().uuid();
 
@@ -333,12 +334,12 @@ export async function confirmImportAction(payload: ConfirmPayload) {
     })
     .eq("id", importId);
 
-  revalidatePath(`/cases/${payload.caseId}`);
+  revalidatePath(links.case(payload.caseId));
   return { ok: true, importedCount, updatedCount, skippedFromUI };
 }
 
 export async function redirectAfterImport(caseId: string) {
-  redirect(`/cases/${caseId}`);
+  redirect(links.case(caseId));
 }
 
 export type UndoImportResult = {
@@ -417,7 +418,7 @@ export async function undoImportAction(payload: {
       .delete()
       .in("id", chunk);
     if (delErr) {
-      revalidatePath(`/cases/${caseId}`);
+      revalidatePath(links.case(caseId));
       return { ok: false, error: "刪除工項失敗：" + delErr.message };
     }
   }
@@ -427,11 +428,11 @@ export async function undoImportAction(payload: {
     .delete()
     .eq("id", importId);
   if (impDelErr) {
-    revalidatePath(`/cases/${caseId}`);
+    revalidatePath(links.case(caseId));
     return { ok: false, error: "刪除匯入紀錄失敗：" + impDelErr.message };
   }
 
-  revalidatePath(`/cases/${caseId}`);
+  revalidatePath(links.case(caseId));
   return {
     ok: true,
     deleted: plan.deletableIds.length,

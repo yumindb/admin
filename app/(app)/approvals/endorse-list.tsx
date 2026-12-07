@@ -4,6 +4,7 @@ import { NextStepHint } from "@/components/next-step-hint";
 import { formatDateTW } from "@/lib/datetime";
 import { formatWeatherSummary } from "@/lib/daily-log";
 import type { DailyLog } from "@/lib/types";
+import { links } from "@/lib/links";
 
 type LogRow = DailyLog & {
   cases: { name: string; code: string | null } | null;
@@ -51,7 +52,7 @@ export function EndorseList({ logs }: { logs: LogRow[] }) {
           {logs.map((l) => (
             <li key={l.id}>
               <Link
-                href={`/approvals/${l.id}`}
+                href={links.approval(l.id)}
                 className="block rounded-lg border border-[#E0DCD6] bg-card p-4 transition-colors hover:border-accent md:p-5"
               >
                 <div className="flex items-start justify-between gap-3">

@@ -52,6 +52,7 @@ import type {
   FieldReport,
   QuoteStatus,
 } from "@/lib/types";
+import { links } from "@/lib/links";
 
 type LegacyExtraRow = DailyLogExtraItem & {
   log_id: string;
@@ -344,7 +345,7 @@ export default async function CaseDetailPage({
         tone: a.stage === "approve" ? "success" : "default",
         label: `${who ? who + " " : ""}${STAGE_ACT[a.stage] ?? a.stage}`,
         detail: dateLabel,
-        href: `/logs/${a.log_id}`,
+        href: links.log(a.log_id),
       });
     } else {
       timeline.push({
@@ -354,7 +355,7 @@ export default async function CaseDetailPage({
         tone: "danger",
         label: `${who ? who + " " : ""}退回${dateLabel}`,
         detail: a.comment,
-        href: `/logs/${a.log_id}`,
+        href: links.log(a.log_id),
       });
     }
   }
@@ -403,7 +404,7 @@ export default async function CaseDetailPage({
       tone: "default",
       label: `${author} 新增現場回報`,
       detail: note ? (note.length > 30 ? note.slice(0, 30) + "…" : note) : null,
-      href: `/field-reports/${r.id}`,
+      href: links.fieldReport(r.id),
     });
   }
 
@@ -451,7 +452,7 @@ export default async function CaseDetailPage({
         caption: p.caption,
         date: log.log_date,
         source: "log",
-        href: `/logs/${log.id}`,
+        href: links.log(log.id),
       });
     }
   }
@@ -470,7 +471,7 @@ export default async function CaseDetailPage({
         caption: p.caption,
         date,
         source: "report",
-        href: `/field-reports/${row.id}`,
+        href: links.fieldReport(row.id),
       });
     }
   }
@@ -574,7 +575,7 @@ export default async function CaseDetailPage({
                 className="border-[#E0DCD6] size-9 sm:h-9 sm:w-auto sm:px-4"
                 title="編輯案件"
               >
-                <Link href={`/cases/${id}/edit`}>
+                <Link href={links.caseEdit(id)}>
                   <PencilIcon className="size-4" aria-hidden />
                   <span className="hidden sm:inline">編輯</span>
                 </Link>
@@ -591,7 +592,7 @@ export default async function CaseDetailPage({
                 size="sm"
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <Link href={`/cases/${id}/import`}>匯入工項</Link>
+                <Link href={links.caseImport(id)}>匯入工項</Link>
               </Button>
             </>
           )}
@@ -703,7 +704,7 @@ export default async function CaseDetailPage({
             size="lg"
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
-            <Link href={`/cases/${id}/import`}>匯入工項</Link>
+            <Link href={links.caseImport(id)}>匯入工項</Link>
           </Button>
         </div>
       ) : (
@@ -727,7 +728,7 @@ export default async function CaseDetailPage({
           </span>
         </h2>
         <Link
-          href={`/reports/attendance?case=${c.id}`}
+          href={links.reportAttendance({ case: c.id })}
           className="text-sm text-accent underline-offset-2 hover:underline"
         >
           完整出勤報表 →
@@ -942,7 +943,7 @@ function LegacyAggregateTable<
                   >
                     {c.key === "log_date" ? (
                       <Link
-                        href={`/logs/${row.log_id}`}
+                        href={links.log(row.log_id)}
                         className="text-accent underline-offset-2 hover:underline"
                       >
                         {display}

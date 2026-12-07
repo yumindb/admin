@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { submitLeaveAction } from "../actions";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import type { LeaveType } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const TYPES: LeaveType[] = [
   "personal",
@@ -83,7 +84,7 @@ export function LeaveRequestForm({
         setError(res.error);
         return;
       }
-      router.push(`/leaves/${res.requestId}`);
+      router.push(links.leave(res.requestId));
     });
   }
 

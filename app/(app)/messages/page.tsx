@@ -13,6 +13,7 @@ import { formatDateTW, formatTW } from "@/lib/datetime";
 import { NextStepHint } from "@/components/next-step-hint";
 import { MessageList } from "./message-list";
 import type { ApprovalStage, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 /**
  * 消息中心(2026-08-04)。
@@ -122,7 +123,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
         {pending.logs.map((log) => (
           <li key={log.id}>
             <Link
-              href={`/approvals/${log.id}`}
+              href={links.approval(log.id)}
               className="block rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3.5 transition-colors hover:border-accent active:bg-[#FEF3C7]"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -144,7 +145,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
         {pending.leaves.map((r) => (
           <li key={r.id}>
             <Link
-              href={`/leaves/${r.id}`}
+              href={links.leave(r.id)}
               className="block rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3.5 transition-colors hover:border-accent active:bg-[#FEF3C7]"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

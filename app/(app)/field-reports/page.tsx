@@ -12,6 +12,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations, loadProfileNames } from "@/lib/logs/proxy";
 import type { FieldReport, FieldReportStatus, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
   pending: { label: "待整合", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
@@ -429,7 +430,7 @@ function ReportCard({
 
   return (
     <Link
-      href={`/field-reports/${r.id}`}
+      href={links.fieldReport(r.id)}
       className="block overflow-hidden rounded-xl border-2 border-[#E0DCD6] bg-card transition-colors hover:border-accent active:bg-[#FAF7F2]"
     >
       {/* Header */}

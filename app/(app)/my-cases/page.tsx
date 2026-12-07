@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatDateTW } from "@/lib/datetime";
+import { links } from "@/lib/links";
 
 /**
  * 現場人員專屬「我的案場」頁。
@@ -191,13 +192,13 @@ export default async function MyCasesPage() {
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
-                    href={`/attendance?case=${c.id}`}
+                    href={links.attendanceAt(c.id)}
                     className="inline-flex h-11 items-center rounded-md border border-primary px-4 text-sm text-primary hover:bg-primary/5"
                   >
                     打卡
                   </Link>
                   <Link
-                    href={`/field-reports/new?case=${c.id}`}
+                    href={links.fieldReportNew(c.id)}
                     className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground hover:bg-primary/90"
                   >
                     新增回報

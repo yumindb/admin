@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { formatDateTW } from "@/lib/datetime";
 import { getCompanyShort } from "@/lib/companies";
+import { links } from "@/lib/links";
 
 export type UnsignedRow = {
   kind: "extra" | "unsigned";
@@ -305,7 +306,7 @@ export function UnsignedReportClient({
                 >
                   <Td>
                     <Link
-                      href={`/logs/${r.logId}`}
+                      href={links.log(r.logId)}
                       className="text-accent underline-offset-2 hover:underline"
                     >
                       {formatDateTW(r.logDate)}
@@ -316,7 +317,7 @@ export function UnsignedReportClient({
                   </Td>
                   <Td>
                     <Link
-                      href={`/cases/${r.caseId}`}
+                      href={links.case(r.caseId)}
                       className="block text-foreground hover:text-accent hover:underline underline-offset-2"
                     >
                       {r.caseName}

@@ -16,6 +16,7 @@ import { formatTW } from "@/lib/datetime";
 import { NextStepHint } from "@/components/next-step-hint";
 import { EmptyNote, MonitorHeader, NotReadyNotice, Pill, hrefWith, personText, roleText } from "../monitor-ui";
 import { StatusControl } from "./status-control";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -121,7 +122,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Sea
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   {r.user_id && (
                     <Link
-                      href={`/system/timeline/${r.user_id}?days=90&day=${taipeiDayOf(r.created_at)}&at=${r.id}#fb-${r.id}`}
+                      href={`${links.timeline(r.user_id)}?days=90&day=${taipeiDayOf(r.created_at)}&at=${r.id}#fb-${r.id}`}
                       className="text-primary underline-offset-4 hover:underline"
                     >
                       看他當時的使用足跡 →

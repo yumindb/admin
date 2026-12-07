@@ -41,6 +41,7 @@ import {
   groupWorkItemsByAncestor,
   type WorkItemGroup,
 } from "@/lib/work-item-grouping";
+import { links } from "@/lib/links";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   draft: { label: "草稿", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
@@ -455,7 +456,7 @@ export default async function LogDetailPage({
               variant="outline"
               className="border-[#E0DCD6]"
             >
-              <Link href={`/logs/${id}/edit`}>編輯</Link>
+              <Link href={links.logEdit(id)}>編輯</Link>
             </Button>
           )}
           {/* 代理人的草稿:代理結束(假單取消 / 退回)後不能再改,但要刪得掉 */}
@@ -485,7 +486,7 @@ export default async function LogDetailPage({
                 asChild
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
-                <Link href={`/approvals/${id}`}>加簽</Link>
+                <Link href={links.approval(id)}>加簽</Link>
               </Button>
             )}
           {l.status === "submitted" &&
@@ -495,7 +496,7 @@ export default async function LogDetailPage({
               asChild
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              <Link href={`/approvals/${id}`}>
+              <Link href={links.approval(id)}>
                 前往{STAGE_LABEL_SHORT[l.current_stage] ?? "簽核"}
               </Link>
             </Button>
@@ -520,7 +521,7 @@ export default async function LogDetailPage({
               variant="outline"
               className="border-[#E0DCD6]"
             >
-              <Link href={`/logs/new?from=${id}`}>複製為新日誌</Link>
+              <Link href={links.logNew({ from: id })}>複製為新日誌</Link>
             </Button>
           )}
         </div>

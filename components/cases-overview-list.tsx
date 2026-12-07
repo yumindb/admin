@@ -23,6 +23,7 @@ import {
 } from "@/lib/case-progress";
 import { getCompanyShort } from "@/lib/companies";
 import type { Case, CaseStatus, LogPhoto } from "@/lib/types";
+import { links } from "@/lib/links";
 
 // re-export 讓既有 import { CaseStats } from this file 仍可用
 export type { CaseStats };
@@ -425,7 +426,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
   const health: CaseHealth | null = c.status === "active" ? caseHealth(stats) : null;
   return (
     <div className="group rounded-lg border border-[#E0DCD6] bg-card p-5 transition-colors hover:border-accent">
-      <Link href={`/cases/${c.id}`} className="block">
+      <Link href={links.case(c.id)} className="block">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="shrink-0 rounded-md border border-[#E0DCD6] bg-[#F5F1EC] px-2 py-0.5 text-xs font-medium text-primary">
@@ -489,7 +490,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
 
       {stats.photos.length > 0 && (
         <Link
-          href={`/logs?case=${c.id}`}
+          href={links.logsOfCase(c.id)}
           className="mt-4 block"
           title={`此案件目前共 ${stats.photoTotal} 張日誌照片`}
         >
@@ -520,7 +521,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
 
       <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
         <Link
-          href={`/logs?case=${c.id}`}
+          href={links.logsOfCase(c.id)}
           className="flex items-baseline justify-between rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-[#F5F1EC] hover:text-primary"
           title="查看此案件的施工日誌"
         >
@@ -530,7 +531,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
           </span>
         </Link>
         <Link
-          href={`/cases/${c.id}`}
+          href={links.case(c.id)}
           className="flex items-baseline justify-between rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-[#F5F1EC] hover:text-primary"
           title="查看工項清單"
         >

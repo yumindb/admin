@@ -15,6 +15,7 @@ import {
 import { canBeProxy, canDesignateProxy, isLeaveOver } from "@/lib/leave-proxy";
 import { isProxyFeatureReady } from "@/lib/logs/proxy";
 import type { LeaveType, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const LEAVE_TYPES = [
   "personal",
@@ -276,7 +277,7 @@ export async function approveLeaveAction(input: {
   });
 
   revalidatePath("/leaves");
-  revalidatePath(`/leaves/${req.id}`);
+  revalidatePath(links.leave(req.id));
   return { ok: true };
 }
 
@@ -354,7 +355,7 @@ export async function rejectLeaveAction(input: {
   }
 
   revalidatePath("/leaves");
-  revalidatePath(`/leaves/${req.id}`);
+  revalidatePath(links.leave(req.id));
   return { ok: true };
 }
 
@@ -401,7 +402,7 @@ export async function cancelLeaveAction(input: {
   }
 
   revalidatePath("/leaves");
-  revalidatePath(`/leaves/${req.id}`);
+  revalidatePath(links.leave(req.id));
   return { ok: true };
 }
 
@@ -481,7 +482,7 @@ export async function updateLeaveProxyAction(input: {
   if (nextProxy) announceProxyAssigned(requestId, me.id);
 
   revalidatePath("/leaves");
-  revalidatePath(`/leaves/${requestId}`);
+  revalidatePath(links.leave(requestId));
   return { ok: true };
 }
 

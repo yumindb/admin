@@ -22,6 +22,7 @@ import type {
   DailyLogUnsignedItem,
   DailyLogWorkItem,
 } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -316,7 +317,7 @@ export default async function DashboardPage() {
       targetId: r.id,
       title: `${r.cases?.code ?? ""}${r.cases?.code ? "｜" : ""}${r.cases?.name ?? "（已刪除）"}`,
       detail: `${r.profiles?.full_name ?? "主任"} 的 ${r.log_date} 日誌已退回 ${days} 天，尚未重送`,
-      href: `/logs/${r.id}`,
+      href: links.log(r.id),
     });
   }
   for (const c of staleCases.slice(0, 10)) {
@@ -325,7 +326,7 @@ export default async function DashboardPage() {
       targetId: c.id,
       title: `${c.code ?? ""}${c.code ? "｜" : ""}${c.name}`,
       detail: `已 ${c.daysSinceLog} 天沒有新日誌`,
-      href: `/cases/${c.id}`,
+      href: links.case(c.id),
     });
   }
 

@@ -19,6 +19,7 @@ import { ProxyDutyCard } from "@/components/proxy-duty-card";
 import { RejectedLogsCard } from "@/components/rejected-logs-card";
 import { loadMyRejectedLogs } from "@/lib/logs/rejected";
 import type { DailyLog, LogStatus } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   draft: { label: "草稿", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
@@ -378,7 +379,7 @@ export default async function LogsPage({
                           }`}
                         >
                           <Link
-                            href={`/logs/${l.id}`}
+                            href={links.log(l.id)}
                             className="flex items-start justify-between gap-2 py-2.5 pl-3.5 pr-14 transition-colors hover:bg-[#F5F1EC] md:gap-3 md:py-3 md:pl-5 md:pr-16"
                           >
                             <div className="min-w-0 flex-1">
@@ -448,7 +449,7 @@ export default async function LogsPage({
                           </Link>
                           {canCopyLog && (
                             <Link
-                              href={`/logs/new?from=${l.id}`}
+                              href={links.logNew({ from: l.id })}
                               aria-label={`複製 ${formatDateTW(l.log_date)} 的日誌為新日誌`}
                               title="複製為新日誌"
                               className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-[#E0DCD6] hover:bg-white hover:text-accent md:right-2"

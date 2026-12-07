@@ -11,6 +11,7 @@ import { useState } from "react";
 import { getCompanyShort } from "@/lib/companies";
 import { formatDateTW } from "@/lib/datetime";
 import type { CaseStatus } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export type CaseOverviewRow = {
   caseId: string;
@@ -146,7 +147,7 @@ export function CasesOverviewReportClient({
                 <tr key={r.caseId} className="border-b border-[#E0DCD6]">
                   <td className="h-12 px-3">
                     <Link
-                      href={`/cases/${r.caseId}`}
+                      href={links.case(r.caseId)}
                       className="font-medium text-primary underline-offset-2 hover:text-accent hover:underline"
                     >
                       {r.caseName}

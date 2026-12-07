@@ -23,6 +23,7 @@ import {
   type PendingClock,
 } from "@/lib/offline-clock-queue";
 import { clockAction } from "./actions";
+import { links } from "@/lib/links";
 
 export type CaseOption = {
   id: string;
@@ -273,7 +274,7 @@ export function AttendanceClient({
                 action: {
                   label: "順手填日誌",
                   onClick: () =>
-                    router.push(`/logs/new?case=${effectiveCaseId}`),
+                    router.push(links.logNew({ case: effectiveCaseId })),
                 },
               }
             : showQuickPhotoAction
@@ -282,7 +283,7 @@ export function AttendanceClient({
                   action: {
                     label: "順手拍張照",
                     onClick: () =>
-                      router.push(`/field-reports/new?case=${effectiveCaseId}`),
+                      router.push(links.fieldReportNew(effectiveCaseId)),
                   },
                 }
               : {}),

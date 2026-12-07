@@ -22,6 +22,7 @@ import {
   type PendingReport,
 } from "@/lib/offline-report-queue";
 import type { FieldReportPhoto } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export type CaseOption = CasePickerOption;
 
@@ -403,7 +404,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
         }
         toast.success(reportId ? "回報已更新" : "回報已送出");
         clearDraft();
-        router.push(`/field-reports/${res.reportId}`);
+        router.push(links.fieldReport(res.reportId!));
       } catch (e) {
         const msg = (e as Error).message ?? "未知錯誤";
         if (!reportId && isOfflineErrorMessage(msg)) {

@@ -37,6 +37,7 @@ import type {
   DailyLogWorkItem,
 } from "@/lib/types";
 import { labelProxyFillers } from "@/lib/logs/proxy";
+import { links } from "@/lib/links";
 
 const ROLE_LABEL: Record<string, string> = {
   site_supervisor: "工地主任",
@@ -113,14 +114,14 @@ export default async function ApprovalDetailPage({
 
   // 已處理過或當前不在我的關卡 → 回 detail / 列表
   if (endorseMode) {
-    if (!canEndorseLog(l)) redirect(`/logs/${id}`);
+    if (!canEndorseLog(l)) redirect(links.log(id));
     const endorsed = await findEndorsedLogIds(supabase, actor.id, [
       { id, submitted_at: l.submitted_at ?? null },
     ]);
-    if (endorsed.has(id)) redirect(`/logs/${id}`);
+    if (endorsed.has(id)) redirect(links.log(id));
   } else {
-    if (l.status !== "submitted") redirect(`/logs/${id}`);
-    if (l.current_stage !== allowedStage) redirect(`/logs/${id}`);
+    if (l.status !== "submitted") redirect(links.log(id));
+    if (l.current_stage !== allowedStage) redirect(links.log(id));
   }
   const stageCopy = STAGE_COPY[panelStage];
 
@@ -317,7 +318,7 @@ export default async function ApprovalDetailPage({
             role === "owner" ||
             (role === "site_supervisor" && l.supervisor_id === actor.id)) && (
             <Link
-              href={`/logs/${id}/edit`}
+              href={links.logEdit(id)}
               className="inline-flex min-h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               直接修改這份

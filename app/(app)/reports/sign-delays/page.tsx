@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatDateTW } from "@/lib/datetime";
 import type { ApprovalStage } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -265,7 +266,7 @@ export default async function SignDelaysPage() {
             {topPending.map((p) => (
               <li key={p.id}>
                 <Link
-                  href={`/approvals/${p.id}`}
+                  href={links.approval(p.id)}
                   className="block px-4 py-3 transition-colors hover:bg-[#FAF7F2]"
                 >
                   <div className="flex items-baseline justify-between gap-3">

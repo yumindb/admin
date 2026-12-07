@@ -27,6 +27,7 @@ import {
   fillWeekScheduleAction,
   setDayScheduleAction,
 } from "./actions";
+import { links } from "@/lib/links";
 
 export type StaffOpt = { id: string; name: string; role: string; company: string | null };
 export type CaseOpt = { id: string; label: string; paused: boolean };
@@ -115,19 +116,19 @@ export function ScheduleGrid({
       {/* 週導覽 + 工具列 */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex items-center rounded-md border border-[#E0DCD6] bg-white">
-          <Link href={`/schedule?week=${prevWeek}`} className="px-2 py-2 text-muted-foreground hover:text-accent" title="上一週">
+          <Link href={links.schedule(prevWeek)} className="px-2 py-2 text-muted-foreground hover:text-accent" title="上一週">
             <ChevronLeft className="size-4" />
           </Link>
           <span className="px-2 text-sm font-medium text-primary">
             {shortDateLabel(dates[0])} – {shortDateLabel(dates[6])}
             <span className="ml-1 text-xs font-normal text-muted-foreground">{dates[0].slice(0, 4)} 年</span>
           </span>
-          <Link href={`/schedule?week=${nextWeek}`} className="px-2 py-2 text-muted-foreground hover:text-accent" title="下一週">
+          <Link href={links.schedule(nextWeek)} className="px-2 py-2 text-muted-foreground hover:text-accent" title="下一週">
             <ChevronRight className="size-4" />
           </Link>
         </div>
         {weekStart !== thisWeek && (
-          <Link href={`/schedule?week=${thisWeek}`} className="text-sm text-primary underline-offset-4 hover:underline">
+          <Link href={links.schedule(thisWeek)} className="text-sm text-primary underline-offset-4 hover:underline">
             回本週
           </Link>
         )}

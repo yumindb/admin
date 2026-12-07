@@ -23,6 +23,7 @@ import {
   personText,
   roleText,
 } from "../monitor-ui";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +128,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
                     <tr key={a.user_id} className="border-b border-[#E0DCD6]/60 last:border-0 hover:bg-[#FAF7F2]">
                       <td className="px-4 py-2.5">
                         <Link
-                          href={hrefWith(`/system/timeline/${a.user_id}`, {}, { days: String(days) })}
+                          href={hrefWith(links.timeline(a.user_id), {}, { days: String(days) })}
                           className="font-medium text-primary underline-offset-4 hover:underline"
                         >
                           {personText(person, a.user_id)}

@@ -10,6 +10,7 @@ import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { REVIEW_STAGE, canEndorseLog } from "@/lib/approvals/review-stage";
 import { extractStoragePath } from "@/lib/supabase/storage";
 import type { ApprovalStage, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const SIGNATURE_BUCKET = "signatures";
 
@@ -257,7 +258,7 @@ export async function approveStageAction(
   }
 
   revalidatePath("/approvals");
-  revalidatePath(`/logs/${payload.logId}`);
+  revalidatePath(links.log(payload.logId));
   return { ok: true as const };
 }
 
@@ -331,7 +332,7 @@ export async function endorseLogAction(payload: ActPayload) {
   }
 
   revalidatePath("/approvals");
-  revalidatePath(`/logs/${payload.logId}`);
+  revalidatePath(links.log(payload.logId));
   return { ok: true as const };
 }
 
@@ -404,7 +405,7 @@ export async function rejectStageAction(payload: ActPayload) {
   });
 
   revalidatePath("/approvals");
-  revalidatePath(`/logs/${payload.logId}`);
+  revalidatePath(links.log(payload.logId));
   return { ok: true as const };
 }
 
@@ -584,7 +585,7 @@ export async function forceRejectStuckLogAction(payload: {
   });
 
   revalidatePath("/approvals");
-  revalidatePath(`/logs/${payload.logId}`);
+  revalidatePath(links.log(payload.logId));
   return { ok: true as const };
 }
 
@@ -677,7 +678,7 @@ export async function revokeApprovalAction(payload: {
 
   revalidatePath("/approvals");
   revalidatePath("/logs");
-  revalidatePath(`/logs/${payload.logId}`);
+  revalidatePath(links.log(payload.logId));
   return { ok: true as const };
 }
 
@@ -741,7 +742,7 @@ export async function nextPendingRedirect(currentLogId: string) {
     .order("submitted_at", { ascending: true });
   const candidates = (data ?? []) as { id: string; submitted_at: string | null }[];
   if (candidates.length > 0) {
-    redirect(`/approvals/${candidates[0].id}`);
+    redirect(links.approval(candidates[0].id));
   }
   redirect("/approvals");
 }

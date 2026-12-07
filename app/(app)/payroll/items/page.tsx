@@ -13,6 +13,7 @@ import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem }
 import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ItemsBoard, type ItemsPerson } from "./items-board";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +144,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       {monthLocked && (
         <NextStepHint tone="muted" title={`${Number(month.slice(5))} 月的薪資已經結算鎖定`} className="mb-5">
           這個月的單筆項目不能再改；每月固定項目和勞健保還是可以改，但只會影響還沒結算的月份。要改這個月，先到{" "}
-          <Link href={`/payroll/close?month=${month}`} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
+          <Link href={links.payrollClose(month)} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
           {" "}重新開啟。
         </NextStepHint>
       )}

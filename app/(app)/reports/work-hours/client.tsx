@@ -12,6 +12,7 @@ import { WEEKDAY_LABEL, type PayrollSettings } from "@/lib/payroll/settings";
 import type { PersonWorkHours } from "@/lib/payroll/work-hours-data";
 import { ANOMALY_LABEL, minutesToHoursLabel, taipeiTime } from "@/lib/payroll/work-hours";
 import { exportWorkHoursXlsxAction } from "./actions";
+import { links } from "@/lib/links";
 
 const h = minutesToHoursLabel;
 const selectCls = "h-10 rounded-md border border-[#E0DCD6] bg-white px-2 text-sm";
@@ -32,7 +33,7 @@ export function WorkHoursClient({
   settings: PayrollSettings;
 }) {
   const router = useRouter();
-  const go = (m: string, u: string | null) => router.push(`/reports/work-hours?month=${m}${u ? `&user=${u}` : ""}`);
+  const go = (m: string, u: string | null) => router.push(links.reportWorkHours(m, u));
 
   const anomalies = people.flatMap((p) => p.summary.anomalies.map((a) => ({ ...a, user: p.user })));
   anomalies.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -88,7 +89,7 @@ export function WorkHoursClient({
                   <span className="text-xs text-muted-foreground">{a.detail}</span>
                   {a.kind !== "absent" && (
                     <Link
-                      href={`/reports/attendance?user=${a.user.id}&from=${a.date}&to=${a.date}`}
+                      href={links.reportAttendance({ user: a.user.id, from: a.date, to: a.date })}
                       className="ml-auto text-xs text-primary underline-offset-4 hover:underline"
                     >
                       去補登 →
