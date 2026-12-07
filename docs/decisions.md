@@ -1966,3 +1966,15 @@ Evelyn 不在裕民公司裡。Phil 和員工開始在測試站試用後，她�
 驗證（本機連測試站資料庫，帳號 `boss`）：故意打錯目前密碼 → 記成一筆「操作沒成功＋有跳提示」，帶 request id 與操作名稱；
 回報視窗空白送出 → 記到提示，時間與點擊相差不到 0.1 秒；送出一則回報 → 出現在清單，改狀態、跳到足跡並標出那一則都正常；
 手機寬度（375）下標籤不擋底部導覽列與「新日誌」按鈕。
+
+## 2026-12-07 — 測試網址對外開放（關閉 Vercel Authentication）
+
+Evelyn 用 Phil 的帳號（`owner`）加正式站密碼在測試站登入成功後，指示「關掉登入保護」。`xuan` 確認是真實員工，保留。
+
+- 關之前先換掉九個假帳號的共用密碼：做使用足跡功能的 session 回報舊密碼曾被印進它的工具輸出。新增 `scripts/rotate-test-password.mjs`
+  （產生新密碼 → 設到假帳號 → 寫回 `.env.development.local`，不顯示）。驗證：新密碼可登入、舊密碼被拒。
+- Vercel 專案設定：`ssoProtection` 關閉；`gitForkProtection` 明確設為 true（先前從 API 讀不到它的狀態）。
+- 驗證：未登入 Vercel 的情況下 `https://yumin-admin-test.vercel.app/login` 回 200 並顯示測試站色條；未登入系統開 `/dashboard` 會被導回登入頁；
+  正式站登入頁照常、沒有色條。
+- 沒做：簽名檔沒有換成樣本圖（Evelyn 要測真實狀況；PDF 裡本來也有簽名）；兩個 Supabase 專案的開放註冊／Leaked password protection 還沒在後台確認。
+

@@ -53,8 +53,11 @@ Preview 不能帶 LINE 與排程金鑰。對不上就**建置失敗**，勾錯�
     沒有 LINE 的變數 → 測試網址不會發通知給真人。
   - ⚠ 2026-12-02 以前所有變數是 Production＋Preview 都勾，**任何分支的預覽網址其實都連著正式站資料庫**。
     新增變數時 Vercel 預設三個環境全勾，記得改。
-- **要先登入 Vercel 才打得開**：專案的 Deployment Protection（Vercel Authentication）對 production 網域以外的網址都開著，
-  所以測試網址要用 `yumindb` 這個 Vercel 帳號登入才看得到。測試站有真實姓名與手寫簽名，而且帳號共用一組密碼 — 這道門不要關。
+- **測試網址是公開的，不用登入 Vercel**（2026-12-07，Evelyn 指示關閉 Vercel Authentication — Phil 和員工沒有 Vercel 帳號，
+  要能直接打開測試站）。現在擋在前面的只有系統自己的帳號密碼＋登入鎖定，跟正式站相同。
+  同時變成公開的還有：`test` 分支每一版自己的網址、正式站每一筆部署自己的網址（登入與正式站相同）。
+  開放前做完的事：建置檢查、只建 `main`／`test`、複製來的帳號換成隨機密碼、早期測試帳號停用、假帳號共用密碼換新、
+  Git Fork Protection 明確設為開。**要再關起來**：Vercel → Settings → Deployment Protection → Vercel Authentication 打開（Standard Protection）。
 - **只建 `main` 和 `test` 兩個分支**（`vercel.json` 的 `ignoreCommand`，2026-12-06）：其他分支推上去 Vercel 會直接略過，
   不佔建置額度，也不會多出一個帶著測試站金鑰的預覽網址。repo 是公開的 — 別人從 fork 發的 PR 靠 Vercel 的 Git Fork Protection 擋
   （Settings → Git），`ignoreCommand` 另外擋掉 repo 擁有者不是 `yumindb` 的建置。
@@ -64,6 +67,8 @@ Preview 不能帶 LINE 與排程金鑰。對不上就**建置失敗**，勾錯�
 ## 測試帳號
 
 下面九個假帳號共用一組密碼，寫在本機 `.env.development.local` 的 `TEST_ACCOUNT_PASSWORD`（不放 repo — repo 是公開的）。
+密碼外流時（貼進對話、截圖、被印進工具輸出）跑 `node scripts/rotate-test-password.mjs` 換一組新的：它會設到九個假帳號上並寫回那個檔，不會顯示在畫面上。
+（2026-12-07 換過一次：舊密碼曾被印進一個開發 session 的工具輸出，測試網址公開前先換掉。）
 **真實員工用他們在正式站的帳號密碼登入測試站**（2026-12-07，Evelyn：員工要一起測試，不想讓他們多記一組密碼）：
 密碼搬不過來，所以測試站在登入失敗時會向正式站的登入服務確認一次，對了就把測試站這個帳號的密碼設成同一組
 （`lib/auth/prod-password-fallback.ts`；Vercel Preview 的 `LOGIN_FALLBACK_SUPABASE_URL`／`_ANON_KEY`）。

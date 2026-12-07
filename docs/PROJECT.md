@@ -215,7 +215,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 - **Push `main` → Vercel 自動 deploy**（Hobby plan）。
 - **Push `test` 分支 → Vercel 測試站**（2026-12-02 起）：同一個 Vercel 專案的 Preview 環境，環境變數指到測試站資料庫，
-  網址要先用 yumindb 登入 Vercel 才打得開。正式站的資料庫／LINE／排程金鑰只給 Production。見 [`TEST-ENV.md`](TEST-ENV.md)。
+  網址 https://yumin-admin-test.vercel.app（2026-12-07 起公開，不用登入 Vercel；員工用正式站的帳號密碼登入）。正式站的資料庫／LINE／排程金鑰只給 Production。見 [`TEST-ENV.md`](TEST-ENV.md)。
 - ⚠ **Vercel Hobby 限制**：cron 只能每日一次、數量有限。`vercel.json` 違反限制會造成
   **silent deploy failure**（push 後完全不 deploy、無報錯）— 踩過一次（2026-05-17）。
   改 `vercel.json` 後務必確認 deploy 有觸發。
