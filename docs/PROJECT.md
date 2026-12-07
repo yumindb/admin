@@ -141,6 +141,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/payroll/close` | **月結**（D3，要薪資權限）：一個月每人實領多少 — 上面是合計與「本薪＋加班費＋加項−扣項−勞健保」，下面每人一列、點開看算式；確認鎖定後存成快照、出勤與當月單筆不能再改，可重新開啟；Excel 下載 |
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
 | `/roadmap` | **預計時程**（2026-12，給 Phil）：選單沒有連結、只有 owner 看得到（其他人 404）。地基時程、Phil 排功能先後並存檔（`app_settings` 的 `roadmap.ranking`，service role 寫入）、照排序推估預計月份、已完成的工作。內容在 `app/(app)/roadmap/content.ts`，**頁面不顯示時數**；repo 公開，不放金額與內部細節 |
+| `/system/timeline` `/system/timeline/[id]` `/system/feedback` | **使用足跡／問題回報**（2026-12，只有系統管理者）：誰用過、最後停在哪、被擋住幾次；點進去看某個人一步一步做了什麼；測試站「回報問題」送來的內容。見下方「系統監控」節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/api/cron/*` | Vercel cron 入口（見下方「排程」節） |
 | `/api/line/webhook` | LINE 官方帳號 webhook（綁定碼、解除綁定；詳見 [`docs/LINE.md`](LINE.md)） |
@@ -168,6 +169,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   field_reports, daily_log_revisions, extra_contracts, login_attempts, audit_logs,
   attendance_events, leave_requests, leave_approvals, line_bindings,
   notification_queue, app_messages, app_settings, request_logs, error_logs,
+  blocked_messages, feedback_reports,
   employee_pay_profiles, holidays, shift_templates, schedule_entries, day_off_requests,
   attendance_days, pay_items, employee_pay_items, pay_month_items, employee_insurance,
   pay_runs, pay_slips（+ storage buckets:
@@ -227,8 +229,9 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 ## 系統監控（2026-09-26）
 
-四頁：`/reports/logins` 登入紀錄、`/system/usage` 常用操作、`/system/slow` 慢請求、`/system/errors` 錯誤紀錄。
-後三頁與上方的「系統監控」入口**只有 `SYSTEM_ADMIN_USERNAMES` 名單上的帳號看得到**（Vercel 環境變數，
+六頁：`/system/timeline` 使用足跡、`/system/feedback` 問題回報（這兩頁 2026-12-07 加，見本節最後）、
+`/reports/logins` 登入紀錄、`/system/usage` 常用操作、`/system/slow` 慢請求、`/system/errors` 錯誤紀錄。
+`/system/*` 與上方的「系統監控」入口**只有 `SYSTEM_ADMIN_USERNAMES` 名單上的帳號看得到**（Vercel 環境變數，
 逗號分隔的登入帳號；目前是 `admin` = Evelyn）。名單外的人打網址是 404；登入紀錄仍照舊開給助理 / 老闆。
 本機開發的名單放 `.env.development.local`。
 
@@ -249,6 +252,39 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 ⚠ **新增頁面或 server action 時，要在 `lib/monitor/labels.ts` 加中文名稱** —
 `lib/__tests__/monitor.test.ts` 會掃 `app/` 底下所有 page 與 `'use server'` 檔，漏了測試會失敗。
+
+### 使用足跡與問題回報（2026-12-07，migration-2.47）
+
+目的：Evelyn 不在裕民公司裡，Phil 和員工在測試站試用時她看不到。這三樣讓她事後看得到「誰試了什麼、試到哪裡、卡在哪裡」。
+**正式站也會記被擋住的訊息**（套了 2.47 之後）；「回報問題」按鈕只在測試站出現。
+
+- **被擋住的訊息**（`blocked_messages`，保留 90 天）= 使用者看到的錯誤／警告提示，加上操作送出後回來是「沒成功」。
+  **不放 `error_logs`**：那邊是「程式壞了」，這邊是「系統照規則擋下來」（密碼不對、欄位沒填、狀態不允許），混在一起會把真正的錯誤淹掉。
+  - 畫面跳出的提示：`components/blocked-message-reporter.tsx` 訂閱 sonner（`useSonner()`），`toast.error` / `toast.warning` 都會被記 —
+    **不用改任何一個呼叫 toast 的地方**，新寫的 `toast.error(...)` 自動算在內。
+  - 操作回「沒成功」：`lib/monitor/blocked-client.ts` 的 `installActionObserver()` 在瀏覽器端看 server action 的回應
+    （有 `next-action` header 的 fetch，複製一份回應來讀，不影響 Next 自己處理），回傳值是 `{ ok: false, error }` 就記。
+    本系統 370 個回傳點沒有共用 helper，所以在傳輸層看一次。解析（`softFailureFromFlight`）看不懂一律當沒事。
+  - 兩邊是同一件事時合併成一筆（`kind = action`、`shown = true`）；只有 `shown = false` 的代表「操作沒成功，但畫面沒跳提示」— 這種最值得查。
+  - proxy 把 request id 也貼在**回應**的 `x-ym-rid` header，瀏覽器帶回來，足跡上才能把訊息掛在「那一次操作」底下。
+  - 瀏覽器每 1.5 秒（或離開頁面時）用 sendBeacon 送到 `/api/monitor/blocked`；每次載入頁面最多 40 則、伺服器每人每 10 分鐘最多 60 則。
+    時間用伺服器時鐘往回推（不信任瀏覽器時鐘）。寫入條件同 request_logs（正式環境，或本機 `MONITOR_IN_DEV=1`）。
+  - **只記系統顯示出來的文字**。使用者在表單裡填的內容、畫面截圖、滑鼠軌跡都不記，也不送任何第三方服務。
+    ⚠ 所以**不要把使用者輸入的內容原樣塞進 toast 訊息**（那段文字會跟著被記下來）。
+  - 抓不到的：寫在欄位旁邊、不是用 toast 跳出來的紅字（表單逐欄驗證），以及使用者自己關掉頁面。
+- **使用足跡**（`/system/timeline`）：列出這段期間有使用的人（最後出現、最後停在哪一頁、頁面／操作／被擋住／錯誤／回報各幾次），
+  下面是「最常擋住人的訊息」（同一句話歸一組，日期與數字不算差異 — `blockGroupKey`）。
+  點名字 → `/system/timeline/[id]`：選一天，把那天的 request_logs＋error_logs＋blocked_messages＋feedback_reports 排成步驟，
+  相隔 30 分鐘以上切成另一次造訪（`lib/monitor/timeline.ts`，純函式有測試）。每一步顯示中文名稱、耗時、掛在底下的訊息，
+  步驟之間停超過 1 分鐘會標出來；每次造訪最後寫「停在哪一頁」，被擋住或出錯之後就沒再動的會標色。
+  步驟時間是**開始時間**（紀錄時間 − 耗時）。背景動作（更新照片連結之類）預設收起來。
+  一天的明細用 `fetchAllRows` 分頁撈（單人單日量不大）；跨人的彙總走 `monitor_people_activity()` 等 SQL function。
+- **問題回報**（`feedback_reports`，保留 1 年）：`components/feedback-button.tsx` 是貼在畫面右緣的直式小標籤（不擋底部導覽列與送出按鈕），
+  **只在連著測試站資料庫時出現**（`feedbackEnabled()` = `supabaseTargetOf(...) === "test"`，server action 也再檢查一次）。
+  選一種狀況（卡住了／看不懂／資料不對／想建議）＋一段文字；自動附上頁面、角色、裝置、畫面大小、時間。不收截圖與檔案。每人每小時最多 20 則。
+  `/system/feedback` 由新到舊列出，可標 新／已看／已處理，「看他當時的使用足跡」直接跳到那個人那一天、那一則回報的位置。
+- 測試站的黃色色條多一句「操作過程會記錄下來，用來改善系統」（`components/env-ribbon.tsx`）；正式站的紅色色條沒動。
+- 2.47 沒套的環境：訊息靜靜丟掉、兩頁顯示「資料表還沒建立」、清理排程跳過。
 - Secrets / production 憑證放 `D:\Evelyn\_secrets\`（本機）+ GitHub Actions secrets，
   **絕不進 repo**（.gitignore 已有 `*secrets*` 防呆）。
 

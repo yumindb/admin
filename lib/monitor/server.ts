@@ -13,8 +13,10 @@
  *   recordServerError() — instrumentation.ts 的 onRequestError
  *   reportDbError()     — lib/db/wrap-error.ts 的 wrapDbError
  *   insertErrorLog()    — /api/monitor/client-error(瀏覽器回報)
+ *   insertBlockedMessages() — /api/monitor/blocked(使用者被擋住時看到的訊息,migration-2.47)
  */
 import { createHash, randomUUID } from "node:crypto";
+import { blockGroupKey } from "./blocked";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import {
@@ -65,7 +67,7 @@ type MonitorGlobal = {
   traces: WeakMap<object, Trace>;
   errored: Map<string, number>;
   warm: boolean;
-  missingTableWarned: boolean;
+  missingTableWarned: Set<string>;
 };
 const G = globalThis as typeof globalThis & { __ymMonitor?: MonitorGlobal };
 function state(): MonitorGlobal {
@@ -74,7 +76,7 @@ function state(): MonitorGlobal {
       traces: new WeakMap(),
       errored: new Map(),
       warm: false,
-      missingTableWarned: false,
+      missingTableWarned: new Set(),
     };
   }
   return G.__ymMonitor;
@@ -118,18 +120,27 @@ function writeEnabled(): boolean {
   return process.env.NODE_ENV === "production" || process.env.MONITOR_IN_DEV === "1";
 }
 
-async function insertRow(table: "request_logs" | "error_logs", row: Record<string, unknown>) {
+type MonitorTable = "request_logs" | "error_logs" | "blocked_messages";
+
+/** 哪張表是哪支 migration 建的(表不存在時的提示用) */
+const TABLE_MIGRATION: Record<MonitorTable, string> = {
+  request_logs: "2.39",
+  error_logs: "2.39",
+  blocked_messages: "2.47",
+};
+
+async function insertRow(table: MonitorTable, row: Record<string, unknown> | Record<string, unknown>[]) {
   if (!writeEnabled()) return;
   try {
     const { createServiceClient } = await import("@/lib/supabase/server");
     const { error } = await createServiceClient().from(table).insert(row);
     if (error) {
       const s = state();
-      // migration-2.39 還沒跑:表不存在,只提示一次,不要洗版
+      // migration 還沒跑:表不存在,每張表只提示一次,不要洗版
       if (error.code === "PGRST205" || error.code === "42P01") {
-        if (!s.missingTableWarned) {
-          s.missingTableWarned = true;
-          console.warn(`[monitor] ${table} 不存在(migration-2.39 尚未執行),監控紀錄暫停`);
+        if (!s.missingTableWarned.has(table)) {
+          s.missingTableWarned.add(table);
+          console.warn(`[monitor] ${table} 不存在(migration-${TABLE_MIGRATION[table]} 尚未執行),這類紀錄暫停`);
         }
         return;
       }
@@ -138,6 +149,59 @@ async function insertRow(table: "request_logs" | "error_logs", row: Record<strin
   } catch (e) {
     console.error(`[monitor] 寫入 ${table} 例外:`, e instanceof Error ? e.message : e);
   }
+}
+
+/** 監控紀錄現在會不會寫(本機開發預設不寫)— 給 /api/monitor/blocked 先判斷,省一次查詢 */
+export function monitorWriteEnabled(): boolean {
+  return writeEnabled();
+}
+
+export type BlockedMessageInput = {
+  kind: "toast" | "action";
+  level: "error" | "warning";
+  message: string;
+  shown: boolean;
+  path?: string | null;
+  actionId?: string | null;
+  requestId?: string | null;
+  occurredAt: Date;
+};
+
+/**
+ * /api/monitor/blocked → blocked_messages(migration-2.47)。
+ * 同一種訊息的分組鍵 = 正規化訊息(id、日期、數字換掉,blockGroupKey)的 hash,不含頁面 —
+ * 「請先選案場」不管在哪一頁跳出來都算同一種。
+ */
+export async function insertBlockedMessages(
+  events: BlockedMessageInput[],
+  who: { userId: string; role: string | null; userAgent: string | null },
+): Promise<void> {
+  if (events.length === 0) return;
+  const device = deviceLabel(who.userAgent);
+  await insertRow(
+    "blocked_messages",
+    events.map((e) => {
+      const message = clip(e.message.trim(), 500) ?? "";
+      const path = clip(e.path?.split("?")[0], 300);
+      // server action 名稱:解得出來就存;解不出來(回傳 #id 前綴)留空,足跡頁用 request_id 對
+      const resolved = e.kind === "action" ? resolveActionName(e.actionId) : null;
+      return {
+        occurred_at: e.occurredAt.toISOString(),
+        user_id: who.userId,
+        role: clip(who.role, 40),
+        kind: e.kind,
+        level: e.level,
+        shown: e.shown,
+        fingerprint: createHash("sha1").update(blockGroupKey(message)).digest("hex").slice(0, 16),
+        message,
+        route: path ? normalizeRoute(path) : null,
+        path,
+        action_name: resolved && !resolved.startsWith("#") ? clip(resolved, 100) : null,
+        request_id: isUuid(e.requestId) ? e.requestId : null,
+        device,
+      };
+    }),
+  );
 }
 
 /**

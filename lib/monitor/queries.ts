@@ -7,6 +7,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { emailToUsername } from "@/lib/auth/username";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { startOfRecentDaysTaipei } from "@/lib/datetime";
+import type { TimelineEvent } from "./timeline";
+import { requestStartedAt } from "./timeline";
 
 export type RequestStat = {
   kind: "view" | "action";
@@ -310,4 +312,263 @@ export async function loadRecentErrors(days: number, limit = 500): Promise<Error
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
   if (error) throw new Error(`讀取錯誤明細失敗:${error.message}`);
   return (data ?? []) as ErrorRow[];
+}
+
+// ---------------------------------------------------------------------------
+// 使用足跡 / 問題回報(migration-2.47:blocked_messages、feedback_reports、monitor_people_activity …)
+// ---------------------------------------------------------------------------
+
+/** migration-2.47 還沒跑(足跡的彙總 function、擋住訊息與問題回報兩張表不存在) */
+export class FootprintNotReadyError extends Error {}
+
+export type PersonActivity = {
+  user_id: string;
+  first_at: string;
+  last_at: string;
+  views: number;
+  actions: number;
+  errors: number;
+  blocks: number;
+  feedback: number;
+  feedback_new: number;
+  last_route: string | null;
+  last_device: string | null;
+};
+
+export type UserDay = {
+  day: string;
+  views: number;
+  actions: number;
+  errors: number;
+  blocks: number;
+  feedback: number;
+};
+
+export type BlockGroup = {
+  fingerprint: string;
+  message: string;
+  level: "error" | "warning";
+  route: string | null;
+  action_name: string | null;
+  occurrences: number;
+  users: number;
+  last_at: string;
+};
+
+export type FeedbackRow = {
+  id: string;
+  created_at: string;
+  user_id: string | null;
+  role: string | null;
+  kind: string;
+  message: string;
+  route: string | null;
+  path: string | null;
+  user_agent: string | null;
+  device: string | null;
+  viewport: string | null;
+  status: string;
+  status_at: string | null;
+};
+
+/** 這段期間有動靜的人(最近出現的排前面) */
+export async function loadPeopleActivity(days: number): Promise<PersonActivity[]> {
+  const { data, error } = await createServiceClient().rpc("monitor_people_activity", { p_since: sinceIso(days) });
+  if (isMissingRelation(error)) throw new FootprintNotReadyError();
+  if (error) throw new Error(`讀取使用足跡失敗:${error.message}`);
+  return ((data ?? []) as Record<string, unknown>[])
+    .map((r) => ({
+      user_id: String(r.user_id),
+      first_at: String(r.first_at ?? ""),
+      last_at: String(r.last_at ?? ""),
+      views: num(r.views),
+      actions: num(r.actions),
+      errors: num(r.errors),
+      blocks: num(r.blocks),
+      feedback: num(r.feedback),
+      feedback_new: num(r.feedback_new),
+      last_route: (r.last_route as string | null) ?? null,
+      last_device: (r.last_device as string | null) ?? null,
+    }))
+    .sort((a, b) => b.last_at.localeCompare(a.last_at));
+}
+
+/** 一個人哪幾天有動靜(新的在前) */
+export async function loadUserDays(userId: string, days: number): Promise<UserDay[]> {
+  const { data, error } = await createServiceClient().rpc("monitor_user_days", {
+    p_user: userId,
+    p_since: sinceIso(days),
+  });
+  if (isMissingRelation(error)) throw new FootprintNotReadyError();
+  if (error) throw new Error(`讀取每日足跡失敗:${error.message}`);
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    day: String(r.day),
+    views: num(r.views),
+    actions: num(r.actions),
+    errors: num(r.errors),
+    blocks: num(r.blocks),
+    feedback: num(r.feedback),
+  }));
+}
+
+/** 最常出現的擋住訊息(同一種訊息一組,最多 50 組) */
+export async function loadBlockGroups(days: number): Promise<BlockGroup[]> {
+  const { data, error } = await createServiceClient().rpc("monitor_block_groups", { p_since: sinceIso(days) });
+  if (isMissingRelation(error)) throw new FootprintNotReadyError();
+  if (error) throw new Error(`讀取擋住訊息失敗:${error.message}`);
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    fingerprint: String(r.fingerprint),
+    message: String(r.message ?? ""),
+    level: r.level === "warning" ? "warning" : "error",
+    route: (r.route as string | null) ?? null,
+    action_name: (r.action_name as string | null) ?? null,
+    occurrences: num(r.occurrences),
+    users: num(r.users),
+    last_at: String(r.last_at ?? ""),
+  }));
+}
+
+/**
+ * 一個人在一段時間內的全部紀錄(足跡頁一次看一天)。
+ * 四張表各自分頁撈完(fetchAllRows)— 一個人一天通常幾百筆,但不能賭它不超過 1000。
+ */
+export async function loadUserEvents(userId: string, fromIso: string, toIso: string): Promise<TimelineEvent[]> {
+  const admin = createServiceClient();
+  const [requests, errors, blocks, feedback] = await Promise.all([
+    fetchAllRows<Record<string, unknown>>((from, to) =>
+      admin
+        .from("request_logs")
+        .select("id, occurred_at, request_id, kind, route, path, action_name, duration_ms, status, device")
+        .eq("user_id", userId)
+        .gte("occurred_at", fromIso)
+        .lt("occurred_at", toIso)
+        .order("occurred_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<Record<string, unknown>>((from, to) =>
+      admin
+        .from("error_logs")
+        .select("id, occurred_at, request_id, source, level, message, route, path, action_name")
+        .eq("user_id", userId)
+        .eq("level", "error")
+        .gte("occurred_at", fromIso)
+        .lt("occurred_at", toIso)
+        .order("occurred_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<Record<string, unknown>>((from, to) =>
+      admin
+        .from("blocked_messages")
+        .select("id, occurred_at, request_id, kind, level, shown, message, route, path, action_name")
+        .eq("user_id", userId)
+        .gte("occurred_at", fromIso)
+        .lt("occurred_at", toIso)
+        .order("occurred_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    fetchAllRows<Record<string, unknown>>((from, to) =>
+      admin
+        .from("feedback_reports")
+        .select("id, created_at, kind, message, route, path, status, viewport, device")
+        .eq("user_id", userId)
+        .gte("created_at", fromIso)
+        .lt("created_at", toIso)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+  ]);
+  if (isMissingRelation(requests.error) || isMissingRelation(errors.error)) throw new MonitorNotReadyError();
+  if (isMissingRelation(blocks.error) || isMissingRelation(feedback.error)) throw new FootprintNotReadyError();
+  for (const r of [requests, errors, blocks, feedback]) {
+    if (r.error) throw new Error(`讀取足跡明細失敗:${r.error.message}`);
+  }
+
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return [
+    ...requests.data.map(
+      (r): TimelineEvent => ({
+        type: "request",
+        id: String(r.id),
+        at: requestStartedAt(String(r.occurred_at), num(r.duration_ms)),
+        kind: r.kind === "action" ? "action" : r.kind === "page" ? "page" : "nav",
+        route: String(r.route ?? "/"),
+        path: str(r.path),
+        actionName: str(r.action_name),
+        durationMs: num(r.duration_ms),
+        status: r.status === "error" ? "error" : "ok",
+        device: str(r.device),
+        requestId: str(r.request_id),
+      }),
+    ),
+    ...errors.data.map(
+      (r): TimelineEvent => ({
+        type: "error",
+        id: String(r.id),
+        at: String(r.occurred_at),
+        source: r.source === "db" ? "db" : r.source === "client" ? "client" : "server",
+        message: String(r.message ?? ""),
+        route: str(r.route),
+        path: str(r.path),
+        actionName: str(r.action_name),
+        requestId: str(r.request_id),
+      }),
+    ),
+    ...blocks.data.map(
+      (r): TimelineEvent => ({
+        type: "block",
+        id: String(r.id),
+        at: String(r.occurred_at),
+        kind: r.kind === "action" ? "action" : "toast",
+        level: r.level === "warning" ? "warning" : "error",
+        shown: r.shown !== false,
+        message: String(r.message ?? ""),
+        route: str(r.route),
+        path: str(r.path),
+        actionName: str(r.action_name),
+        requestId: str(r.request_id),
+      }),
+    ),
+    ...feedback.data.map(
+      (r): TimelineEvent => ({
+        type: "feedback",
+        id: String(r.id),
+        at: String(r.created_at),
+        kind: String(r.kind ?? ""),
+        message: String(r.message ?? ""),
+        route: str(r.route),
+        path: str(r.path),
+        status: String(r.status ?? "new"),
+        viewport: str(r.viewport),
+        device: str(r.device),
+      }),
+    ),
+  ];
+}
+
+/** 問題回報清單(新的在前,最多 200 則)+ 各狀態的數量 */
+export async function loadFeedback(
+  status: string | null,
+  limit = 200,
+): Promise<{ rows: FeedbackRow[]; counts: Record<string, number> }> {
+  const admin = createServiceClient();
+  let list = admin
+    .from("feedback_reports")
+    .select("id, created_at, user_id, role, kind, message, route, path, user_agent, device, viewport, status, status_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (status) list = list.eq("status", status);
+
+  const countOf = (s: string) =>
+    admin.from("feedback_reports").select("id", { count: "exact", head: true }).eq("status", s);
+  const [rows, newCount, seenCount, doneCount] = await Promise.all([list, countOf("new"), countOf("seen"), countOf("done")]);
+  if (isMissingRelation(rows.error)) throw new FootprintNotReadyError();
+  if (rows.error) throw new Error(`讀取問題回報失敗:${rows.error.message}`);
+  return {
+    rows: (rows.data ?? []) as FeedbackRow[],
+    counts: { new: newCount.count ?? 0, seen: seenCount.count ?? 0, done: doneCount.count ?? 0 },
+  };
 }

@@ -4,7 +4,8 @@ import { supabaseTargetOf } from "@/lib/env-guard";
  * 頁面最上面的環境標示條 — 讓人一眼看出現在連的是哪個資料庫。
  *
  * 看的是**實際連到哪個資料庫**(NEXT_PUBLIC_SUPABASE_URL 裡的 project ref),不是只看有沒有設標籤:
- *   測試站資料庫                    → 琥珀色:「測試站 — 跟正式站完全分開,可以放心試」
+ *   測試站資料庫                    → 琥珀色:「測試站 — 可以放心試;操作過程會記錄下來,用來改善系統」
+ *                                     (2026-12-07:告知試用的人他的操作會被記下來 — 見 docs/TEST-ENV.md「使用足跡」)
  *   正式站資料庫 + 正式站網址       → 什麼都不顯示
  *   正式站資料庫 + 不是正式站的地方 → 紅色(本機開發、或預覽網址設錯了):任何寫入都是真的
  *   不認得的資料庫                  → 琥珀色提醒
@@ -22,7 +23,7 @@ export function EnvRibbon() {
   if (target === "test") {
     return (
       <div className="bg-[#FDE68A] px-4 py-1 text-center text-xs font-medium tracking-wide text-[#78350F] print:hidden">
-        {label} — 跟正式站完全分開，可以放心試
+        {label} — 可以放心試；操作過程會記錄下來，用來改善系統
       </div>
     );
   }

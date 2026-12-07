@@ -89,10 +89,15 @@ export async function updateSession(request: NextRequest) {
   for (const key of [...forwarded.keys()]) {
     if (key.startsWith(MONITOR_HEADER_PREFIX)) forwarded.delete(key);
   }
+  const requestId = crypto.randomUUID();
   forwarded.set(MONITOR_HEADERS.start, String(startedAt));
-  forwarded.set(MONITOR_HEADERS.requestId, crypto.randomUUID());
+  forwarded.set(MONITOR_HEADERS.requestId, requestId);
   forwarded.set(MONITOR_HEADERS.userId, userId);
   forwarded.set(MONITOR_HEADERS.path, pathname);
 
-  return withSessionCookies(NextResponse.next({ request: { headers: forwarded } }));
+  const response = NextResponse.next({ request: { headers: forwarded } });
+  // request id 也貼在回應上:瀏覽器記「這個操作回來是沒成功」時帶回來,
+  // 足跡頁才能把訊息對到 request_logs 的那一筆(lib/monitor/blocked-client.ts)。只是一個隨機 id,不含任何資料。
+  response.headers.set(MONITOR_HEADERS.requestId, requestId);
+  return withSessionCookies(response);
 }

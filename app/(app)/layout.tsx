@@ -8,12 +8,15 @@ import { DesktopNav, type DesktopLink } from "@/components/desktop-nav";
 import { LogoutButton } from "@/components/logout-button";
 import { RouteProgress } from "@/components/route-progress";
 import { RoleWelcomeCard } from "@/components/role-welcome-card";
+import { BlockedMessageReporter } from "@/components/blocked-message-reporter";
+import { FeedbackButton } from "@/components/feedback-button";
 import { logoutAction } from "../login/actions";
 import { getCompanyShort } from "@/lib/companies";
 import { emailToUsername } from "@/lib/auth/username";
 import { countUnreadMessages } from "@/lib/notifications/messages";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { isSystemAdmin } from "@/lib/monitor/access";
+import { feedbackEnabled } from "@/lib/monitor/feedback";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
@@ -232,6 +235,11 @@ export default async function AppLayout({
 
       {/* 首次登入依角色彈一次「最基本要做的事」小卡(依帳號記憶,可選以後不再顯示) */}
       <RoleWelcomeCard role={actor.role} fullName={fullName} userId={actor.id} />
+
+      {/* 使用足跡:畫面跳出錯誤 / 警告提示時記一筆(不畫任何東西;lib/monitor/blocked.ts) */}
+      <BlockedMessageReporter />
+      {/* 「回報問題」只在連到測試站資料庫時出現 */}
+      {feedbackEnabled() && <FeedbackButton />}
     </div>
   );
 }

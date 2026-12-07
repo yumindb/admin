@@ -46,6 +46,9 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/system/usage": "常用操作",
   "/system/slow": "慢請求",
   "/system/errors": "錯誤紀錄",
+  "/system/timeline": "使用足跡",
+  "/system/timeline/[id]": "某個人的使用足跡",
+  "/system/feedback": "問題回報清單",
   "/payroll": "薪資",
   "/payroll/settings": "薪資規則設定",
   "/payroll/holidays": "假日行事曆",
@@ -160,6 +163,9 @@ export const ACTION_LABELS: Record<string, string> = {
   saveRoadmapRankingAction: "儲存功能排序",
   reopenPayMonthAction: "重新開啟月結",
   exportPayMonthXlsxAction: "下載薪資 Excel",
+  // 測試站回報 / 系統監控
+  submitFeedbackAction: "送出問題回報",
+  setFeedbackStatusAction: "問題回報改狀態",
 };
 
 /**
@@ -186,7 +192,7 @@ export function actionLabel(name: string | null | undefined): string {
 }
 
 export const ROLE_LABEL: Record<string, string> = {
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   office_staff: "辦公室助理",
   site_supervisor: "工地主任",

@@ -14,6 +14,8 @@ const EXPECTED_TIME_COLUMNS: Record<string, string> = {
   app_messages: "created_at",
   request_logs: "occurred_at",
   error_logs: "occurred_at",
+  blocked_messages: "occurred_at",
+  feedback_reports: "created_at",
 };
 
 type Call = { table: string; col: string; cutoff: string; match?: Record<string, boolean> };
@@ -65,8 +67,10 @@ describe("cleanupOldLogs", () => {
       [
         "app_messages",
         "audit_logs",
+        "blocked_messages",
         "daily_log_revisions",
         "error_logs",
+        "feedback_reports",
         "login_attempts",
         "login_attempts",
         "request_logs",

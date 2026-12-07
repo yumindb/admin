@@ -5,13 +5,15 @@ import type { Person } from "@/lib/monitor/queries";
 import type { DailyBarDatum } from "./daily-bars";
 
 /**
- * 系統監控四頁(常用操作 / 慢請求 / 錯誤紀錄 / 登入紀錄)共用的版面零件。
+ * 系統監控各頁(使用足跡 / 問題回報 / 登入紀錄 / 常用操作 / 慢請求 / 錯誤紀錄)共用的版面零件。
  * 只有 SYSTEM_ADMIN_USERNAMES 名單上的人看得到這些頁(lib/monitor/access.ts)。
  */
 
-export type MonitorTab = "usage" | "slow" | "errors" | "logins";
+export type MonitorTab = "usage" | "slow" | "errors" | "logins" | "timeline" | "feedback";
 
 const TABS: { key: MonitorTab; href: string; label: string }[] = [
+  { key: "timeline", href: "/system/timeline", label: "使用足跡" },
+  { key: "feedback", href: "/system/feedback", label: "問題回報" },
   { key: "logins", href: "/reports/logins", label: "登入紀錄" },
   { key: "usage", href: "/system/usage", label: "常用操作" },
   { key: "slow", href: "/system/slow", label: "慢請求" },
@@ -112,13 +114,17 @@ export function Section({ title, description, children }: { title: string; descr
   );
 }
 
-export function NotReadyNotice() {
+export function NotReadyNotice({ migration = "2.39" }: { migration?: "2.39" | "2.47" }) {
   return (
     <div className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-[#5A5050]">
-      <p className="font-semibold text-primary">監控資料表還沒建立</p>
+      <p className="font-semibold text-primary">
+        {migration === "2.47" ? "使用足跡的資料表還沒建立" : "監控資料表還沒建立"}
+      </p>
       <p className="mt-2">
-        請在 Supabase SQL Editor 執行 <span className="font-mono">docs/migration-2.39.sql</span>。
-        執行完之後，從那一刻開始的頁面瀏覽、操作與錯誤才會被記錄下來。
+        請在 Supabase SQL Editor 執行 <span className="font-mono">docs/migration-{migration}.sql</span>。
+        {migration === "2.47"
+          ? "執行完之後，從那一刻開始的擋住訊息與問題回報才會被記錄下來。"
+          : "執行完之後，從那一刻開始的頁面瀏覽、操作與錯誤才會被記錄下來。"}
       </p>
     </div>
   );

@@ -20,7 +20,8 @@ import type { createServiceClient } from "@/lib/supabase/server";
  *   - daily_log_revisions 是 edited_at(2026-07-04 ~ 2026-09-03 用錯,cron 每天報
  *     column does not exist,編輯軌跡兩個月沒清;其他表因為 Promise.all 各自獨立不受影響)
  *   - audit_logs 是 changed_at
- *   - request_logs / error_logs 是 occurred_at
+ *   - request_logs / error_logs / blocked_messages 是 occurred_at
+ *   - feedback_reports 是 created_at
  *   對應關係由 lib/__tests__/retention.test.ts 釘住,改欄位先改 schema 再改測試。
  */
 
@@ -35,6 +36,9 @@ export const RETENTION_DAYS = {
   // 系統監控(migration-2.39):監控頁最多看 90 天
   request_logs: 90,
   error_logs: 90,
+  // 使用足跡(migration-2.47):擋住訊息跟著請求紀錄留 90 天;問題回報是人寫的,留 1 年
+  blocked_messages: 90,
+  feedback_reports: 365,
 } as const;
 
 export type RetentionResult = {
@@ -59,7 +63,13 @@ export async function cleanupOldLogs(
     deleteOlderThan(supabase, "app_messages", "created_at", RETENTION_DAYS.app_messages),
     deleteOlderThan(supabase, "request_logs", "occurred_at", RETENTION_DAYS.request_logs),
     deleteOlderThan(supabase, "error_logs", "occurred_at", RETENTION_DAYS.error_logs),
+    deleteOlderThan(supabase, "blocked_messages", "occurred_at", RETENTION_DAYS.blocked_messages),
+    deleteOlderThan(supabase, "feedback_reports", "created_at", RETENTION_DAYS.feedback_reports),
   ]);
+}
+
+function isMissingTable(error: { code?: string; message?: string }): boolean {
+  return error.code === "PGRST205" || error.code === "42P01" || /Could not find the table/i.test(error.message ?? "");
 }
 
 async function deleteOlderThan(
@@ -73,6 +83,10 @@ async function deleteOlderThan(
   let query = supabase.from(table).delete({ count: "exact" }).lt(timeCol, cutoff);
   if (match) query = query.match(match);
   const { error, count } = await query;
+  // 表還沒建(那支 migration 還沒套到這個環境)不算失敗 — 沒有東西可清而已,不要讓夜間排程每天報錯
+  if (error && isMissingTable(error)) {
+    return { table, cutoff, deleted: 0, error: null };
+  }
   return {
     table: match ? `${table}(${Object.entries(match).map(([k, v]) => `${k}=${v}`).join(",")})` : table,
     cutoff,
