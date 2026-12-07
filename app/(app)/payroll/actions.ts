@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requirePayrollAccess } from "@/lib/payroll/access";
+import { PAYROLL_MONEY_PERM, requirePayrollAccess } from "@/lib/payroll/access";
+import { setPermOverride } from "@/lib/perms/admin";
 import {
   PAYROLL_SCHEMAS,
   PAYROLL_SECTION_LABEL,
@@ -144,7 +145,11 @@ export async function savePayProfileAction(
   return { ok: true };
 }
 
-/** 老闆授權 / 取消授權某位辦公室助理處理薪資(profiles.can_manage_payroll) */
+/**
+ * 核定人授權 / 取消授權某位辦公室助理處理薪資(權限 `payroll.money`)。
+ * 誰能開給誰的規則在 lib/perms/rules.ts(只有核定人、只能開給辦公室助理、不能改自己的);
+ * 實際寫的是 profiles.can_manage_payroll,資料庫 trigger 同步成個人開通(migration-2.48)。
+ */
 export async function setPayrollAccessAction(input: {
   userId: string;
   enabled: boolean;
@@ -160,23 +165,12 @@ export async function setPayrollAccessAction(input: {
     .safeParse(input);
   if (!parsed.success) return fail("輸入格式錯誤");
 
-  const admin = createServiceClient();
-  const { data: target, error: targetErr } = await admin
-    .from("profiles")
-    .select("id, role")
-    .eq("id", parsed.data.userId)
-    .maybeSingle();
-  if (targetErr) return fail("讀取人員失敗:" + targetErr.message);
-  if (!target) return fail("找不到這位人員");
-  if (parsed.data.enabled && target.role !== "office_staff") {
-    return fail("只有辦公室助理需要這個授權(核定人本來就看得到薪資)");
-  }
-
-  const { error } = await admin
-    .from("profiles")
-    .update({ can_manage_payroll: parsed.data.enabled })
-    .eq("id", parsed.data.userId);
-  if (error) return fail("儲存失敗:" + error.message);
+  const res = await setPermOverride({
+    targetUserId: parsed.data.userId,
+    permKey: PAYROLL_MONEY_PERM,
+    effect: parsed.data.enabled ? "grant" : null,
+  });
+  if (!res.ok) return fail(res.error);
 
   revalidatePath("/staff");
   revalidatePath("/payroll");

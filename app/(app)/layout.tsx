@@ -15,13 +15,12 @@ import { getCompanyShort } from "@/lib/companies";
 import { emailToUsername } from "@/lib/auth/username";
 import { countUnreadMessages } from "@/lib/notifications/messages";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
-import { isSystemAdmin } from "@/lib/monitor/access";
 import { feedbackEnabled } from "@/lib/monitor/feedback";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { buildNav } from "@/lib/nav";
-import { effectivePerms } from "@/lib/perms/effective";
+import { getPerms } from "@/lib/perms/server";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -80,7 +79,7 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leavesRes, unreadMessages, proxyActive] = await Promise.all([
+  const [approvalsRes, leavesRes, unreadMessages, proxyActive, perms] = await Promise.all([
     approvalsCountPromise,
     leavesCountPromise,
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
@@ -88,6 +87,9 @@ export default async function AppLayout({
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
     countUnreadMessages(supabase, actor.id),
     proxyActivePromise,
+    // 有效權限 = 角色預設 + 個人開通 / 關閉(一個主鍵查詢,跟上面幾個同時跑;
+    // migration-2.48 沒跑時退回角色預設)。頁面再呼叫 getPerms / hasPayrollAccess 是 cache 命中。
+    getPerms(actor),
   ]);
   const approvalsBadge = approvalsRes?.count ?? 0;
   const leavesBadge = leavesRes?.count ?? 0;
@@ -95,7 +97,7 @@ export default async function AppLayout({
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
   const { desktopNav, mobileTabs } = buildNav({
     role: actor.role,
-    perms: effectivePerms({ role: actor.role, systemAdmin: isSystemAdmin(actor) }),
+    perms,
     approvalsBadge,
     leavesBadge,
     proxyActive,

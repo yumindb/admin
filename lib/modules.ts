@@ -623,7 +623,7 @@ export function moduleByKey(key: string): ModuleDef | undefined {
 
 /**
  * 依現行的頁面檢查,這個角色打這個網址進不進得去(只看角色與系統管理者名單;
- * 不含「代理期間」這類跟資料有關的條件)。scripts/check-page-access.mjs 拿它跟實際結果比對。
+ * 不含「代理期間」這類跟資料有關的條件)。lib/__tests__/live-access.test.ts 拿它跟實際登入的結果比對。
  */
 export function pageOpensFor(
   page: ResolvedPage,
