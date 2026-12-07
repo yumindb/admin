@@ -7,6 +7,15 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { usernameSchema, usernameToEmail } from "@/lib/auth/username";
 import { CATEGORY_KEYS } from "@/lib/notifications/prefs";
+import { hasPayrollAccess } from "@/lib/payroll/access";
+import {
+  STAFF_RULE_MESSAGE,
+  canAssignRole,
+  canChangeRole,
+  canResetPassword,
+  canToggleActive,
+  type StaffTarget,
+} from "@/lib/staff/manage-rules";
 import type { StaffActionResult } from "./types";
 
 /**
@@ -21,6 +30,29 @@ async function requireManager() {
     return { ok: false as const, error: "只有辦公室助理或老闆可以管理人員" };
   }
   return { ok: true as const, currentUserId: actor.id, role: actor.role };
+}
+
+/**
+ * 要動的那個人現在的角色與薪資旗標(service role 讀)。
+ * can_manage_payroll 是 migration-2.40 的欄位;欄位不存在的環境退回只讀角色、旗標當 false。
+ */
+async function loadTarget(
+  admin: ReturnType<typeof createServiceClient>,
+  userId: string,
+): Promise<StaffTarget | null> {
+  const full = await admin
+    .from("profiles")
+    .select("role, can_manage_payroll")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!full.error) {
+    if (!full.data) return null;
+    const row = full.data as { role: string; can_manage_payroll?: boolean | null };
+    return { role: row.role, canManagePayroll: row.can_manage_payroll === true };
+  }
+  const basic = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (basic.error || !basic.data) return null;
+  return { role: (basic.data as { role: string }).role, canManagePayroll: false };
 }
 
 const CreateSchema = z.object({
@@ -58,6 +90,10 @@ export async function createStaffAction(
     };
   }
   const data = parsed.data;
+  // 助理不能自己生出一個核定人帳號(lib/staff/manage-rules.ts)
+  if (!canAssignRole(auth.role, data.role)) {
+    return { ok: false, error: STAFF_RULE_MESSAGE.assignOwner };
+  }
 
   const admin = createServiceClient();
   const created = await admin.auth.admin.createUser({
@@ -132,6 +168,20 @@ export async function updateStaffAction(
   }
   const data = parsed.data;
 
+  const admin = createServiceClient();
+  const target = await loadTarget(admin, data.user_id);
+  if (!target) return { ok: false, error: "找不到這位人員" };
+  // 改成核定人、或把核定人改掉,只有核定人能做(助理改自己也一樣)。姓名 / 電話不受限。
+  if (!canChangeRole(auth.role, target.role, data.role)) {
+    return {
+      ok: false,
+      error:
+        data.role === "owner"
+          ? STAFF_RULE_MESSAGE.assignOwner
+          : STAFF_RULE_MESSAGE.changeOwner,
+    };
+  }
+
   const patch: Record<string, unknown> = {
     full_name: data.full_name,
     role: data.role,
@@ -144,9 +194,12 @@ export async function updateStaffAction(
     }
     patch.can_manage_payroll =
       data.role === "office_staff" && data.can_manage_payroll === "true";
+  } else if (target.canManagePayroll && data.role !== target.role) {
+    // 角色換了、而且這次沒有核定人明確設定 → 「可處理薪資」一律收回。
+    // 以前助理改別人角色時旗標會留著,之後角色改回助理,薪資權限就自己回來,沒有人重新勾過。
+    patch.can_manage_payroll = false;
   }
 
-  const admin = createServiceClient();
   const upd = await admin.from("profiles").update(patch).eq("id", data.user_id);
   if (upd.error) return { ok: false, error: upd.error.message };
 
@@ -192,6 +245,26 @@ export async function resetPasswordAction(
   }
 
   const admin = createServiceClient();
+  // 重設別人的密碼 = 可以用那個人的身分登入 → 不能重設權限比自己大的人
+  // (核定人;或有薪資權限的助理,而自己沒有)。改自己的不受限。
+  const isSelf = userId === auth.currentUserId;
+  if (!isSelf && auth.role !== "owner") {
+    const target = await loadTarget(admin, userId);
+    if (!target) return { ok: false, error: "找不到這位人員" };
+    const manager = {
+      role: auth.role,
+      hasPayroll: await hasPayrollAccess({ id: auth.currentUserId, role: auth.role }),
+    };
+    if (!canResetPassword(manager, target, isSelf)) {
+      return {
+        ok: false,
+        error:
+          target.role === "owner"
+            ? STAFF_RULE_MESSAGE.resetOwner
+            : STAFF_RULE_MESSAGE.resetPayroll,
+      };
+    }
+  }
   const upd = await admin.auth.admin.updateUserById(userId, { password });
   if (upd.error) return { ok: false, error: upd.error.message };
 
@@ -254,6 +327,15 @@ export async function toggleActiveAction(formData: FormData): Promise<StaffActio
   }
 
   const admin = createServiceClient();
+  // 核定人的帳號只有核定人能停用 / 啟用(助理不能把核定人鎖在外面,
+  // 也不能把一個已停用的核定人帳號重新打開)
+  if (auth.role !== "owner") {
+    const target = await loadTarget(admin, userId);
+    if (!target) return { ok: false, error: "找不到這位人員" };
+    if (!canToggleActive(auth.role, target.role)) {
+      return { ok: false, error: STAFF_RULE_MESSAGE.toggleOwner };
+    }
+  }
   const upd = await admin
     .from("profiles")
     .update({ is_active: next })

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { createContext, useContext, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getCompanyShort } from "@/lib/companies";
@@ -41,6 +41,13 @@ import {
   resolvePrefs,
   type NotificationCategory,
 } from "@/lib/notifications/prefs";
+import {
+  canAssignRole,
+  canChangeRole,
+  canResetPassword,
+  canToggleActive,
+  type StaffManager as StaffViewer,
+} from "@/lib/staff/manage-rules";
 import type { StaffActionResult } from "./types";
 import type { StaffRow } from "./page";
 import { savePayProfileAction } from "../payroll/actions";
@@ -118,6 +125,21 @@ const ROLES: RoleMeta[] = [
 ];
 
 const ROLE_BY_KEY = new Map(ROLES.map((r) => [r.key, r]));
+
+/**
+ * 正在看這一頁的人(角色、有沒有薪資權限)。按鈕要不要出現照 lib/staff/manage-rules.ts:
+ * 不能動權限比自己大的帳號。真正的防線在 server action,這裡只是不讓人按了才被擋。
+ */
+const ViewerContext = createContext<StaffViewer>({ role: "", hasPayroll: false });
+
+function useStaffButtons(staff: StaffRow, isSelf: boolean) {
+  const viewer = useContext(ViewerContext);
+  const target = { role: staff.role as string, canManagePayroll: staff.can_manage_payroll };
+  return {
+    canReset: canResetPassword(viewer, target, isSelf),
+    canToggle: canToggleActive(viewer.role, target.role),
+  };
+}
 
 /** 最後登入時間 → 給人看的相對標籤。詳細逐筆紀錄在 /reports/logins。 */
 function lastLoginLabel(iso: string | null): string {
@@ -326,6 +348,7 @@ export function StaffManager({
       </div>
 
       {/* 名單 */}
+      <ViewerContext.Provider value={{ role: currentUserRole, hasPayroll: payrollAccess }}>
       <div className="mt-3">
         {viewMode === "table" ? (
           <StaffTable
@@ -357,10 +380,11 @@ export function StaffManager({
           </div>
         )}
       </div>
+      </ViewerContext.Provider>
 
       {/* Modal */}
       {modal?.kind === "create" && (
-        <CreateModal onClose={() => setModal(null)} />
+        <CreateModal currentUserRole={currentUserRole} onClose={() => setModal(null)} />
       )}
       {modal?.kind === "edit" && (
         <EditModal
@@ -648,6 +672,7 @@ function StaffTableRow({
   const role = ROLE_BY_KEY.get(staff.role as UserRole);
   const Icon = role?.icon ?? UserCog;
   const [isPending, startTransition] = useTransition();
+  const { canReset, canToggle } = useStaffButtons(staff, isSelf);
   const [confirmingToggle, setConfirmingToggle] = useState(false);
 
   function performToggle() {
@@ -746,15 +771,17 @@ function StaffTableRow({
                 薪制
               </button>
             )}
-            <button
-              type="button"
-              onClick={onReset}
-              title="改密碼"
-              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
-            >
-              <KeyRound className="size-3" />
-              改密碼
-            </button>
+            {canReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                title="改密碼"
+                className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              >
+                <KeyRound className="size-3" />
+                改密碼
+              </button>
+            )}
             <button
               type="button"
               onClick={onNotify}
@@ -764,7 +791,7 @@ function StaffTableRow({
               <Bell className="size-3" />
               通知
             </button>
-            {!isSelf && (
+            {!isSelf && canToggle && (
               <button
                 type="button"
                 onClick={() => setConfirmingToggle(true)}
@@ -894,6 +921,7 @@ function StaffCard({
 }) {
   const [isPending, startTransition] = useTransition();
   const [confirmingToggle, setConfirmingToggle] = useState(false);
+  const { canReset, canToggle } = useStaffButtons(staff, isSelf);
 
   function performToggle() {
     const next = !staff.is_active;
@@ -976,13 +1004,15 @@ function StaffCard({
           >
             <Pencil className="size-3" /> 編輯
           </button>
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
-          >
-            <KeyRound className="size-3" /> 改密碼
-          </button>
+          {canReset && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+            >
+              <KeyRound className="size-3" /> 改密碼
+            </button>
+          )}
           <button
             type="button"
             onClick={onNotify}
@@ -999,7 +1029,7 @@ function StaffCard({
               <Banknote className="size-3" /> 薪制
             </button>
           )}
-          {!isSelf && (
+          {!isSelf && canToggle && (
             <button
               type="button"
               onClick={() => setConfirmingToggle(true)}
@@ -1142,21 +1172,27 @@ function FieldError({ msg }: { msg?: string }) {
 function RoleSelector({
   value,
   onChange,
+  isLocked,
 }: {
   value: UserRole;
   onChange: (r: UserRole) => void;
+  /** 這個角色這位管理者不能選(例:助理不能把人設成核定人) */
+  isLocked?: (r: UserRole) => boolean;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       {ROLES.map((r) => {
         const Icon = r.icon;
         const active = value === r.key;
+        const locked = !active && (isLocked?.(r.key) ?? false);
         return (
           <button
             key={r.key}
             type="button"
+            disabled={locked}
+            title={locked ? "只有核定人可以設定" : undefined}
             onClick={() => onChange(r.key)}
-            className={`flex items-center gap-2 rounded-md border p-3 text-left transition-colors ${
+            className={`flex items-center gap-2 rounded-md border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
               active
                 ? "border-accent bg-[#F5F1EC]"
                 : "border-[#E0DCD6] bg-white hover:border-accent/50"
@@ -1190,7 +1226,13 @@ function RoleSelector({
 /* 新增帳號                                                            */
 /* ------------------------------------------------------------------ */
 
-function CreateModal({ onClose }: { onClose: () => void }) {
+function CreateModal({
+  currentUserRole,
+  onClose,
+}: {
+  currentUserRole: UserRole;
+  onClose: () => void;
+}) {
   const [role, setRole] = useState<UserRole>("site_supervisor");
   const [state, setState] = useState<StaffActionResult | undefined>(undefined);
   const [isPending, startTransition] = useTransition();
@@ -1261,11 +1303,20 @@ function CreateModal({ onClose }: { onClose: () => void }) {
         <div>
           <Label>角色</Label>
           <div className="mt-2">
-            <RoleSelector value={role} onChange={setRole} />
+            <RoleSelector
+              value={role}
+              onChange={setRole}
+              isLocked={(r) => !canAssignRole(currentUserRole, r)}
+            />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {ROLE_BY_KEY.get(role)?.permission}
           </p>
+          {currentUserRole !== "owner" && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              核定人的帳號要由核定人自己新增。
+            </p>
+          )}
         </div>
         <div className="flex items-center justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>
@@ -1352,11 +1403,24 @@ function EditModal({
         <div>
           <Label>角色</Label>
           <div className="mt-2">
-            <RoleSelector value={role} onChange={setRole} />
+            <RoleSelector
+              value={role}
+              onChange={setRole}
+              isLocked={(r) =>
+                !canChangeRole(currentUserRole, staff.role as string, r)
+              }
+            />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {ROLE_BY_KEY.get(role)?.permission}
           </p>
+          {currentUserRole !== "owner" && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {staff.role === "owner"
+                ? "核定人的角色只有核定人可以改；姓名、電話可以照常修改。"
+                : "要把人改成核定人，請核定人自己來設定。"}
+            </p>
+          )}
         </div>
         {showPayrollAccess && (
           <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#E0DCD6] bg-[#F5F1EC]/40 px-3 py-2.5">
