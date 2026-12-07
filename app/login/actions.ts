@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { usernameSchema, usernameToEmail } from "@/lib/auth/username";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { syncPasswordFromProduction } from "@/lib/auth/prod-password-fallback";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -111,7 +112,13 @@ export async function loginAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  let { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  // 測試站:員工用正式站的密碼登入。這裡失敗時向正式站確認一次,對了就把測試站的密碼同步成同一組再登入。
+  // 正式站上 syncPasswordFromProduction 永遠回 false(見 lib/auth/prod-password-fallback.ts)。
+  if (error && (await syncPasswordFromProduction(email, password))) {
+    ({ error } = await supabase.auth.signInWithPassword({ email, password }));
+  }
 
   // 記錄這次嘗試的結果(成功 / 失敗都記)
   await recordAttempt(email, !error);

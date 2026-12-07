@@ -64,9 +64,15 @@ Preview 不能帶 LINE 與排程金鑰。對不上就**建置失敗**，勾錯�
 ## 測試帳號
 
 下面九個假帳號共用一組密碼，寫在本機 `.env.development.local` 的 `TEST_ACCOUNT_PASSWORD`（不放 repo — repo 是公開的）。
-**從正式站複製過來的 26 個帳號登不進去**（2026-12-06 起）：每個都換成一組沒有人知道的隨機密碼
-（`node scripts/lock-test-accounts.mjs`，可重複跑），資料與姓名照樣在。要用某個真實帳號的身分測試，
-用 `boss` 到「人員管理」重設那個帳號的密碼。
+**真實員工用他們在正式站的帳號密碼登入測試站**（2026-12-07，Evelyn：員工要一起測試，不想讓他們多記一組密碼）：
+密碼搬不過來，所以測試站在登入失敗時會向正式站的登入服務確認一次，對了就把測試站這個帳號的密碼設成同一組
+（`lib/auth/prod-password-fallback.ts`；Vercel Preview 的 `LOGIN_FALLBACK_SUPABASE_URL`／`_ANON_KEY`）。
+之後那個人在正式站改了密碼，測試站仍是舊的那一組，直到他用新密碼在測試站登入一次。
+- 複製過來的帳號平常是一組沒有人知道的隨機密碼（`node scripts/lock-test-accounts.mjs`），所以沒有正式站密碼的人進不來。
+- **早期的測試帳號在測試站已停用**（`office`、`supervisor`、`supervisor2`、`simlin`、`simwang`、`field`、`field2`、`peiwork`、`test`），
+  停用的帳號不會向正式站確認、也登不進來；資料還在。重新複製正式站資料後 profiles 會被對齊回來，要再停用一次。
+- ⚠ 代價：測試站的資料庫因此存有員工正式站密碼的雜湊。**測試站的金鑰要跟正式站一樣小心**；
+  對正式站的影響只有「那個人多一次登入紀錄」，不讀寫任何資料表。本機開發（localhost）沒有設這兩個變數，不會向正式站確認。
 登入帳號（＝ `@yumin.local` 前面那段）：
 
 | 帳號 | 姓名 | 角色 | 薪資資料 |

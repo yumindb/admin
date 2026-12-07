@@ -84,7 +84,24 @@ export function checkDeployEnv(env: Env): string[] {
     if (has(env, "NEXT_PUBLIC_ENV_LABEL")) {
       problems.push("Production 不該有 NEXT_PUBLIC_ENV_LABEL(那是測試站的標示,只勾 Preview)");
     }
+    // 「用正式站密碼登入測試站」只給測試站用(lib/auth/prod-password-fallback.ts)
+    for (const key of ["LOGIN_FALLBACK_SUPABASE_URL", "LOGIN_FALLBACK_SUPABASE_ANON_KEY"]) {
+      if (has(env, key)) problems.push(`Production 不該有 ${key}(只勾 Preview)`);
+    }
   } else {
+    // 測試站向正式站確認密碼:有設的話一定要指向正式站,而且兩個變數要成對
+    const fbUrl = has(env, "LOGIN_FALLBACK_SUPABASE_URL");
+    const fbKey = has(env, "LOGIN_FALLBACK_SUPABASE_ANON_KEY");
+    if (fbUrl !== fbKey) {
+      problems.push("Preview 的 LOGIN_FALLBACK_SUPABASE_URL 與 LOGIN_FALLBACK_SUPABASE_ANON_KEY 要一起設或都不設");
+    }
+    if (fbUrl && supabaseRefFromUrl(env.LOGIN_FALLBACK_SUPABASE_URL) !== PROD_SUPABASE_REF) {
+      problems.push(`Preview 的 LOGIN_FALLBACK_SUPABASE_URL 應該指向正式站(${PROD_SUPABASE_REF})`);
+    }
+    const fbKeyRef = supabaseRefFromKey(env.LOGIN_FALLBACK_SUPABASE_ANON_KEY);
+    if (fbKeyRef && fbKeyRef !== PROD_SUPABASE_REF) {
+      problems.push("Preview 的 LOGIN_FALLBACK_SUPABASE_ANON_KEY 不是正式站的金鑰");
+    }
     // 測試站不能發 LINE 給真人、也不跑排程
     for (const key of ["LINE_CHANNEL_ACCESS_TOKEN", "LINE_CHANNEL_SECRET", "CRON_SECRET"]) {
       if (has(env, key)) problems.push(`Preview 不該有 ${key}(只勾 Production)`);

@@ -8,6 +8,7 @@ import {
   supabaseRefFromUrl,
   supabaseTargetOf,
 } from "../env-guard";
+import { prodFallbackConfig } from "../auth/prod-password-fallback";
 
 /** 假的 JWT(只有 payload 有意義;不是真的金鑰) */
 function fakeKey(ref: string, role = "service_role"): string {
@@ -99,5 +100,41 @@ describe("建置時的環境檢查", () => {
     const text = checkDeployEnv({ ...PROD, SUPABASE_SERVICE_ROLE_KEY: secret }).join("\n");
     expect(text).not.toContain(secret);
     expect(text).not.toContain(secret.split(".")[1]);
+  });
+});
+
+describe("用正式站密碼登入測試站(LOGIN_FALLBACK_*)", () => {
+  const FB = {
+    LOGIN_FALLBACK_SUPABASE_URL: url(PROD_SUPABASE_REF),
+    LOGIN_FALLBACK_SUPABASE_ANON_KEY: fakeKey(PROD_SUPABASE_REF, "anon"),
+  };
+
+  it("Preview 可以帶,而且一定要指向正式站、成對出現", () => {
+    expect(checkDeployEnv({ ...PREVIEW, ...FB })).toEqual([]);
+    expect(checkDeployEnv({ ...PREVIEW, LOGIN_FALLBACK_SUPABASE_URL: FB.LOGIN_FALLBACK_SUPABASE_URL })).toHaveLength(1);
+    expect(
+      checkDeployEnv({ ...PREVIEW, ...FB, LOGIN_FALLBACK_SUPABASE_URL: url(TEST_SUPABASE_REF) }).join("\n"),
+    ).toContain("應該指向正式站");
+    expect(
+      checkDeployEnv({ ...PREVIEW, ...FB, LOGIN_FALLBACK_SUPABASE_ANON_KEY: fakeKey(TEST_SUPABASE_REF, "anon") }),
+    ).toHaveLength(1);
+  });
+
+  it("Production 不准帶", () => {
+    expect(checkDeployEnv({ ...PROD, ...FB })).toHaveLength(2);
+  });
+
+  it("只有連著測試站資料庫、兩個變數都有、而且指向正式站時才啟用", () => {
+    const test = { NEXT_PUBLIC_SUPABASE_URL: url(TEST_SUPABASE_REF), ...FB };
+    expect(prodFallbackConfig(test)).toEqual({
+      url: FB.LOGIN_FALLBACK_SUPABASE_URL,
+      anonKey: FB.LOGIN_FALLBACK_SUPABASE_ANON_KEY,
+    });
+    // 正式站上就算有人把變數加進去也不啟用
+    expect(prodFallbackConfig({ NEXT_PUBLIC_SUPABASE_URL: url(PROD_SUPABASE_REF), ...FB })).toBeNull();
+    expect(prodFallbackConfig({ NEXT_PUBLIC_SUPABASE_URL: url(TEST_SUPABASE_REF) })).toBeNull();
+    expect(
+      prodFallbackConfig({ ...test, LOGIN_FALLBACK_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co" }),
+    ).toBeNull();
   });
 });
