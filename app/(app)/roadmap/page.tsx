@@ -119,7 +119,7 @@ export default async function RoadmapPage() {
         <div className="self-start rounded-lg bg-muted p-5">
           <p className="font-medium text-primary">會讓進度往後的，通常是這幾件事</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>裕民的資料晚到：財務系統的程式、20 句話、公司主機與 NAS、投保薪資、到職日、表單範本</li>
+            <li>裕民的資料晚到：財務系統的完整資料匯出、要自動化的圖與繪圖規範、20 句話、公司主機與 NAS、投保薪資、到職日、表單範本</li>
             <li>規則還沒拍板：假別給薪、季獎金、加班費算法</li>
             <li>試用後要調整的地方比預期多</li>
             <li>中途插進來的急事（會先跟 Phil 說要往後移哪一項）</li>
