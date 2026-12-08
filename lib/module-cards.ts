@@ -1,0 +1,194 @@
+import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
+import {
+  ALL_PAGES,
+  ALL_ROLES,
+  MODULES,
+  ZONE_LABEL,
+  modPerm,
+  pageOpensFor,
+  permDef,
+  type ModuleDef,
+  type ModuleZone,
+  type ResolvedPage,
+} from "@/lib/modules";
+import type { PermSet } from "@/lib/perms/effective";
+import type { UserRole } from "@/lib/types";
+
+/**
+ * 「全部功能」頁的卡片 — 由功能清單(lib/modules.ts)+ 這個人的有效權限算出來(純函式,沒有 I/O)。
+ *
+ * 一個功能一張卡片,三種結果:
+ *   - 可以用   → 依清單的分區排;整張卡片連到入口頁,底下列出這個人開得了的子頁
+ *   - 未開通   → 收在最下面、不能點(之後的「申請開通」按鈕就加在這種卡片上)
+ *   - 不出現   → 只有系統管理者能用的(系統監控),以及選單上本來就不公開的(預計時程),
+ *                沒有的人連鎖頭都看不到
+ *
+ * 另外一種:沒有這個功能、但有它底下某一頁(工地主任沒有「簽核」,但有「我簽過的」)
+ *   → 卡片改用那一頁的名稱與說明,連到那一頁。
+ *
+ * 「開得了」的判斷跟現在的頁面檢查一致:要有那一頁的權限,而且角色過得了頁面自己的檢查
+ * (pageOpensFor)。只有三層都改看權限的(wired,目前只有薪資金額)才單看權限。
+ * 所以卡片上出現的每一個連結,這個人都點得進去。
+ */
+export type CardBadgeSource = "approvals" | "leaves" | "messages";
+
+export type ModuleCardLink = { href: string; title: string };
+
+export type ModuleCardModel = {
+  /** 功能清單的 key */
+  key: string;
+  title: string;
+  desc: string;
+  /** lucide-react 的圖示名稱 */
+  icon: string;
+  zone: ModuleZone;
+  locked: boolean;
+  /** 整張卡片連到哪;未開通的是 null */
+  href: string | null;
+  /** 卡片裡的小連結(這個人開得了的子頁) */
+  links: ModuleCardLink[];
+  /** 開得了、但卡片上沒列出來的子頁數(進入口頁就看得到) */
+  moreLinks: number;
+  /** 掛哪一個待辦數字(數字本身由 layout 提供,這裡只決定掛不掛、叫什麼) */
+  badge?: { source: CardBadgeSource; label: string };
+};
+
+export type ModuleCardGroup = { zone: ModuleZone; label: string; cards: ModuleCardModel[] };
+
+export type ModuleCards = {
+  /** 可以用的,依分區 */
+  groups: ModuleCardGroup[];
+  /** 未開通的 */
+  locked: ModuleCardModel[];
+  /** 可以用的卡片總數 */
+  openCount: number;
+};
+
+export type ModuleCardsInput = {
+  role: string | null | undefined;
+  /** 這個人的有效權限(lib/perms 的 effectivePerms / getPerms) */
+  perms: PermSet;
+  /** 在系統管理者名單上(環境變數) */
+  systemAdmin: boolean;
+  /** 現場人員正在當請假代理人(那段期間進得了施工日誌) */
+  proxyActive: boolean;
+};
+
+/** 分區的顯示順序 */
+export const ZONE_ORDER: readonly ModuleZone[] = ["field", "office", "hr", "personal", "system"];
+
+/** 子頁最多全部列出幾個;超過就只列 MAX_LINKS_WHEN_MORE 個,其餘寫「另外 N 頁」 */
+const MAX_LINKS = 5;
+const MAX_LINKS_WHEN_MORE = 4;
+
+/** 請假代理期間多開的功能(跟導覽列的「代理日誌」同一件事) */
+const LEAVE_PROXY_MODULE = "logs";
+
+function asRole(role: string | null | undefined): UserRole | null {
+  return (ALL_ROLES as readonly string[]).includes(role ?? "") ? (role as UserRole) : null;
+}
+
+function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
+  if (moduleKey === "approvals") {
+    // 只有有自己關卡的角色才有待辦數字(審閱人的加簽不算待辦)
+    const stage = STAGE_FOR_ROLE[role];
+    if (stage === "audit") return { source: "approvals", label: "待審核" };
+    if (stage === "approve") return { source: "approvals", label: "待核定" };
+    return undefined;
+  }
+  // 現場人員底下沒有人,沒有假單要簽
+  if (moduleKey === "leaves" && role !== "field_assistant") return { source: "leaves", label: "待簽" };
+  if (moduleKey === "messages") return { source: "messages", label: "未讀" };
+  return undefined;
+}
+
+export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
+  const role = asRole(input.role);
+
+  const opens = (page: ResolvedPage): boolean => {
+    if (!input.perms.has(page.perm)) return false;
+    if (permDef(page.perm)?.wired) return true;
+    return role !== null && pageOpensFor(page, role, input.systemAdmin);
+  };
+
+  const open: ModuleCardModel[] = [];
+  const locked: ModuleCardModel[] = [];
+
+  for (const m of MODULES) {
+    const pages = ALL_PAGES.filter((p) => p.module === m);
+    const entry = pages.find((p) => p.path === m.path)!;
+    const subs = pages.filter((p) => p !== entry && !p.dynamic && opens(p));
+    const viaProxy =
+      input.proxyActive && role === "field_assistant" && m.key === LEAVE_PROXY_MODULE;
+
+    if (opens(entry) || viaProxy) {
+      open.push(card(m, { title: m.title, desc: m.desc, href: m.path, subs, role }));
+      continue;
+    }
+
+    if (subs.length > 0) {
+      // 沒有這個功能,但有它底下的某一頁 → 卡片就是那一頁
+      const [first, ...rest] = subs;
+      const action = first.perm === modPerm(m.key) ? undefined : permDef(first.perm);
+      open.push(
+        card(m, {
+          title: action?.label ?? first.title,
+          desc: action?.desc ?? m.desc,
+          href: first.path,
+          subs: rest,
+          role: null,
+        }),
+      );
+      continue;
+    }
+
+    // 只給系統管理者的、選單上不公開的:沒有的人不顯示
+    if (m.systemAdmin === "only" || m.nav === false) continue;
+    locked.push({
+      key: m.key,
+      title: m.title,
+      desc: m.desc,
+      icon: m.icon,
+      zone: m.zone,
+      locked: true,
+      href: null,
+      links: [],
+      moreLinks: 0,
+    });
+  }
+
+  const groups: ModuleCardGroup[] = [];
+  for (const zone of ZONE_ORDER) {
+    const cards = open.filter((c) => c.zone === zone);
+    if (cards.length > 0) groups.push({ zone, label: ZONE_LABEL[zone], cards });
+  }
+  return { groups, locked, openCount: open.length };
+}
+
+function card(
+  m: ModuleDef,
+  c: {
+    title: string;
+    desc: string;
+    href: string;
+    subs: readonly ResolvedPage[];
+    /** 給了角色才掛待辦數字(只有整個功能都能用的卡片才掛) */
+    role: UserRole | null;
+  },
+): ModuleCardModel {
+  const shown = c.subs.length > MAX_LINKS ? c.subs.slice(0, MAX_LINKS_WHEN_MORE) : c.subs;
+  const model: ModuleCardModel = {
+    key: m.key,
+    title: c.title,
+    desc: c.desc,
+    icon: m.icon,
+    zone: m.zone,
+    locked: false,
+    href: c.href,
+    links: shown.map((p) => ({ href: p.path, title: p.title })),
+    moreLinks: c.subs.length - shown.length,
+  };
+  const badge = c.role ? badgeFor(m.key, c.role) : undefined;
+  if (badge) model.badge = badge;
+  return model;
+}

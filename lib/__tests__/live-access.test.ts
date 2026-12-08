@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServerClient } from "@supabase/ssr";
 import { describe, expect, it } from "vitest";
-import { ALL_PAGES, pageOpensFor } from "../modules";
+import { buildModuleCards } from "../module-cards";
+import { ALL_MODULES_PATH, ALL_PAGES, pageOpensFor } from "../modules";
 import { buildNav } from "../nav";
 import { effectivePerms } from "../perms/effective";
 import type { UserRole } from "../types";
@@ -13,10 +14,12 @@ import type { UserRole } from "../types";
  *   LIVE_CHECK_URL=http://127.0.0.1:3111 LIVE_SYSADMINS=officee \
  *     npx vitest run lib/__tests__/live-access.test.ts
  *
- * 檢查三件事,都是「功能清單 / 權限說的」對「畫面實際出來的」:
+ * 檢查四件事,都是「功能清單 / 權限說的」對「畫面實際出來的」:
  *   1. 每個帳號的導覽列(桌機 + 手機)= buildNav 用角色預設算出來的(紅色數字不比)
  *   2. 清單裡每一個固定網址:進得去 / 進不去 = pageOpensFor
  *   3. 薪資金額只有核定人與被勾選的助理看得到;系統監控只有名單上的人進得去
+ *   4. 「全部功能」頁:卡片(哪些可以用、哪些上鎖、各連到哪)= buildModuleCards 算出來的,
+ *      而且卡片上每一個連結實際點得進去
  *
  * LIVE_SYSADMINS = 那台開發站的 SYSTEM_ADMIN_USERNAMES 裡,有哪些是這九個假帳號(逗號分隔)。
  * 讀 .env.development.local 的測試站網址與假帳號共用密碼;網址不是測試站就整個不跑。只讀不寫。
@@ -115,6 +118,26 @@ function navProp(html: string, prop: "links" | "tabs"): unknown[] {
   return JSON.parse(flight.slice(start + prop.length + 3, i + 1)) as unknown[];
 }
 
+type RenderedCard = { key: string; locked: boolean; hrefs: string[] };
+
+/**
+ * 「全部功能」頁畫出來的卡片(每張卡片有 data-module / data-state)。
+ * 頁面內容是版面送出去之後才補上的(不在 <main> 的原始位置),所以整份 HTML 都找;
+ * 一張卡片的範圍 = 到下一張卡片為止,最後一張到它那一區的 </section>。
+ */
+function renderedCards(html: string): RenderedCard[] {
+  const marks = [...html.matchAll(/data-module="([^"]+)" data-state="(open|locked)"/g)];
+  return marks.map((m, i) => {
+    const end = i + 1 < marks.length ? marks[i + 1].index : html.indexOf("</section>", m.index);
+    const segment = html.slice(m.index, end);
+    return {
+      key: m[1],
+      locked: m[2] === "locked",
+      hrefs: [...segment.matchAll(/<a [^>]*href="([^"]+)"/g)].map((a) => a[1]),
+    };
+  });
+}
+
 const withoutBadge = (list: unknown[]) =>
   list.map((item) => {
     const rest = { ...(item as Record<string, unknown>) };
@@ -169,6 +192,39 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       const system = await visit(cookie, "/system/timeline");
       if ((system.outcome === "open") !== systemAdmin) {
         problems.push(`/system/timeline: 實際 ${system.outcome}`);
+      }
+
+      // 4. 全部功能頁
+      const all = await visit(cookie, ALL_MODULES_PATH);
+      expect(all.outcome).toBe("open");
+      const cards = buildModuleCards({
+        role: account.role,
+        perms: effectivePerms({
+          role: account.role,
+          systemAdmin,
+          overrides:
+            account.payroll && account.role !== "owner"
+              ? [{ perm_key: "payroll.money", effect: "grant" }]
+              : [],
+        }),
+        systemAdmin,
+        proxyActive: false,
+      });
+      const expectedCards: RenderedCard[] = [
+        ...cards.groups.flatMap((g) => g.cards),
+        ...cards.locked,
+      ].map((c) => ({
+        key: c.key,
+        locked: c.locked,
+        hrefs: c.href ? [c.href, ...c.links.map((l) => l.href)] : [],
+      }));
+      const rendered = renderedCards(all.html);
+      expect(rendered).toEqual(expectedCards);
+      for (const href of rendered.flatMap((c) => c.hrefs)) {
+        const { outcome } = await visit(cookie, href);
+        if (outcome !== "open" && !outcome.startsWith(`redirect:${href}/`)) {
+          problems.push(`全部功能的卡片連到 ${href},實際 ${outcome}`);
+        }
       }
 
       expect(problems).toEqual([]);

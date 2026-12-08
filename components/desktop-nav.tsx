@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, LayoutGrid } from "lucide-react";
 
 export type DesktopLink = {
   href: string;
@@ -16,6 +16,11 @@ export type DesktopLink = {
    */
   tier?: "primary" | "secondary";
   group?: string;
+  /**
+   * 名稱前面的小圖示。有圖示的項目在窄一點的螢幕只放圖示(名稱留給滑鼠提示與螢幕閱讀器),
+   * xl(≥1280px)起才連名稱一起放 — 導覽列的寬度已經排滿了。目前只有「全部功能」用。
+   */
+  icon?: "grid";
 };
 
 /**
@@ -27,6 +32,10 @@ export type DesktopLink = {
  *   - group 收成下拉(人事 ▾)
  *   - secondary 在 2xl 才直接放,其餘寬度收進「更多 ▾」
  * 下拉是自己寫的小元件(click-outside + Esc),沒有多裝套件。
+ *
+ * 2026-12-08:最前面多一格「全部功能」(帶圖示)。為了放得下,xl 以下各項的間距縮 4px
+ * (md 16 → 12、lg 20 → 16;xl 以上還是 20)— 實測助理 / 核定人 768 剩 26px、1024 剩 83px、
+ * 1280(含名稱)剩 67px,兩個紅色數字都出現時也不會壓到右邊的鈴鐺。
  */
 export function DesktopNav({ links }: { links: DesktopLink[] }) {
   const pathname = usePathname() ?? "";
@@ -41,7 +50,7 @@ export function DesktopNav({ links }: { links: DesktopLink[] }) {
   }
 
   return (
-    <nav className="hidden items-center gap-4 text-sm text-[#E8E4DE] md:flex lg:gap-5 lg:text-base">
+    <nav className="hidden items-center gap-3 text-sm text-[#E8E4DE] md:flex lg:gap-4 lg:text-base xl:gap-5">
       {primary.map((l) => (
         <NavLink key={l.href} link={l} active={isActive(pathname, l.href)} />
       ))}
@@ -104,11 +113,14 @@ function NavLink({
     <Link
       href={link.href}
       aria-current={active ? "page" : undefined}
+      aria-label={link.icon ? link.label : undefined}
+      title={link.icon ? link.label : undefined}
       className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 py-1 transition-colors hover:text-white ${
         active ? "border-[#A07850] text-white" : "border-transparent"
       } ${className}`}
     >
-      <span>{link.label}</span>
+      {link.icon === "grid" && <LayoutGrid className="size-[18px]" strokeWidth={1.75} aria-hidden />}
+      <span className={link.icon ? "hidden xl:inline" : undefined}>{link.label}</span>
       <Badge n={link.badge} />
     </Link>
   );

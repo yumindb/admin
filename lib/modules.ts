@@ -484,6 +484,14 @@ export function homePathFor(role: string | null | undefined): string {
   return (role && (ROLE_HOME as Record<string, string>)[role]) || DEFAULT_HOME;
 }
 
+/**
+ * 「全部功能」頁(2026-12-08)— 把這份清單畫成一張張卡片的那一頁(lib/module-cards.ts)。
+ * 它是清單的目錄,不是清單裡的一個功能:登入的人都看得到、沒有自己的權限 key
+ * (所以不用動資料庫的 role_perm_defaults),也不是任何角色登入後的首頁(那是上面的 ROLE_HOME)。
+ */
+export const ALL_MODULES_PATH = "/home";
+export const ALL_MODULES_TITLE = "全部功能";
+
 /* ------------------------------------------------------------------ */
 /* 權限 key                                                             */
 /* ------------------------------------------------------------------ */

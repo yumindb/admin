@@ -8,6 +8,7 @@
 
 export const ROUTE_LABELS: Record<string, string> = {
   "/": "首頁（自動導向）",
+  "/home": "全部功能",
   "/dashboard": "儀表板",
   "/cases": "案件總覽",
   "/cases/new": "新增案件",

@@ -1,6 +1,13 @@
 import type { BottomTab, IconName } from "@/components/bottom-tab-nav";
 import type { DesktopLink } from "@/components/desktop-nav";
-import { MODULES, modPerm, pageByPath, roleDefaultPerms } from "@/lib/modules";
+import {
+  ALL_MODULES_PATH,
+  ALL_MODULES_TITLE,
+  MODULES,
+  modPerm,
+  pageByPath,
+  roleDefaultPerms,
+} from "@/lib/modules";
 import type { PermSet } from "@/lib/perms/effective";
 import type { UserRole } from "@/lib/types";
 
@@ -13,6 +20,9 @@ import type { UserRole } from "@/lib/types";
  *   - 每一格指向清單裡的一頁,網址與預設名稱從清單來
  *   - 這個人沒有那一頁的權限 → 那一格不出現(個人被關閉的功能自動從選單消失)
  *   - 角色預設以外多出來的功能(個人開通、系統管理者的「系統監控」)→ 接在桌機導覽列最後面
+ *
+ * 2026-12-08:桌機導覽列最前面多一格「全部功能」(每個角色都有,不看權限 — 它是功能的目錄,
+ * 不是一個功能)。手機底部的格數已經滿了(核定人 6 格),手機的入口在頂部列(layout 的九宮格圖示)。
  *
  * lib/__tests__/fixtures/nav-baseline.json 是改寫前(每個角色一份寫死的清單)的輸出,
  * lib/__tests__/nav.test.ts 逐一比對 — 沒有個人開通 / 關閉時,輸出必須一字不差。
@@ -186,6 +196,8 @@ export function buildNav(input: NavInput): NavResult {
   const badges = { approvals: input.approvalsBadge, leaves: input.leavesBadge };
 
   const desktopNav: DesktopLink[] = [];
+  // 全部功能:認得的角色都有,放最前面(其餘各格的順序、名稱不變)
+  if (layout) desktopNav.push({ href: ALL_MODULES_PATH, label: ALL_MODULES_TITLE, icon: "grid" });
   for (const slot of layout?.desktop ?? []) {
     if (!slotVisible(slot, input)) continue;
     const link: DesktopLink = {

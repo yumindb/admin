@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { icons } from "lucide-react";
 import {
+  ALL_MODULES_PATH,
   ALL_PAGES,
   ALL_ROLES,
   MODULES,
@@ -26,8 +27,9 @@ describe("功能清單(lib/modules.ts)", () => {
 
   it("系統裡的每一頁都在清單裡,清單裡的每一頁也都真的存在", () => {
     // ROUTE_LABELS 有測試保證涵蓋 app/(app) 底下每一個 page.tsx(monitor.test.ts)
+    // 「/」(自動導向)與「全部功能」(清單的目錄)不是清單裡的功能
     const routes = Object.keys(ROUTE_LABELS)
-      .filter((r) => r !== "/")
+      .filter((r) => r !== "/" && r !== ALL_MODULES_PATH)
       .sort();
     expect(ALL_PAGES.map((p) => p.path).sort()).toEqual(routes);
   });

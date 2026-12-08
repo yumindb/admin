@@ -3,9 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { AllModulesButton } from "@/components/all-modules-button";
 import { BottomTabNav } from "@/components/bottom-tab-nav";
 import { DesktopNav } from "@/components/desktop-nav";
 import { LogoutButton } from "@/components/logout-button";
+import { NavCountsProvider } from "@/components/nav-counts";
 import { RouteProgress } from "@/components/route-progress";
 import { RoleWelcomeCard } from "@/components/role-welcome-card";
 import { BlockedMessageReporter } from "@/components/blocked-message-reporter";
@@ -19,6 +21,7 @@ import { feedbackEnabled } from "@/lib/monitor/feedback";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
+import { ALL_MODULES_PATH, ALL_MODULES_TITLE } from "@/lib/modules";
 import { buildNav } from "@/lib/nav";
 import { getPerms } from "@/lib/perms/server";
 
@@ -130,6 +133,8 @@ export default async function AppLayout({
           </div>
 
           <div className="flex shrink-0 items-center gap-3 text-sm lg:gap-4">
+            {/* 全部功能 — 手機的入口(底部導覽列的格數已經滿了);桌機的入口在導覽列最前面 */}
+            <AllModulesButton href={ALL_MODULES_PATH} label={ALL_MODULES_TITLE} />
             {/* 消息 — 簽核意見 / 退回原因的站內通道(不需綁 LINE)。
                 全角色、手機桌機都放這顆:業主 2026-08「底下的人不會跳通知出來」
                 的解法就是這個紅點。有未讀時鈴鐺會閃。 */}
@@ -230,7 +235,12 @@ export default async function AppLayout({
       </header>
 
       <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:py-10 lg:px-12">
-        {children}
+        {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}
+        <NavCountsProvider
+          value={{ approvals: approvalsBadge, leaves: leavesBadge, messages: unreadMessages }}
+        >
+          {children}
+        </NavCountsProvider>
       </main>
 
       <BottomTabNav tabs={mobileTabs} />

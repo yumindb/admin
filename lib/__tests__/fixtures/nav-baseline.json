@@ -2,6 +2,11 @@
   "field_assistant|admin=false|proxy=false|badges=0,0": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/attendance",
         "label": "打卡"
       },
@@ -54,6 +59,11 @@
   "field_assistant|admin=false|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/attendance",
         "label": "打卡"
       },
@@ -105,6 +115,11 @@
   },
   "field_assistant|admin=false|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/attendance",
         "label": "打卡"
@@ -167,6 +182,11 @@
   "field_assistant|admin=false|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/attendance",
         "label": "打卡"
       },
@@ -228,6 +248,11 @@
   "field_assistant|admin=true|proxy=false|badges=0,0": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/attendance",
         "label": "打卡"
       },
@@ -285,6 +310,11 @@
   "field_assistant|admin=true|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/attendance",
         "label": "打卡"
       },
@@ -341,6 +371,11 @@
   },
   "field_assistant|admin=true|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/attendance",
         "label": "打卡"
@@ -408,6 +443,11 @@
   "field_assistant|admin=true|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/attendance",
         "label": "打卡"
       },
@@ -473,6 +513,11 @@
   },
   "site_supervisor|admin=false|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/logs",
         "label": "日誌"
@@ -541,6 +586,11 @@
   "site_supervisor|admin=false|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/logs",
         "label": "日誌"
       },
@@ -607,6 +657,11 @@
   },
   "site_supervisor|admin=false|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/logs",
         "label": "日誌"
@@ -675,6 +730,11 @@
   "site_supervisor|admin=false|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/logs",
         "label": "日誌"
       },
@@ -741,6 +801,11 @@
   },
   "site_supervisor|admin=true|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/logs",
         "label": "日誌"
@@ -814,6 +879,11 @@
   "site_supervisor|admin=true|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/logs",
         "label": "日誌"
       },
@@ -885,6 +955,11 @@
   },
   "site_supervisor|admin=true|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/logs",
         "label": "日誌"
@@ -958,6 +1033,11 @@
   "site_supervisor|admin=true|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/logs",
         "label": "日誌"
       },
@@ -1029,6 +1109,11 @@
   },
   "office_staff|admin=false|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -1118,6 +1203,11 @@
   "office_staff|admin=false|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -1205,6 +1295,11 @@
   },
   "office_staff|admin=false|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -1294,6 +1389,11 @@
   "office_staff|admin=false|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -1381,6 +1481,11 @@
   },
   "office_staff|admin=true|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -1475,6 +1580,11 @@
   "office_staff|admin=true|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -1567,6 +1677,11 @@
   },
   "office_staff|admin=true|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -1661,6 +1776,11 @@
   "office_staff|admin=true|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -1754,6 +1874,11 @@
   "reviewer|admin=false|proxy=false|badges=0,0": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/approvals",
         "label": "加簽"
       },
@@ -1800,6 +1925,11 @@
   },
   "reviewer|admin=false|proxy=false|badges=3,2": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/approvals",
         "label": "加簽"
@@ -1848,6 +1978,11 @@
   "reviewer|admin=false|proxy=true|badges=0,0": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/approvals",
         "label": "加簽"
       },
@@ -1895,6 +2030,11 @@
   "reviewer|admin=false|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/approvals",
         "label": "加簽"
       },
@@ -1941,6 +2081,11 @@
   },
   "reviewer|admin=true|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/approvals",
         "label": "加簽"
@@ -1994,6 +2139,11 @@
   "reviewer|admin=true|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/approvals",
         "label": "加簽"
       },
@@ -2045,6 +2195,11 @@
   },
   "reviewer|admin=true|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/approvals",
         "label": "加簽"
@@ -2098,6 +2253,11 @@
   "reviewer|admin=true|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/approvals",
         "label": "加簽"
       },
@@ -2149,6 +2309,11 @@
   },
   "owner|admin=false|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -2243,6 +2408,11 @@
   "owner|admin=false|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -2335,6 +2505,11 @@
   },
   "owner|admin=false|proxy=true|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -2429,6 +2604,11 @@
   "owner|admin=false|proxy=true|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -2521,6 +2701,11 @@
   },
   "owner|admin=true|proxy=false|badges=0,0": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
@@ -2620,6 +2805,11 @@
   "owner|admin=true|proxy=false|badges=3,2": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -2718,6 +2908,11 @@
   "owner|admin=true|proxy=true|badges=0,0": {
     "desktopNav": [
       {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
+      {
         "href": "/dashboard",
         "label": "儀表板"
       },
@@ -2815,6 +3010,11 @@
   },
   "owner|admin=true|proxy=true|badges=3,2": {
     "desktopNav": [
+      {
+        "href": "/home",
+        "label": "全部功能",
+        "icon": "grid"
+      },
       {
         "href": "/dashboard",
         "label": "儀表板"
