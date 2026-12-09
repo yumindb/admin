@@ -117,7 +117,7 @@ export default async function AppLayout({
               className="flex shrink-0 items-center gap-3 text-lg font-semibold tracking-wider"
             >
               <Image
-                src="/yumin-badge-white.svg"
+                src="/yumin-badge.svg"
                 alt=""
                 width={24}
                 height={34}
