@@ -49,8 +49,7 @@
 .divider {
   width: 48px;
   height: 1px;
-  background: #8B532F;
-  opacity: 0.6;
+  background: #CE8456;
 }
 
 /* 卡片不用 box-shadow — 用邊框和背景差異 */
@@ -100,7 +99,7 @@
 /* 連結 hover：不是變色，是下底線緩慢出現 */
 .text-link {
   text-decoration: none;
-  background-image: linear-gradient(#8B532F, #8B532F);
+  background-image: linear-gradient(#CE8456, #CE8456);
   background-size: 0% 1px;
   background-position: left bottom;
   background-repeat: no-repeat;
@@ -137,7 +136,7 @@
 |-----|------|------|------|
 | `#002B4E` | 深海軍藍 | 主色，大色塊 | Hero 背景、Header、Footer、次要按鈕描邊 |
 | `#CE8456` | 亮紅銅 | 重點色 | **每頁最多用一次**；深底淺底都能用（線條、邊框、色塊、徽章、深藍上的大數字），當按鈕底配**深藍字**（不放白字，只有 3.0:1）；淺底上不當字 |
-| `#8B532F` | 深銅 | 淺底上的紅銅字 | 英文小標、eyebrow、細分隔線、連結底線（白底 6.2:1）；不算那一次強調 |
+| `#8B532F` | 深銅 | 淺底上的紅銅字 | 只給字：英文小標、eyebrow、職稱（白底 6.2:1）；不用在線條、圖示；不算那一次強調 |
 | `#F8F7F5` | 淺米白 | 背景色 | 乾淨、接近中性的底 |
 | `#26313D` | 藍黑 | 內文色 | 帶藍的深灰，跟深藍同一家，不用純黑也不用棕灰 |
 | `#FFFFFF` | 純白 | 卡片、留白 | 跟淺米白交替製造層次 |
@@ -147,7 +146,8 @@
 - 舊色（`#1C2B3A`、`#003153`、`#A07850`、`#F5F1EC`、`#5A5050`）一律不用；舊組合底、字、金都是暖棕，整頁偏糊
 - 海軍藍不要用在小元素上（icon、細字），會顯得重 → 小元素用藍黑 `#26313D`
 - 亮紅銅不要用在大面積上 → 只用在：深藍上的一條細線／一個數字、或一個 CTA 按鈕
-- 淺底上需要銅色時一律用深銅，不要直接用亮紅銅（只有 2.8:1）
+- 淺底上的銅色**字**用深銅（亮紅銅當字只有 2.8:1）；淺底上的**線條、分隔線、圖示、符號用亮紅銅**（深銅在淺底上偏暗淡）
+- 細線和小圖示不算「每頁一次」；那一次指的是視線焦點（大色塊、大數字、主要按鈕）
 - 淺米白 vs 純白的交替使用可以創造層次感，不需要 shadow
 - 需要「更深的背景」時用 `#002B4E` 而不是 `#000000`
 - Logo 原始檔已是新色（2026-12-09）；紋樣圖檔仍是舊色，等重新出色，在那之前照原檔用，不要自己改色
@@ -275,7 +275,7 @@ function SectionTitle({ en, zh, align = 'left' }: Props) {
       <h2 className="mt-2 text-3xl md:text-4xl font-noto-serif font-bold tracking-wider text-[#002B4E] leading-[1.6]">
         {zh}
       </h2>
-      <div className="mt-6 w-12 h-px bg-[#8B532F] opacity-50" />
+      <div className="mt-6 w-12 h-px bg-[#CE8456]" />
     </div>
   )
 }
