@@ -80,7 +80,7 @@ export function AlertsSection({
   if (visible.length === 0) {
     // 全部處理完 / 全部忽略 — 只在有忽略時留一行回復入口
     return dismissedCount > 0 ? (
-      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-[#E0DCD6] bg-card px-4 py-3 text-sm text-muted-foreground">
+      <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         <span>
           目前沒有要出手的事（有 {dismissedCount} 件先不理中，{DISMISS_DAYS} 天後會再提醒）
         </span>
@@ -97,10 +97,11 @@ export function AlertsSection({
   }
 
   return (
-    <section className="mb-5 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] p-4">
+    <section className="relative mb-5 overflow-hidden rounded-lg border border-border bg-card p-4 pt-5">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-destructive" />
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span aria-hidden className="inline-block size-2.5 rounded-full bg-[#B91C1C]" />
-        <h2 className="text-base font-semibold text-[#B91C1C]">
+        <span aria-hidden className="inline-block size-2.5 rounded-full bg-destructive" />
+        <h2 className="text-base font-semibold text-primary">
           需要您出手（{visible.length}）
         </h2>
         {dismissedCount > 0 && (
@@ -108,24 +109,24 @@ export function AlertsSection({
             type="button"
             onClick={restoreAll}
             disabled={isPending}
-            className="ml-auto inline-flex min-h-9 items-center rounded-md px-2 text-xs text-[#92400E] underline underline-offset-2 hover:text-[#B91C1C] disabled:opacity-50"
+            className="ml-auto inline-flex min-h-9 items-center rounded-md px-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-primary disabled:opacity-50"
           >
             另有 {dismissedCount} 件先不理中 · 復原
           </button>
         )}
       </div>
-      <ul className="divide-y divide-[#FCA5A5]/40">
+      <ul className="divide-y divide-divider">
         {visible.slice(0, VISIBLE_LIMIT).map((a) => (
           <li key={`${a.kind}:${a.targetId}`} className="flex items-center gap-2">
             <Link
               href={a.href}
-              className="-mx-2 block min-w-0 flex-1 rounded px-2 py-2 transition-colors hover:bg-[#FEE2E2]"
+              className="-mx-2 block min-w-0 flex-1 rounded px-2 py-2 transition-colors hover:bg-surface"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm font-medium text-foreground">
                   {a.title}
                 </span>
-                <span className="shrink-0 text-xs text-[#B91C1C]">
+                <span className="shrink-0 text-xs text-destructive">
                   {a.kind === "rejected" ? "退回未重送" : "案件停滯"}
                 </span>
               </div>
@@ -138,7 +139,7 @@ export function AlertsSection({
               onClick={() => dismiss(a)}
               disabled={isPending}
               title={`先收起來，${DISMISS_DAYS} 天後再提醒`}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-[#FCA5A5] bg-white px-3 text-xs text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] disabled:opacity-50"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface disabled:opacity-50"
             >
               先不理
             </button>

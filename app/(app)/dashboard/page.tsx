@@ -478,7 +478,7 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className="mt-6 rounded-md border border-[#E0DCD6] bg-card px-4 py-3 text-sm text-muted-foreground">
+      <div className="mt-6 rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         💡 提示：資料每次打開都重撈，不需要刷新。LINE 通知串接後，有事直接彈訊息給你。
       </div>
     </div>
@@ -500,52 +500,31 @@ function DashCard({
   hint: string;
   cta?: { href: string; label: string };
 }) {
-  const toneClasses = {
-    green: {
-      border: "border-[#A7F3D0]",
-      bg: "bg-[#ECFDF5]",
-      text: "text-[#15803D]",
-      dotBg: "bg-[#4A7C59]",
-    },
-    amber: {
-      border: "border-[#FDE68A]",
-      bg: "bg-[#FFFBEB]",
-      text: "text-[#92400E]",
-      dotBg: "bg-[#D97706]",
-    },
-    red: {
-      border: "border-[#FCA5A5]",
-      bg: "bg-[#FEF2F2]",
-      text: "text-[#B91C1C]",
-      dotBg: "bg-[#B91C1C]",
-    },
+  // 品牌版（2026-12-09）：白卡＋細框，紅黃綠只留在頂端色條與標題前的圓點，
+  // 數字用深藍；不再整張卡塗滿狀態色。
+  const tone_ = {
+    green: { bar: "bg-success", dot: "bg-success" },
+    amber: { bar: "bg-warning", dot: "bg-warning" },
+    red: { bar: "bg-destructive", dot: "bg-destructive" },
   }[tone];
 
   return (
-    <section
-      className={`rounded-lg border ${toneClasses.border} ${toneClasses.bg} p-4`}
-    >
+    <section className="relative overflow-hidden rounded-lg border border-border bg-card p-4 pt-5">
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-1 ${tone_.bar}`} />
       <div className="mb-3 flex items-center gap-2">
-        <span
-          aria-hidden
-          className={`inline-block size-2.5 rounded-full ${toneClasses.dotBg}`}
-        />
+        <span aria-hidden className={`inline-block size-2.5 rounded-full ${tone_.dot}`} />
         <h2 className="text-base font-semibold text-primary">{title}</h2>
       </div>
       <div className="flex items-baseline gap-1">
-        <span
-          className={`text-4xl font-bold tabular-nums ${toneClasses.text}`}
-        >
-          {value}
-        </span>
-        <span className={`text-sm ${toneClasses.text}`}>{unit}</span>
+        <span className="text-4xl font-bold tabular-nums text-primary">{value}</span>
+        <span className="text-sm text-muted-foreground">{unit}</span>
       </div>
-      <p className={`mt-2 text-sm ${toneClasses.text} opacity-90`}>{hint}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{hint}</p>
       {cta && (
         <div className="mt-3">
           <Link
             href={cta.href}
-            className={`inline-flex h-11 items-center rounded-md border ${toneClasses.border} bg-white px-4 text-sm font-medium ${toneClasses.text} hover:bg-white/70`}
+            className="inline-flex h-11 items-center rounded-md border border-border bg-card px-4 text-sm font-medium text-primary transition-colors hover:border-copper hover:bg-surface"
           >
             {cta.label} →
           </Link>
