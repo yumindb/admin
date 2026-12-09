@@ -82,12 +82,12 @@ function NumField({
             const n = Number(e.target.value);
             if (e.target.value.trim() !== "" && Number.isFinite(n)) onChange(n);
           }}
-          className={`h-10 max-w-[10rem] md:h-10 ${error ? "border-[#FCA5A5]" : ""}`}
+          className={`h-10 max-w-[10rem] md:h-10 ${error ? "border-danger-line" : ""}`}
         />
         {suffix && <span className="shrink-0 text-sm text-muted-foreground">{suffix}</span>}
       </div>
       {error ? (
-        <p className="mt-1 text-xs text-[#B91C1C]">{error}</p>
+        <p className="mt-1 text-xs text-destructive">{error}</p>
       ) : help ? (
         <p className="mt-1 text-xs text-muted-foreground">{help}</p>
       ) : null}
@@ -112,7 +112,7 @@ function Toggle({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-5 shrink-0 accent-[#003153]"
+        className="mt-0.5 size-5 shrink-0 accent-primary"
       />
       <span className="min-w-0">
         <span className="block text-sm font-medium text-foreground">{label}</span>
@@ -157,8 +157,8 @@ function SectionCard({
   }
 
   return (
-    <section className="rounded-md border border-[#E0DCD6] bg-card">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#F0EBE4] px-5 py-4">
+    <section className="rounded-md border border-border bg-card">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-divider px-5 py-4">
         <div>
           <h2 className="text-base font-semibold text-primary">{PAYROLL_SECTION_LABEL[section]}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
@@ -211,7 +211,7 @@ function TierEditor({
           return (
             <div
               key={i}
-              className="flex flex-wrap items-center gap-2 rounded-md border border-[#F0EBE4] bg-white px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-md border border-divider bg-white px-3 py-2"
             >
               <span className="w-28 shrink-0 text-xs text-muted-foreground">
                 第 {from + 1}–{to} 小時
@@ -241,7 +241,7 @@ function TierEditor({
                 <button
                   type="button"
                   onClick={() => onChange(tiers.filter((_, j) => j !== i))}
-                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] px-2 py-1 text-xs text-[#B91C1C] hover:bg-[#FEF2F2]"
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-danger-soft"
                 >
                   <Trash2 className="size-3" /> 移除
                 </button>
@@ -253,7 +253,7 @@ function TierEditor({
       <button
         type="button"
         onClick={() => onChange([...tiers, { hours: 2, multiplier: 2 }])}
-        className="mt-2 inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
+        className="mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
       >
         <Plus className="size-3" /> 再加一段
       </button>
@@ -417,7 +417,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                   id="rest_day_weekday"
                   value={ot.rest_day_weekday}
                   onChange={(e) => setOt({ ...ot, rest_day_weekday: Number(e.target.value) })}
-                  className="mt-1 h-10 w-full max-w-[10rem] rounded-md border border-[#E0DCD6] bg-white px-3 text-sm"
+                  className="mt-1 h-10 w-full max-w-[10rem] rounded-md border border-border bg-white px-3 text-sm"
                 >
                   {Object.entries(WEEKDAY_LABEL).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
@@ -431,7 +431,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                   id="regular_off_weekday"
                   value={ot.regular_off_weekday}
                   onChange={(e) => setOt({ ...ot, regular_off_weekday: Number(e.target.value) })}
-                  className="mt-1 h-10 w-full max-w-[10rem] rounded-md border border-[#E0DCD6] bg-white px-3 text-sm"
+                  className="mt-1 h-10 w-full max-w-[10rem] rounded-md border border-border bg-white px-3 text-sm"
                 >
                   {Object.entries(WEEKDAY_LABEL).map(([k, v]) => (
                     <option key={k} value={k}>{v}</option>
@@ -477,7 +477,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                       name="late_mode"
                       checked={late.mode === "per_minute"}
                       onChange={() => setLate({ ...late, mode: "per_minute" })}
-                      className="accent-[#003153]"
+                      className="accent-primary"
                     />
                     依時薪按實際遲到分鐘扣
                   </label>
@@ -487,7 +487,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                       name="late_mode"
                       checked={late.mode === "fixed"}
                       onChange={() => setLate({ ...late, mode: "fixed" })}
-                      className="accent-[#003153]"
+                      className="accent-primary"
                     />
                     每次遲到扣固定金額
                   </label>
@@ -590,7 +590,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                             : bonus.counted_leave_types.filter((x) => x !== t),
                         })
                       }
-                      className="size-4 accent-[#003153]"
+                      className="size-4 accent-primary"
                     />
                     {LEAVE_TYPE_LABEL[t]}
                   </label>
@@ -613,7 +613,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                             : bonus.eligible_employment_types.filter((x) => x !== t),
                         })
                       }
-                      className="size-4 accent-[#003153]"
+                      className="size-4 accent-primary"
                     />
                     {EMPLOYMENT_TYPE_LABEL[t]}
                   </label>
@@ -629,7 +629,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 {overrides.map((o, i) => (
                   <div
                     key={i}
-                    className="flex flex-wrap items-end gap-2 rounded-md border border-[#F0EBE4] bg-white px-3 py-2"
+                    className="flex flex-wrap items-end gap-2 rounded-md border border-divider bg-white px-3 py-2"
                   >
                     <div>
                       <Label htmlFor={`ov-q-${i}`}>季</Label>
@@ -654,7 +654,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                     <button
                       type="button"
                       onClick={() => setOverrides(overrides.filter((_, j) => j !== i))}
-                      className="ml-auto inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] px-2 py-1 text-xs text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-danger-soft"
                     >
                       <Trash2 className="size-3" /> 移除
                     </button>
@@ -664,7 +664,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
               <button
                 type="button"
                 onClick={() => setOverrides([...overrides, { quarter: "", days: bonus.required_days_per_quarter }])}
-                className="mt-2 inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
+                className="mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
               >
                 <Plus className="size-3" /> 新增覆寫
               </button>
@@ -802,7 +802,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 onChange={(e) => setGradesText(e.target.value)}
                 rows={3}
                 className={`mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm tabular-nums text-foreground focus:border-primary focus:outline-none ${
-                  errors && Object.keys(errors).some((k) => k.startsWith("grades")) ? "border-[#FCA5A5]" : "border-[#E0DCD6]"
+                  errors && Object.keys(errors).some((k) => k.startsWith("grades")) ? "border-danger-line" : "border-border"
                 }`}
               />
               <p className="mt-1 text-xs text-muted-foreground">

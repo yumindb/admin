@@ -16,9 +16,9 @@ import type { FieldReport, FieldReportStatus, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
 
 const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
-  pending: { label: "待整合", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
-  merged: { label: "已併入日誌", cls: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]" },
-  archived: { label: "已封存", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
+  pending: { label: "待整合", cls: "bg-warning-soft text-warning border-warning-line" },
+  merged: { label: "已併入日誌", cls: "bg-success-soft text-success border-success-line" },
+  archived: { label: "已封存", cls: "bg-muted text-muted-foreground border-border" },
 };
 
 const REPORTERS: UserRole[] = ["field_assistant", "site_supervisor", "owner"];
@@ -155,7 +155,7 @@ export default async function FieldReportDetailPage({
         </div>
         <div className="flex flex-wrap gap-2">
           {canEdit && (
-            <Button asChild variant="outline" className="border-[#E0DCD6]">
+            <Button asChild variant="outline" className="border-border">
               <Link href={links.fieldReportEdit(id)}>編輯</Link>
             </Button>
           )}
@@ -164,7 +164,7 @@ export default async function FieldReportDetailPage({
               <input type="hidden" name="reportId" value={id} />
               <button
                 type="submit"
-                className="inline-flex h-9 items-center rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#B91C1C] hover:bg-[#FEF2F2]"
+                className="inline-flex h-9 items-center rounded-md border border-border bg-white px-3 text-sm text-destructive hover:bg-danger-soft"
               >
                 刪除
               </button>

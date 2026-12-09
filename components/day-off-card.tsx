@@ -70,8 +70,8 @@ export function DayOffCard({
   }
 
   return (
-    <section className="mt-6 rounded-md border border-[#E0DCD6] bg-card">
-      <div className="flex items-center gap-2 border-b border-[#F0EBE4] px-4 py-3">
+    <section className="mt-6 rounded-md border border-border bg-card">
+      <div className="flex items-center gap-2 border-b border-divider px-4 py-3">
         <CalendarOff className="size-4 text-primary" strokeWidth={1.75} />
         <h2 className="text-base font-semibold text-primary">排休</h2>
         <span className="ml-auto text-xs text-muted-foreground">
@@ -84,7 +84,7 @@ export function DayOffCard({
             type="button"
             onClick={() => setMonth(prevMonth)}
             disabled={!canGoPrev}
-            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-[#F5F1EC] disabled:opacity-30"
+            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background disabled:opacity-30"
             aria-label="上個月"
           >
             <ChevronLeft className="size-4" />
@@ -94,7 +94,7 @@ export function DayOffCard({
             type="button"
             onClick={() => setMonth(nextMonth)}
             disabled={!canGoNext}
-            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-[#F5F1EC] disabled:opacity-30"
+            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-background disabled:opacity-30"
             aria-label="下個月"
           >
             <ChevronRight className="size-4" />
@@ -122,10 +122,10 @@ export function DayOffCard({
                 title={isSched ? "已排班" : isOff ? "點一下取消排休" : undefined}
                 className={`relative flex min-h-11 flex-col items-center justify-center rounded-md border text-sm transition-colors ${
                   isOff
-                    ? "border-accent bg-[#F5F1EC] font-semibold text-accent"
+                    ? "border-accent bg-background font-semibold text-accent"
                     : blocked
                       ? "border-transparent text-muted-foreground/40"
-                      : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                      : "border-border bg-white text-foreground hover:border-accent"
                 } ${d === today ? "ring-1 ring-primary/40" : ""}`}
               >
                 <span>{Number(d.slice(8))}</span>

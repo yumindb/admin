@@ -27,13 +27,13 @@ export function RejectedLogsCard({
   return (
     <section
       aria-label="被退回的日誌"
-      className={`rounded-md border-2 border-[#FCA5A5] bg-[#FEF2F2] p-4 ${className ?? ""}`}
+      className={`rounded-md border-2 border-danger-line bg-danger-soft p-4 ${className ?? ""}`}
     >
-      <p className="text-base font-semibold text-[#B91C1C]">
+      <p className="text-base font-semibold text-destructive">
         你有 {total} 份日誌被退回，要修改後重新送出
       </p>
       {total > 1 && (
-        <p className="mt-0.5 text-xs text-[#7F1D1D]">最久的排最前面</p>
+        <p className="mt-0.5 text-xs text-danger-strong">最久的排最前面</p>
       )}
       <ul className="mt-3 space-y-2">
         {head.map((l) => (
@@ -42,7 +42,7 @@ export function RejectedLogsCard({
       </ul>
       {hidden > 0 && (
         <details className="group mt-2">
-          <summary className="flex h-11 cursor-pointer list-none items-center justify-center rounded-md border border-[#FECACA] bg-white text-sm font-medium text-[#B91C1C] [&::-webkit-details-marker]:hidden">
+          <summary className="flex h-11 cursor-pointer list-none items-center justify-center rounded-md border border-danger-line bg-white text-sm font-medium text-destructive [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">還有 {hidden} 份，點開看</span>
             <span className="hidden group-open:inline">收起來</span>
           </summary>
@@ -52,7 +52,7 @@ export function RejectedLogsCard({
             ))}
           </ul>
           {total > logs.length && (
-            <p className="mt-2 text-xs text-[#7F1D1D]">
+            <p className="mt-2 text-xs text-danger-strong">
               這裡只列最久的 {logs.length} 份，改完送出後會補上其他的。
             </p>
           )}
@@ -64,7 +64,7 @@ export function RejectedLogsCard({
 
 function RejectedRow({ log: l }: { log: MyRejectedLog }) {
   return (
-    <li className="flex items-center gap-3 rounded-md border border-[#FECACA] bg-white p-3">
+    <li className="flex items-center gap-3 rounded-md border border-danger-line bg-white p-3">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-foreground">
           <span className="break-words">{l.caseName}</span>
@@ -72,7 +72,7 @@ function RejectedRow({ log: l }: { log: MyRejectedLog }) {
             {formatDateTW(l.logDate)}
           </span>
         </p>
-        <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-[#7F1D1D]">
+        <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-danger-strong">
           原因：{l.reason ?? "沒有寫原因，點進去看簽核紀錄"}
         </p>
       </div>

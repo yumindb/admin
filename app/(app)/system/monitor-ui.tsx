@@ -23,8 +23,8 @@ const TABS: { key: MonitorTab; href: string; label: string }[] = [
 export function MonitorHeader({ active, subtitle }: { active: MonitorTab; subtitle: string }) {
   return (
     <div className="mb-6">
-      <p className="text-sm tracking-widest text-[#A07850]">系統監控</p>
-      <nav className="mt-2 flex flex-wrap gap-x-6 gap-y-2 border-b border-[#E0DCD6]" aria-label="系統監控">
+      <p className="text-sm tracking-widest text-accent">系統監控</p>
+      <nav className="mt-2 flex flex-wrap gap-x-6 gap-y-2 border-b border-border" aria-label="系統監控">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -74,7 +74,7 @@ export function Pill({ href, active, children }: { href: string; active: boolean
       className={`rounded-full border px-3 py-1.5 text-sm ${
         active
           ? "border-primary bg-primary text-primary-foreground"
-          : "border-[#E0DCD6] bg-card text-muted-foreground hover:border-accent"
+          : "border-border bg-card text-muted-foreground hover:border-accent"
       }`}
     >
       {children}
@@ -96,7 +96,7 @@ export function DayPills({ basePath, sp, days }: { basePath: string; sp: SearchP
 
 export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-md border border-[#E0DCD6] bg-card p-4">
+    <div className="rounded-md border border-border bg-card p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
@@ -116,7 +116,7 @@ export function Section({ title, description, children }: { title: string; descr
 
 export function NotReadyNotice({ migration = "2.39" }: { migration?: "2.39" | "2.47" }) {
   return (
-    <div className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-[#5A5050]">
+    <div className="rounded-md border border-border bg-card p-6 text-sm text-foreground">
       <p className="font-semibold text-primary">
         {migration === "2.47" ? "使用足跡的資料表還沒建立" : "監控資料表還沒建立"}
       </p>
@@ -132,7 +132,7 @@ export function NotReadyNotice({ migration = "2.39" }: { migration?: "2.39" | "2
 
 export function EmptyNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-muted-foreground">{children}</p>
+    <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">{children}</p>
   );
 }
 

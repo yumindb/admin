@@ -2,37 +2,66 @@
 
 /* ==========================================================================
    裕民 Admin — 品牌色系統（覆寫 shadcn 預設）
-   配色依 .claude/agents/frontend-designer.md
+   2026-12-09 改用品牌「C3 亮紅銅」定版色（品牌書 AI 參考 3.4 節）。
+   ⚠ 頁面一律用這裡的色名（bg-surface、text-muted-foreground…），不要寫 [#hex]。
+     scripts/color-tokens-codemod.mjs --check 會抓漏網的寫死色碼。
    ========================================================================== */
 :root {
-  --background: #f5f1ec;          /* 暖米白 */
-  --foreground: #5a5050;          /* 棕灰內文 */
+  /* 品牌 */
+  --background: #f8f7f5;          /* 淺米白 */
+  --foreground: #26313d;          /* 藍黑內文（淺米白上 12.3:1） */
   --card: #ffffff;
-  --card-foreground: #5a5050;
+  --card-foreground: #26313d;
   --popover: #ffffff;
-  --popover-foreground: #5a5050;
-  --primary: #003153;             /* 深邃海軍藍 */
-  --primary-foreground: #f5f1ec;
-  --secondary: #e8e4de;           /* 淺暖灰 */
-  --secondary-foreground: #5a5050;
-  --muted: #e8e4de;
-  --muted-foreground: #6b6258;   /* WCAG AA 對比 4.7 (原 #8a847c 為 4.0) */
-  --accent: #a07850;              /* 溫銅金 */
+  --popover-foreground: #26313d;
+  --primary: #002b4e;             /* 深海軍藍 */
+  --primary-foreground: #f8f7f5;
+  --secondary: #e9eef3;           /* 淺藍灰（只當面） */
+  --secondary-foreground: #26313d;
+  --muted: #eef1f4;
+  --muted-foreground: #5a6675;    /* 次要文字：白底 5.9、淺藍灰底 5.0 */
+  --accent: #8b532f;              /* 深銅：淺底上的紅銅字／按鈕（白字 6.2:1） */
   --accent-foreground: #ffffff;
+  --accent-hover: #74431f;
+  --copper: #ce8456;              /* 亮紅銅：只放深藍上（線條、數字、徽章），淺底上當字不夠清楚 */
+  --copper-soft: #fdeee6;         /* 淺紅銅：重點標籤底，上面用深銅字 */
+  --copper-line: #efcdb6;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #e0dcd6;              /* 暖灰邊框 */
-  --input: #e0dcd6;
-  --ring: #a07850;                /* focus ring 用銅金 */
+  --border: #dce1e7;
+  --input: #dce1e7;
+  --ring: #8b532f;                /* focus ring 用深銅（白底 6.2:1） */
+
+  /* 中性面與線 */
+  --surface: #faf9f7;             /* 卡片裡的淺底區塊、表頭 */
+  --surface-hover: #eef1f4;
+  --divider: #eaedf1;             /* 比 border 淡的分隔線 */
+  --border-strong: #c3cad3;
+  --faint: #9aa3ae;               /* 佔位的「—」之類，裝飾用不承載資訊 */
 
   --radius: 0.375rem;             /* rounded-md */
 
-  /* 狀態色 */
-  --status-waiting: #d97706;
-  --status-approved: #4a7c59;
-  --status-rejected: #b91c1c;
+  /* 狀態色（系統功能用，不屬品牌色；品牌禁螢光綠／橘，所以都調成低彩度） */
+  --info: #2e5578;
+  --info-soft: #e9eef3;
+  --info-line: #b9c7d5;
+  --success: #4a7c59;
+  --success-strong: #3a6347;
+  --success-soft: #edf5ef;
+  --success-line: #bfd9c7;
+  --warning: #9a6514;
+  --warning-strong: #7a4e0e;
+  --warning-soft: #fbf5e6;
+  --warning-line: #ebd6a6;
+  --danger-strong: #991b1b;
+  --danger-soft: #fdf1f1;
+  --danger-line: #f1b5b5;
+
+  --status-waiting: var(--warning);
+  --status-approved: var(--success);
+  --status-rejected: var(--destructive);
   --status-draft: #9ca3af;
-  --status-info: #0369a1;
+  --status-info: var(--info);
 }
 
 @theme inline {
@@ -50,11 +79,36 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-hover: var(--accent-hover);
+  --color-copper: var(--copper);
+  --color-copper-soft: var(--copper-soft);
+  --color-copper-line: var(--copper-line);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-divider: var(--divider);
+  --color-border-strong: var(--border-strong);
+  --color-faint: var(--faint);
+
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-success: var(--success);
+  --color-success-strong: var(--success-strong);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-warning: var(--warning);
+  --color-warning-strong: var(--warning-strong);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
 
   --color-status-waiting: var(--status-waiting);
   --color-status-approved: var(--status-approved);
@@ -92,10 +146,13 @@ body {
   }
 }
 
-/* 標題稍微寬鬆一點 */
-h1, h2, h3 {
-  letter-spacing: 0.04em;
-  color: var(--primary);
+/* 標題稍微寬鬆一點。放在 base layer：標題自己寫了 text-white 之類的 class 時要聽 class 的
+   （以前沒包 layer，深色底的標題被蓋成深藍、看不見 — 例如角色歡迎卡的「老闆」）。 */
+@layer base {
+  h1, h2, h3 {
+    letter-spacing: 0.04em;
+    color: var(--primary);
+  }
 }
 
 /* 數字強調用襯線 */

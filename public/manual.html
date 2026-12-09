@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#003153">
+<meta name="theme-color" content="#002B4E">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/icon-32.png" sizes="32x32" type="image/png">
 <title>裕民工務管理系統 — 使用說明書</title>
@@ -23,9 +23,9 @@
 </script>
 <style>
   :root {
-    --navy: #003153; --copper: #A07850; --paper: #F5F1EC; --ink: #5A5050; --line: #E0DCD6;
-    --green: #15803D; --green-bg: #ECFDF5; --amber: #92400E; --amber-bg: #FFFBEB;
-    --red: #B91C1C; --red-bg: #FEF2F2;
+    --navy: #002B4E; --copper: #8B532F; --paper: #F8F7F5; --ink: #26313D; --line: #DCE1E7;
+    --green: #3A6347; --green-bg: #EDF5EF; --amber: #7A4E0E; --amber-bg: #FBF5E6;
+    --red: #B91C1C; --red-bg: #FDF1F1;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 76px; }
@@ -41,7 +41,7 @@
   /* topbar 疊在 chapbar 之上,搜尋結果下拉才不會被下面的章節列蓋住 */
   .topbar {
     position: relative; z-index: 2;
-    background: var(--navy); color: #E8E4DE;
+    background: var(--navy); color: #E9EEF3;
     padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   }
   .topbar .t { font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
@@ -66,7 +66,7 @@
   .chapbar a .cn { color: var(--copper); font-family: Georgia, serif; margin-right: 5px; }
   .chapbar a:hover { border-color: var(--copper); }
   .chapbar a.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .chapbar a.active .cn { color: #E8C9A0; }
+  .chapbar a.active .cn { color: #CE8456; }
   #search {
     width: 100%; height: 42px; border-radius: 8px; border: none; padding: 0 14px 0 40px;
     font-size: 16px; background: #fff; color: var(--ink); outline: none;
@@ -81,18 +81,18 @@
     background: #fff; border: 1px solid var(--line); border-radius: 8px;
     box-shadow: 0 8px 24px rgba(0,0,0,.18); color: var(--ink);
   }
-  #results a { display: block; padding: 10px 14px; border-bottom: 1px solid #F0EBE4; text-decoration: none; color: var(--ink); }
+  #results a { display: block; padding: 10px 14px; border-bottom: 1px solid #EEF1F4; text-decoration: none; color: var(--ink); }
   #results a:hover { background: var(--paper); }
   #results a b { color: var(--navy); display: block; font-size: 15px; }
-  #results a span { font-size: 13px; color: #8A847C; }
-  #results .none { padding: 14px; font-size: 14px; color: #8A847C; }
+  #results a span { font-size: 13px; color: #5A6675; }
+  #results .none { padding: 14px; font-size: 14px; color: #5A6675; }
 
   .wrap { max-width: 900px; margin: 0 auto; padding: 0 18px 90px; }
 
   /* ===== hero ===== */
   .hero { padding: 34px 0 6px; }
   .hero h1 { color: var(--navy); font-size: 27px; letter-spacing: .06em; }
-  .hero p { margin-top: 8px; font-size: 15.5px; color: #7d726c; }
+  .hero p { margin-top: 8px; font-size: 15.5px; color: #5A6675; }
   .hero .voicehint {
     margin-top: 14px; display: flex; gap: 10px; align-items: flex-start;
     background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--copper);
@@ -126,11 +126,11 @@
 
   /* 介面示意圖:看圖少看字。朗讀會自動略過 figure(見 cleanText) */
   figure.ui {
-    margin: 16px 0; background: #FBF9F6; border: 1px solid var(--line);
+    margin: 16px 0; background: #FAF9F7; border: 1px solid var(--line);
     border-radius: 8px; padding: 16px; text-align: center;
   }
   figure.ui svg { max-width: 100%; height: auto; }
-  figure.ui figcaption { margin-top: 10px; font-size: 14px; color: #8A847C; }
+  figure.ui figcaption { margin-top: 10px; font-size: 14px; color: #5A6675; }
   .ui-phones { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
   .ui-phones figure.ui { flex: 0 1 auto; margin: 8px 0; }
 
@@ -144,14 +144,14 @@
   .rolecard li { display: flex; gap: 9px; padding: 6px 0; font-size: 14.5px; line-height: 1.6; }
   .rolecard li .n { flex: none; width: 21px; height: 21px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
   .rolecard li b { color: var(--navy); }
-  .rolecard .rc-more { display: block; padding: 10px 16px; border-top: 1px solid var(--line); background: #FAF7F2; font-size: 14px; color: var(--copper); text-decoration: none; }
+  .rolecard .rc-more { display: block; padding: 10px 16px; border-top: 1px solid var(--line); background: #FAF9F7; font-size: 14px; color: var(--copper); text-decoration: none; }
   .rolecard .rc-more:hover { color: var(--navy); }
 
   .tip, .warn {
     display: flex; gap: 10px; margin: 12px 0; padding: 12px 16px; border-radius: 6px; font-size: 15.5px;
   }
   .tip  { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--copper); }
-  .warn { background: var(--amber-bg); border: 1px solid #FDE68A; border-left: 4px solid #D97706; }
+  .warn { background: var(--amber-bg); border: 1px solid #EBD6A6; border-left: 4px solid #9A6514; }
   .tip b, .warn b { flex: none; }
 
   ol.bigsteps { list-style: none; counter-reset: st; margin: 10px 0; }
@@ -166,15 +166,15 @@
   ol.bigsteps > li:not(:last-child)::after {
     content: ""; position: absolute; left: 17px; top: 40px; bottom: 2px; width: 2px; background: var(--line);
   }
-  ol.bigsteps .then { display: block; font-size: 14.5px; color: #8A847C; }
+  ol.bigsteps .then { display: block; font-size: 14.5px; color: #5A6675; }
 
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 15.5px; margin: 12px 0; }
   th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
   th { background: var(--navy); color: #fff; font-weight: 600; white-space: nowrap; }
-  tr:nth-child(even) td { background: #FBF9F6; }
+  tr:nth-child(even) td { background: #FAF9F7; }
   .status { display: inline-block; border-radius: 999px; padding: 1px 12px; font-size: 13.5px; white-space: nowrap; }
-  .st-gray  { background: #F3F4F6; color: #6B7280; }
-  .st-blue  { background: #EFF4F9; color: #2C577E; }
+  .st-gray  { background: #EEF1F4; color: #5A6675; }
+  .st-blue  { background: #E9EEF3; color: #2E5578; }
   .st-green { background: var(--green-bg); color: var(--green); }
   .st-red   { background: var(--red-bg); color: var(--red); }
   .st-amber { background: var(--amber-bg); color: var(--amber); }
@@ -207,14 +207,14 @@
   details .a { padding: 0 18px 16px 40px; font-size: 15.5px; }
 
   .flash { animation: flashbg 2s ease-out; }
-  @keyframes flashbg { 0% { background: #FDF0DC; } 100% { background: transparent; } }
+  @keyframes flashbg { 0% { background: #FBF5E6; } 100% { background: transparent; } }
 
   #backtop {
     position: fixed; right: 16px; bottom: 18px; z-index: 50;
     width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
     background: var(--navy); color: #fff; font-size: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.25);
   }
-  footer { margin-top: 60px; text-align: center; font-size: 13.5px; color: #8A847C; }
+  footer { margin-top: 60px; text-align: center; font-size: 13.5px; color: #5A6675; }
   @media print { .topbar, #backtop, button.speak, #stopVoice { display: none !important; } }
 </style>
 </head>
@@ -224,7 +224,7 @@
   <div class="topbar">
     <div class="t">使用說明書<small>YU MIN ADMIN</small></div>
     <div class="searchwrap">
-      <svg class="mag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A847C" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <svg class="mag" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6675" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
       <input id="search" type="search" placeholder="想做什麼？輸入關鍵字，例如：打卡、退回、密碼" autocomplete="off">
       <div id="results"></div>
     </div>
@@ -264,12 +264,12 @@
     </div>
 
     <div class="rolecard">
-      <div class="rc-head" style="background:#2C577E;"><b>工地主任</b><span>每天五分鐘填一份日誌</span></div>
+      <div class="rc-head" style="background:#2E5578;"><b>工地主任</b><span>每天五分鐘填一份日誌</span></div>
       <ul>
-        <li><span class="n" style="background:#2C577E;">1</span><span><b>填日誌</b>：勾工項、按數量、簽名、送出。</span></li>
-        <li><span class="n" style="background:#2C577E;">2</span><span><b>打卡</b>：到工地按底部「打卡」。</span></li>
-        <li><span class="n" style="background:#2C577E;">3</span><span><b>臨時追加</b>：填日誌時按「新增臨時項」記一筆。</span></li>
-        <li><span class="n" style="background:#2C577E;">4</span><span><b>簽假單</b>：「請假」有紅色數字時點進去核准。</span></li>
+        <li><span class="n" style="background:#2E5578;">1</span><span><b>填日誌</b>：勾工項、按數量、簽名、送出。</span></li>
+        <li><span class="n" style="background:#2E5578;">2</span><span><b>打卡</b>：到工地按底部「打卡」。</span></li>
+        <li><span class="n" style="background:#2E5578;">3</span><span><b>臨時追加</b>：填日誌時按「新增臨時項」記一筆。</span></li>
+        <li><span class="n" style="background:#2E5578;">4</span><span><b>簽假單</b>：「請假」有紅色數字時點進去核准。</span></li>
       </ul>
       <a class="rc-more" href="videos/supervisor-log.mp4" target="_blank" rel="noopener">▶ 影片：施工日誌從填到送（2 分半）</a>
       <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
@@ -277,12 +277,12 @@
     </div>
 
     <div class="rolecard">
-      <div class="rc-head" style="background:#A07850;"><b>辦公室助理</b><span>紅色數字，點進去處理就對了</span></div>
+      <div class="rc-head" style="background:#8B532F;"><b>辦公室助理</b><span>紅色數字，點進去處理就對了</span></div>
       <ul>
-        <li><span class="n" style="background:#A07850;">1</span><span><b>開案 + 匯標單</b>：開新案件 → 匯入工項。</span></li>
-        <li><span class="n" style="background:#A07850;">2</span><span><b>審核日誌</b>：「待審核」→ 對數量 → 通過或退回。</span></li>
-        <li><span class="n" style="background:#A07850;">3</span><span><b>月底收款</b>：未簽約 → 補單價 → 打包追加合約。</span></li>
-        <li><span class="n" style="background:#A07850;">4</span><span><b>補登打卡</b>：有人忘打卡時到「現場出勤」補。</span></li>
+        <li><span class="n" style="background:#8B532F;">1</span><span><b>開案 + 匯標單</b>：開新案件 → 匯入工項。</span></li>
+        <li><span class="n" style="background:#8B532F;">2</span><span><b>審核日誌</b>：「待審核」→ 對數量 → 通過或退回。</span></li>
+        <li><span class="n" style="background:#8B532F;">3</span><span><b>月底收款</b>：未簽約 → 補單價 → 打包追加合約。</span></li>
+        <li><span class="n" style="background:#8B532F;">4</span><span><b>補登打卡</b>：有人忘打卡時到「現場出勤」補。</span></li>
       </ul>
       <a class="rc-more" href="videos/office-overview.mp4" target="_blank" rel="noopener">▶ 影片：系統全覽（3 分鐘，建議電腦看）</a>
       <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
@@ -290,11 +290,11 @@
     </div>
 
     <div class="rolecard">
-      <div class="rc-head" style="background:#003153;"><b>老闆</b><span>綠色不用管，紅色點進去</span></div>
+      <div class="rc-head" style="background:#002B4E;"><b>老闆</b><span>綠色不用管，紅色點進去</span></div>
       <ul>
-        <li><span class="n" style="background:#003153;">1</span><span><b>滑儀表板</b>：有紅燈點進去，沒紅燈就放心。</span></li>
-        <li><span class="n" style="background:#003153;">2</span><span><b>核定日誌</b>：「待核定」→ 看照片 → 簽名（可批簽）。</span></li>
-        <li><span class="n" style="background:#003153;">3</span><span><b>看現場</b>：底部「回報」隨時看現場照片。</span></li>
+        <li><span class="n" style="background:#002B4E;">1</span><span><b>滑儀表板</b>：有紅燈點進去，沒紅燈就放心。</span></li>
+        <li><span class="n" style="background:#002B4E;">2</span><span><b>核定日誌</b>：「待核定」→ 看照片 → 簽名（可批簽）。</span></li>
+        <li><span class="n" style="background:#002B4E;">3</span><span><b>看現場</b>：底部「回報」隨時看現場照片。</span></li>
       </ul>
       <a class="rc-more" href="videos/owner-overview.mp4" target="_blank" rel="noopener">▶ 影片：核定與儀表板（1 分半）</a>
       <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
@@ -354,38 +354,38 @@
     <svg viewBox="0 0 680 175" style="width:100%;max-width:680px" role="img" aria-label="簽核流程示意圖">
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="#A07850"/>
+          <path d="M0 0 L10 5 L0 10 z" fill="#8B532F"/>
         </marker>
       </defs>
       <g font-family="'Noto Sans TC',sans-serif">
-        <rect x="8" y="34" width="150" height="82" rx="8" fill="#fff" stroke="#E0DCD6"/>
-        <circle cx="83" cy="58" r="12" fill="none" stroke="#003153" stroke-width="2"/>
-        <path d="M77 58 l0 -5 a6 6 0 0 1 12 0 l0 5" fill="none" stroke="#003153" stroke-width="2"/>
-        <rect x="74" y="58" width="18" height="8" rx="2" fill="#003153"/>
-        <text x="83" y="90" text-anchor="middle" font-size="15" fill="#003153" font-weight="700">現場人員</text>
-        <text x="83" y="107" text-anchor="middle" font-size="11.5" fill="#8A847C">打卡・拍照回報</text>
+        <rect x="8" y="34" width="150" height="82" rx="8" fill="#fff" stroke="#DCE1E7"/>
+        <circle cx="83" cy="58" r="12" fill="none" stroke="#002B4E" stroke-width="2"/>
+        <path d="M77 58 l0 -5 a6 6 0 0 1 12 0 l0 5" fill="none" stroke="#002B4E" stroke-width="2"/>
+        <rect x="74" y="58" width="18" height="8" rx="2" fill="#002B4E"/>
+        <text x="83" y="90" text-anchor="middle" font-size="15" fill="#002B4E" font-weight="700">現場人員</text>
+        <text x="83" y="107" text-anchor="middle" font-size="11.5" fill="#5A6675">打卡・拍照回報</text>
 
-        <rect x="182" y="34" width="150" height="82" rx="8" fill="#fff" stroke="#E0DCD6"/>
-        <rect x="247" y="46" width="22" height="27" rx="3" fill="none" stroke="#003153" stroke-width="2"/>
-        <line x1="252" y1="54" x2="264" y2="54" stroke="#003153" stroke-width="2"/>
-        <line x1="252" y1="60" x2="264" y2="60" stroke="#003153" stroke-width="2"/>
-        <text x="257" y="90" text-anchor="middle" font-size="15" fill="#003153" font-weight="700">工地主任</text>
-        <text x="257" y="107" text-anchor="middle" font-size="11.5" fill="#8A847C">填日誌・送出</text>
+        <rect x="182" y="34" width="150" height="82" rx="8" fill="#fff" stroke="#DCE1E7"/>
+        <rect x="247" y="46" width="22" height="27" rx="3" fill="none" stroke="#002B4E" stroke-width="2"/>
+        <line x1="252" y1="54" x2="264" y2="54" stroke="#002B4E" stroke-width="2"/>
+        <line x1="252" y1="60" x2="264" y2="60" stroke="#002B4E" stroke-width="2"/>
+        <text x="257" y="90" text-anchor="middle" font-size="15" fill="#002B4E" font-weight="700">工地主任</text>
+        <text x="257" y="107" text-anchor="middle" font-size="11.5" fill="#5A6675">填日誌・送出</text>
 
-        <rect x="356" y="34" width="150" height="82" rx="8" fill="#fff" stroke="#E0DCD6"/>
-        <circle cx="431" cy="57" r="13" fill="none" stroke="#003153" stroke-width="2"/>
-        <path d="M424 57 l5 5 l9 -10" fill="none" stroke="#003153" stroke-width="2.2"/>
-        <text x="431" y="90" text-anchor="middle" font-size="15" fill="#003153" font-weight="700">辦公室助理</text>
-        <text x="431" y="107" text-anchor="middle" font-size="11.5" fill="#8A847C">核對・審核</text>
+        <rect x="356" y="34" width="150" height="82" rx="8" fill="#fff" stroke="#DCE1E7"/>
+        <circle cx="431" cy="57" r="13" fill="none" stroke="#002B4E" stroke-width="2"/>
+        <path d="M424 57 l5 5 l9 -10" fill="none" stroke="#002B4E" stroke-width="2.2"/>
+        <text x="431" y="90" text-anchor="middle" font-size="15" fill="#002B4E" font-weight="700">辦公室助理</text>
+        <text x="431" y="107" text-anchor="middle" font-size="11.5" fill="#5A6675">核對・審核</text>
 
-        <rect x="530" y="34" width="142" height="82" rx="8" fill="#003153"/>
-        <path d="M593 50 l6 11 l6 -14 l6 14 l6 -11 l0 14 l-24 0 z" fill="#A07850"/>
+        <rect x="530" y="34" width="142" height="82" rx="8" fill="#002B4E"/>
+        <path d="M593 50 l6 11 l6 -14 l6 14 l6 -11 l0 14 l-24 0 z" fill="#8B532F"/>
         <text x="601" y="90" text-anchor="middle" font-size="15" fill="#fff" font-weight="700">老闆</text>
-        <text x="601" y="107" text-anchor="middle" font-size="11.5" fill="#C9BBAE">核定・簽名</text>
+        <text x="601" y="107" text-anchor="middle" font-size="11.5" fill="#C3CAD3">核定・簽名</text>
 
-        <line x1="158" y1="75" x2="176" y2="75" stroke="#A07850" stroke-width="2" marker-end="url(#ar)"/>
-        <line x1="332" y1="75" x2="350" y2="75" stroke="#A07850" stroke-width="2" marker-end="url(#ar)"/>
-        <line x1="506" y1="75" x2="524" y2="75" stroke="#A07850" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="158" y1="75" x2="176" y2="75" stroke="#8B532F" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="332" y1="75" x2="350" y2="75" stroke="#8B532F" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="506" y1="75" x2="524" y2="75" stroke="#8B532F" stroke-width="2" marker-end="url(#ar)"/>
 
         <path d="M601 116 C 601 150, 257 150, 257 120" fill="none" stroke="#B91C1C" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ar)"/>
         <text x="429" y="167" text-anchor="middle" font-size="12" fill="#B91C1C">任何一關退回，就回到主任修正後重送</text>
@@ -406,7 +406,7 @@
       </ul>
     </div>
     <div class="map-col">
-      <div class="mh" style="background:#2C577E;">工地主任</div>
+      <div class="mh" style="background:#2E5578;">工地主任</div>
       <ul>
         <li><a href="#s-log">填施工日誌</a></li>
         <li><a href="#s-copy">複製昨天的日誌</a></li>
@@ -418,7 +418,7 @@
       </ul>
     </div>
     <div class="map-col">
-      <div class="mh" style="background:#A07850;">辦公室助理</div>
+      <div class="mh" style="background:#8B532F;">辦公室助理</div>
       <ul>
         <li><a href="#o-case">開新案件</a></li>
         <li><a href="#o-import">匯入標單</a></li>
@@ -431,7 +431,7 @@
       </ul>
     </div>
     <div class="map-col">
-      <div class="mh" style="background:#003153;">老闆</div>
+      <div class="mh" style="background:#002B4E;">老闆</div>
       <ul>
         <li><a href="#b-dash">儀表板（紅綠燈）</a></li>
         <li><a href="#b-approve">核定日誌（簽名）</a></li>
@@ -473,21 +473,21 @@
   </ol>
   <figure class="ui">
     <svg width="210" height="340" viewBox="0 0 210 340" role="img" aria-label="打卡畫面示意">
-      <rect x="10" y="6" width="190" height="328" rx="22" fill="#003153"/>
-      <rect x="18" y="32" width="174" height="278" rx="6" fill="#F5F1EC"/>
-      <rect x="18" y="32" width="174" height="28" fill="#003153"/>
+      <rect x="10" y="6" width="190" height="328" rx="22" fill="#002B4E"/>
+      <rect x="18" y="32" width="174" height="278" rx="6" fill="#F8F7F5"/>
+      <rect x="18" y="32" width="174" height="28" fill="#002B4E"/>
       <text x="105" y="51" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">GPS 打卡</text>
-      <circle cx="105" cy="126" r="44" fill="#EAE4DC"/>
-      <circle cx="105" cy="126" r="44" fill="none" stroke="#A07850" stroke-width="1.6" stroke-dasharray="4 4"/>
-      <path d="M105 111 a11 11 0 0 1 11 11 c0 9 -11 19 -11 19 s-11 -10 -11 -19 a11 11 0 0 1 11 -11 z" fill="#003153"/>
-      <circle cx="105" cy="121" r="4.5" fill="#F5F1EC"/>
-      <text x="105" y="190" text-anchor="middle" font-size="11" fill="#5A5050" font-family="sans-serif">距離工地 46 公尺・範圍內</text>
-      <rect x="36" y="206" width="138" height="34" rx="6" fill="#003153"/>
+      <circle cx="105" cy="126" r="44" fill="#EAEDF1"/>
+      <circle cx="105" cy="126" r="44" fill="none" stroke="#8B532F" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <path d="M105 111 a11 11 0 0 1 11 11 c0 9 -11 19 -11 19 s-11 -10 -11 -19 a11 11 0 0 1 11 -11 z" fill="#002B4E"/>
+      <circle cx="105" cy="121" r="4.5" fill="#F8F7F5"/>
+      <text x="105" y="190" text-anchor="middle" font-size="11" fill="#26313D" font-family="sans-serif">距離工地 46 公尺・範圍內</text>
+      <rect x="36" y="206" width="138" height="34" rx="6" fill="#002B4E"/>
       <text x="105" y="228" text-anchor="middle" font-size="13" fill="#fff" font-family="sans-serif">上班打卡</text>
-      <rect x="36" y="248" width="138" height="26" rx="6" fill="#fff" stroke="#E0DCD6"/>
-      <text x="105" y="265" text-anchor="middle" font-size="11" fill="#5A5050" font-family="sans-serif">下班打卡</text>
-      <line x1="18" y1="286" x2="192" y2="286" stroke="#E0DCD6"/>
-      <text x="105" y="302" text-anchor="middle" font-size="9.5" fill="#8A847C" font-family="sans-serif">打卡　日誌　回報　請假</text>
+      <rect x="36" y="248" width="138" height="26" rx="6" fill="#fff" stroke="#DCE1E7"/>
+      <text x="105" y="265" text-anchor="middle" font-size="11" fill="#26313D" font-family="sans-serif">下班打卡</text>
+      <line x1="18" y1="286" x2="192" y2="286" stroke="#DCE1E7"/>
+      <text x="105" y="302" text-anchor="middle" font-size="9.5" fill="#5A6675" font-family="sans-serif">打卡　日誌　回報　請假</text>
     </svg>
     <figcaption>畫面長這樣：一顆大大的「上班打卡」，上面顯示你離工地幾公尺。</figcaption>
   </figure>
@@ -505,21 +505,21 @@
   </ol>
   <figure class="ui">
     <svg width="210" height="340" viewBox="0 0 210 340" role="img" aria-label="現場回報畫面示意">
-      <rect x="10" y="6" width="190" height="328" rx="22" fill="#003153"/>
-      <rect x="18" y="32" width="174" height="278" rx="6" fill="#F5F1EC"/>
-      <rect x="18" y="32" width="174" height="28" fill="#003153"/>
+      <rect x="10" y="6" width="190" height="328" rx="22" fill="#002B4E"/>
+      <rect x="18" y="32" width="174" height="278" rx="6" fill="#F8F7F5"/>
+      <rect x="18" y="32" width="174" height="28" fill="#002B4E"/>
       <text x="105" y="51" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">新增回報</text>
-      <text x="30" y="82" font-size="10" fill="#8A847C" font-family="sans-serif">案場</text>
-      <rect x="30" y="88" width="150" height="26" rx="6" fill="#fff" stroke="#E0DCD6"/>
-      <text x="40" y="105" font-size="10.5" fill="#003153" font-family="sans-serif">清華（配電盤）　▾</text>
-      <rect x="30" y="124" width="150" height="86" rx="6" fill="#EAE4DC" stroke="#E0DCD6"/>
-      <circle cx="105" cy="160" r="15" fill="none" stroke="#A07850" stroke-width="2"/>
-      <path d="M98 160 h14 M105 153 v14" stroke="#A07850" stroke-width="2"/>
-      <text x="105" y="192" text-anchor="middle" font-size="10" fill="#8A847C" font-family="sans-serif">拍照 / 加照片</text>
-      <rect x="30" y="220" width="150" height="40" rx="6" fill="#fff" stroke="#E0DCD6"/>
-      <text x="40" y="238" font-size="10" fill="#5A5050" font-family="sans-serif">三樓管線排完八成，</text>
-      <text x="40" y="252" font-size="10" fill="#5A5050" font-family="sans-serif">電井待放樣。</text>
-      <rect x="30" y="270" width="150" height="30" rx="6" fill="#003153"/>
+      <text x="30" y="82" font-size="10" fill="#5A6675" font-family="sans-serif">案場</text>
+      <rect x="30" y="88" width="150" height="26" rx="6" fill="#fff" stroke="#DCE1E7"/>
+      <text x="40" y="105" font-size="10.5" fill="#002B4E" font-family="sans-serif">清華（配電盤）　▾</text>
+      <rect x="30" y="124" width="150" height="86" rx="6" fill="#EAEDF1" stroke="#DCE1E7"/>
+      <circle cx="105" cy="160" r="15" fill="none" stroke="#8B532F" stroke-width="2"/>
+      <path d="M98 160 h14 M105 153 v14" stroke="#8B532F" stroke-width="2"/>
+      <text x="105" y="192" text-anchor="middle" font-size="10" fill="#5A6675" font-family="sans-serif">拍照 / 加照片</text>
+      <rect x="30" y="220" width="150" height="40" rx="6" fill="#fff" stroke="#DCE1E7"/>
+      <text x="40" y="238" font-size="10" fill="#26313D" font-family="sans-serif">三樓管線排完八成，</text>
+      <text x="40" y="252" font-size="10" fill="#26313D" font-family="sans-serif">電井待放樣。</text>
+      <rect x="30" y="270" width="150" height="30" rx="6" fill="#002B4E"/>
       <text x="105" y="290" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">送出回報</text>
     </svg>
     <figcaption>拍照、選案場、寫一句話，按送出就好。</figcaption>
@@ -548,7 +548,7 @@
     <tr><td><span class="status st-red">已退回</span></td><td>某一關覺得要修改</td><td>看原因 → 修改 → 重送</td></tr>
   </table>
 
-  <h3 id="s-log"><span class="role-dot" style="background:#2C577E;"></span>填一份日誌（每天五分鐘）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="s-log"><span class="role-dot" style="background:#2E5578;"></span>填一份日誌（每天五分鐘）<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
     <li>底部「<b>日誌</b>」→ 按「<b>新日誌</b>」。</li>
     <li><b>選案件</b>。<span class="then">日期自動帶今天，天氣用按的（晴／多雲／陰／雨…上午下午各選一次）。</span></li>
@@ -562,34 +562,34 @@
   </ol>
   <figure class="ui">
     <svg width="210" height="340" viewBox="0 0 210 340" role="img" aria-label="施工日誌畫面示意">
-      <rect x="10" y="6" width="190" height="328" rx="22" fill="#003153"/>
-      <rect x="18" y="32" width="174" height="278" rx="6" fill="#F5F1EC"/>
-      <rect x="18" y="32" width="174" height="28" fill="#003153"/>
+      <rect x="10" y="6" width="190" height="328" rx="22" fill="#002B4E"/>
+      <rect x="18" y="32" width="174" height="278" rx="6" fill="#F8F7F5"/>
+      <rect x="18" y="32" width="174" height="28" fill="#002B4E"/>
       <text x="105" y="51" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">今日施工日誌</text>
-      <rect x="28" y="68" width="154" height="22" rx="5" fill="#fff" stroke="#E0DCD6"/>
-      <circle cx="41" cy="79" r="4.5" fill="none" stroke="#8A847C" stroke-width="1.4"/><line x1="44" y1="82" x2="47" y2="85" stroke="#8A847C" stroke-width="1.4"/>
-      <text x="54" y="83" font-size="9.5" fill="#8A847C" font-family="sans-serif">搜尋工項…</text>
+      <rect x="28" y="68" width="154" height="22" rx="5" fill="#fff" stroke="#DCE1E7"/>
+      <circle cx="41" cy="79" r="4.5" fill="none" stroke="#5A6675" stroke-width="1.4"/><line x1="44" y1="82" x2="47" y2="85" stroke="#5A6675" stroke-width="1.4"/>
+      <text x="54" y="83" font-size="9.5" fill="#5A6675" font-family="sans-serif">搜尋工項…</text>
       <g font-family="sans-serif">
-        <rect x="28" y="96" width="154" height="28" rx="5" fill="#fff" stroke="#E0DCD6"/>
-        <rect x="35" y="103" width="13" height="13" rx="2" fill="#003153"/><path d="M38 109 l3 3 l5 -6" stroke="#fff" stroke-width="1.7" fill="none"/>
-        <text x="55" y="114" font-size="9.5" fill="#5A5050">配電盤基座定位</text>
-        <text x="172" y="114" text-anchor="end" font-size="11" fill="#003153">− 2 ＋</text>
-        <rect x="28" y="128" width="154" height="28" rx="5" fill="#fff" stroke="#E0DCD6"/>
-        <rect x="35" y="135" width="13" height="13" rx="2" fill="#003153"/><path d="M38 141 l3 3 l5 -6" stroke="#fff" stroke-width="1.7" fill="none"/>
-        <text x="55" y="146" font-size="9.5" fill="#5A5050">二次側配線</text>
-        <text x="172" y="146" text-anchor="end" font-size="10" fill="#A07850">70%</text>
-        <rect x="28" y="160" width="154" height="28" rx="5" fill="#fff" stroke="#E0DCD6"/>
-        <rect x="35" y="167" width="13" height="13" rx="2" fill="#fff" stroke="#C9BBAE"/>
-        <text x="55" y="178" font-size="9.5" fill="#8A847C">接地端子箱安裝</text>
+        <rect x="28" y="96" width="154" height="28" rx="5" fill="#fff" stroke="#DCE1E7"/>
+        <rect x="35" y="103" width="13" height="13" rx="2" fill="#002B4E"/><path d="M38 109 l3 3 l5 -6" stroke="#fff" stroke-width="1.7" fill="none"/>
+        <text x="55" y="114" font-size="9.5" fill="#26313D">配電盤基座定位</text>
+        <text x="172" y="114" text-anchor="end" font-size="11" fill="#002B4E">− 2 ＋</text>
+        <rect x="28" y="128" width="154" height="28" rx="5" fill="#fff" stroke="#DCE1E7"/>
+        <rect x="35" y="135" width="13" height="13" rx="2" fill="#002B4E"/><path d="M38 141 l3 3 l5 -6" stroke="#fff" stroke-width="1.7" fill="none"/>
+        <text x="55" y="146" font-size="9.5" fill="#26313D">二次側配線</text>
+        <text x="172" y="146" text-anchor="end" font-size="10" fill="#8B532F">70%</text>
+        <rect x="28" y="160" width="154" height="28" rx="5" fill="#fff" stroke="#DCE1E7"/>
+        <rect x="35" y="167" width="13" height="13" rx="2" fill="#fff" stroke="#C3CAD3"/>
+        <text x="55" y="178" font-size="9.5" fill="#5A6675">接地端子箱安裝</text>
       </g>
-      <rect x="28" y="196" width="74" height="46" rx="5" fill="#EAE4DC"/>
-      <text x="65" y="222" text-anchor="middle" font-size="9" fill="#8A847C" font-family="sans-serif">照片 ×3</text>
-      <rect x="108" y="196" width="74" height="46" rx="5" fill="#fff" stroke="#E0DCD6"/>
-      <path d="M135 216 q9 -11 18 0 q-5 13 -18 9 z" fill="none" stroke="#A07850" stroke-width="1.5"/>
-      <text x="145" y="236" text-anchor="middle" font-size="9" fill="#8A847C" font-family="sans-serif">手寫簽名</text>
-      <rect x="28" y="250" width="154" height="28" rx="6" fill="#003153"/>
+      <rect x="28" y="196" width="74" height="46" rx="5" fill="#EAEDF1"/>
+      <text x="65" y="222" text-anchor="middle" font-size="9" fill="#5A6675" font-family="sans-serif">照片 ×3</text>
+      <rect x="108" y="196" width="74" height="46" rx="5" fill="#fff" stroke="#DCE1E7"/>
+      <path d="M135 216 q9 -11 18 0 q-5 13 -18 9 z" fill="none" stroke="#8B532F" stroke-width="1.5"/>
+      <text x="145" y="236" text-anchor="middle" font-size="9" fill="#5A6675" font-family="sans-serif">手寫簽名</text>
+      <rect x="28" y="250" width="154" height="28" rx="6" fill="#002B4E"/>
       <text x="105" y="269" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">簽名並送出</text>
-      <text x="105" y="300" text-anchor="middle" font-size="9.5" fill="#8A847C" font-family="sans-serif">打卡　日誌　回報　請假</text>
+      <text x="105" y="300" text-anchor="middle" font-size="9.5" fill="#5A6675" font-family="sans-serif">打卡　日誌　回報　請假</text>
     </svg>
     <figcaption>勾工項、按 ＋ − 填數量、簽名，就送出了。打勾的工項才會算進去。</figcaption>
   </figure>
@@ -597,7 +597,7 @@
   <div class="tip"><b>小撇步：</b><span>簽名簽過一次後，下次可以直接用「上次的簽名」，不用每份重簽。</span></div>
   <div class="tip"><b>今天沒施工？</b><span>下雨、放假、等材料的日子<b>一樣要送日誌</b>。選完案件和天氣後，按「<b>本日無施工</b>」，工項那些區塊會自動收起來，選個原因（可不選）、簽名、送出就好。這份日誌會跟平常一樣給辦公室和老闆簽。</span></div>
 
-  <h3 id="s-copy"><span class="role-dot" style="background:#2C577E;"></span>複製昨天的日誌<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="s-copy"><span class="role-dot" style="background:#2E5578;"></span>複製昨天的日誌<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>每天做的內容差不多時，不用重勾一遍：</p>
   <ol class="bigsteps">
     <li>「日誌」列表找到昨天那份，點進去。</li>
@@ -605,7 +605,7 @@
     <li>改一下數量 → 拍今天的照片 → 簽名送出。</li>
   </ol>
 
-  <h3 id="s-reject"><span class="role-dot" style="background:#2C577E;"></span>日誌被退回了怎麼辦<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="s-reject"><span class="role-dot" style="background:#2E5578;"></span>日誌被退回了怎麼辦<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
     <li>「日誌」列表找到紅色「已退回」那份，點進去。<span class="then">退回的原因寫在最上面（例：「請補拍箱內配線」）。</span></li>
     <li>按「編輯」照原因修改（補照片、改數量…）。</li>
@@ -614,7 +614,7 @@
   <div class="warn"><b>注意：</b><span>退回的日誌放著不管，老闆的儀表板會亮紅燈提醒「退回未重送」— 盡快處理。</span></div>
   <div class="tip"><b>小撇步：</b><span>日誌<b>通過</b>但老闆或辦公室有交代一句話時，右上角的<b>鈴鐺</b>會亮紅點（不是退回，日誌照常往前走）。點鈴鐺就看得到那句話，也能直接跳到那份日誌。<a href="#c-messages">看「消息」怎麼用 →</a></span></div>
 
-  <h3><span class="role-dot" style="background:#2C577E;"></span>幫別人簽核（假單）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3><span class="role-dot" style="background:#2E5578;"></span>幫別人簽核（假單）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>現場人員送的<b>假單</b>第一關是你：上方「請假」有紅色數字時，點進去看內容 → 核准或退回。你自己請假則送給辦公室和老闆簽。</p>
 </section>
 
@@ -640,28 +640,28 @@
   <figure class="ui">
     <svg viewBox="0 0 620 150" style="width:100%;max-width:620px" role="img" aria-label="匯入標單三步驟示意">
       <defs>
-        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#A07850"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8B532F"/></marker>
       </defs>
       <g font-family="'Noto Sans TC',sans-serif">
-        <rect x="10" y="24" width="170" height="90" rx="8" fill="#fff" stroke="#E0DCD6"/>
+        <rect x="10" y="24" width="170" height="90" rx="8" fill="#fff" stroke="#DCE1E7"/>
         <rect x="70" y="44" width="42" height="52" rx="4" fill="#fff" stroke="#4A7C59" stroke-width="2"/>
         <path d="M100 44 l12 12 h-12 z" fill="#4A7C59"/>
         <text x="91" y="76" text-anchor="middle" font-size="11" fill="#4A7C59" font-weight="700">xlsx</text>
-        <text x="95" y="107" text-anchor="middle" font-size="13" fill="#003153" font-weight="700">① 選標單檔</text>
+        <text x="95" y="107" text-anchor="middle" font-size="13" fill="#002B4E" font-weight="700">① 選標單檔</text>
 
-        <line x1="180" y1="69" x2="205" y2="69" stroke="#A07850" stroke-width="2" marker-end="url(#ar2)"/>
+        <line x1="180" y1="69" x2="205" y2="69" stroke="#8B532F" stroke-width="2" marker-end="url(#ar2)"/>
 
-        <rect x="225" y="24" width="170" height="90" rx="8" fill="#fff" stroke="#E0DCD6"/>
-        <g stroke="#003153" stroke-width="1.6">
+        <rect x="225" y="24" width="170" height="90" rx="8" fill="#fff" stroke="#DCE1E7"/>
+        <g stroke="#002B4E" stroke-width="1.6">
           <line x1="250" y1="42" x2="370" y2="42"/><line x1="262" y1="56" x2="370" y2="56"/>
           <line x1="262" y1="70" x2="370" y2="70"/><line x1="274" y1="84" x2="370" y2="84"/>
         </g>
-        <circle cx="250" cy="42" r="2.5" fill="#A07850"/><circle cx="262" cy="56" r="2.5" fill="#003153"/>
-        <text x="310" y="107" text-anchor="middle" font-size="13" fill="#003153" font-weight="700">② 預覽確認</text>
+        <circle cx="250" cy="42" r="2.5" fill="#8B532F"/><circle cx="262" cy="56" r="2.5" fill="#002B4E"/>
+        <text x="310" y="107" text-anchor="middle" font-size="13" fill="#002B4E" font-weight="700">② 預覽確認</text>
 
-        <line x1="395" y1="69" x2="420" y2="69" stroke="#A07850" stroke-width="2" marker-end="url(#ar2)"/>
+        <line x1="395" y1="69" x2="420" y2="69" stroke="#8B532F" stroke-width="2" marker-end="url(#ar2)"/>
 
-        <rect x="440" y="24" width="170" height="90" rx="8" fill="#003153"/>
+        <rect x="440" y="24" width="170" height="90" rx="8" fill="#002B4E"/>
         <circle cx="525" cy="58" r="16" fill="none" stroke="#fff" stroke-width="2"/>
         <path d="M517 58 l6 6 l11 -12" fill="none" stroke="#fff" stroke-width="2.4"/>
         <text x="525" y="107" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">③ 匯入完成</text>
@@ -700,7 +700,7 @@
 
   <h3 id="o-staff"><span class="role-dot"></span>人員管理<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>上方「人員管理」：<b>新增帳號</b>（設帳號、姓名、角色、初始密碼）、<b>重設密碼</b>（有人忘記時）、<b>停用</b>（離職時 — 帳號停用後立刻不能登入，但他過去的紀錄都留著）。每個人的「最後登入」時間也在這頁。</p>
-  <h3 id="reviewer"><span class="role-dot" style="background:#3A5670;"></span>審閱人（加簽，跟流程無關）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="reviewer"><span class="role-dot" style="background:#2E5578;"></span>審閱人（加簽，跟流程無關）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>「審閱人」是一種帳號角色：日誌<b>通過辦公室審核之後</b>（不管核定人簽了沒），他隨時可以在系統上<b>加簽</b>。加簽<b>不影響流程</b> —— 不擋核定、簽不簽都可以；<b>他的簽名和意見只留在系統裡</b>（簽核歷程、「我簽過的」看得到），<b>不會印在 PDF 上</b>。</p>
   <ol class="bigsteps">
     <li>上方「<b>加簽</b>」→ 列出辦公室審核通過、你還沒簽過的日誌。</li>
@@ -733,7 +733,7 @@
 <section class="chap" id="boss" data-title="老闆：儀表板紅綠燈、核定、批簽、我簽過的">
   <div class="chap-head"><span class="cnum">第 6 章</span><h2>老闆 — 三十秒掌握全公司</h2><button class="speak" type="button">🔈 朗讀</button></div>
 
-  <h3 id="b-dash"><span class="role-dot" style="background:#003153;"></span>儀表板（首頁）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="b-dash"><span class="role-dot" style="background:#002B4E;"></span>儀表板（首頁）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>打開就是紅綠燈：<b>綠色不用管，黃色瞄一眼，紅色點進去</b>。</p>
   <table>
     <tr><th>卡片</th><th>在講什麼</th></tr>
@@ -746,36 +746,36 @@
   </table>
   <figure class="ui">
     <svg width="210" height="330" viewBox="0 0 210 330" role="img" aria-label="老闆儀表板示意">
-      <rect x="10" y="6" width="190" height="318" rx="22" fill="#003153"/>
-      <rect x="18" y="32" width="174" height="268" rx="6" fill="#F5F1EC"/>
-      <rect x="18" y="32" width="174" height="28" fill="#003153"/>
+      <rect x="10" y="6" width="190" height="318" rx="22" fill="#002B4E"/>
+      <rect x="18" y="32" width="174" height="268" rx="6" fill="#F8F7F5"/>
+      <rect x="18" y="32" width="174" height="28" fill="#002B4E"/>
       <text x="105" y="51" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">老闆儀表板</text>
       <g font-family="sans-serif">
-        <rect x="28" y="68" width="154" height="34" rx="5" fill="#FEF2F2" stroke="#FCA5A5"/>
+        <rect x="28" y="68" width="154" height="34" rx="5" fill="#FDF1F1" stroke="#F1B5B5"/>
         <circle cx="41" cy="85" r="4" fill="#B91C1C"/>
         <text x="51" y="82" font-size="9.5" fill="#B91C1C" font-weight="bold">需要您出手（1）</text>
-        <text x="51" y="95" font-size="8.5" fill="#8A847C">日誌退回 3 天未重送</text>
-        <rect x="28" y="110" width="74" height="52" rx="5" fill="#FEF2F2" stroke="#FCA5A5"/>
+        <text x="51" y="95" font-size="8.5" fill="#5A6675">日誌退回 3 天未重送</text>
+        <rect x="28" y="110" width="74" height="52" rx="5" fill="#FDF1F1" stroke="#F1B5B5"/>
         <text x="65" y="128" text-anchor="middle" font-size="9" fill="#B91C1C">待核定</text>
         <text x="65" y="150" text-anchor="middle" font-size="19" fill="#B91C1C" font-weight="bold">1</text>
-        <rect x="108" y="110" width="74" height="52" rx="5" fill="#FFFBEB" stroke="#FDE68A"/>
-        <text x="145" y="128" text-anchor="middle" font-size="9" fill="#92400E">到期案件</text>
-        <text x="145" y="150" text-anchor="middle" font-size="19" fill="#92400E" font-weight="bold">1</text>
-        <rect x="28" y="170" width="74" height="52" rx="5" fill="#ECFDF5" stroke="#A7F3D0"/>
-        <text x="65" y="188" text-anchor="middle" font-size="9" fill="#15803D">進度落後</text>
-        <text x="65" y="210" text-anchor="middle" font-size="19" fill="#15803D" font-weight="bold">0</text>
-        <rect x="108" y="170" width="74" height="52" rx="5" fill="#FFFBEB" stroke="#FDE68A"/>
-        <text x="145" y="188" text-anchor="middle" font-size="9" fill="#92400E">本月合約外</text>
-        <text x="145" y="210" text-anchor="middle" font-size="13" fill="#92400E" font-weight="bold">35,000</text>
-        <rect x="28" y="230" width="154" height="26" rx="6" fill="#fff" stroke="#E0DCD6"/>
-        <text x="105" y="247" text-anchor="middle" font-size="10" fill="#003153">跳去簽 →</text>
+        <rect x="108" y="110" width="74" height="52" rx="5" fill="#FBF5E6" stroke="#EBD6A6"/>
+        <text x="145" y="128" text-anchor="middle" font-size="9" fill="#7A4E0E">到期案件</text>
+        <text x="145" y="150" text-anchor="middle" font-size="19" fill="#7A4E0E" font-weight="bold">1</text>
+        <rect x="28" y="170" width="74" height="52" rx="5" fill="#EDF5EF" stroke="#BFD9C7"/>
+        <text x="65" y="188" text-anchor="middle" font-size="9" fill="#3A6347">進度落後</text>
+        <text x="65" y="210" text-anchor="middle" font-size="19" fill="#3A6347" font-weight="bold">0</text>
+        <rect x="108" y="170" width="74" height="52" rx="5" fill="#FBF5E6" stroke="#EBD6A6"/>
+        <text x="145" y="188" text-anchor="middle" font-size="9" fill="#7A4E0E">本月合約外</text>
+        <text x="145" y="210" text-anchor="middle" font-size="13" fill="#7A4E0E" font-weight="bold">35,000</text>
+        <rect x="28" y="230" width="154" height="26" rx="6" fill="#fff" stroke="#DCE1E7"/>
+        <text x="105" y="247" text-anchor="middle" font-size="10" fill="#002B4E">跳去簽 →</text>
       </g>
-      <text x="105" y="292" text-anchor="middle" font-size="9" fill="#8A847C" font-family="sans-serif">首頁　待核定　案件　日誌　回報　人員</text>
+      <text x="105" y="292" text-anchor="middle" font-size="9" fill="#5A6675" font-family="sans-serif">首頁　待核定　案件　日誌　回報　人員</text>
     </svg>
     <figcaption>紅色點進去，黃色瞄一眼，綠色不用管。</figcaption>
   </figure>
 
-  <h3 id="b-approve"><span class="role-dot" style="background:#003153;"></span>核定日誌<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="b-approve"><span class="role-dot" style="background:#002B4E;"></span>核定日誌<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
     <li>按「<b>待核定</b>」（紅色數字 = 幾份）。</li>
     <li>點開：先看摘要卡與照片，有疑問往下看工項明細。</li>
@@ -785,10 +785,10 @@
   <div class="tip"><b>簽核歷程多了一筆「審閱」？</b><span>那是「審閱人」的<b>加簽</b>，跟你這關無關 —— 他在辦公室審核通過後隨時可以簽，不用等他，也不影響核定。他的簽名只留在系統，<b>PDF 上還是只有填表、審核、核定三格</b>。<a href="#reviewer">審閱人是什麼 →</a></span></div>
   <div class="tip"><b>小撇步：</b><span>核定通過、但想交代一句話 → 簽名下面的「<b>意見</b>」欄寫進去。填了系統會<b>發消息通知主任和先前審過的助理</b>（他們右上鈴鐺會亮紅點，一登入就看到），不必為了講一句話把整份日誌退回去。沒填意見就不會發消息，不會洗版。</span></div>
 
-  <h3 id="b-batch"><span class="role-dot" style="background:#003153;"></span>批簽（一次簽很多份）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="b-batch"><span class="role-dot" style="background:#002B4E;"></span>批簽（一次簽很多份）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>「待核定」列表上方可以「全選」或逐份勾選 → 按「<b>批簽選取</b>」→ 簽一次名，全部完成。快速篩選（無照片／無工項／卡很久）幫你先挑出可疑的單獨看。</p>
 
-  <h3 id="b-history"><span class="role-dot" style="background:#003153;"></span>我簽過的<button class="speak" type="button">🔈 朗讀</button></h3>
+  <h3 id="b-history"><span class="role-dot" style="background:#002B4E;"></span>我簽過的<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>上方「我簽過的」— 你歷來核定、退回過的每一份都查得到，含當時的簽名圖。</p>
   <div class="tip"><b>小撇步：</b><span>手機底部有「回報」分頁 — 現場拍的照片（滲水、缺失）你隨時看得到，也可以自己拍照回報交辦。</span></div>
 </section>
@@ -806,19 +806,19 @@
   <figure class="ui">
     <svg viewBox="0 0 620 96" style="width:100%;max-width:620px" role="img" aria-label="請假簽核往上送示意">
       <defs>
-        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#A07850"/></marker>
+        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8B532F"/></marker>
       </defs>
       <g font-family="'Noto Sans TC',sans-serif" font-size="14">
-        <rect x="8" y="30" width="120" height="40" rx="20" fill="#fff" stroke="#E0DCD6"/>
-        <text x="68" y="55" text-anchor="middle" fill="#003153">現場人員送出</text>
-        <line x1="128" y1="50" x2="150" y2="50" stroke="#A07850" stroke-width="2" marker-end="url(#ar3)"/>
-        <rect x="156" y="30" width="96" height="40" rx="20" fill="#fff" stroke="#E0DCD6"/>
-        <text x="204" y="55" text-anchor="middle" fill="#003153">工地主任</text>
-        <line x1="252" y1="50" x2="274" y2="50" stroke="#A07850" stroke-width="2" marker-end="url(#ar3)"/>
-        <rect x="280" y="30" width="110" height="40" rx="20" fill="#fff" stroke="#E0DCD6"/>
-        <text x="335" y="55" text-anchor="middle" fill="#003153">辦公室助理</text>
-        <line x1="390" y1="50" x2="412" y2="50" stroke="#A07850" stroke-width="2" marker-end="url(#ar3)"/>
-        <rect x="418" y="30" width="150" height="40" rx="20" fill="#003153"/>
+        <rect x="8" y="30" width="120" height="40" rx="20" fill="#fff" stroke="#DCE1E7"/>
+        <text x="68" y="55" text-anchor="middle" fill="#002B4E">現場人員送出</text>
+        <line x1="128" y1="50" x2="150" y2="50" stroke="#8B532F" stroke-width="2" marker-end="url(#ar3)"/>
+        <rect x="156" y="30" width="96" height="40" rx="20" fill="#fff" stroke="#DCE1E7"/>
+        <text x="204" y="55" text-anchor="middle" fill="#002B4E">工地主任</text>
+        <line x1="252" y1="50" x2="274" y2="50" stroke="#8B532F" stroke-width="2" marker-end="url(#ar3)"/>
+        <rect x="280" y="30" width="110" height="40" rx="20" fill="#fff" stroke="#DCE1E7"/>
+        <text x="335" y="55" text-anchor="middle" fill="#002B4E">辦公室助理</text>
+        <line x1="390" y1="50" x2="412" y2="50" stroke="#8B532F" stroke-width="2" marker-end="url(#ar3)"/>
+        <rect x="418" y="30" width="150" height="40" rx="20" fill="#002B4E"/>
         <text x="493" y="55" text-anchor="middle" fill="#fff">老闆核准 ✓</text>
       </g>
     </svg>
@@ -860,10 +860,10 @@
   <figure class="ui">
     <svg viewBox="0 0 260 60" style="width:100%;max-width:260px" role="img" aria-label="紅色數字徽章示意">
       <g font-family="'Noto Sans TC',sans-serif">
-        <text x="20" y="37" font-size="17" fill="#003153" font-weight="700">待核定</text>
+        <text x="20" y="37" font-size="17" fill="#002B4E" font-weight="700">待核定</text>
         <circle cx="112" cy="22" r="13" fill="#B91C1C"/>
         <text x="112" y="27" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">3</text>
-        <text x="150" y="35" font-size="13" fill="#8A847C">= 有 3 件等你</text>
+        <text x="150" y="35" font-size="13" fill="#5A6675">= 有 3 件等你</text>
       </g>
     </svg>
     <figcaption>像這樣的紅色數字，就是提醒你有幾件事等你處理。</figcaption>

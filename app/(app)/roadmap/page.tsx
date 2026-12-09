@@ -170,7 +170,7 @@ function Gantt() {
               style={{ gridColumn: `${b.from + 2} / ${b.to + 2}` }}
               className={`mx-0.5 h-6 truncate rounded px-2 text-[0px] leading-6 text-white sm:text-xs ${
                 b.tone === "soft"
-                  ? "bg-[#4F7391]"
+                  ? "bg-info"
                   : b.tone === "open"
                     ? "bg-[repeating-linear-gradient(135deg,#4F7391_0_10px,#7d97ad_10px_20px)]"
                     : "bg-primary"

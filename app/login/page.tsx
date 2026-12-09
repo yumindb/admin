@@ -25,7 +25,7 @@ export default async function LoginPage({
           </h1>
         </div>
 
-        <div className="rounded-md border border-[#E0DCD6] bg-card p-6 shadow-none">
+        <div className="rounded-md border border-border bg-card p-6 shadow-none">
           <LoginForm next={next} />
         </div>
 

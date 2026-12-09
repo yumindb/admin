@@ -130,7 +130,7 @@ export default async function PayrollHomePage() {
       {/* 設定:不常動的東西收在這裡 */}
       <section className="mt-10">
         <h2 className="mb-3 text-sm font-semibold tracking-wider text-primary">設定</h2>
-        <div className="divide-y divide-[#F0EBE4] overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+        <div className="divide-y divide-divider overflow-hidden rounded-md border border-border bg-card">
           <SettingRow
             href="/staff"
             icon={<Users className="size-4" strokeWidth={1.75} />}
@@ -150,7 +150,7 @@ export default async function PayrollHomePage() {
             description="國定假日、補假、補班日"
           />
         </div>
-        <p className="mt-3 text-xs text-[#8A847C]">
+        <p className="mt-3 text-xs text-muted-foreground">
           其他工具：
           <Link href="/schedule" className="underline-offset-4 hover:text-accent hover:underline">排班表</Link>
           <span className="mx-1.5">・</span>
@@ -186,9 +186,9 @@ export default async function PayrollHomePage() {
               migration-2.40 尚未在資料庫執行,先跟 Evelyn 說一聲。規則設定頁在那之前也只會顯示預設值。
             </NextStepHint>
           ) : (
-            <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+            <div className="overflow-x-auto rounded-md border border-border bg-card">
               <table className="w-full text-sm">
-                <thead className="bg-[#F5F1EC]/60 text-left text-xs text-muted-foreground">
+                <thead className="bg-background/60 text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">姓名</th>
                     <th className="px-4 py-2.5 font-medium">角色</th>
@@ -197,9 +197,9 @@ export default async function PayrollHomePage() {
                     <th className="px-4 py-2.5 font-medium">生效日</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0EBE4]">
+                <tbody className="divide-y divide-divider">
                   {rows.map((r) => (
-                    <tr key={r.id} className="hover:bg-[#F5F1EC]/40">
+                    <tr key={r.id} className="hover:bg-background/40">
                       <td className="px-4 py-2.5 font-medium text-primary">{r.full_name}</td>
                       <td className="px-4 py-2.5 text-muted-foreground">
                         {ROLE_LABEL[r.role] ?? r.role}
@@ -215,7 +215,7 @@ export default async function PayrollHomePage() {
                             {describePayProfile(r.upcoming)}（{r.upcoming.effective_from} 起）
                           </span>
                         ) : (
-                          <span className="inline-flex rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+                          <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
                             未設定
                           </span>
                         )}
@@ -269,18 +269,18 @@ function StepCard({
     <>
       <div className="flex items-center justify-between">
         <span className="flex items-baseline gap-2">
-          <span className={`font-serif text-3xl font-semibold tabular-nums ${href ? "text-accent" : "text-[#C9C3BB]"}`}>{step}</span>
-          <span className="text-xs tracking-wider text-[#8A847C]">{when}</span>
+          <span className={`font-serif text-3xl font-semibold tabular-nums ${href ? "text-accent" : "text-faint"}`}>{step}</span>
+          <span className="text-xs tracking-wider text-muted-foreground">{when}</span>
         </span>
-        <span className={href ? "text-primary transition-colors group-hover:text-accent" : "text-[#C9C3BB]"}>{icon}</span>
+        <span className={href ? "text-primary transition-colors group-hover:text-accent" : "text-faint"}>{icon}</span>
       </div>
-      <h3 className={`mt-4 text-lg font-semibold ${href ? "text-primary group-hover:text-accent" : "text-[#8A847C]"}`}>{title}</h3>
+      <h3 className={`mt-4 text-lg font-semibold ${href ? "text-primary group-hover:text-accent" : "text-muted-foreground"}`}>{title}</h3>
       <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
       <div className="mt-4 text-sm">
         {href ? (
           <span className="font-medium text-primary group-hover:text-accent">{cta ?? "前往"} →</span>
         ) : (
-          <span className="rounded-full border border-[#E0DCD6] bg-[#F5F1EC] px-2.5 py-0.5 text-xs text-[#8A847C]">製作中</span>
+          <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs text-muted-foreground">製作中</span>
         )}
       </div>
     </>
@@ -288,11 +288,11 @@ function StepCard({
   return (
     <li className="list-none">
       {href ? (
-        <Link href={href} className="group block h-full rounded-md border border-[#E0DCD6] bg-card p-6 transition-colors hover:border-accent">
+        <Link href={href} className="group block h-full rounded-md border border-border bg-card p-6 transition-colors hover:border-accent">
           {body}
         </Link>
       ) : (
-        <div className="h-full rounded-md border border-dashed border-[#E0DCD6] bg-card/60 p-6">{body}</div>
+        <div className="h-full rounded-md border border-dashed border-border bg-card/60 p-6">{body}</div>
       )}
     </li>
   );
@@ -310,11 +310,11 @@ function SettingRow({
   description: string;
 }) {
   return (
-    <Link href={href} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[#FAF7F2]">
-      <span className="text-[#8A847C] group-hover:text-accent">{icon}</span>
+    <Link href={href} className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-surface">
+      <span className="text-muted-foreground group-hover:text-accent">{icon}</span>
       <span className="w-28 shrink-0 text-sm font-medium text-primary group-hover:text-accent">{title}</span>
       <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{description}</span>
-      <span className="text-[#C9C3BB] group-hover:text-accent">→</span>
+      <span className="text-faint group-hover:text-accent">→</span>
     </Link>
   );
 }

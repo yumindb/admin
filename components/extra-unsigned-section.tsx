@@ -203,11 +203,11 @@ export function ExtraUnsignedSection({
       )}
 
       {rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
           {emptyHint}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="min-w-full text-base">
             <thead>
               <tr className="bg-primary text-primary-foreground">
@@ -226,7 +226,7 @@ export function ExtraUnsignedSection({
                           clearSelection();
                         }
                       }}
-                      className="size-4 cursor-pointer accent-[#A07850]"
+                      className="size-4 cursor-pointer accent-accent"
                     />
                   </th>
                 )}
@@ -251,7 +251,7 @@ export function ExtraUnsignedSection({
                 const overShoot = ratio !== null && ratio > 1.0001;
                 const completed = ratio !== null && ratio >= 1 - PROGRESS_THRESHOLD;
                 return (
-                  <tr key={row.id} className="border-b border-[#E0DCD6]">
+                  <tr key={row.id} className="border-b border-border">
                     {kind === "unsigned" && editable && (
                       <td className="h-14 w-10 px-3 align-top">
                         <input
@@ -259,7 +259,7 @@ export function ExtraUnsignedSection({
                           aria-label={`勾選 ${row.name}`}
                           checked={selectedIds.has(row.id)}
                           onChange={() => toggleSelected(row.id)}
-                          className="size-4 cursor-pointer accent-[#A07850]"
+                          className="size-4 cursor-pointer accent-accent"
                         />
                       </td>
                     )}
@@ -271,7 +271,7 @@ export function ExtraUnsignedSection({
                         </div>
                       )}
                       {row.contractSignedAt && (
-                        <div className="mt-1 text-xs text-[#4A7C59]">
+                        <div className="mt-1 text-xs text-success">
                           已簽約 {formatDateTW(row.contractSignedAt)}
                           {row.contractNote && (
                             <span className="ml-1 text-muted-foreground">
@@ -302,7 +302,7 @@ export function ExtraUnsignedSection({
                             overShoot
                               ? "text-accent"
                               : completed
-                                ? "text-[#4A7C59]"
+                                ? "text-success"
                                 : "text-foreground"
                           }
                         >
@@ -319,14 +319,14 @@ export function ExtraUnsignedSection({
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs ${
                             row.quoteStatus === "quoted"
-                              ? "bg-[#ECFDF5] text-[#4A7C59]"
-                              : "bg-[#FFFBEB] text-[#92400E]"
+                              ? "bg-success-soft text-success"
+                              : "bg-warning-soft text-warning-strong"
                           }`}
                         >
                           {row.quoteStatus === "quoted" ? "已報價" : "待報價"}
                         </span>
                       ) : (
-                        <span className="inline-flex rounded-full bg-[#ECFDF5] px-2 py-0.5 text-xs text-[#4A7C59]">
+                        <span className="inline-flex rounded-full bg-success-soft px-2 py-0.5 text-xs text-success">
                           已簽約
                         </span>
                       )}
@@ -338,7 +338,7 @@ export function ExtraUnsignedSection({
                             type="button"
                             onClick={() => openEdit(row)}
                             title="編輯"
-                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-[#F5F1EC] hover:text-accent"
+                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-background hover:text-accent"
                           >
                             <Pencil className="size-3.5" />
                           </button>
@@ -347,7 +347,7 @@ export function ExtraUnsignedSection({
                             onClick={() => handleDelete(row)}
                             disabled={isPending}
                             title="刪除"
-                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
+                            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-destructive disabled:opacity-50"
                           >
                             <Trash2 className="size-3.5" />
                           </button>
@@ -470,8 +470,8 @@ function BundleContractDialog({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-2xl rounded-lg border border-[#E0DCD6] bg-card max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="border-b border-[#E0DCD6] px-5 py-3">
+      <div className="w-full max-w-2xl rounded-lg border border-border bg-card max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="border-b border-border px-5 py-3">
           <h3 className="text-base font-semibold text-primary">
             建立追加合約 — {rows.length} 筆工項
           </h3>
@@ -483,7 +483,7 @@ function BundleContractDialog({
             <div className="mb-1 text-xs font-medium text-muted-foreground">
               將打包的工項
             </div>
-            <ul className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] divide-y divide-[#E0DCD6]">
+            <ul className="rounded-md border border-border bg-surface divide-y divide-border">
               {rows.map((r) => (
                 <li key={r.id} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
                   <span className="break-words font-medium">{r.name}</span>
@@ -505,14 +505,14 @@ function BundleContractDialog({
 
           <div className="block">
             <span className="mb-1 block text-xs font-medium text-muted-foreground">
-              合約名稱<span className="ml-1 text-[#B91C1C]">*</span>
+              合約名稱<span className="ml-1 text-destructive">*</span>
             </span>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </div>
 
@@ -526,7 +526,7 @@ function BundleContractDialog({
               value={bundlePrice}
               onChange={(e) => setBundlePrice(e.target.value)}
               placeholder="留空 = 用各品項複價加總"
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
             {showBundleDelta && (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -548,18 +548,18 @@ function BundleContractDialog({
               onChange={(e) => setNote(e.target.value)}
               rows={2}
               placeholder="例：2026-05-08 LINE 同意追加，業主要求"
-              className="w-full rounded-md border border-[#E0DCD6] bg-white px-3 py-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="w-full rounded-md border border-border bg-white px-3 py-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </div>
 
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="inline-flex items-center rounded-md border border-[#E0DCD6] bg-white px-3 py-1.5 text-sm transition-colors hover:border-accent disabled:opacity-50"
+            className="inline-flex items-center rounded-md border border-border bg-white px-3 py-1.5 text-sm transition-colors hover:border-accent disabled:opacity-50"
           >
             取消
           </button>

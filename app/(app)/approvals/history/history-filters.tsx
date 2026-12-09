@@ -47,14 +47,14 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-md border border-[#E0DCD6] bg-card px-3 py-3 md:px-4">
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-md border border-border bg-card px-3 py-3 md:px-4">
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           從
           <input
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="h-9 rounded-md border border-[#E0DCD6] bg-white px-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="h-9 rounded-md border border-border bg-white px-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -63,13 +63,13 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="h-9 rounded-md border border-[#E0DCD6] bg-white px-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="h-9 rounded-md border border-border bg-white px-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </label>
         <div
           role="tablist"
           aria-label="通過 / 退回"
-          className="inline-flex rounded-md border border-[#E0DCD6] bg-white p-0.5"
+          className="inline-flex rounded-md border border-border bg-white p-0.5"
         >
           <ToggleBtn
             label="全部"
@@ -104,7 +104,7 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           沒有符合篩選條件的紀錄
         </div>
       ) : (
@@ -112,7 +112,7 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
           {filtered.map((r) => (
             <li
               key={r.id}
-              className="rounded-lg border border-[#E0DCD6] bg-card p-4 transition-colors hover:border-accent md:p-5"
+              className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent md:p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -131,8 +131,8 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
                   <span
                     className={`rounded-full border px-2 py-0.5 text-xs ${
                       r.decision === "approved"
-                        ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]"
-                        : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
+                        ? "border-success-line bg-success-soft text-success"
+                        : "border-danger-line bg-danger-soft text-destructive"
                     }`}
                   >
                     {r.decision === "approved" ? "通過" : "退回"}
@@ -140,7 +140,7 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
                 </div>
               </div>
               {r.comment && (
-                <p className="mt-2 whitespace-pre-line rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2 text-sm text-foreground">
+                <p className="mt-2 whitespace-pre-line rounded-md border border-border bg-surface px-3 py-2 text-sm text-foreground">
                   {r.comment}
                 </p>
               )}
@@ -173,8 +173,8 @@ function ToggleBtn({
   onClick: () => void;
 }) {
   let activeCls = "bg-primary text-primary-foreground";
-  if (active && tone === "success") activeCls = "bg-[#4A7C59] text-white";
-  if (active && tone === "danger") activeCls = "bg-[#B91C1C] text-white";
+  if (active && tone === "success") activeCls = "bg-success text-white";
+  if (active && tone === "danger") activeCls = "bg-destructive text-white";
   return (
     <button
       type="button"
@@ -184,7 +184,7 @@ function ToggleBtn({
       className={`rounded-[5px] px-3 py-1 text-sm transition-colors ${
         active
           ? activeCls
-          : "text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground"
+          : "text-muted-foreground hover:bg-background hover:text-foreground"
       }`}
     >
       {label}

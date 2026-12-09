@@ -5,18 +5,18 @@
 export default function Loading() {
   return (
     <div className="mx-auto max-w-5xl animate-pulse" aria-label="載入中" role="status">
-      <div className="mb-3 h-4 w-28 rounded bg-[#E0DCD6]/70" />
-      <div className="mb-6 h-8 w-64 rounded bg-[#E0DCD6]" />
+      <div className="mb-3 h-4 w-28 rounded bg-border/70" />
+      <div className="mb-6 h-8 w-64 rounded bg-border" />
       {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className="mb-4 rounded-lg border border-[#E0DCD6] bg-card p-5"
+          className="mb-4 rounded-lg border border-border bg-card p-5"
         >
-          <div className="h-5 w-40 rounded bg-[#E0DCD6]/70" />
+          <div className="h-5 w-40 rounded bg-border/70" />
           <div className="mt-4 space-y-2">
-            <div className="h-4 w-full rounded bg-[#F0EBE4]" />
-            <div className="h-4 w-5/6 rounded bg-[#F0EBE4]" />
-            <div className="h-4 w-2/3 rounded bg-[#F0EBE4]" />
+            <div className="h-4 w-full rounded bg-surface-hover" />
+            <div className="h-4 w-5/6 rounded bg-surface-hover" />
+            <div className="h-4 w-2/3 rounded bg-surface-hover" />
           </div>
         </div>
       ))}

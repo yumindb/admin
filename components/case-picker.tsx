@@ -89,7 +89,7 @@ export function CasePicker({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center justify-between gap-3 rounded-lg border-2 border-[#E0DCD6] bg-white px-5 py-5 text-left transition-colors hover:border-[#A07850]/60 active:bg-[#FAF7F2]"
+        className="flex w-full items-center justify-between gap-3 rounded-lg border-2 border-border bg-white px-5 py-5 text-left transition-colors hover:border-accent/60 active:bg-surface"
       >
         <div className="min-w-0 flex-1">
           {selected ? (
@@ -117,7 +117,7 @@ export function CasePicker({
             </div>
           )}
         </div>
-        <span className="shrink-0 text-2xl text-[#A07850]" aria-hidden>
+        <span className="shrink-0 text-2xl text-accent" aria-hidden>
           ▾
         </span>
       </button>
@@ -134,19 +134,19 @@ export function CasePicker({
             className="mt-auto max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-card shadow-xl md:m-auto md:max-h-[80dvh] md:max-w-lg md:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-[#E0DCD6] bg-card px-5 py-4">
+            <div className="sticky top-0 flex items-center justify-between border-b border-border bg-card px-5 py-4">
               <h3 className="text-xl font-semibold text-primary">選案場</h3>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="inline-flex size-12 items-center justify-center rounded-full text-2xl text-muted-foreground hover:bg-[#F5F1EC]"
+                className="inline-flex size-12 items-center justify-center rounded-full text-2xl text-muted-foreground hover:bg-background"
                 aria-label="關閉"
               >
                 ×
               </button>
             </div>
             {extraOptions && extraOptions.length > 0 && (
-              <ul className="border-b border-[#E0DCD6]">
+              <ul className="border-b border-border">
                 {extraOptions.map((ex) => {
                   const isSel = ex.id === value;
                   return (
@@ -159,15 +159,15 @@ export function CasePicker({
                         }}
                         className={`flex w-full items-start gap-3 px-5 py-5 text-left transition-colors ${
                           isSel
-                            ? "bg-[#FAF7F2]"
-                            : "hover:bg-[#F5F1EC] active:bg-[#F0EBE4]"
+                            ? "bg-surface"
+                            : "hover:bg-background active:bg-surface-hover"
                         }`}
                       >
                         <span
                           className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
                             isSel
                               ? "border-accent bg-accent text-white"
-                              : "border-[#E0DCD6] bg-white"
+                              : "border-border bg-white"
                           }`}
                           aria-hidden
                         >
@@ -214,18 +214,18 @@ export function CasePicker({
                             setOpen(false);
                           }}
                           className={`flex w-full items-start gap-3 px-5 py-5 text-left transition-colors ${
-                            idx > 0 ? "border-t border-[#F0EBE4]" : ""
+                            idx > 0 ? "border-t border-divider" : ""
                           } ${
                             isSelected
-                              ? "bg-[#FAF7F2]"
-                              : "hover:bg-[#F5F1EC] active:bg-[#F0EBE4]"
+                              ? "bg-surface"
+                              : "hover:bg-background active:bg-surface-hover"
                           }`}
                         >
                           <span
                             className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
                               isSelected
                                 ? "border-accent bg-accent text-white"
-                                : "border-[#E0DCD6] bg-white"
+                                : "border-border bg-white"
                             }`}
                             aria-hidden
                           >
@@ -237,7 +237,7 @@ export function CasePicker({
                                 {c.code ?? "未編號"}
                               </span>
                               {dist && (
-                                <span className="rounded-md bg-[#F5F1EC] px-1.5 py-0.5 font-mono text-xs tabular-nums text-foreground">
+                                <span className="rounded-md bg-background px-1.5 py-0.5 font-mono text-xs tabular-nums text-foreground">
                                   {dist}
                                 </span>
                               )}

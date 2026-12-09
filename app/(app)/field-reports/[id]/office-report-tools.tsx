@@ -99,7 +99,7 @@ export function OfficeReportTools({
   }
 
   return (
-    <div className="mb-6 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3">
+    <div className="mb-6 rounded-md border border-border bg-surface px-4 py-3">
       <div className="mb-2 text-xs font-medium text-muted-foreground">
         辦公室處理工具
       </div>
@@ -108,7 +108,7 @@ export function OfficeReportTools({
           type="button"
           onClick={downloadAll}
           disabled={downloading || photos.length === 0}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
         >
           <Download className="size-4" />
           {downloading
@@ -120,7 +120,7 @@ export function OfficeReportTools({
             type="button"
             onClick={handleArchive}
             disabled={isPending}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
           >
             <Archive className="size-4" />
             封存
@@ -131,7 +131,7 @@ export function OfficeReportTools({
             type="button"
             onClick={handleDelete}
             disabled={isPending}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#FCA5A5] bg-white px-3 text-sm text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-danger-line bg-white px-3 text-sm text-destructive transition-colors hover:bg-danger-soft disabled:opacity-50"
           >
             <Trash2 className="size-4" />
             刪除整筆

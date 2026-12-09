@@ -81,20 +81,20 @@ export async function WeekScheduleCard({ userId }: { userId: string }) {
   }
 
   return (
-    <section className="mt-6 rounded-md border border-[#E0DCD6] bg-card">
-      <div className="flex items-center gap-2 border-b border-[#F0EBE4] px-4 py-3">
+    <section className="mt-6 rounded-md border border-border bg-card">
+      <div className="flex items-center gap-2 border-b border-divider px-4 py-3">
         <CalendarDays className="size-4 text-primary" strokeWidth={1.75} />
         <h2 className="text-base font-semibold text-primary">本週班表</h2>
         <span className="ml-auto text-xs text-muted-foreground">
           {shortDateLabel(dates[0])}–{shortDateLabel(dates[6])}
         </span>
       </div>
-      <ul className="divide-y divide-[#F0EBE4]">
+      <ul className="divide-y divide-divider">
         {dates.map((d) => {
           const list = byDate.get(d) ?? [];
           const isToday = d === today;
           return (
-            <li key={d} className={`flex items-start gap-3 px-4 py-2 text-sm ${isToday ? "bg-[#F5F1EC]/60" : ""}`}>
+            <li key={d} className={`flex items-start gap-3 px-4 py-2 text-sm ${isToday ? "bg-background/60" : ""}`}>
               <span className={`w-16 shrink-0 ${isToday ? "font-semibold text-accent" : "text-muted-foreground"}`}>
                 {WEEKDAY_LABEL[isoWeekday(d)]} {shortDateLabel(d)}
               </span>

@@ -94,7 +94,7 @@ export function BulkPdfDownloadButton({
         type="button"
         size="sm"
         variant="outline"
-        className="border-[#E0DCD6] text-xs"
+        className="border-border text-xs"
         onClick={onClick}
         disabled={pending || logIds.length === 0}
       >
@@ -109,7 +109,7 @@ export function BulkPdfDownloadButton({
           label ?? `下載 ${logIds.length} 份 PDF`
         )}
       </Button>
-      {error && <span className="text-[10px] text-[#B91C1C]">{error}</span>}
+      {error && <span className="text-[10px] text-destructive">{error}</span>}
     </span>
   );
 }

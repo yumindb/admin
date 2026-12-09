@@ -27,7 +27,7 @@ export function RevokeApprovalButton({ logId }: { logId: string }) {
         type="button"
         onClick={() => setConfirming(true)}
         disabled={isPending}
-        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
       >
         <Undo2 className="size-4 shrink-0" />
         撤回核定

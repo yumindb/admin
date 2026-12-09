@@ -28,10 +28,10 @@ export function NextStepHint({
   className?: string;
 }) {
   const toneCls = {
-    info: "border-[#E0DCD6] bg-[#FAF7F2] text-foreground border-l-4 border-l-[#A07850]",
-    success: "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59] border-l-4 border-l-[#4A7C59]",
-    warning: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] border-l-4 border-l-[#D97706]",
-    muted: "border-[#E0DCD6] bg-white text-muted-foreground",
+    info: "border-border bg-surface text-foreground border-l-4 border-l-accent",
+    success: "border-success-line bg-success-soft text-success border-l-4 border-l-success",
+    warning: "border-warning-line bg-warning-soft text-warning-strong border-l-4 border-l-warning",
+    muted: "border-border bg-white text-muted-foreground",
   }[tone];
 
   const iconDefault = {

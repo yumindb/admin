@@ -144,7 +144,7 @@ export function ExtraContractsSection({
       </div>
 
       {contracts.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
           目前沒有追加合約。從下方「未簽約」區塊勾選多筆工項，按「建立追加合約」即可打包成一份報價單。
         </div>
       ) : (
@@ -263,9 +263,9 @@ function ContractCard({
   return (
     <details
       open
-      className="group/contract overflow-hidden rounded-lg border border-[#E0DCD6] bg-card"
+      className="group/contract overflow-hidden rounded-lg border border-border bg-card"
     >
-      <summary className="flex cursor-pointer list-none items-start gap-3 border-b border-[#E0DCD6] bg-[#FAF7F2] px-5 py-3 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-start gap-3 border-b border-border bg-surface px-5 py-3 [&::-webkit-details-marker]:hidden">
         <ChevronDown className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open/contract:rotate-0 -rotate-90" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
@@ -329,7 +329,7 @@ function ContractCard({
               onClick={onUnbundle}
               disabled={isPending}
               title="拆解合約 → 退回未簽約"
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-[#FFFBEB] hover:text-[#92400E] disabled:opacity-50"
+              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-warning-soft hover:text-warning-strong disabled:opacity-50"
             >
               <Unlink className="size-4" />
             </button>
@@ -340,7 +340,7 @@ function ContractCard({
       <div className="overflow-x-auto">
         <table className="min-w-full text-base">
           <thead>
-            <tr className="bg-[#F5F1EC]">
+            <tr className="bg-background">
               <th className="h-11 px-4 text-left text-sm font-medium tracking-wider min-w-[8rem]">名稱</th>
               <th className="h-11 px-4 text-left text-sm font-medium tracking-wider whitespace-nowrap">單位</th>
               <th className="h-11 px-4 text-right text-sm font-medium tracking-wider whitespace-nowrap">數量</th>
@@ -361,7 +361,7 @@ function ContractCard({
               const overShoot = ratio !== null && ratio > 1.0001;
               const completed = ratio !== null && ratio >= 1 - PROGRESS_THRESHOLD;
               return (
-                <tr key={item.id} className="border-b border-[#E0DCD6] last:border-b-0">
+                <tr key={item.id} className="border-b border-border last:border-b-0">
                   <td className="h-14 px-4 align-top break-keep">
                     <div className="font-medium">{item.name}</div>
                     {item.brandNote && (
@@ -391,7 +391,7 @@ function ContractCard({
                           overShoot
                             ? "text-accent"
                             : completed
-                              ? "text-[#4A7C59]"
+                              ? "text-success"
                               : "text-foreground"
                         }
                       >
@@ -410,7 +410,7 @@ function ContractCard({
                           type="button"
                           onClick={() => onItemEdit(item)}
                           title="編輯品項"
-                          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-[#F5F1EC] hover:text-accent"
+                          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-background hover:text-accent"
                         >
                           <PencilIcon className="size-3.5" />
                         </button>
@@ -419,7 +419,7 @@ function ContractCard({
                           onClick={() => onItemDelete(item)}
                           disabled={isPending}
                           title="刪除品項"
-                          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] disabled:opacity-50"
+                          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-destructive disabled:opacity-50"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -485,8 +485,8 @@ function ContractEditModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-lg border border-[#E0DCD6] bg-card">
-        <div className="border-b border-[#E0DCD6] px-5 py-3">
+      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-card">
+        <div className="border-b border-border px-5 py-3">
           <h3 className="text-base font-semibold text-primary">編輯追加合約</h3>
         </div>
         <div className="space-y-3 px-5 py-4">
@@ -496,7 +496,7 @@ function ContractEditModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </Field>
           <Field label="bundle 優惠價（整份合約金額，可空）">
@@ -506,7 +506,7 @@ function ContractEditModal({
               value={bundlePrice}
               onChange={(e) => setBundlePrice(e.target.value)}
               placeholder="留空 = 用各品項複價加總"
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </Field>
           <Field label="簽約備註">
@@ -515,16 +515,16 @@ function ContractEditModal({
               onChange={(e) => setNote(e.target.value)}
               rows={2}
               placeholder="例：2026-05-08 LINE 同意追加"
-              className="w-full rounded-md border border-[#E0DCD6] bg-white px-3 py-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="w-full rounded-md border border-border bg-white px-3 py-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </Field>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="inline-flex items-center rounded-md border border-[#E0DCD6] bg-white px-3 py-1.5 text-sm transition-colors hover:border-accent disabled:opacity-50"
+            className="inline-flex items-center rounded-md border border-border bg-white px-3 py-1.5 text-sm transition-colors hover:border-accent disabled:opacity-50"
           >
             取消
           </button>
@@ -555,7 +555,7 @@ function Field({
     <label className="block">
       <span className="mb-1 block text-xs font-medium text-muted-foreground">
         {label}
-        {required && <span className="ml-1 text-[#B91C1C]">*</span>}
+        {required && <span className="ml-1 text-destructive">*</span>}
       </span>
       {children}
     </label>

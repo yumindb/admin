@@ -310,11 +310,11 @@ export function AttendanceClient({
       {/* 2) 案件選擇 — 用 CasePicker 取代 native <select>
               （原生 select 不支援搜尋、距離數字 tabular-nums 在不同瀏覽器跑掉，
                UI 審查與工地主任都點過名要改） */}
-      <section className="rounded-md border border-[#E0DCD6] bg-card p-4">
+      <section className="rounded-md border border-border bg-card p-4">
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="text-sm font-medium text-primary">選擇案件</h2>
           {recommended && (
-            <span className="text-xs text-[#4A7C59]">
+            <span className="text-xs text-success">
               ✓ 自動推薦：{recommended.c.name}（在範圍內）
             </span>
           )}
@@ -348,8 +348,8 @@ export function AttendanceClient({
           <div
             className={`mt-2 rounded-md px-3 py-2 text-sm ${
               evalForSelected.withinGeofence
-                ? "border border-[#A7D7B1] bg-[#ECFDF5] text-[#15803D]"
-                : "border border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
+                ? "border border-success-line bg-success-soft text-success-strong"
+                : "border border-warning-line bg-warning-soft text-warning-strong"
             }`}
           >
             {evalForSelected.withinGeofence
@@ -358,16 +358,16 @@ export function AttendanceClient({
           </div>
         )}
         {effectiveCaseId && !evalForSelected && !noCase && (
-          <div className="mt-2 rounded-md border border-[#E0DCD6] bg-[#FBF8F4] px-3 py-2 text-sm text-muted-foreground">
+          <div className="mt-2 rounded-md border border-border bg-surface px-3 py-2 text-sm text-muted-foreground">
             此案件尚未設定座標，系統無法計算距離。請辦公室到「案件編輯」補座標。
           </div>
         )}
       </section>
 
       {/* 3) 備註（no-case 必填） */}
-      <section className="rounded-md border border-[#E0DCD6] bg-card p-4">
+      <section className="rounded-md border border-border bg-card p-4">
         <label className="mb-2 block text-sm font-medium text-primary">
-          備註 {noteRequired && <span className="text-[#B91C1C]">*</span>}
+          備註 {noteRequired && <span className="text-destructive">*</span>}
         </label>
         <Textarea
           value={note}
@@ -451,12 +451,12 @@ function PendingQueueCard({
   if (pending.length === 0) return null;
   const failed = pending.filter((p) => p.attempts >= MAX_ATTEMPTS);
   return (
-    <section className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-4">
+    <section className="rounded-md border border-warning-line bg-warning-soft p-4">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-medium text-[#92400E]">
+        <h2 className="text-sm font-medium text-warning-strong">
           離線待送出（{pending.length}）
           {failed.length > 0 && (
-            <span className="ml-2 text-[#B91C1C]">
+            <span className="ml-2 text-destructive">
               · {failed.length} 筆已超過重試上限
             </span>
           )}
@@ -465,12 +465,12 @@ function PendingQueueCard({
           type="button"
           onClick={onRetry}
           disabled={flushing}
-          className="text-xs text-[#92400E] underline-offset-2 hover:underline disabled:opacity-50"
+          className="text-xs text-warning-strong underline-offset-2 hover:underline disabled:opacity-50"
         >
           {flushing ? "送出中…" : "立即重試"}
         </button>
       </div>
-      <ul className="space-y-1 text-xs text-[#5A5050]">
+      <ul className="space-y-1 text-xs text-foreground">
         {pending.slice(0, 5).map((p) => (
           <li key={p.id} className="flex items-center gap-2">
             <span className="font-mono tabular-nums">
@@ -478,7 +478,7 @@ function PendingQueueCard({
             </span>
             <span>{p.event_type === "clock_in" ? "上班" : "下班"}</span>
             {p.attempts > 0 && (
-              <span className="text-[#A07850]">· 已重試 {p.attempts} 次</span>
+              <span className="text-accent">· 已重試 {p.attempts} 次</span>
             )}
           </li>
         ))}
@@ -486,7 +486,7 @@ function PendingQueueCard({
           <li className="text-muted-foreground">…還有 {pending.length - 5} 筆</li>
         )}
       </ul>
-      <p className="mt-2 text-xs text-[#92400E]/80">
+      <p className="mt-2 text-xs text-warning-strong/80">
         連上網路後回到本頁會自動補送。
       </p>
       {failed.length > 0 && (
@@ -494,7 +494,7 @@ function PendingQueueCard({
           {failed.map((p) => (
             <li
               key={p.id}
-              className="flex items-start justify-between gap-3 rounded-md border border-[#FCA5A5] bg-white px-3 py-2 text-xs"
+              className="flex items-start justify-between gap-3 rounded-md border border-danger-line bg-white px-3 py-2 text-xs"
             >
               <div className="min-w-0">
                 <div className="text-foreground">
@@ -502,7 +502,7 @@ function PendingQueueCard({
                   {p.event_type === "clock_in" ? "上班" : "下班"} — 補送失敗
                 </div>
                 {p.last_error && (
-                  <div className="mt-0.5 break-words text-[#B91C1C]">
+                  <div className="mt-0.5 break-words text-destructive">
                     原因：{p.last_error}
                   </div>
                 )}
@@ -510,7 +510,7 @@ function PendingQueueCard({
               <button
                 type="button"
                 onClick={() => onRemove(p.id)}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#B91C1C] hover:border-[#B91C1C]"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-white px-3 text-sm text-destructive hover:border-destructive"
               >
                 移除
               </button>
@@ -525,7 +525,7 @@ function PendingQueueCard({
 function LocationStatusCard({ geo }: { geo: ReturnType<typeof useGeolocation> }) {
   if (geo.status === "idle" || geo.status === "locating") {
     return (
-      <div className="rounded-md border border-[#E0DCD6] bg-[#FBF8F4] p-4 text-sm text-muted-foreground">
+      <div className="rounded-md border border-border bg-surface p-4 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
           <Spinner /> 取得位置中…
         </div>
@@ -534,18 +534,18 @@ function LocationStatusCard({ geo }: { geo: ReturnType<typeof useGeolocation> })
   }
   if (geo.status === "error") {
     return (
-      <div className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-sm text-[#B91C1C]">
+      <div className="rounded-md border border-danger-line bg-danger-soft p-4 text-sm text-destructive">
         <div className="font-medium">無法取得位置</div>
         <p className="mt-1">{geo.message}</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={geo.refresh}
-            className="inline-flex h-9 items-center rounded-md border border-[#FCA5A5] bg-white px-3 text-xs font-medium text-[#B91C1C] hover:bg-[#FEE2E2]"
+            className="inline-flex h-9 items-center rounded-md border border-danger-line bg-white px-3 text-xs font-medium text-destructive hover:bg-danger-soft"
           >
             重新定位
           </button>
-          <span className="text-xs text-[#B91C1C]/80">
+          <span className="text-xs text-destructive/80">
             一直定位不到嗎？請聯絡辦公室助理協助手動補登打卡。
           </span>
         </div>
@@ -557,10 +557,10 @@ function LocationStatusCard({ geo }: { geo: ReturnType<typeof useGeolocation> })
     level === "good" ? "GPS 精度良好" : level === "fair" ? "GPS 精度普通" : "GPS 精度較差";
   const levelClass =
     level === "good"
-      ? "border-[#A7D7B1] bg-[#ECFDF5] text-[#15803D]"
+      ? "border-success-line bg-success-soft text-success-strong"
       : level === "fair"
-        ? "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
-        : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]";
+        ? "border-warning-line bg-warning-soft text-warning-strong"
+        : "border-danger-line bg-danger-soft text-destructive";
   return (
     <div className={`rounded-md border p-4 text-sm ${levelClass}`}>
       <div className="flex items-center justify-between">
@@ -591,21 +591,21 @@ function LocationStatusCard({ geo }: { geo: ReturnType<typeof useGeolocation> })
 function TodayTimeline({ items }: { items: AttendanceItem[] }) {
   if (items.length === 0) {
     return (
-      <section className="rounded-md border border-dashed border-[#E0DCD6] bg-[#FBF8F4] p-4 text-center text-sm text-muted-foreground">
+      <section className="rounded-md border border-dashed border-border bg-surface p-4 text-center text-sm text-muted-foreground">
         今天還沒打卡
       </section>
     );
   }
   return (
-    <section className="rounded-md border border-[#E0DCD6] bg-card p-4">
+    <section className="rounded-md border border-border bg-card p-4">
       <h2 className="mb-3 text-sm font-medium text-primary">今日打卡紀錄</h2>
       <ul className="space-y-2">
         {items.map((e) => (
           <li
             key={e.id}
-            className="flex items-start gap-3 border-b border-[#F2EFEB] pb-2 last:border-b-0 last:pb-0"
+            className="flex items-start gap-3 border-b border-divider pb-2 last:border-b-0 last:pb-0"
           >
-            <span className="mt-0.5 inline-block w-12 shrink-0 rounded-md bg-[#F5F1EC] py-1 text-center font-mono text-xs tabular-nums text-foreground">
+            <span className="mt-0.5 inline-block w-12 shrink-0 rounded-md bg-background py-1 text-center font-mono text-xs tabular-nums text-foreground">
               {TIME_FMT.format(new Date(e.created_at))}
             </span>
             <span
@@ -624,7 +624,7 @@ function TodayTimeline({ items }: { items: AttendanceItem[] }) {
               <div className="text-xs text-muted-foreground">
                 {e.distance_m !== null ? formatDistance(e.distance_m) : "—"}
                 {e.within_geofence === false && (
-                  <span className="ml-1 text-[#A07850]">· 不在工地範圍</span>
+                  <span className="ml-1 text-accent">· 不在工地範圍</span>
                 )}
                 {e.note && <span className="ml-1">· {e.note}</span>}
               </div>

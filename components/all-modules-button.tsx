@@ -24,8 +24,8 @@ export function AllModulesButton({ href, label }: { href: string; label: string 
       title={label}
       className={`relative inline-flex size-9 items-center justify-center rounded-full border transition-colors before:absolute before:-inset-[5px] before:content-[''] md:hidden ${
         active
-          ? "border-[#E8E4DE] bg-[#E8E4DE] text-primary"
-          : "border-[#A07850]/40 text-[#E8E4DE] hover:bg-white/5"
+          ? "border-border bg-secondary text-primary"
+          : "border-accent/40 text-secondary hover:bg-white/5"
       }`}
     >
       <LayoutGrid className="size-[18px]" strokeWidth={2} aria-hidden />

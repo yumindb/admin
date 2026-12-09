@@ -22,7 +22,7 @@ export function EnvRibbon() {
 
   if (target === "test") {
     return (
-      <div className="bg-[#FDE68A] px-4 py-1 text-center text-xs font-medium tracking-wide text-[#78350F] print:hidden">
+      <div className="bg-warning-line px-4 py-1 text-center text-xs font-medium tracking-wide text-warning-strong print:hidden">
         {label} — 可以放心試；操作過程會記錄下來，用來改善系統
       </div>
     );
@@ -30,13 +30,13 @@ export function EnvRibbon() {
   if (target === "production") {
     if (isRealProduction) return null;
     return (
-      <div className="bg-[#B91C1C] px-4 py-1 text-center text-xs font-medium tracking-wide text-white print:hidden">
+      <div className="bg-destructive px-4 py-1 text-center text-xs font-medium tracking-wide text-white print:hidden">
         注意：這裡正連著「正式站」資料庫，任何新增、修改、刪除都是真的
       </div>
     );
   }
   return (
-    <div className="bg-[#FDE68A] px-4 py-1 text-center text-xs font-medium tracking-wide text-[#78350F] print:hidden">
+    <div className="bg-warning-line px-4 py-1 text-center text-xs font-medium tracking-wide text-warning-strong print:hidden">
       不認得的資料庫 — 請確認環境設定
     </div>
   );

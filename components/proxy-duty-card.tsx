@@ -38,7 +38,7 @@ export function ProxyDutyCard({
         return (
           <div
             key={d.leaveId}
-            className="rounded-md border-2 border-primary bg-[#EEF2F6] p-4"
+            className="rounded-md border-2 border-primary bg-info-soft p-4"
           >
             <p className="text-base font-semibold text-primary">
               你是 {d.supervisorName} 的請假代理人
@@ -59,7 +59,7 @@ export function ProxyDutyCard({
               {showLogsLink && (
                 <Link
                   href="/logs"
-                  className="inline-flex h-12 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm text-foreground transition-colors hover:border-accent"
+                  className="inline-flex h-12 items-center rounded-md border border-border bg-white px-4 text-sm text-foreground transition-colors hover:border-accent"
                 >
                   我寫過的代理日誌
                 </Link>

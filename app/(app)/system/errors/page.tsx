@@ -115,7 +115,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <DayPills basePath="/system/errors" sp={sp} days={days} />
-        <span className="mx-1 h-5 w-px bg-[#E0DCD6]" />
+        <span className="mx-1 h-5 w-px bg-border" />
         <Pill href={hrefWith("/system/errors", sp, { source: null })} active={!source}>
           全部來源
         </Pill>
@@ -124,7 +124,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
             {SOURCE_LABEL[s]}
           </Pill>
         ))}
-        <span className="mx-1 h-5 w-px bg-[#E0DCD6]" />
+        <span className="mx-1 h-5 w-px bg-border" />
         <Pill href={hrefWith("/system/errors", sp, { level: includeWarn ? null : "all" })} active={includeWarn}>
           含警告
         </Pill>
@@ -138,7 +138,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
       </div>
 
       <Section title="每日錯誤數" description="只算「錯誤」，不含警告（登入過期、權限不足這類預期中的狀況）">
-        <div className="rounded-md border border-[#E0DCD6] bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <DailyBars data={chart} unit="次錯誤" ariaLabel="每日錯誤數" />
         </div>
       </Section>
@@ -159,9 +159,9 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
               const isNew = new Date(g.first_ever_at).getTime() >= since;
               const rows = byFingerprint.get(g.fingerprint) ?? [];
               return (
-                <li key={g.fingerprint} className="rounded-md border border-[#E0DCD6] bg-card p-4">
+                <li key={g.fingerprint} className="rounded-md border border-border bg-card p-4">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-full border border-[#E0DCD6] px-2 py-0.5 text-muted-foreground">
+                    <span className="rounded-full border border-border px-2 py-0.5 text-muted-foreground">
                       {SOURCE_LABEL[g.source] ?? g.source}
                     </span>
                     {g.level === "warn" ? (
@@ -183,8 +183,8 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
                         {rows.map((r) => {
                           const person = r.user_id ? people.get(r.user_id) : undefined;
                           return (
-                            <li key={r.id} className="rounded-md bg-[#F5F1EC] p-3 text-sm">
-                              <p className="text-[#5A5050]">
+                            <li key={r.id} className="rounded-md bg-background p-3 text-sm">
+                              <p className="text-foreground">
                                 <span className="tabular-nums">
                                   {formatTW(r.occurred_at, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                                 </span>
@@ -201,14 +201,14 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
                                 </p>
                               )}
                               {r.detail && (
-                                <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded border border-[#E0DCD6] bg-white p-2 text-xs text-[#5A5050]">
+                                <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded border border-border bg-white p-2 text-xs text-foreground">
                                   {r.detail}
                                 </pre>
                               )}
                               {r.stack && (
                                 <details className="mt-2">
                                   <summary className="cursor-pointer text-xs text-muted-foreground">技術細節（stack）</summary>
-                                  <pre className="mt-1 max-h-48 overflow-auto whitespace-pre rounded border border-[#E0DCD6] bg-white p-2 text-[11px] leading-relaxed text-[#5A5050]">
+                                  <pre className="mt-1 max-h-48 overflow-auto whitespace-pre rounded border border-border bg-white p-2 text-[11px] leading-relaxed text-foreground">
                                     {r.stack}
                                   </pre>
                                 </details>

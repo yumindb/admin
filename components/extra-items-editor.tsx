@@ -70,7 +70,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
           {rows.map((row, idx) => (
             <div
               key={idx}
-              className="rounded-md border border-[#E0DCD6] bg-card p-3"
+              className="rounded-md border border-border bg-card p-3"
             >
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {columns.map((col) => (
@@ -78,7 +78,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                     <label className="text-xs text-muted-foreground">
                       {col.label}
                       {col.required && (
-                        <span className="ml-0.5 text-[#B91C1C]">*</span>
+                        <span className="ml-0.5 text-destructive">*</span>
                       )}
                     </label>
                     {col.compute ? (
@@ -87,7 +87,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                         const hint = col.computeHint?.(row);
                         return (
                           <>
-                            <div className="flex h-10 items-center rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-2 text-sm font-medium text-primary tabular-nums">
+                            <div className="flex h-10 items-center rounded-md border border-border bg-surface px-2 text-sm font-medium text-primary tabular-nums">
                               {v == null || v === "" ? "—" : v}
                             </div>
                             {hint && (
@@ -104,7 +104,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                         onChange={(e) =>
                           patch(idx, { [col.key]: e.target.value || undefined } as Partial<T>)
                         }
-                        className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                        className="h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
                       >
                         <option value="">{col.selectEmptyLabel ?? "—"}</option>
                         {col.selectOptions
@@ -136,7 +136,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                           } as Partial<T>);
                         }}
                         placeholder={col.placeholder}
-                        className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base tabular-nums outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                        className="h-11 w-full rounded-md border border-border bg-white px-2 text-base tabular-nums outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
                       />
                     ) : (
                       <>
@@ -149,7 +149,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                             } as Partial<T>)
                           }
                           placeholder={col.placeholder}
-                          className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                          className="h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
                         />
                         {/* 快速選 chips：只在值為空時顯示，避免擠版面 */}
                         {col.suggestions && col.suggestions.length > 0 &&
@@ -162,7 +162,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                                   onClick={() =>
                                     patch(idx, { [col.key]: s } as Partial<T>)
                                   }
-                                  className="min-h-11 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:bg-[#FAF7F2] active:bg-[#F0EBE4]"
+                                  className="min-h-11 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:bg-surface active:bg-surface-hover"
                                 >
                                   {s}
                                 </button>
@@ -178,7 +178,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
                 <button
                   type="button"
                   onClick={() => remove(idx)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#B91C1C] transition-colors hover:bg-[#FEF2F2]"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-destructive transition-colors hover:bg-danger-soft"
                 >
                   <Trash2 className="size-3.5" />
                   移除
@@ -191,7 +191,7 @@ export function ExtraItemsEditor<T extends Record<string, unknown>>({
       <button
         type="button"
         onClick={add}
-        className="w-full min-h-[44px] rounded-md border border-dashed border-[#E0DCD6] bg-white text-sm text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+        className="w-full min-h-[44px] rounded-md border border-dashed border-border bg-white text-sm text-muted-foreground transition-colors hover:border-accent hover:text-accent"
       >
         {addLabel}
       </button>

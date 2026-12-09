@@ -22,10 +22,10 @@ import type { DailyLog, LogStatus } from "@/lib/types";
 import { links } from "@/lib/links";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  draft: { label: "草稿", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
-  submitted: { label: "簽核中", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
-  approved: { label: "已核定", cls: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]" },
-  rejected: { label: "已退回", cls: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]" },
+  draft: { label: "草稿", cls: "bg-muted text-muted-foreground border-border" },
+  submitted: { label: "簽核中", cls: "bg-warning-soft text-warning border-warning-line" },
+  approved: { label: "已核定", cls: "bg-success-soft text-success border-success-line" },
+  rejected: { label: "已退回", cls: "bg-danger-soft text-destructive border-danger-line" },
 };
 
 const STAGE_LABEL_SHORT: Record<string, string> = {
@@ -205,7 +205,7 @@ export default async function LogsPage({
         {canCreateLog && (
           <Link
             href="/logs/new"
-            className="hidden h-12 items-center gap-2 rounded-full border border-[#8B6845] bg-[#A07850] py-0 pl-5 pr-6 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-[#8B6845] active:scale-[0.97] md:inline-flex"
+            className="hidden h-12 items-center gap-2 rounded-full border border-accent-hover bg-accent py-0 pl-5 pr-6 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97] md:inline-flex"
           >
             <Plus className="size-5" strokeWidth={2.25} aria-hidden />
             <span>新日誌</span>
@@ -234,7 +234,7 @@ export default async function LogsPage({
       <div
         role="tablist"
         aria-label="日誌範圍"
-        className="mb-3 inline-flex w-full rounded-md border border-[#E0DCD6] bg-card p-1 md:w-auto"
+        className="mb-3 inline-flex w-full rounded-md border border-border bg-card p-1 md:w-auto"
       >
         <ScopeTab
           href={tabHref("all")}
@@ -261,8 +261,8 @@ export default async function LogsPage({
                 href={rangeHref(opt.key)}
                 className={`inline-flex items-center rounded-full border px-2.5 py-1 transition-colors ${
                   active
-                    ? "border-accent bg-[#F5F1EC] font-medium text-primary"
-                    : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                    ? "border-accent bg-background font-medium text-primary"
+                    : "border-border bg-white text-foreground hover:border-accent"
                 }`}
               >
                 {opt.label}
@@ -273,13 +273,13 @@ export default async function LogsPage({
       )}
 
       {hitAllLimit && (
-        <p className="mb-4 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+        <p className="mb-4 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
           日誌很多，目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間或從上方選特定案件查看。
         </p>
       )}
 
       {caseFilterId && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2 text-sm md:px-4 md:py-3">
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-3 py-2 text-sm md:px-4 md:py-3">
           <span className="text-muted-foreground">已篩選案件：</span>
           <span className="font-medium text-foreground">
             {filteredCaseName ?? "（查無對應案件）"}
@@ -294,7 +294,7 @@ export default async function LogsPage({
       )}
 
       {error && (
-        <p className="mb-4 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="mb-4 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           載入失敗:{error.message}
         </p>
       )}
@@ -321,7 +321,7 @@ export default async function LogsPage({
               <details
                 key={g.caseId}
                 open={shouldOpen}
-                className="group rounded-lg border border-[#E0DCD6] bg-card transition-colors hover:border-accent open:border-[#D4CFC8]"
+                className="group rounded-lg border border-border bg-card transition-colors hover:border-accent open:border-border-strong"
               >
                 <summary className="cursor-pointer list-none p-3.5 md:p-5 [&::-webkit-details-marker]:hidden">
                   <div className="flex items-start justify-between gap-2.5 md:gap-3">
@@ -367,7 +367,7 @@ export default async function LogsPage({
                     )}
                   </div>
                 </summary>
-                <div className="border-t border-[#E0DCD6]">
+                <div className="border-t border-border">
                   <ul>
                     {g.logs.map((l, idx) => {
                       const s = STATUS[l.status] ?? STATUS.draft;
@@ -375,12 +375,12 @@ export default async function LogsPage({
                         <li
                           key={l.id}
                           className={`relative ${
-                            idx > 0 ? "border-t border-[#F0EBE4]" : ""
+                            idx > 0 ? "border-t border-divider" : ""
                           }`}
                         >
                           <Link
                             href={links.log(l.id)}
-                            className="flex items-start justify-between gap-2 py-2.5 pl-3.5 pr-14 transition-colors hover:bg-[#F5F1EC] md:gap-3 md:py-3 md:pl-5 md:pr-16"
+                            className="flex items-start justify-between gap-2 py-2.5 pl-3.5 pr-14 transition-colors hover:bg-background md:gap-3 md:py-3 md:pl-5 md:pr-16"
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-foreground">
@@ -388,13 +388,13 @@ export default async function LogsPage({
                                   {formatDateTW(l.log_date)}
                                 </span>
                                 {isBackfilledLog(l) && (
-                                  <span className="rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-1.5 py-0 text-[10px] text-[#C2410C]">
+                                  <span className="rounded-full border border-warning-line bg-warning-soft px-1.5 py-0 text-[10px] text-warning-strong">
                                     補件
                                   </span>
                                 )}
                                 {isNoWorkLog(l.manpower) && (
                                   <span
-                                    className="rounded-full border border-[#B8C4D0] bg-[#EEF2F6] px-1.5 py-0 text-[10px] text-[#3A5670]"
+                                    className="rounded-full border border-info-line bg-info-soft px-1.5 py-0 text-[10px] text-info"
                                     title={formatNoWorkLabel(l.manpower)}
                                   >
                                     無施工
@@ -402,7 +402,7 @@ export default async function LogsPage({
                                 )}
                                 {editedByOffice.has(l.id) && (
                                   <span
-                                    className="rounded-full border border-[#C9B79C] bg-[#FAF3E8] px-1.5 py-0 text-[10px] text-[#8A6D3B]"
+                                    className="rounded-full border border-copper-line bg-copper-soft px-1.5 py-0 text-[10px] text-accent"
                                     title="送出後由辦公室助理修改過內容"
                                   >
                                     經助理修改
@@ -410,7 +410,7 @@ export default async function LogsPage({
                                 )}
                                 {l.proxy_for && (
                                   <span
-                                    className="rounded-full border border-[#B8C4D0] bg-[#EEF2F6] px-1.5 py-0 text-[10px] text-[#3A5670]"
+                                    className="rounded-full border border-info-line bg-info-soft px-1.5 py-0 text-[10px] text-info"
                                     title="主任請假時，由代理人填寫送出"
                                   >
                                     代理 {proxyNames.get(l.proxy_for) ?? "主任"}
@@ -452,7 +452,7 @@ export default async function LogsPage({
                               href={links.logNew({ from: l.id })}
                               aria-label={`複製 ${formatDateTW(l.log_date)} 的日誌為新日誌`}
                               title="複製為新日誌"
-                              className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-[#E0DCD6] hover:bg-white hover:text-accent md:right-2"
+                              className="absolute right-1 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-white hover:text-accent md:right-2"
                             >
                               <CopyIcon />
                             </Link>
@@ -473,7 +473,7 @@ export default async function LogsPage({
         <Link
           href="/logs/new"
           aria-label="新日誌"
-          className="fixed right-4 z-30 inline-flex h-14 items-center gap-2 rounded-full border border-[#8B6845] bg-[#A07850] py-0 pl-4 pr-5 text-base font-medium tracking-wider text-white transition-all duration-150 active:scale-[0.97] md:hidden"
+          className="fixed right-4 z-30 inline-flex h-14 items-center gap-2 rounded-full border border-accent-hover bg-accent py-0 pl-4 pr-5 text-base font-medium tracking-wider text-white transition-all duration-150 active:scale-[0.97] md:hidden"
           style={{
             bottom: "calc(84px + env(safe-area-inset-bottom))",
             boxShadow:
@@ -505,7 +505,7 @@ function ScopeTab({
       className={`flex-1 rounded-[5px] px-3 py-1.5 text-center text-sm font-medium transition-colors md:flex-none md:px-5 ${
         active
           ? "bg-primary text-primary-foreground shadow-sm"
-          : "text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground"
+          : "text-muted-foreground hover:bg-background hover:text-foreground"
       }`}
     >
       {label}
@@ -585,8 +585,8 @@ function Empty({
 }) {
   const isMine = scope === "mine";
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-16 text-center md:py-20">
-      <div className="mb-3 text-5xl text-[#E0DCD6]">📋</div>
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center md:py-20">
+      <div className="mb-3 text-5xl text-border">📋</div>
       <p className="mb-1.5 text-base text-foreground">
         {isProxyRole
           ? "你還沒有代理寫過日誌"

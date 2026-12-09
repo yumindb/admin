@@ -24,5 +24,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: 色碼只用共用色名（globals.css）
+        run: npm run lint:colors
+
       - name: Test
         run: npm test

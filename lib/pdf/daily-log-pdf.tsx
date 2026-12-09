@@ -40,6 +40,7 @@ import type {
   DailyLogUnsignedItem,
   LogApproval,
 } from "@/lib/types";
+import { BRAND } from "@/lib/brand-colors";
 
 // 字型只能 register 一次,重複呼叫會被 react-pdf ignore
 let fontRegistered = false;
@@ -68,12 +69,12 @@ function ensureFont() {
 }
 
 const COLORS = {
-  primary: "#003153",
-  text: "#5A5050",
-  muted: "#8A8580",
-  border: "#E0DCD6",
-  accent: "#A07850",
-  bgSoft: "#F5F1EC",
+  primary: BRAND.navy,
+  text: BRAND.ink,
+  muted: BRAND.muted,
+  border: BRAND.border,
+  accent: BRAND.deepCopper,
+  bgSoft: BRAND.ivory,
 };
 
 const styles = StyleSheet.create({
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
   },
   notesBox: {
     border: `0.5pt solid ${COLORS.border}`,
-    backgroundColor: "#FAF7F2",
+    backgroundColor: BRAND.surface,
     padding: 8,
     borderRadius: 3,
     fontSize: 9,

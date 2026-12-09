@@ -479,7 +479,7 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className="mt-6 rounded-md border border-[#E0DCD6] bg-card px-4 py-3 text-sm text-muted-foreground">
+      <div className="mt-6 rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         💡 提示：資料每次打開都重撈，不需要刷新。LINE 通知串接後，有事直接彈訊息給你。
       </div>
     </div>
@@ -503,22 +503,22 @@ function DashCard({
 }) {
   const toneClasses = {
     green: {
-      border: "border-[#A7F3D0]",
-      bg: "bg-[#ECFDF5]",
-      text: "text-[#15803D]",
-      dotBg: "bg-[#4A7C59]",
+      border: "border-success-line",
+      bg: "bg-success-soft",
+      text: "text-success-strong",
+      dotBg: "bg-success",
     },
     amber: {
-      border: "border-[#FDE68A]",
-      bg: "bg-[#FFFBEB]",
-      text: "text-[#92400E]",
-      dotBg: "bg-[#D97706]",
+      border: "border-warning-line",
+      bg: "bg-warning-soft",
+      text: "text-warning-strong",
+      dotBg: "bg-warning",
     },
     red: {
-      border: "border-[#FCA5A5]",
-      bg: "bg-[#FEF2F2]",
-      text: "text-[#B91C1C]",
-      dotBg: "bg-[#B91C1C]",
+      border: "border-danger-line",
+      bg: "bg-danger-soft",
+      text: "text-destructive",
+      dotBg: "bg-destructive",
     },
   }[tone];
 

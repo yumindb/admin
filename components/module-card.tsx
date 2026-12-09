@@ -49,16 +49,16 @@ export function ModuleCard({
         data-module={moduleKey}
         data-state="locked"
         aria-disabled="true"
-        className="flex h-full flex-col rounded-md border border-dashed border-[#D6D0C7] px-4 py-3.5"
+        className="flex h-full flex-col rounded-md border border-dashed border-border-strong px-4 py-3.5"
       >
         <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#E0DCD6] text-[#A39C92]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground">
             <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="text-base font-semibold text-foreground!">{title}</h3>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#E0DCD6] bg-white px-2 py-0.5 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border bg-white px-2 py-0.5 text-xs text-muted-foreground">
                 <Lock className="size-3" strokeWidth={2} aria-hidden />
                 未開通
               </span>
@@ -76,10 +76,10 @@ export function ModuleCard({
     <div
       data-module={moduleKey}
       data-state="open"
-      className="group relative flex h-full flex-col rounded-md border border-[#E0DCD6] bg-card p-5 transition-colors hover:border-primary/50 has-[a:focus-visible]:border-primary/50"
+      className="group relative flex h-full flex-col rounded-md border border-border bg-card p-5 transition-colors hover:border-primary/50 has-[a:focus-visible]:border-primary/50"
     >
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-[#F5F1EC] text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-background text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
           <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function ModuleCard({
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{desc}</p>
         </div>
         <ChevronRight
-          className="mt-1 size-4 shrink-0 text-[#C9C3BA] transition-colors group-hover:text-primary"
+          className="mt-1 size-4 shrink-0 text-faint transition-colors group-hover:text-primary"
           aria-hidden
         />
       </div>
@@ -109,7 +109,7 @@ export function ModuleCard({
             <li key={l.href}>
               <Link
                 href={l.href}
-                className="relative z-10 inline-flex min-h-11 items-center whitespace-nowrap rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 text-sm text-primary transition-colors hover:border-primary/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
+                className="relative z-10 inline-flex min-h-11 items-center whitespace-nowrap rounded-md border border-border bg-surface px-3 text-sm text-primary transition-colors hover:border-primary/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
               >
                 {l.title}
               </Link>

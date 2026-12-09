@@ -53,7 +53,7 @@ export function ProxyEditor({
           id="leave-proxy-edit"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="block h-12 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 sm:flex-1"
+          className="block h-12 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 sm:flex-1"
         >
           <option value="">不指定</option>
           {candidates.map((c) => (
@@ -72,7 +72,7 @@ export function ProxyEditor({
         </button>
       </div>
       {error && (
-        <p className="mt-2 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="mt-2 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}

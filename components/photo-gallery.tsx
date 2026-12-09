@@ -51,7 +51,7 @@ export function PhotoGallery({
     <button
       type="button"
       onClick={() => setVisibleCount((n) => n + BATCH_SIZE)}
-      className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[#E0DCD6] bg-card text-sm text-foreground transition-colors hover:border-accent"
+      className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-md border border-border bg-card text-sm text-foreground transition-colors hover:border-accent"
     >
       顯示更多照片（還有 {photos.length - visibleCount} 張）
     </button>
@@ -64,12 +64,12 @@ export function PhotoGallery({
           {visible.map((p, idx) => (
             <li
               key={p.path + idx}
-              className="grid grid-cols-[8rem_1fr] items-start gap-3 rounded-md border border-[#E0DCD6] bg-card p-3"
+              className="grid grid-cols-[8rem_1fr] items-start gap-3 rounded-md border border-border bg-card p-3"
             >
               <button
                 type="button"
                 onClick={() => setLightboxPath(p.path)}
-                className="block aspect-square cursor-zoom-in overflow-hidden rounded-md border border-[#E0DCD6] bg-[#F5F1EC]"
+                className="block aspect-square cursor-zoom-in overflow-hidden rounded-md border border-border bg-background"
                 aria-label="放大檢視"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -100,7 +100,7 @@ export function PhotoGallery({
         {visible.map((p, i) => (
           <figure
             key={`${p.path}-${i}`}
-            className="overflow-hidden rounded-md border border-[#E0DCD6] bg-white"
+            className="overflow-hidden rounded-md border border-border bg-white"
           >
             <button
               type="button"
@@ -117,7 +117,7 @@ export function PhotoGallery({
               />
             </button>
             {p.caption && (
-              <figcaption className="border-t border-[#F0EBE4] bg-[#FAF7F2] px-2 py-1.5 text-xs text-foreground">
+              <figcaption className="border-t border-divider bg-surface px-2 py-1.5 text-xs text-foreground">
                 {p.caption}
               </figcaption>
             )}

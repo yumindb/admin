@@ -190,7 +190,7 @@ export function WorkItemsTree({
 
   if (!items.length) {
     return (
-      <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-16 text-center text-base text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-base text-muted-foreground">
         尚無工項
       </div>
     );
@@ -203,14 +203,14 @@ export function WorkItemsTree({
 
   if (visibleIds && visibleRoots.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
         沒有符合的工項
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
@@ -306,9 +306,9 @@ function Row({
     <>
       <tr
         className={cn(
-          "group border-b border-[#E0DCD6] transition-colors hover:bg-[#F5F1EC]",
+          "group border-b border-border transition-colors hover:bg-background",
           node.skipped && "opacity-50",
-          isSection && "bg-[#FAF7F2] font-medium"
+          isSection && "bg-surface font-medium"
         )}
       >
         <td className="h-14 px-3 align-top md:px-4">
@@ -352,7 +352,7 @@ function Row({
             {node.name}
             {node.itemType === "manual" && (
               <span
-                className="ml-1.5 inline-flex translate-y-[-1px] items-center rounded-full border border-[#E0DCD6] bg-[#FAF7F2] px-1.5 py-[1px] align-middle text-[10px] font-normal text-muted-foreground"
+                className="ml-1.5 inline-flex translate-y-[-1px] items-center rounded-full border border-border bg-surface px-1.5 py-[1px] align-middle text-[10px] font-normal text-muted-foreground"
                 title="此工項為手動新增，不來自標單匯入"
               >
                 手動
@@ -360,10 +360,10 @@ function Row({
             )}
           </div>
           {node.brandNote && (
-            <div className="mt-1 text-sm text-[#A07850]">廠牌：{node.brandNote}</div>
+            <div className="mt-1 text-sm text-accent">廠牌：{node.brandNote}</div>
           )}
           {node.warningMsg && (
-            <div className="mt-1 text-sm text-[#B91C1C]">⚠ {node.warningMsg}</div>
+            <div className="mt-1 text-sm text-destructive">⚠ {node.warningMsg}</div>
           )}
         </td>
 
@@ -391,7 +391,7 @@ function Row({
               type="checkbox"
               checked={!!node.skipped}
               onChange={(e) => onToggleSkipped(node.id, e.target.checked)}
-              className="size-4 cursor-pointer accent-[#A07850]"
+              className="size-4 cursor-pointer accent-accent"
               aria-label={isSection ? "略過此分類及所有子項" : "略過此項"}
               title={isSection ? "略過此分類及所有子項" : "略過此項"}
             />
@@ -426,7 +426,7 @@ function Row({
                 <button
                   type="button"
                   onClick={() => onDelete?.(node.id)}
-                  className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-white md:size-7 hover:text-[#B91C1C]"
+                  className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-white md:size-7 hover:text-destructive"
                   aria-label="刪除工項"
                   title="刪除"
                 >
@@ -481,10 +481,10 @@ function ProgressCell({
     pct === null
       ? "text-muted-foreground"
       : pct >= 100
-      ? "text-[#4A7C59]"
+      ? "text-success"
       : pct >= 50
-      ? "text-[#D97706]"
-      : "text-[#A07850]";
+      ? "text-warning"
+      : "text-accent";
   return (
     <td className="h-12 px-3 align-top text-right">
       <div className={cn("text-xs tabular-nums", color)}>

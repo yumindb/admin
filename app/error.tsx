@@ -65,27 +65,27 @@ export default function RouteError({
     : error?.message;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-5 rounded-md border border-[#E0DCD6] bg-white p-6 md:p-8">
+    <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-5 rounded-md border border-border bg-white p-6 md:p-8">
       <div className="flex flex-col gap-2">
-        <p className="text-sm tracking-widest text-[#A07850]">{copy.label}</p>
+        <p className="text-sm tracking-widest text-accent">{copy.label}</p>
         <h1 className="text-2xl font-semibold text-foreground md:text-3xl">{copy.title}</h1>
-        <p className="text-base text-[#5A5050]">{copy.body}</p>
+        <p className="text-base text-foreground">{copy.body}</p>
       </div>
 
       {showDetails && (message || error?.digest) ? (
-        <div className="w-full rounded-md border border-[#E0DCD6] bg-[#F5F1EC] p-3">
+        <div className="w-full rounded-md border border-border bg-background p-3">
           {message ? (
             <>
-              <p className="text-xs text-[#8A847C]">錯誤訊息</p>
-              <p className="mt-1 break-all text-sm text-[#5A5050]">{message}</p>
+              <p className="text-xs text-muted-foreground">錯誤訊息</p>
+              <p className="mt-1 break-all text-sm text-foreground">{message}</p>
             </>
           ) : null}
           {error?.digest ? (
             <>
-              <p className={message ? "mt-3 text-xs text-[#8A847C]" : "text-xs text-[#8A847C]"}>
+              <p className={message ? "mt-3 text-xs text-muted-foreground" : "text-xs text-muted-foreground"}>
                 錯誤代碼（回報時請附上）
               </p>
-              <p className="mt-1 font-mono text-sm text-[#5A5050]">{error.digest}</p>
+              <p className="mt-1 font-mono text-sm text-foreground">{error.digest}</p>
             </>
           ) : null}
         </div>

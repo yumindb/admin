@@ -48,7 +48,7 @@ export function SignSection({
     <details
       ref={ref}
       open
-      className="group mb-5 rounded-md border border-[#E0DCD6] bg-card md:mb-7 md:border-0 md:bg-transparent"
+      className="group mb-5 rounded-md border border-border bg-card md:mb-7 md:border-0 md:bg-transparent"
     >
       <summary
         className={`flex cursor-pointer list-none items-center gap-2 px-4 py-3 md:px-0 md:py-0 md:mb-3 ${
@@ -63,7 +63,7 @@ export function SignSection({
             </span>
           )}
           {alert && (
-            <span className="ml-2 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-xs text-[#B91C1C]">
+            <span className="ml-2 rounded-full border border-danger-line bg-danger-soft px-2 py-0.5 text-xs text-destructive">
               {alert}
             </span>
           )}
@@ -75,7 +75,7 @@ export function SignSection({
           />
         )}
       </summary>
-      <div className="border-t border-[#F0EBE4] px-4 pt-3 pb-4 md:border-0 md:px-0 md:py-0">
+      <div className="border-t border-divider px-4 pt-3 pb-4 md:border-0 md:px-0 md:py-0">
         {children}
       </div>
     </details>

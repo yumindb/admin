@@ -38,17 +38,17 @@ const ROLE_LABEL: Record<string, string> = {
 const LIGHT_META: Record<Light, { label: string; cls: string; sort: number }> = {
   red: {
     label: "未打卡",
-    cls: "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]",
+    cls: "border-danger-line bg-danger-soft text-destructive",
     sort: 0,
   },
   amber: {
     label: "需注意",
-    cls: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
+    cls: "border-warning-line bg-warning-soft text-warning-strong",
     sort: 1,
   },
   green: {
     label: "正常",
-    cls: "border-[#A7F3D0] bg-[#ECFDF5] text-[#15803D]",
+    cls: "border-success-line bg-success-soft text-success-strong",
     sort: 2,
   },
 };
@@ -237,7 +237,7 @@ export default async function TodayAttendancePage() {
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-16 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
           目前沒有任何 active 主任或現場人員
         </div>
       ) : (
@@ -245,7 +245,7 @@ export default async function TodayAttendancePage() {
           {rows.map((r) => (
             <li
               key={r.id}
-              className="rounded-lg border border-[#E0DCD6] bg-card p-4"
+              className="rounded-lg border border-border bg-card p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
@@ -269,7 +269,7 @@ export default async function TodayAttendancePage() {
               </div>
 
               {r.events.length > 0 && (
-                <ul className="mt-3 space-y-1 border-t border-[#F0EBE4] pt-2 text-xs text-muted-foreground">
+                <ul className="mt-3 space-y-1 border-t border-divider pt-2 text-xs text-muted-foreground">
                   {r.events.map((e, i) => (
                     <li key={i} className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-mono tabular-nums text-foreground">
@@ -285,7 +285,7 @@ export default async function TodayAttendancePage() {
                         <span
                           className={
                             e.within === false
-                              ? "rounded bg-[#FEF2F2] px-1.5 text-[#B91C1C]"
+                              ? "rounded bg-danger-soft px-1.5 text-destructive"
                               : ""
                           }
                         >
@@ -302,7 +302,7 @@ export default async function TodayAttendancePage() {
         </ul>
       )}
 
-      <div className="mt-6 rounded-md border border-[#E0DCD6] bg-card px-4 py-3 text-xs text-muted-foreground">
+      <div className="mt-6 rounded-md border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
         💡 看完整逐筆事件清單請到{" "}
         <Link href="/reports/attendance" className="text-accent hover:underline">
           現場出勤

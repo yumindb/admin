@@ -59,7 +59,7 @@ export function ExcelDownloadButton({
   const baseCls =
     variant === "default"
       ? "bg-primary text-primary-foreground hover:bg-primary/90"
-      : "border-[#E0DCD6]";
+      : "border-border";
 
   return (
     <div className="inline-flex flex-col items-end gap-1">
@@ -74,7 +74,7 @@ export function ExcelDownloadButton({
         {pending ? "產生中…" : label}
       </Button>
       {error && (
-        <span className="max-w-[20rem] text-right text-xs text-[#B91C1C]">
+        <span className="max-w-[20rem] text-right text-xs text-destructive">
           {error}
         </span>
       )}
