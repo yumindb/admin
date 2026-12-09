@@ -37,9 +37,9 @@ PDF、LINE 訊息、canvas、inline style 這類吃不到 CSS 變數的地方用
 | `primary` | `#002B4E` 深海軍藍 | 標題、Header、主按鈕 |
 | `secondary` | `#E9EEF3` 淺藍灰 | 次要區塊底（只當面不當字） |
 | `muted-foreground` | `#5A6675` | 次要文字（白底 5.9:1） |
-| `accent` | `#8B532F` 深銅 | **淺底上**的紅銅字、重點按鈕、active tab、重要數字 |
+| `accent` | `#8B532F` 深銅 | **淺底上**的紅銅字、重點按鈕、active tab、重要數字（只給字與按鈕；線條與圖示用 `copper`） |
 | `accent-hover` | `#74431F` | accent 按鈕 hover |
-| `copper` | `#CE8456` 亮紅銅 | **可以當線條與邊框，淺底上不當字**（淺底上當字只有 2.8:1）。例：Header 的 active 底線、深藍底上的數字、「全部功能」卡片選到時的邊框 |
+| `copper` | `#CE8456` 亮紅銅 | **可以當線條與邊框，淺底上不當字**（淺底上當字只有 2.8:1）。淺底上的線條、圖示、符號用它，深銅只給字。例：Header 的 active 底線、深藍底上的數字、「全部功能」卡片選到時的邊框 |
 | `copper-soft` / `copper-line` | `#FDEEE6` / `#EFCDB6` | 重點標籤底與框，上面用 `text-accent` |
 | `surface` | `#FAF9F7` | 卡片裡的淺底區塊、表頭 |
 | `surface-hover` | `#EEF1F4` | 列 hover、按下 |

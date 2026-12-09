@@ -46,7 +46,7 @@ export default async function AllModulesPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-8 md:mb-10">
-        <span aria-hidden className="block h-0.5 w-10 bg-accent" />
+        <span aria-hidden className="block h-0.5 w-10 bg-copper" />
         <h1 className="mt-4 font-serif text-3xl font-bold text-primary md:text-4xl">
           {ALL_MODULES_TITLE}
         </h1>

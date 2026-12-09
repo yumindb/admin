@@ -13,9 +13,9 @@ import { ArrowRight, Lock, type LucideIcon } from "lucide-react";
  * 內容多寡不會把卡片撐高 — 標題太長截斷、說明最多三行(未開通的兩行)、小連結只有一排。
  * 所以 `links` 請給兩個以內(lib/module-cards.ts 的 MAX_CARD_LINKS),其餘用 `moreLinks` 帶數字。
  *
- * 選到的時候(滑鼠移上去、鍵盤選到、手指按住):邊框變亮紅銅、微微浮起、圖示從淺紅銅底變成深銅底反白、箭頭往右。
+ * 選到的時候(滑鼠移上去、鍵盤選到、手指按住):邊框變亮紅銅、微微浮起、圖示從淺紅銅底變成亮紅銅底反白、箭頭往右。
  * 圖示用紅銅(2026-12-09 Evelyn:只有深藍太單調),標題與文字維持深藍／藍黑。
- * 顏色都用 globals.css 的色名:邊框 copper(亮,只當線)、圖示與箭頭 accent(深銅,淺底上看得清楚)、圖示底 copper-soft。
+ * 顏色都用 globals.css 的色名:邊框、圖示、箭頭都是 copper(亮紅銅 — 淺底上的線條與圖示用它,深銅 accent 只給字),圖示底 copper-soft。
  *
  * 不帶資料、不查權限:要顯示什麼由呼叫的人算好傳進來(lib/module-cards.ts)。
  * 沒有 "use client",伺服器端與瀏覽器端的元件都能用。
@@ -92,7 +92,7 @@ export function ModuleCard({
     >
       {/* 標題列:固定 44px */}
       <div className="flex h-11 items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-copper-soft text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-accent-foreground">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-copper-soft text-copper transition-colors duration-200 group-hover:bg-copper group-hover:text-white">
           <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
         </span>
         <h3 className="min-w-0 flex-1 truncate text-lg font-semibold leading-snug text-primary">
@@ -134,7 +134,7 @@ export function ModuleCard({
         )}
         <span
           aria-hidden
-          className="ml-auto flex size-6 shrink-0 items-center justify-end text-faint transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:group-hover:translate-x-0"
+          className="ml-auto flex size-6 shrink-0 items-center justify-end text-faint transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-copper motion-reduce:group-hover:translate-x-0"
         >
           <ArrowRight className="size-[18px]" strokeWidth={1.75} />
         </span>

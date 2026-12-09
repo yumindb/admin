@@ -219,8 +219,8 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - **每張卡片一樣大**（2026-12-09）：標題列、說明（三行）、最下面那一排都是固定高度，內容多寡不會把卡片撐高；未開通的卡片另一個固定尺寸。
   所以卡片上的小連結**最多兩個**（`MAX_CARD_LINKS`），其餘畫成「＋N」、從功能的主頁進去；要個人開通才有的頁（薪資金額那兩頁）排前面。
   小連結上的字最後面如果重複功能名稱會拿掉（「報表」卡片裡的「工項累計報表」→「工項累計」）。清單新增功能時說明請控制在三行內（約 60 個字）。
-- 卡片圓角 16px（全站其他地方還是 `rounded-md`）；圖示是淺紅銅底（`copper-soft`）＋深銅（`accent`）；
-  選到的時候（滑鼠移上去、鍵盤選到、手指按住）邊框變亮紅銅（`copper`）、微微浮起、圖示變深銅底反白、箭頭往右。
+- 卡片圓角 16px（全站其他地方還是 `rounded-md`）；圖示是淺紅銅底（`copper-soft`）＋亮紅銅（`copper`）；
+  選到的時候（滑鼠移上去、鍵盤選到、手指按住）邊框變亮紅銅（`copper`）、微微浮起、圖示變亮紅銅底反白、箭頭往右。標題上方的短線也是亮紅銅。
   圖示對照在 `lib/module-icons.ts`（清單用了新圖示要加一行，有測試擋）。
 - `/home` **不在功能清單裡**（它是清單的目錄，不是一個功能）：登入的人都看得到、沒有自己的權限 key、不用動 `role_perm_defaults`。
   網址與名稱是 `lib/modules.ts` 的 `ALL_MODULES_PATH`／`ALL_MODULES_TITLE`。
@@ -406,7 +406,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 ### 配色（裕民品牌，2026-12-09 改為「C3 亮紅銅」定版）
 - 主：深海軍藍 `#002B4E`（headers、主按鈕）；背景：淺米白 `#F8F7F5`；內文：藍黑 `#26313D`
-- 重點色分兩個：**深銅 `#8B532F`**（`accent`，淺底上的字與按鈕）、**亮紅銅 `#CE8456`**（`copper`，可以當線條與邊框，淺底上不當字 — 2026-12-09 Evelyn 放寬，原本寫「只放深藍底上，每頁最多一處」，兩條都拿掉）
+- 重點色分兩個：**深銅 `#8B532F`**（`accent`，淺底上的字與按鈕）、**亮紅銅 `#CE8456`**（`copper`，可以當線條與邊框，淺底上不當字；淺底上的線條、圖示、符號用它，深銅只給字 — 2026-12-09 Evelyn 放寬，原本寫「只放深藍底上，每頁最多一處」，兩條都拿掉）
 - 輔助面色：淺藍灰 `#E9EEF3`（`secondary`）、淺紅銅 `#FDEEE6`（`copper-soft`）
 - **色值只寫在 `app/globals.css`**，頁面一律用色名（`bg-surface`、`text-muted-foreground`、`border-warning-line`…）；
   吃不到 CSS 變數的地方（PDF、LINE、canvas、inline style）用 `lib/brand-colors.ts`。
