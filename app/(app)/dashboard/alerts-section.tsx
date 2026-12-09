@@ -97,10 +97,11 @@ export function AlertsSection({
   }
 
   return (
-    <section className="mb-5 rounded-lg border border-danger-line bg-danger-soft p-4">
+    <section className="relative mb-5 overflow-hidden rounded-lg border border-border bg-card p-4 pt-5">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-destructive" />
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span aria-hidden className="inline-block size-2.5 rounded-full bg-destructive" />
-        <h2 className="text-base font-semibold text-destructive">
+        <h2 className="text-base font-semibold text-primary">
           需要您出手（{visible.length}）
         </h2>
         {dismissedCount > 0 && (
@@ -108,18 +109,18 @@ export function AlertsSection({
             type="button"
             onClick={restoreAll}
             disabled={isPending}
-            className="ml-auto inline-flex min-h-9 items-center rounded-md px-2 text-xs text-warning-strong underline underline-offset-2 hover:text-destructive disabled:opacity-50"
+            className="ml-auto inline-flex min-h-9 items-center rounded-md px-2 text-xs text-muted-foreground underline underline-offset-2 hover:text-primary disabled:opacity-50"
           >
             另有 {dismissedCount} 件先不理中 · 復原
           </button>
         )}
       </div>
-      <ul className="divide-y divide-danger-line/40">
+      <ul className="divide-y divide-divider">
         {visible.slice(0, VISIBLE_LIMIT).map((a) => (
           <li key={`${a.kind}:${a.targetId}`} className="flex items-center gap-2">
             <Link
               href={a.href}
-              className="-mx-2 block min-w-0 flex-1 rounded px-2 py-2 transition-colors hover:bg-danger-soft"
+              className="-mx-2 block min-w-0 flex-1 rounded px-2 py-2 transition-colors hover:bg-surface"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm font-medium text-foreground">
@@ -138,7 +139,7 @@ export function AlertsSection({
               onClick={() => dismiss(a)}
               disabled={isPending}
               title={`先收起來，${DISMISS_DAYS} 天後再提醒`}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-danger-line bg-white px-3 text-xs text-destructive transition-colors hover:bg-danger-soft disabled:opacity-50"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface disabled:opacity-50"
             >
               先不理
             </button>
