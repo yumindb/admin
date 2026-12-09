@@ -39,7 +39,7 @@ PDF、LINE 訊息、canvas、inline style 這類吃不到 CSS 變數的地方用
 | `muted-foreground` | `#5A6675` | 次要文字（白底 5.9:1） |
 | `accent` | `#8B532F` 深銅 | **淺底上**的紅銅字、重點按鈕、active tab、重要數字 |
 | `accent-hover` | `#74431F` | accent 按鈕 hover |
-| `copper` | `#CE8456` 亮紅銅 | **只放深藍上**（Header 的 active 底線、深藍底上的數字）；淺底上當字只有 2.8:1，不能用 |
+| `copper` | `#CE8456` 亮紅銅 | **可以當線條與邊框，淺底上不當字**（淺底上當字只有 2.8:1）。例：Header 的 active 底線、深藍底上的數字、「全部功能」卡片選到時的邊框 |
 | `copper-soft` / `copper-line` | `#FDEEE6` / `#EFCDB6` | 重點標籤底與框，上面用 `text-accent` |
 | `surface` | `#FAF9F7` | 卡片裡的淺底區塊、表頭 |
 | `surface-hover` | `#EEF1F4` | 列 hover、按下 |
@@ -139,7 +139,7 @@ body {
 文字：text-secondary（淺藍灰）
 hover：rgba(255,255,255,0.08)
 active 項目：2px 亮紅銅 border（border-copper）+ 文字變白
-公司名：text-copper（深藍底上才用亮紅銅）
+公司名：text-copper（亮紅銅當字只在深藍底上）
 ```
 
 ### 卡片（Card）
@@ -172,7 +172,7 @@ hover：bg-surface-hover
 
 ### 儀表板數字卡
 ```
-重要數字用 Georgia serif 體 + 深銅（.stat-number）；深藍底上才用亮紅銅
+重要數字用 Georgia serif 體 + 深銅（.stat-number）；亮紅銅當字只在深藍底上
 次要數字用預設字型 + 深藍色
 卡片底部有一條 2px 的狀態色 border-bottom（紅/黃/綠）
 不要用大色塊填滿整張卡 — 白底 + 底部色條就好

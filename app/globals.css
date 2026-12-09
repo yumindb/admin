@@ -23,7 +23,7 @@
   --accent: #8b532f;              /* 深銅：淺底上的紅銅字／按鈕（白字 6.2:1） */
   --accent-foreground: #ffffff;
   --accent-hover: #74431f;
-  --copper: #ce8456;              /* 亮紅銅：只放深藍上（線條、數字、徽章），淺底上當字不夠清楚 */
+  --copper: #ce8456;              /* 亮紅銅：可以當線條與邊框，淺底上不當字（深藍底上可以當字、數字、徽章） */
   --copper-soft: #fdeee6;         /* 淺紅銅：重點標籤底，上面用深銅字 */
   --copper-line: #efcdb6;
   --destructive: #b91c1c;

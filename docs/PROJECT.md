@@ -406,7 +406,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 ### 配色（裕民品牌，2026-12-09 改為「C3 亮紅銅」定版）
 - 主：深海軍藍 `#002B4E`（headers、主按鈕）；背景：淺米白 `#F8F7F5`；內文：藍黑 `#26313D`
-- 重點色分兩個：**深銅 `#8B532F`**（`accent`，淺底上的字與按鈕）、**亮紅銅 `#CE8456`**（`copper`，只放深藍底上，每頁最多一處）
+- 重點色分兩個：**深銅 `#8B532F`**（`accent`，淺底上的字與按鈕）、**亮紅銅 `#CE8456`**（`copper`，可以當線條與邊框，淺底上不當字；每頁最多一處 — 2026-12-09 Evelyn 放寬，原本寫「只放深藍底上」）
 - 輔助面色：淺藍灰 `#E9EEF3`（`secondary`）、淺紅銅 `#FDEEE6`（`copper-soft`）
 - **色值只寫在 `app/globals.css`**，頁面一律用色名（`bg-surface`、`text-muted-foreground`、`border-warning-line`…）；
   吃不到 CSS 變數的地方（PDF、LINE、canvas、inline style）用 `lib/brand-colors.ts`。
