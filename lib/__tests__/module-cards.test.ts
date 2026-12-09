@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildModuleCards, ZONE_ORDER, type ModuleCards } from "../module-cards";
+import { buildModuleCards, MAX_CARD_LINKS, ZONE_ORDER, type ModuleCards } from "../module-cards";
 import { MODULE_ICONS } from "../module-icons";
 import {
   ALL_MODULES_PATH,
@@ -180,21 +180,19 @@ describe("全部功能:卡片上的每一個連結,這個人都點得進去", ()
 });
 
 describe("全部功能:子頁的小連結", () => {
-  it("薪資:有薪資金額權限的助理多「加減項與勞健保」「月結」,沒有的助理看不到這兩個", () => {
+  it("薪資:有薪資金額權限的助理列的是「加減項與勞健保」「月結」,沒有的助理看不到這兩個", () => {
     const without = findCard(cardsFor("office_staff"), "payroll")!;
     expect(without.locked).toBe(false);
     expect(without.links.map((l) => l.href)).toEqual(["/payroll/settings", "/payroll/holidays"]);
+    expect(without.moreLinks).toBe(0);
 
     const withMoney = findCard(
       cardsFor("office_staff", { overrides: [{ perm_key: "payroll.money", effect: "grant" }] }),
       "payroll",
     )!;
-    expect(withMoney.links.map((l) => l.href)).toEqual([
-      "/payroll/settings",
-      "/payroll/holidays",
-      "/payroll/items",
-      "/payroll/close",
-    ]);
+    // 位置只有兩個:要個人開通才有的頁排前面,規則設定與假日行事曆算進「＋2」
+    expect(withMoney.links.map((l) => l.href)).toEqual(["/payroll/items", "/payroll/close"]);
+    expect(withMoney.moreLinks).toBe(2);
 
     const owner = findCard(cardsFor("owner"), "payroll")!;
     expect(owner.links.map((l) => l.href)).toEqual(withMoney.links.map((l) => l.href));
@@ -215,23 +213,37 @@ describe("全部功能:子頁的小連結", () => {
       { href: "/leaves/new", title: "申請請假" },
     ]);
     const sup = findCard(cardsFor("site_supervisor"), "reports")!;
-    expect(sup.links.map((l) => l.href)).toEqual([
-      "/reports/work-items",
-      "/reports/unsigned",
-      "/reports/cases-overview",
-      "/reports/attendance",
-    ]);
-    expect(sup.moreLinks).toBe(0);
+    expect(sup.links.map((l) => l.href)).toEqual(["/reports/work-items", "/reports/unsigned"]);
+    expect(sup.moreLinks).toBe(2);
   });
 
-  it("子頁太多只列前四個,其餘算進「另外 N 頁」", () => {
+  it("小連結上的字:最後面重複功能名稱的拿掉(報表卡片裡不用每個都寫「報表」),剩不到三個字的不縮", () => {
     const reports = findCard(cardsFor("owner"), "reports")!;
-    expect(reports.links).toHaveLength(4);
-    expect(reports.moreLinks).toBe(6);
-    // 五個以內全部列出來
+    expect(reports.links.map((l) => l.title)).toEqual(["工項累計", "超工／未簽約"]);
+    expect(findCard(cardsFor("site_supervisor"), "logs")!.links).toEqual([
+      { href: "/logs/new", title: "寫施工日誌" },
+    ]);
+    expect(findCard(cardsFor("owner"), "field-reports")!.links).toEqual([
+      { href: "/field-reports/new", title: "新增現場回報" },
+    ]);
+  });
+
+  it("每張卡片最多列兩個子頁(卡片一樣大,小連結只有一排),其餘算進「＋N」", () => {
+    for (const role of ALL_ROLES) {
+      for (const c of cardsFor(role, { systemAdmin: true }).groups.flatMap((g) => g.cards)) {
+        expect(c.links.length, `${role} ${c.key}`).toBeLessThanOrEqual(MAX_CARD_LINKS);
+      }
+    }
+    const reports = findCard(cardsFor("owner"), "reports")!;
+    expect(reports.links).toHaveLength(2);
+    expect(reports.moreLinks).toBe(8);
     const system = findCard(cardsFor("office_staff", { systemAdmin: true }), "system")!;
-    expect(system.links).toHaveLength(5);
-    expect(system.moreLinks).toBe(0);
+    expect(system.links).toHaveLength(2);
+    expect(system.moreLinks).toBe(3);
+    // 兩個以內全部列出來
+    const cases = findCard(cardsFor("office_staff"), "cases")!;
+    expect(cases.links).toEqual([{ href: "/cases/new", title: "新增案件" }]);
+    expect(cases.moreLinks).toBe(0);
   });
 
   it("帶 [id] 的頁面不會變成小連結", () => {

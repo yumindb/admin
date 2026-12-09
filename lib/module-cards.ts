@@ -77,9 +77,12 @@ export type ModuleCardsInput = {
 /** 分區的顯示順序 */
 export const ZONE_ORDER: readonly ModuleZone[] = ["field", "office", "hr", "personal", "system"];
 
-/** 子頁最多全部列出幾個;超過就只列 MAX_LINKS_WHEN_MORE 個,其餘寫「另外 N 頁」 */
-const MAX_LINKS = 5;
-const MAX_LINKS_WHEN_MORE = 4;
+/**
+ * 卡片上最多列幾個子頁,其餘算進「＋N」(2026-12-09)。
+ * 每張卡片一樣大,小連結只有一排的位置 — 兩個是手機單欄也放得下的數量。
+ * 沒列出來的從功能的主頁進去。
+ */
+export const MAX_CARD_LINKS = 2;
 
 /** 請假代理期間多開的功能(跟導覽列的「代理日誌」同一件事) */
 const LEAVE_PROXY_MODULE = "logs";
@@ -165,6 +168,18 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   return { groups, locked, openCount: open.length };
 }
 
+/**
+ * 小連結上的字:頁面名稱最後面如果就是功能的名稱,在那張卡片裡不用再講一次 —
+ * 「報表」卡片裡的「工項累計報表」寫「工項累計」。剩下不到三個字的不縮(「寫施工日誌」不會變成「寫」)。
+ * 小連結只有一排的位置,字短一點才放得下兩個。
+ */
+function linkTitle(page: ResolvedPage): string {
+  const suffix = page.module.title;
+  if (!page.title.endsWith(suffix)) return page.title;
+  const rest = page.title.slice(0, -suffix.length);
+  return [...rest].length >= 3 ? rest : page.title;
+}
+
 function card(
   m: ModuleDef,
   c: {
@@ -176,7 +191,13 @@ function card(
     role: UserRole | null;
   },
 ): ModuleCardModel {
-  const shown = c.subs.length > MAX_LINKS ? c.subs.slice(0, MAX_LINKS_WHEN_MORE) : c.subs;
+  // 位置只有兩個:要個人開通才有的頁(目前是薪資金額那兩頁)排前面 —
+  // 那是這個人跟同角色的其他人不一樣的地方;其餘照清單順序
+  const ordered = [
+    ...c.subs.filter((p) => permDef(p.perm)?.wired),
+    ...c.subs.filter((p) => !permDef(p.perm)?.wired),
+  ];
+  const shown = ordered.slice(0, MAX_CARD_LINKS);
   const model: ModuleCardModel = {
     key: m.key,
     title: c.title,
@@ -185,7 +206,7 @@ function card(
     zone: m.zone,
     locked: false,
     href: c.href,
-    links: shown.map((p) => ({ href: p.path, title: p.title })),
+    links: shown.map((p) => ({ href: p.path, title: linkTitle(p) })),
     moreLinks: c.subs.length - shown.length,
   };
   const badge = c.role ? badgeFor(m.key, c.role) : undefined;

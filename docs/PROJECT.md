@@ -216,6 +216,10 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   是 layout 本來就算的那三個，經 `<NavCountsProvider>`（`components/nav-counts.tsx`）傳下來，頁面用 `<NavCountBadge>` 顯示。
   其他頁面要顯示同一個數字也用這個，不要再查一次。
 - 卡片元件 `components/module-card.tsx` 不帶資料、不查權限；未開通的卡片留了 `action` 位置給之後的「申請開通」按鈕。
+- **每張卡片一樣大**（2026-12-09）：標題列、說明（三行）、最下面那一排都是固定高度，內容多寡不會把卡片撐高；未開通的卡片另一個固定尺寸。
+  所以卡片上的小連結**最多兩個**（`MAX_CARD_LINKS`），其餘畫成「＋N」、從功能的主頁進去；要個人開通才有的頁（薪資金額那兩頁）排前面。
+  小連結上的字最後面如果重複功能名稱會拿掉（「報表」卡片裡的「工項累計報表」→「工項累計」）。清單新增功能時說明請控制在三行內（約 60 個字）。
+- 卡片圓角 16px（全站其他地方還是 `rounded-md`）；選到的時候（滑鼠移上去、鍵盤選到、手指按住）邊框變銅金、微微浮起、圖示底色變深藍。
   圖示對照在 `lib/module-icons.ts`（清單用了新圖示要加一行，有測試擋）。
 - `/home` **不在功能清單裡**（它是清單的目錄，不是一個功能）：登入的人都看得到、沒有自己的權限 key、不用動 `role_perm_defaults`。
   網址與名稱是 `lib/modules.ts` 的 `ALL_MODULES_PATH`／`ALL_MODULES_TITLE`。

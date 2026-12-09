@@ -81,7 +81,7 @@ export default async function AllModulesPage() {
             <p className="-mt-1 mb-4 text-sm text-muted-foreground">
               下面這些系統裡有，但目前沒有開給你的帳號，所以點不進去。
             </p>
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {locked.map((card) => (
                 <li key={card.key}>
                   <Card card={card} />
