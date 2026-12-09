@@ -277,7 +277,7 @@ export default async function CasesOverviewPage({
           name="q"
           defaultValue={q}
           placeholder="搜尋案件名稱 / 案號 / 地點 / 業主"
-          className="h-10 min-w-0 flex-1 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="h-10 min-w-0 flex-1 rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
         <button
           type="submit"
@@ -288,7 +288,7 @@ export default async function CasesOverviewPage({
         {isSearching && (
           <Link
             href="/cases"
-            className="h-10 inline-flex items-center rounded-md border border-[#E0DCD6] px-3 text-sm text-muted-foreground hover:border-accent"
+            className="h-10 inline-flex items-center rounded-md border border-border px-3 text-sm text-muted-foreground hover:border-accent"
           >
             清除
           </Link>
@@ -296,7 +296,7 @@ export default async function CasesOverviewPage({
       </form>
 
       {isSearching && (
-        <div className="mb-4 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2 text-sm">
+        <div className="mb-4 rounded-md border border-border bg-surface px-3 py-2 text-sm">
           <span className="text-muted-foreground">搜尋「</span>
           <span className="font-medium text-foreground">{q}</span>
           <span className="text-muted-foreground">
@@ -306,7 +306,7 @@ export default async function CasesOverviewPage({
       )}
 
       {hitLimit && (
-        <div className="mb-4 rounded-md border border-[#F59E0B] bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">
+        <div className="mb-4 rounded-md border border-warning bg-warning-soft px-4 py-3 text-sm text-warning-strong">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
           （依開工日排序）。
           {isSearching ? "請縮窄關鍵字。" : "請通知開發者升級為真正的分頁,或試上方搜尋。"}
@@ -320,7 +320,7 @@ export default async function CasesOverviewPage({
               <span className="text-muted-foreground">顯示全部（含已結案）</span>
               <Link
                 href="/cases"
-                className="text-[#A07850] underline-offset-2 hover:underline"
+                className="text-accent underline-offset-2 hover:underline"
               >
                 只看進行中
               </Link>
@@ -330,7 +330,7 @@ export default async function CasesOverviewPage({
               <span className="text-muted-foreground">只看進行中</span>
               <Link
                 href="/cases?all=1"
-                className="text-[#A07850] underline-offset-2 hover:underline"
+                className="text-accent underline-offset-2 hover:underline"
               >
                 顯示全部（含已結案）
               </Link>
@@ -340,7 +340,7 @@ export default async function CasesOverviewPage({
       )}
 
       {error && (
-        <p className="mb-4 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="mb-4 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           載入失敗:{error.message}
         </p>
       )}

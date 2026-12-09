@@ -15,9 +15,9 @@ import type { FieldReport, FieldReportStatus, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
 
 const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
-  pending: { label: "待整合", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
-  merged: { label: "已併入日誌", cls: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]" },
-  archived: { label: "已封存", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
+  pending: { label: "待整合", cls: "bg-warning-soft text-warning border-warning-line" },
+  merged: { label: "已併入日誌", cls: "bg-success-soft text-success border-success-line" },
+  archived: { label: "已封存", cls: "bg-muted text-muted-foreground border-border" },
 };
 
 const REPORTERS: UserRole[] = ["field_assistant", "site_supervisor", "owner"];
@@ -195,7 +195,7 @@ export default async function FieldReportsPage({
         {canCreate && (
           <Link
             href="/field-reports/new"
-            className="hidden h-14 items-center gap-2 rounded-full border border-[#8B6845] bg-[#A07850] py-0 pl-5 pr-6 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-[#8B6845] active:scale-[0.97] md:inline-flex"
+            className="hidden h-14 items-center gap-2 rounded-full border border-accent-hover bg-accent py-0 pl-5 pr-6 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97] md:inline-flex"
           >
             <Plus className="size-5" strokeWidth={2.25} aria-hidden />
             <span>新回報</span>
@@ -216,7 +216,7 @@ export default async function FieldReportsPage({
       {canCreate && <PendingReportsCard />}
 
       {error && (
-        <p className="mb-4 rounded-lg border-2 border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-base text-[#B91C1C]">
+        <p className="mb-4 rounded-lg border-2 border-danger-line bg-danger-soft px-4 py-3 text-base text-destructive">
           載入失敗:{error.message}
         </p>
       )}
@@ -237,7 +237,7 @@ export default async function FieldReportsPage({
               ? "按案件名稱 / 案號找我寫過的回報"
               : "按案件名稱 / 案號搜尋"
           }
-          className="h-10 min-w-0 flex-1 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="h-10 min-w-0 flex-1 rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
         <button
           type="submit"
@@ -248,7 +248,7 @@ export default async function FieldReportsPage({
         {isSearching && (
           <Link
             href="/field-reports"
-            className="h-10 inline-flex items-center rounded-md border border-[#E0DCD6] px-3 text-sm text-muted-foreground hover:border-accent"
+            className="h-10 inline-flex items-center rounded-md border border-border px-3 text-sm text-muted-foreground hover:border-accent"
           >
             清除
           </Link>
@@ -267,8 +267,8 @@ export default async function FieldReportsPage({
                 href={rangeHref(opt.key)}
                 className={`inline-flex items-center rounded-full border px-2.5 py-1 transition-colors ${
                   active
-                    ? "border-accent bg-[#F5F1EC] font-medium text-primary"
-                    : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                    ? "border-accent bg-background font-medium text-primary"
+                    : "border-border bg-white text-foreground hover:border-accent"
                 }`}
               >
                 {opt.label}
@@ -279,7 +279,7 @@ export default async function FieldReportsPage({
       )}
 
       {isSearching && (
-        <div className="mb-4 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2 text-sm">
+        <div className="mb-4 rounded-md border border-border bg-surface px-3 py-2 text-sm">
           <span className="text-muted-foreground">案件搜尋「</span>
           <span className="font-medium text-foreground">{caseQ}</span>
           <span className="text-muted-foreground">
@@ -289,13 +289,13 @@ export default async function FieldReportsPage({
       )}
 
       {hitAllLimit && (
-        <p className="mb-4 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+        <p className="mb-4 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
           回報很多,目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間查看。
         </p>
       )}
 
       {outsidePendingCount > 0 && (
-        <p className="mb-4 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+        <p className="mb-4 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
           期間外還有 <strong>{outsidePendingCount}</strong> 筆「待整合」回報未顯示 ——
           <Link href="/field-reports?range=all" className="ml-1 underline">看全部</Link>
         </p>
@@ -339,7 +339,7 @@ export default async function FieldReportsPage({
                 open={defaultOpen}
                 className="group/case rounded-lg"
               >
-                <summary className="sticky top-0 z-10 -mx-4 cursor-pointer list-none border-b-2 border-[#A07850]/30 bg-background/95 px-4 py-3 backdrop-blur transition-colors hover:bg-[#FAF7F2] md:-mx-8 md:px-8 [&::-webkit-details-marker]:hidden">
+                <summary className="sticky top-0 z-10 -mx-4 cursor-pointer list-none border-b-2 border-accent/30 bg-background/95 px-4 py-3 backdrop-blur transition-colors hover:bg-surface md:-mx-8 md:px-8 [&::-webkit-details-marker]:hidden">
                   <div className="flex items-start gap-2">
                     <span className="min-w-0 flex-1 break-words text-base font-bold leading-snug text-primary md:text-lg">
                       📍 {g.caseName}
@@ -349,7 +349,7 @@ export default async function FieldReportsPage({
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span>{g.reports.length} 筆</span>
                     {pendingCount > 0 && (
-                      <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-1.5 py-0.5 font-medium text-[#D97706]">
+                      <span className="rounded-full border border-warning-line bg-warning-soft px-1.5 py-0.5 font-medium text-warning">
                         {pendingCount} 待整合
                       </span>
                     )}
@@ -381,7 +381,7 @@ export default async function FieldReportsPage({
         <Link
           href="/field-reports/new"
           aria-label="新增回報"
-          className="fixed right-4 z-30 inline-flex h-14 items-center gap-2 rounded-full border border-[#8B6845] bg-[#A07850] py-0 pl-4 pr-5 text-base font-medium tracking-wider text-white transition-all duration-150 active:scale-[0.97] md:hidden"
+          className="fixed right-4 z-30 inline-flex h-14 items-center gap-2 rounded-full border border-accent-hover bg-accent py-0 pl-4 pr-5 text-base font-medium tracking-wider text-white transition-all duration-150 active:scale-[0.97] md:hidden"
           style={{
             bottom: "calc(84px + env(safe-area-inset-bottom))",
             boxShadow:
@@ -431,7 +431,7 @@ function ReportCard({
   return (
     <Link
       href={links.fieldReport(r.id)}
-      className="block overflow-hidden rounded-xl border-2 border-[#E0DCD6] bg-card transition-colors hover:border-accent active:bg-[#FAF7F2]"
+      className="block overflow-hidden rounded-xl border-2 border-border bg-card transition-colors hover:border-accent active:bg-surface"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3 px-4 py-3">
@@ -455,7 +455,7 @@ function ReportCard({
 
       {/* Photo (big, contain — full image visible) */}
       {firstPhoto ? (
-        <div className="relative bg-[#F5F1EC]">
+        <div className="relative bg-background">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={firstPhoto}
@@ -495,7 +495,7 @@ function Empty({
   canCreate: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card px-6 py-20 text-center">
       <div className="mb-4 text-7xl">📷</div>
       <p className="mb-2 text-lg font-medium text-foreground">
         {isFieldAssistant ? "您還沒有任何回報" : "還沒有現場回報"}

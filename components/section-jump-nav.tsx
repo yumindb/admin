@@ -54,7 +54,7 @@ export function SectionJumpNav({ sections }: { sections: JumpSection[] }) {
   return (
     <nav
       aria-label="頁面區塊"
-      className="sticky top-0 z-20 -mx-4 mb-6 border-b border-[#E0DCD6] bg-[#F5F1EC]/95 px-4 backdrop-blur-sm md:-mx-8 md:px-8 lg:-mx-12 lg:px-12"
+      className="sticky top-0 z-20 -mx-4 mb-6 border-b border-border bg-background/95 px-4 backdrop-blur-sm md:-mx-8 md:px-8 lg:-mx-12 lg:px-12"
     >
       {/* 手機:橫向捲動不折行;桌機:一列排開 */}
       <div className="flex items-center gap-1.5 overflow-x-auto py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

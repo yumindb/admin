@@ -156,7 +156,7 @@ export default async function LeaveDetailPage({
       {proxyFeature && (proxyId || leaveActive) && (
         <section className="mb-7">
           <h2 className="mb-2 text-base font-semibold text-primary">代理人</h2>
-          <div className="rounded-md border border-[#E0DCD6] bg-card p-4">
+          <div className="rounded-md border border-border bg-card p-4">
             <div className="text-base text-foreground">
               {proxyId ? (
                 <span className="font-medium">{names.get(proxyId) ?? "—"}</span>
@@ -172,7 +172,7 @@ export default async function LeaveDetailPage({
                   : "沒有代理人的話，請假那幾天的施工日誌要等主任回來補，或請其他主任幫忙寫。"}
             </p>
             {canEditProxy && (
-              <div className="mt-4 border-t border-[#E0DCD6] pt-4">
+              <div className="mt-4 border-t border-border pt-4">
                 <ProxyEditor
                   requestId={r.id}
                   currentProxyId={proxyId}
@@ -186,7 +186,7 @@ export default async function LeaveDetailPage({
 
       <section className="mb-7">
         <h2 className="mb-2 text-base font-semibold text-primary">事由</h2>
-        <div className="whitespace-pre-line rounded-md border border-[#E0DCD6] bg-card p-4 text-base text-foreground">
+        <div className="whitespace-pre-line rounded-md border border-border bg-card p-4 text-base text-foreground">
           {r.reason}
         </div>
       </section>
@@ -231,7 +231,7 @@ export default async function LeaveDetailPage({
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-[#E0DCD6] bg-white px-4 py-3">
+    <div className="rounded-md border border-border bg-white px-4 py-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium text-primary tabular-nums">
         {value}
@@ -265,20 +265,20 @@ function ApprovalTimeline({
         const isCurrent = status === "pending" && currentStep === role;
         const isUntouched = !a && !isCurrent;
 
-        let dotCls = "bg-[#E0DCD6] text-[#9B9590]";
+        let dotCls = "bg-border text-muted-foreground";
         let stateLabel = "尚未開始";
         let tone: "muted" | "warning" | "success" | "danger" = "muted";
 
         if (a?.decision === "approved") {
-          dotCls = "bg-[#ECFDF5] text-[#4A7C59] border border-[#A7F3D0]";
+          dotCls = "bg-success-soft text-success border border-success-line";
           stateLabel = "通過";
           tone = "success";
         } else if (a?.decision === "rejected") {
-          dotCls = "bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5]";
+          dotCls = "bg-danger-soft text-destructive border border-danger-line";
           stateLabel = "退回";
           tone = "danger";
         } else if (isCurrent) {
-          dotCls = "bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]";
+          dotCls = "bg-warning-soft text-warning border border-warning-line";
           stateLabel = "等待簽核";
           tone = "warning";
         }
@@ -288,8 +288,8 @@ function ApprovalTimeline({
             key={role}
             className={`flex gap-3 rounded-md border p-3 ${
               isUntouched
-                ? "border-dashed border-[#E0DCD6] bg-white"
-                : "border-[#E0DCD6] bg-card"
+                ? "border-dashed border-border bg-white"
+                : "border-border bg-card"
             }`}
           >
             <span
@@ -318,7 +318,7 @@ function ApprovalTimeline({
                 {a?.approver?.full_name && ` · ${a.approver.full_name}`}
               </div>
               {a?.comment && (
-                <p className="mt-1.5 whitespace-pre-line rounded-md bg-[#FAF7F2] px-3 py-2 text-sm text-foreground">
+                <p className="mt-1.5 whitespace-pre-line rounded-md bg-surface px-3 py-2 text-sm text-foreground">
                   {a.comment}
                 </p>
               )}
@@ -333,11 +333,11 @@ function ApprovalTimeline({
 function toneText(t: "muted" | "warning" | "success" | "danger"): string {
   switch (t) {
     case "warning":
-      return "text-[#D97706]";
+      return "text-warning";
     case "success":
-      return "text-[#4A7C59]";
+      return "text-success";
     case "danger":
-      return "text-[#B91C1C]";
+      return "text-destructive";
     default:
       return "text-muted-foreground";
   }

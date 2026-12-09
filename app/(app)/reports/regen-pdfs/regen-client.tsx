@@ -87,7 +87,7 @@ export function RegenPdfsClient() {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   return (
-    <div className="rounded-lg border border-[#E0DCD6] bg-card p-5 md:p-6">
+    <div className="rounded-lg border border-border bg-card p-5 md:p-6">
       {phase === "idle" && (
         <div>
           <p className="mb-4 text-sm text-muted-foreground">
@@ -106,7 +106,7 @@ export function RegenPdfsClient() {
             <Button
               variant="outline"
               onClick={() => void run(false)}
-              className="border-[#E0DCD6]"
+              className="border-border"
             >
               重產全部已核定 PDF
             </Button>
@@ -124,9 +124,9 @@ export function RegenPdfsClient() {
               {done} / {total}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#F0EBE4]">
+          <div className="h-2 overflow-hidden rounded-full bg-surface-hover">
             <div
-              className="h-full bg-[#A07850] transition-[width] duration-300"
+              className="h-full bg-accent transition-[width] duration-300"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -142,15 +142,15 @@ export function RegenPdfsClient() {
               onClick={() => {
                 stopRef.current = true;
               }}
-              className="mt-4 border-[#E0DCD6]"
+              className="mt-4 border-border"
             >
               停止（完成當前這份後停）
             </Button>
           )}
 
           {failures.length > 0 && (
-            <div className="mt-5 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] p-3">
-              <div className="mb-2 text-xs font-medium text-[#B91C1C]">
+            <div className="mt-5 rounded-md border border-danger-line bg-danger-soft p-3">
+              <div className="mb-2 text-xs font-medium text-destructive">
                 {failures.length} 份失敗 — 可單獨重試
               </div>
               <ul className="space-y-1.5">
@@ -161,14 +161,14 @@ export function RegenPdfsClient() {
                   >
                     <span className="min-w-0 flex-1 truncate">
                       {f.caseName} · {formatDateTW(f.logDate)}
-                      <span className="ml-2 text-xs text-[#B91C1C]">
+                      <span className="ml-2 text-xs text-destructive">
                         {f.reason}
                       </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => void retryOne(f)}
-                      className="inline-flex h-9 shrink-0 items-center rounded-md border border-[#FCA5A5] bg-white px-3 text-xs font-medium text-[#B91C1C] hover:bg-[#FEE2E2]"
+                      className="inline-flex h-9 shrink-0 items-center rounded-md border border-danger-line bg-white px-3 text-xs font-medium text-destructive hover:bg-danger-soft"
                     >
                       重試
                     </button>
@@ -182,7 +182,7 @@ export function RegenPdfsClient() {
             <Button
               variant="outline"
               onClick={() => setPhase("idle")}
-              className="mt-4 border-[#E0DCD6]"
+              className="mt-4 border-border"
             >
               回到開始
             </Button>

@@ -50,7 +50,7 @@ export function DesktopNav({ links }: { links: DesktopLink[] }) {
   }
 
   return (
-    <nav className="hidden items-center gap-3 text-sm text-[#E8E4DE] md:flex lg:gap-4 lg:text-base xl:gap-5">
+    <nav className="hidden items-center gap-3 text-sm text-secondary md:flex lg:gap-4 lg:text-base xl:gap-5">
       {primary.map((l) => (
         <NavLink key={l.href} link={l} active={isActive(pathname, l.href)} />
       ))}
@@ -94,7 +94,7 @@ function isActive(pathname: string, href: string): boolean {
 function Badge({ n }: { n?: number }) {
   if (!n || n <= 0) return null;
   return (
-    <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#B91C1C] px-1.5 py-0 text-xs font-semibold tabular-nums leading-5 text-white">
+    <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1.5 py-0 text-xs font-semibold tabular-nums leading-5 text-white">
       {n}
     </span>
   );
@@ -116,7 +116,7 @@ function NavLink({
       aria-label={link.icon ? link.label : undefined}
       title={link.icon ? link.label : undefined}
       className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 py-1 transition-colors hover:text-white ${
-        active ? "border-[#A07850] text-white" : "border-transparent"
+        active ? "border-copper text-white" : "border-transparent"
       } ${className}`}
     >
       {link.icon === "grid" && <LayoutGrid className="size-[18px]" strokeWidth={1.75} aria-hidden />}
@@ -174,7 +174,7 @@ function Dropdown({
         aria-haspopup="menu"
         aria-expanded={open}
         className={`inline-flex items-center gap-1 whitespace-nowrap border-b-2 py-1 transition-colors hover:text-white ${
-          activeInside ? "border-[#A07850] text-white" : "border-transparent"
+          activeInside ? "border-copper text-white" : "border-transparent"
         }`}
       >
         <span>{label}</span>
@@ -184,7 +184,7 @@ function Dropdown({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-2 min-w-[10rem] overflow-hidden rounded-md border border-[#E0DCD6] bg-card py-1 text-sm text-foreground shadow-lg"
+          className="absolute left-0 top-full z-50 mt-2 min-w-[10rem] overflow-hidden rounded-md border border-border bg-card py-1 text-sm text-foreground shadow-lg"
         >
           {items.map((l) => {
             // /payroll 與 /payroll/attendance 同時符合時,只亮最貼近的那一個
@@ -198,7 +198,7 @@ function Dropdown({
                 href={l.href}
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className={`flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[#F5F1EC] ${
+                className={`flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-background ${
                   active ? "font-medium text-accent" : ""
                 }`}
               >

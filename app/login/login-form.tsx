@@ -90,7 +90,7 @@ export function LoginForm({ next }: { next: string }) {
       </label>
 
       {state?.error && (
-        <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           {state.error}
         </p>
       )}

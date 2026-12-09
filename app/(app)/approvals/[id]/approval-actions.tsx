@@ -24,6 +24,7 @@ import {
 } from "@/lib/remembered-signature";
 import type { ApprovalStage } from "@/lib/types";
 import { STAGE_VERB } from "@/lib/approvals/stages";
+import { BRAND } from "@/lib/brand-colors";
 
 const VERB = STAGE_VERB;
 
@@ -194,10 +195,10 @@ export function ApprovalActions({
   }
 
   return (
-    <div className="rounded-lg border border-[#E0DCD6] bg-card p-5 md:p-6">
+    <div className="rounded-lg border border-border bg-card p-5 md:p-6">
       {/* 加簽沒有「退回」— 那是關卡的事;審閱人只能簽名 + 留意見 */}
       {!endorse && (
-      <div className="mb-4 inline-flex rounded-md border border-[#E0DCD6] p-1">
+      <div className="mb-4 inline-flex rounded-md border border-border p-1">
         <button
           type="button"
           onClick={() => setMode("approve")}
@@ -214,7 +215,7 @@ export function ApprovalActions({
           onClick={() => setMode("reject")}
           className={`inline-flex min-h-11 items-center rounded-sm px-5 text-sm transition-colors ${
             mode === "reject"
-              ? "bg-[#B91C1C] text-white"
+              ? "bg-destructive text-white"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -227,7 +228,7 @@ export function ApprovalActions({
         <div>
           {/* 有圖章的人:蓋章 / 手寫 切換(2026-07 Phil 先試用) */}
           {stampUrl && (
-            <div className="mb-3 inline-flex rounded-md border border-[#E0DCD6] p-1">
+            <div className="mb-3 inline-flex rounded-md border border-border p-1">
               {(
                 [
                   { value: "stamp", label: "蓋簽名圖章" },
@@ -241,7 +242,7 @@ export function ApprovalActions({
                   aria-pressed={signMethod === m.value}
                   className={`inline-flex min-h-10 items-center rounded-sm px-4 text-sm transition-colors ${
                     signMethod === m.value
-                      ? "bg-[#A07850] text-white"
+                      ? "bg-accent text-white"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -256,7 +257,7 @@ export function ApprovalActions({
               <p className="mb-2 text-sm text-muted-foreground">
                 將以下方的簽名圖章簽署，PDF 會呈現這個簽名
               </p>
-              <div className="rounded-md border border-[#E0DCD6] bg-white p-4">
+              <div className="rounded-md border border-border bg-white p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={stampUrl} alt="簽名圖章" className="mx-auto max-h-32" />
               </div>
@@ -270,12 +271,12 @@ export function ApprovalActions({
                 在下方手寫板簽名後按「{VERB[stage]}」
               </p>
               <div
-                className="rounded-md border border-[#E0DCD6] bg-white"
+                className="rounded-md border border-border bg-white"
                 style={{ touchAction: "none" }}
               >
                 <SignatureCanvas
                   ref={sigRef}
-                  penColor="#003153"
+                  penColor={BRAND.navy}
                   minWidth={2}
                   maxWidth={4}
                   // 手機鍵盤彈出/網址列收合都算 window resize,預設會整張清空簽名
@@ -297,12 +298,12 @@ export function ApprovalActions({
                     type="checkbox"
                     checked={remember}
                     onChange={(e) => setRemember(e.target.checked)}
-                    className="size-4 cursor-pointer accent-[#003153]"
+                    className="size-4 cursor-pointer accent-primary"
                   />
                   <span>
                     記住簽名（60 分鐘內）
                     {hasStoredSig && (
-                      <span className="ml-1 text-xs text-[#4A7C59]">
+                      <span className="ml-1 text-xs text-success">
                         ✓ 已套用上次
                       </span>
                     )}
@@ -311,7 +312,7 @@ export function ApprovalActions({
                 <button
                   type="button"
                   onClick={clearSig}
-                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-[#F5F1EC] hover:text-accent"
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-background hover:text-accent"
                 >
                   清除重簽
                 </button>
@@ -367,8 +368,8 @@ export function ApprovalActions({
                   aria-pressed={active}
                   className={`min-h-[44px] rounded-md border px-3 text-sm transition-colors ${
                     active
-                      ? "border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]"
-                      : "border-[#E0DCD6] bg-white text-foreground hover:bg-[#FAF7F2]"
+                      ? "border-destructive bg-danger-soft text-destructive"
+                      : "border-border bg-white text-foreground hover:bg-surface"
                   }`}
                 >
                   {active ? "✓ " : ""}
@@ -380,7 +381,7 @@ export function ApprovalActions({
 
           {/* 已選 chip 列在 textarea 上方，點即可移除 */}
           {selectedChips.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-1.5 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-2 py-2">
+            <div className="mb-2 flex flex-wrap gap-1.5 rounded-md border border-border bg-surface px-2 py-2">
               <span className="self-center text-xs text-muted-foreground">
                 已選原因：
               </span>
@@ -389,7 +390,7 @@ export function ApprovalActions({
                   key={r}
                   type="button"
                   onClick={() => toggleChip(r)}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#B91C1C]/40 bg-white px-2 py-0.5 text-xs text-[#B91C1C] hover:bg-[#FEF2F2]"
+                  className="inline-flex items-center gap-1 rounded-full border border-destructive/40 bg-white px-2 py-0.5 text-xs text-destructive hover:bg-danger-soft"
                   aria-label={`移除「${r}」`}
                 >
                   {r}
@@ -409,7 +410,7 @@ export function ApprovalActions({
             size="xl"
             onClick={handleReject}
             disabled={isPending || !buildRejectComment()}
-            className="mt-4 w-full bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+            className="mt-4 w-full bg-destructive text-white hover:bg-danger-strong"
           >
             {isPending ? "處理中…" : "退回"}
           </Button>

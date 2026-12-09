@@ -24,8 +24,8 @@ export default function GlobalError({
         style={{
           fontFamily:
             "system-ui, -apple-system, 'Segoe UI', 'Microsoft JhengHei', sans-serif",
-          background: "#F5F1EC",
-          color: "#5A5050",
+          background: "#F8F7F5",
+          color: "#26313D",
           minHeight: "100vh",
           margin: 0,
           display: "flex",
@@ -39,7 +39,7 @@ export default function GlobalError({
             maxWidth: "32rem",
             width: "100%",
             background: "white",
-            border: "1px solid #E0DCD6",
+            border: "1px solid #DCE1E7",
             borderRadius: "6px",
             padding: "2rem",
           }}
@@ -48,7 +48,7 @@ export default function GlobalError({
             style={{
               fontSize: "0.875rem",
               letterSpacing: "0.1em",
-              color: "#A07850",
+              color: "#8B532F",
               margin: 0,
             }}
           >
@@ -58,13 +58,13 @@ export default function GlobalError({
             style={{
               fontSize: "1.75rem",
               fontWeight: 600,
-              color: "#1A1A1A",
+              color: "#26313D",
               margin: "0.5rem 0 0.75rem",
             }}
           >
             系統發生錯誤
           </h1>
-          <p style={{ fontSize: "1rem", color: "#5A5050", margin: 0 }}>
+          <p style={{ fontSize: "1rem", color: "#26313D", margin: 0 }}>
             系統發生未預期錯誤，請重試一次。若持續發生，請把下方錯誤代碼回報給管理員。
           </p>
           {error?.digest ? (
@@ -72,19 +72,19 @@ export default function GlobalError({
               style={{
                 marginTop: "1.25rem",
                 padding: "0.75rem",
-                background: "#F5F1EC",
-                border: "1px solid #E0DCD6",
+                background: "#F8F7F5",
+                border: "1px solid #DCE1E7",
                 borderRadius: "6px",
               }}
             >
-              <p style={{ fontSize: "0.75rem", color: "#8A847C", margin: 0 }}>
+              <p style={{ fontSize: "0.75rem", color: "#5A6675", margin: 0 }}>
                 錯誤代碼
               </p>
               <p
                 style={{
                   fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
                   fontSize: "0.875rem",
-                  color: "#5A5050",
+                  color: "#26313D",
                   margin: "0.25rem 0 0",
                   wordBreak: "break-all",
                 }}
@@ -97,7 +97,7 @@ export default function GlobalError({
             <button
               onClick={() => reset()}
               style={{
-                background: "#003153",
+                background: "#002B4E",
                 color: "white",
                 border: "none",
                 borderRadius: "6px",
@@ -115,8 +115,8 @@ export default function GlobalError({
               href="/"
               style={{
                 background: "white",
-                color: "#003153",
-                border: "1px solid #E0DCD6",
+                color: "#002B4E",
+                border: "1px solid #DCE1E7",
                 borderRadius: "6px",
                 padding: "0.5rem 1rem",
                 fontSize: "0.875rem",

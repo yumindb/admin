@@ -13,8 +13,9 @@ import { ArrowRight, Lock, type LucideIcon } from "lucide-react";
  * 內容多寡不會把卡片撐高 — 標題太長截斷、說明最多三行(未開通的兩行)、小連結只有一排。
  * 所以 `links` 請給兩個以內(lib/module-cards.ts 的 MAX_CARD_LINKS),其餘用 `moreLinks` 帶數字。
  *
- * 選到的時候(滑鼠移上去、鍵盤選到、手指按住):邊框變銅金、微微浮起、圖示從淺金底金色變成金底反白、箭頭往右。
- * 圖示用銅金(2026-12-09 Evelyn:只有深藍太單調),標題與文字維持深藍／棕灰。
+ * 選到的時候(滑鼠移上去、鍵盤選到、手指按住):邊框變亮紅銅、微微浮起、圖示從淺紅銅底變成深銅底反白、箭頭往右。
+ * 圖示用紅銅(2026-12-09 Evelyn:只有深藍太單調),標題與文字維持深藍／藍黑。
+ * 顏色都用 globals.css 的色名:邊框 copper(亮,只當線)、圖示與箭頭 accent(深銅,淺底上看得清楚)、圖示底 copper-soft。
  *
  * 不帶資料、不查權限:要顯示什麼由呼叫的人算好傳進來(lib/module-cards.ts)。
  * 沒有 "use client",伺服器端與瀏覽器端的元件都能用。
@@ -56,14 +57,14 @@ export function ModuleCard({
         data-module={moduleKey}
         data-state="locked"
         aria-disabled="true"
-        className="flex h-full flex-col rounded-2xl border border-dashed border-[#D6D0C7] p-4"
+        className="flex h-full flex-col rounded-2xl border border-dashed border-border-strong p-4"
       >
         <div className="flex h-9 items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#E0DCD6] text-[#A39C92]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground">
             <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
           </span>
           <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground!">{title}</h3>
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#E0DCD6] bg-white px-2 py-0.5 text-xs text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-white px-2 py-0.5 text-xs text-muted-foreground">
             <Lock className="size-3" strokeWidth={2} aria-hidden />
             未開通
           </span>
@@ -80,18 +81,18 @@ export function ModuleCard({
       data-module={moduleKey}
       data-state="open"
       className={
-        "group relative flex h-full flex-col rounded-2xl border border-[#E0DCD6] bg-card p-5 " +
+        "group relative flex h-full flex-col rounded-2xl border border-border bg-card p-5 " +
         "transition-[border-color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none " +
-        // 選到:銅金邊框(外面再一圈 1px,看起來是 2px 但版面不會跳)＋微微浮起
-        "hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_0_0_1px_var(--accent),0_14px_26px_-18px_rgba(160,120,80,0.75)] " +
-        "has-[a:focus-visible]:border-accent has-[a:focus-visible]:shadow-[0_0_0_1px_var(--accent)] " +
-        "active:translate-y-0 active:border-accent active:shadow-[0_0_0_1px_var(--accent)] " +
+        // 選到:亮紅銅邊框(外面再一圈 1px,看起來是 2px 但版面不會跳)＋微微浮起
+        "hover:-translate-y-0.5 hover:border-copper hover:shadow-[0_0_0_1px_var(--copper),0_14px_26px_-18px_var(--copper)] " +
+        "has-[a:focus-visible]:border-copper has-[a:focus-visible]:shadow-[0_0_0_1px_var(--copper)] " +
+        "active:translate-y-0 active:border-copper active:shadow-[0_0_0_1px_var(--copper)] " +
         "motion-reduce:hover:translate-y-0"
       }
     >
       {/* 標題列:固定 44px */}
       <div className="flex h-11 items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-accent-foreground">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-copper-soft text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-accent-foreground">
           <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
         </span>
         <h3 className="min-w-0 flex-1 truncate text-lg font-semibold leading-snug text-primary">
@@ -117,7 +118,7 @@ export function ModuleCard({
               <li key={l.href} className="min-w-0">
                 <Link
                   href={l.href}
-                  className="relative z-10 flex h-11 max-w-full items-center rounded-full border border-[#E0DCD6] bg-[#FAF7F2] px-3 text-sm text-primary transition-colors hover:border-primary/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
+                  className="relative z-10 flex h-11 max-w-full items-center rounded-full border border-border bg-surface px-3 text-sm text-primary transition-colors hover:border-primary/50 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9"
                 >
                   <span className="truncate">{l.title}</span>
                 </Link>
@@ -133,7 +134,7 @@ export function ModuleCard({
         )}
         <span
           aria-hidden
-          className="ml-auto flex size-6 shrink-0 items-center justify-end text-[#C9C3BA] transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:group-hover:translate-x-0"
+          className="ml-auto flex size-6 shrink-0 items-center justify-end text-faint transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:group-hover:translate-x-0"
         >
           <ArrowRight className="size-[18px]" strokeWidth={1.75} />
         </span>

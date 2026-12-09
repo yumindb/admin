@@ -42,7 +42,7 @@ export function PauseCaseButton({
         onClick={() => setConfirming(true)}
         disabled={isPending}
         title={paused ? "恢復施工" : "暫停施工"}
-        className="inline-flex size-9 items-center justify-center rounded-md border border-[#E0DCD6] bg-white text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
+        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-white text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
       >
         {paused ? (
           <PlayCircle className="size-4 shrink-0" />

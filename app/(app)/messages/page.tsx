@@ -65,14 +65,14 @@ export default async function MessagesPage() {
       {messages.length === 0 ? (
         pendingCount > 0 ? (
           // 有待簽但沒消息:小小說一句就好,別讓大空狀態把待簽區塊擠下去
-          <p className="rounded-md border border-dashed border-[#E0DCD6] bg-card px-4 py-5 text-center text-sm text-muted-foreground">
+          <p className="rounded-md border border-dashed border-border bg-card px-4 py-5 text-center text-sm text-muted-foreground">
             沒有新消息 —— 簽核的人留意見或退回時才會出現在這裡
           </p>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
               <Inbox
-                className="mb-3 size-14 text-[#E0DCD6]"
+                className="mb-3 size-14 text-border"
                 strokeWidth={1.5}
                 aria-hidden
               />
@@ -109,11 +109,11 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
   return (
     <section className="mb-8">
       <div className="mb-3 flex items-center gap-2">
-        <FileSignature className="size-5 text-[#A07850]" aria-hidden />
+        <FileSignature className="size-5 text-accent" aria-hidden />
         <h2 className="text-lg font-semibold text-primary">等你簽核</h2>
         <span
           aria-label={`待簽 ${count} 件`}
-          className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-[#B91C1C] px-2 py-0.5 text-sm font-semibold tabular-nums text-white"
+          className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-destructive px-2 py-0.5 text-sm font-semibold tabular-nums text-white"
         >
           {count}
         </span>
@@ -124,7 +124,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
           <li key={log.id}>
             <Link
               href={links.approval(log.id)}
-              className="block rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3.5 transition-colors hover:border-accent active:bg-[#FEF3C7]"
+              className="block rounded-md border border-warning-line bg-warning-soft px-4 py-3.5 transition-colors hover:border-accent active:bg-warning-soft"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-base font-semibold text-primary">
@@ -136,7 +136,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
                   {log.supervisorName ? ` · ${log.supervisorName}` : ""}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[#92400E]">
+              <p className="mt-1.5 text-xs text-warning-strong">
                 等你{actionLabel} —— 點開處理，簽好這則就會消失 →
               </p>
             </Link>
@@ -146,7 +146,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
           <li key={r.id}>
             <Link
               href={links.leave(r.id)}
-              className="block rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3.5 transition-colors hover:border-accent active:bg-[#FEF3C7]"
+              className="block rounded-md border border-warning-line bg-warning-soft px-4 py-3.5 transition-colors hover:border-accent active:bg-warning-soft"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-base font-semibold text-primary">
@@ -169,7 +169,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
                   {` · ${r.total_hours} 小時`}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-[#92400E]">
+              <p className="mt-1.5 text-xs text-warning-strong">
                 等你簽核 —— 點開處理，簽好這則就會消失 →
               </p>
             </Link>

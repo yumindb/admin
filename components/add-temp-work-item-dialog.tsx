@@ -110,15 +110,15 @@ export function AddTempWorkItemDialog({
       onClick={isPending ? undefined : onClose}
     >
       <div
-        className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border border-[#E0DCD6] bg-card md:rounded-lg"
+        className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border border-border bg-card md:rounded-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E0DCD6] py-2 pl-5 pr-2">
+        <div className="flex items-center justify-between border-b border-border py-2 pl-5 pr-2">
           <h3 className="text-base font-semibold text-primary">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground"
+            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
             aria-label="關閉"
           >
             <X className="size-5" />
@@ -137,19 +137,19 @@ export function AddTempWorkItemDialog({
               onChange={(e) => setName(e.target.value)}
               autoFocus
               placeholder="例：配電盤升級"
-              className="h-12 w-full rounded-md border-2 border-[#A07850]/40 bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-12 w-full rounded-md border-2 border-accent/40 bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </div>
 
           {/* 配角：其他選填欄位包進 details 摺疊起來，降低視覺壓力 */}
-          <details className="rounded-md border border-dashed border-[#E0DCD6] bg-[#FAF7F2]/40">
+          <details className="rounded-md border border-dashed border-border bg-surface/40">
             <summary className="cursor-pointer list-none px-3 py-3 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-1">
                 <span aria-hidden>＋</span>
                 更多選項（單位 / 數量 / 單價 / 備註，辦公室之後可補）
               </span>
             </summary>
-            <div className="space-y-2.5 border-t border-dashed border-[#E0DCD6] px-3 py-3">
+            <div className="space-y-2.5 border-t border-dashed border-border px-3 py-3">
               <div className="grid grid-cols-2 gap-2">
                 <Field label="單位">
                   <input
@@ -157,7 +157,7 @@ export function AddTempWorkItemDialog({
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
                     placeholder="式 / 組 / ㎡"
-                    className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base outline-none focus-visible:border-accent"
+                    className="h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent"
                   />
                 </Field>
                 <Field label="預計總量">
@@ -167,7 +167,7 @@ export function AddTempWorkItemDialog({
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                     placeholder="例：1"
-                    className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base outline-none focus-visible:border-accent"
+                    className="h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent"
                   />
                 </Field>
               </div>
@@ -177,7 +177,7 @@ export function AddTempWorkItemDialog({
                   step="any"
                   value={unitPrice}
                   onChange={(e) => setUnitPrice(e.target.value)}
-                  className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base outline-none focus-visible:border-accent"
+                  className="h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent"
                 />
               </Field>
               <Field label="備註">
@@ -186,24 +186,24 @@ export function AddTempWorkItemDialog({
                   value={brandNote}
                   onChange={(e) => setBrandNote(e.target.value)}
                   placeholder="例：屋主臨時要求 / 等業主決定材質"
-                  className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-base outline-none focus-visible:border-accent"
+                  className="h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent"
                 />
               </Field>
             </div>
           </details>
 
           {errorMsg && (
-            <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+            <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
               {errorMsg}
             </p>
           )}
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="inline-flex min-h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm transition-colors hover:border-accent disabled:opacity-50"
+            className="inline-flex min-h-11 items-center rounded-md border border-border bg-white px-4 text-sm transition-colors hover:border-accent disabled:opacity-50"
           >
             取消
           </button>
@@ -234,7 +234,7 @@ function Field({
     <label className="block">
       <span className="mb-1 block text-xs font-medium text-muted-foreground">
         {label}
-        {required && <span className="ml-1 text-[#B91C1C]">*</span>}
+        {required && <span className="ml-1 text-destructive">*</span>}
       </span>
       {children}
     </label>

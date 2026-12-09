@@ -86,15 +86,15 @@ export function PendingReportsCard() {
   const failed = pending.filter((p) => p.attempts >= MAX_REPORT_ATTEMPTS);
 
   return (
-    <div className="mb-4 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3">
+    <div className="mb-4 rounded-lg border border-warning-line bg-warning-soft px-4 py-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-[#92400E]">
+        <p className="text-sm font-medium text-warning-strong">
           {failed.length < pending.length
             ? `有 ${pending.length - failed.length} 筆離線回報排隊中 — 連上網路後回到本頁會自動補送`
             : "離線回報補送失敗"}
         </p>
         {flushing && (
-          <span className="shrink-0 text-xs text-[#92400E]/70">補送中…</span>
+          <span className="shrink-0 text-xs text-warning-strong/70">補送中…</span>
         )}
       </div>
       {failed.length > 0 && (
@@ -102,13 +102,13 @@ export function PendingReportsCard() {
           {failed.map((p) => (
             <li
               key={p.id}
-              className="flex items-start justify-between gap-3 rounded-md border border-[#FCA5A5] bg-white px-3 py-2 text-sm"
+              className="flex items-start justify-between gap-3 rounded-md border border-danger-line bg-white px-3 py-2 text-sm"
             >
               <div className="min-w-0">
                 <div className="truncate text-foreground">
                   {p.note ? p.note.slice(0, 40) : "（無文字，只有照片）"}
                 </div>
-                <div className="mt-0.5 text-xs text-[#B91C1C]">
+                <div className="mt-0.5 text-xs text-destructive">
                   已重試 {p.attempts} 次失敗
                   {p.last_error ? `：${p.last_error}` : ""}
                 </div>
@@ -116,7 +116,7 @@ export function PendingReportsCard() {
               <button
                 type="button"
                 onClick={() => setRemoveTarget(p)}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#B91C1C] hover:border-[#B91C1C]"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-white px-3 text-sm text-destructive hover:border-destructive"
               >
                 移除
               </button>

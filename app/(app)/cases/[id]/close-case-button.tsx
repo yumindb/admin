@@ -40,7 +40,7 @@ export function CloseCaseButton({
           onClick={() => setConfirmingReopen(true)}
           disabled={isPending}
           title="重新開啟案件"
-          className="inline-flex size-9 items-center justify-center rounded-md border border-[#E0DCD6] bg-white text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
+          className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-white text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
         >
           <ArchiveRestore className="size-4 shrink-0" />
           <span className="hidden sm:inline">重新開啟</span>
@@ -124,7 +124,7 @@ export function CloseCaseButton({
         }
         disabled={isPending}
         title="結案"
-        className="inline-flex size-9 items-center justify-center rounded-md border border-[#E0DCD6] bg-white text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
+        className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-white text-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
       >
         <Archive className="size-4 shrink-0" />
         <span className="hidden sm:inline">{isPending && !checklist ? "檢查中…" : "結案"}</span>

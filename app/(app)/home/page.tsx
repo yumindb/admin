@@ -110,7 +110,7 @@ function ZoneHeading({
         {children}
       </h2>
       <span className="text-sm tabular-nums text-muted-foreground">{count}</span>
-      <span aria-hidden className="h-px flex-1 bg-[#E0DCD6]" />
+      <span aria-hidden className="h-px flex-1 bg-border" />
     </div>
   );
 }

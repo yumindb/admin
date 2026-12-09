@@ -11,13 +11,14 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { LatLng } from "@/lib/geo";
 import { NextStepHint } from "@/components/next-step-hint";
+import { BRAND } from "@/lib/brand-colors";
 
 // Leaflet default icon 的圖路徑在 webpack/Next 環境會壞掉,
 // 改成 inline data URI(深海軍藍針 icon,與品牌一致)。
 const PIN_SVG = `
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">
-  <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 24 16 24s16-12 16-24C32 7.16 24.84 0 16 0z" fill="#003153"/>
-  <circle cx="16" cy="16" r="6" fill="#A07850"/>
+  <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 24 16 24s16-12 16-24C32 7.16 24.84 0 16 0z" fill="${BRAND.navy}"/>
+  <circle cx="16" cy="16" r="6" fill="${BRAND.copper}"/>
 </svg>`;
 const PIN_ICON = L.icon({
   iconUrl: `data:image/svg+xml;base64,${typeof btoa !== "undefined" ? btoa(PIN_SVG) : ""}`,
@@ -107,9 +108,9 @@ export default function MapPicker({ center, point, radius, onPick }: Props) {
       } else {
         circleRef.current = L.circle([point.lat, point.lng], {
           radius,
-          color: "#A07850",
+          color: BRAND.copper,
           weight: 2,
-          fillColor: "#A07850",
+          fillColor: BRAND.copper,
           fillOpacity: 0.1,
         }).addTo(map);
       }
@@ -136,7 +137,7 @@ export default function MapPicker({ center, point, radius, onPick }: Props) {
     <div>
       <div
         ref={containerRef}
-        className="h-[280px] w-full rounded-md border border-[#E0DCD6] bg-white"
+        className="h-[280px] w-full rounded-md border border-border bg-white"
         style={{ zIndex: 0 }}
       />
       {L.Browser.mobile && (

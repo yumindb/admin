@@ -37,7 +37,7 @@ export function NavCountBadge({ source, label }: { source: NavCountSource; label
   const n = useNavCounts()[source];
   if (!n || n <= 0) return null;
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#B91C1C] px-2 py-0.5 text-xs font-semibold leading-5 text-white">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold leading-5 text-white">
       <span>{label}</span>
       <span className="tabular-nums">{n > 99 ? "99+" : n}</span>
     </span>

@@ -1,4 +1,5 @@
 import type { LineMessage } from "./client";
+import { BRAND } from "@/lib/brand-colors";
 
 /**
  * Flex Message 模板 — 依 line-integrator 設計原則:
@@ -11,9 +12,9 @@ import type { LineMessage } from "./client";
 export type NoticeTone = "amber" | "green" | "red";
 
 const TONE_COLOR: Record<NoticeTone, string> = {
-  amber: "#D97706",
-  green: "#4A7C59",
-  red: "#B91C1C",
+  amber: BRAND.warning,
+  green: BRAND.success,
+  red: BRAND.danger,
 };
 
 /** 部署網址 — Vercel production;本機開發可用 APP_BASE_URL 蓋掉 */
@@ -62,7 +63,7 @@ export function noticeFlex(input: {
             type: "text",
             text: line,
             size: "sm",
-            color: "#5A5050",
+            color: BRAND.ink,
             wrap: true,
           })),
         ],
@@ -75,7 +76,7 @@ export function noticeFlex(input: {
           {
             type: "button",
             style: "primary",
-            color: "#003153",
+            color: BRAND.navy,
             height: "md",
             action: {
               type: "uri",

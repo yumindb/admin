@@ -109,7 +109,7 @@ export default async function AppLayout({
   return (
     <div className="flex min-h-screen flex-col">
       <RouteProgress />
-      <header className="border-b border-[#E0DCD6] bg-primary text-primary-foreground">
+      <header className="border-b border-border bg-primary text-primary-foreground">
         <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-5 lg:gap-7">
             <Link
@@ -144,7 +144,7 @@ export default async function AppLayout({
                 unreadMessages > 0 ? `消息（${unreadMessages} 則未讀）` : "消息"
               }
               title="消息"
-              className="relative inline-flex size-9 items-center justify-center rounded-full border border-[#A07850]/40 text-[#E8E4DE] transition-colors hover:bg-white/5"
+              className="relative inline-flex size-9 items-center justify-center rounded-full border border-copper/40 text-secondary transition-colors hover:bg-white/5"
             >
               <svg
                 width="18"
@@ -162,7 +162,7 @@ export default async function AppLayout({
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
               {unreadMessages > 0 && (
-                <span className="absolute -right-1 -top-1 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-[#B91C1C] px-1 text-[11px] font-semibold tabular-nums leading-[1.15rem] text-white">
+                <span className="absolute -right-1 -top-1 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold tabular-nums leading-[1.15rem] text-white">
                   {unreadMessages > 99 ? "99+" : unreadMessages}
                 </span>
               )}
@@ -174,7 +174,7 @@ export default async function AppLayout({
               rel="noopener"
               aria-label="使用說明"
               title="使用說明"
-              className="inline-flex size-9 items-center justify-center rounded-full border border-[#A07850]/40 text-[#E8E4DE] transition-colors hover:bg-white/5"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-copper/40 text-secondary transition-colors hover:bg-white/5"
             >
               <svg
                 width="18"
@@ -197,10 +197,10 @@ export default async function AppLayout({
               className="hidden text-right xl:block hover:opacity-90"
               title="我的帳號 / 修改密碼"
             >
-              <div className="text-base text-[#E8E4DE] underline-offset-4 hover:underline">
+              <div className="text-base text-secondary underline-offset-4 hover:underline">
                 {fullName}
               </div>
-              <div className="text-sm text-[#A07850]">
+              <div className="text-sm text-copper">
                 {company} · {roleLabel}
               </div>
             </Link>
@@ -210,7 +210,7 @@ export default async function AppLayout({
               href="/account"
               aria-label="我的帳號"
               title={`我的帳號：${fullName}（${company} · ${roleLabel}）`}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-[#A07850]/40 text-[#E8E4DE] transition-colors hover:bg-white/5 xl:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-copper/40 text-secondary transition-colors hover:bg-white/5 xl:hidden"
             >
               <svg
                 width="18"

@@ -79,10 +79,10 @@ export function ConfirmDialog({
       aria-modal="true"
     >
       <div
-        className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-lg border border-[#E0DCD6] bg-card shadow-lg"
+        className="flex max-h-[85dvh] w-full max-w-md flex-col rounded-lg border border-border bg-card shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-[#E0DCD6] px-5 py-3">
+        <div className="border-b border-border px-5 py-3">
           <h2 className="text-base font-semibold text-primary">{title}</h2>
         </div>
         <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 text-sm leading-relaxed text-foreground">
@@ -90,7 +90,7 @@ export function ConfirmDialog({
             <p className="whitespace-pre-line">{description}</p>
           )}
           {details && details.length > 0 && (
-            <ul className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2]/60 divide-y divide-[#E0DCD6]">
+            <ul className="rounded-md border border-border bg-surface/60 divide-y divide-border">
               {details.map((d, i) => (
                 <li
                   key={i}
@@ -106,14 +106,14 @@ export function ConfirmDialog({
           )}
           {children}
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <Button
             ref={cancelRef}
             type="button"
             variant="outline"
             onClick={onCancel}
             disabled={pending}
-            className="border-[#E0DCD6]"
+            className="border-border"
           >
             {cancelText}
           </Button>
@@ -123,7 +123,7 @@ export function ConfirmDialog({
             disabled={pending || confirmDisabled}
             className={
               danger
-                ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+                ? "bg-destructive text-white hover:bg-danger-strong"
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
             }
           >

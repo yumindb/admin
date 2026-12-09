@@ -71,7 +71,7 @@ export default async function CasesOverviewReportPage({
     return (
       <div className="mx-auto max-w-6xl">
         <Header />
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-16 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
           目前沒有可顯示的案件
         </div>
       </div>
@@ -152,7 +152,7 @@ export default async function CasesOverviewReportPage({
     <div className="mx-auto max-w-6xl">
       <Header />
       {hitLimit && (
-        <div className="mb-4 rounded-md border border-[#F59E0B] bg-[#FEF3C7] px-4 py-3 text-sm text-[#92400E]">
+        <div className="mb-4 rounded-md border border-warning bg-warning-soft px-4 py-3 text-sm text-warning-strong">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
           （依開工日排序）。案件總數已超出，請通知開發者升級為真正的分頁。
         </div>
@@ -163,7 +163,7 @@ export default async function CasesOverviewReportPage({
             <span className="text-muted-foreground">顯示全部（含已結案）</span>
             <Link
               href="/reports/cases-overview"
-              className="text-[#A07850] underline-offset-2 hover:underline"
+              className="text-accent underline-offset-2 hover:underline"
             >
               只看進行中
             </Link>
@@ -173,7 +173,7 @@ export default async function CasesOverviewReportPage({
             <span className="text-muted-foreground">只看進行中</span>
             <Link
               href="/reports/cases-overview?all=1"
-              className="text-[#A07850] underline-offset-2 hover:underline"
+              className="text-accent underline-offset-2 hover:underline"
             >
               顯示全部（含已結案）
             </Link>

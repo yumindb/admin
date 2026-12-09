@@ -78,7 +78,7 @@ export function LineBindingCard({
 
   const receiveSummary =
     receiveLabels.length > 0 ? (
-      <div className="rounded-md border border-[#E0DCD6] bg-white px-4 py-3">
+      <div className="rounded-md border border-border bg-white px-4 py-3">
         <div className="mb-1.5 text-xs text-muted-foreground">
           {bound ? "你會收到的通知" : "綁定後你會收到的通知"}
         </div>
@@ -86,7 +86,7 @@ export function LineBindingCard({
           {receiveLabels.map((label) => (
             <span
               key={label}
-              className="rounded-full border border-[#E0DCD6] bg-[#FAF7F2] px-2.5 py-0.5 text-xs text-foreground"
+              className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs text-foreground"
             >
               {label}
             </span>
@@ -117,7 +117,7 @@ export function LineBindingCard({
             onClick={toggleNotifications}
             disabled={pending}
             variant="outline"
-            className="h-11 border-[#E0DCD6]"
+            className="h-11 border-border"
           >
             {notificationsEnabled ? "暫停通知" : "恢復通知"}
           </Button>
@@ -126,7 +126,7 @@ export function LineBindingCard({
             onClick={() => setConfirmUnbind(true)}
             disabled={pending}
             variant="outline"
-            className="h-11 border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEF2F2]"
+            className="h-11 border-danger-line text-destructive hover:bg-danger-soft"
           >
             解除綁定
           </Button>
@@ -166,7 +166,7 @@ export function LineBindingCard({
           href={LINE_OA_ADD_FRIEND_URL}
           target="_blank"
           rel="noopener"
-          className="inline-flex h-11 items-center rounded-md border border-[#E0DCD6] bg-card px-4 text-sm font-medium text-foreground hover:bg-[#FAF7F2]"
+          className="inline-flex h-11 items-center rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground hover:bg-surface"
         >
           加 LINE 好友
         </a>
@@ -181,7 +181,7 @@ export function LineBindingCard({
       </div>
 
       {code && (
-        <div className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] p-4 text-center">
+        <div className="rounded-md border border-border bg-surface p-4 text-center">
           <div className="mb-1 text-xs text-muted-foreground">
             你的綁定碼({ttl} 分鐘內有效)
           </div>

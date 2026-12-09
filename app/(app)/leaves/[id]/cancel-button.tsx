@@ -27,7 +27,7 @@ export function CancelButton({ requestId }: { requestId: string }) {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="inline-flex h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-5 text-sm text-foreground hover:border-[#B91C1C] hover:text-[#B91C1C]"
+        className="inline-flex h-11 items-center rounded-md border border-border bg-white px-5 text-sm text-foreground hover:border-destructive hover:text-destructive"
       >
         取消這份申請
       </button>
@@ -35,12 +35,12 @@ export function CancelButton({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] p-4">
-      <p className="text-sm text-[#B91C1C]">
+    <div className="rounded-md border border-danger-line bg-danger-soft p-4">
+      <p className="text-sm text-destructive">
         確定要取消？取消後不可復原，要請假請重送新的一份。
       </p>
       {error && (
-        <p className="mt-2 rounded-md border border-[#FCA5A5] bg-white px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="mt-2 rounded-md border border-danger-line bg-white px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -49,14 +49,14 @@ export function CancelButton({ requestId }: { requestId: string }) {
           type="button"
           onClick={doCancel}
           disabled={isPending}
-          className="inline-flex h-11 items-center rounded-md bg-[#B91C1C] px-5 text-sm font-semibold text-white hover:bg-[#991B1B] disabled:opacity-50"
+          className="inline-flex h-11 items-center rounded-md bg-destructive px-5 text-sm font-semibold text-white hover:bg-danger-strong disabled:opacity-50"
         >
           {isPending ? "取消中…" : "確定取消"}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
-          className="inline-flex h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-5 text-sm text-foreground hover:bg-[#FAF7F2]"
+          className="inline-flex h-11 items-center rounded-md border border-border bg-white px-5 text-sm text-foreground hover:bg-surface"
         >
           再想想
         </button>

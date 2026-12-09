@@ -120,7 +120,7 @@ export default async function ApprovalsPage() {
           {list.length > 0 && (
             <span
               aria-label={`待簽 ${list.length} 份`}
-              className="inline-flex min-w-[2.5rem] items-center justify-center rounded-full bg-[#B91C1C] px-2.5 py-0.5 text-sm font-semibold tabular-nums text-white"
+              className="inline-flex min-w-[2.5rem] items-center justify-center rounded-full bg-destructive px-2.5 py-0.5 text-sm font-semibold tabular-nums text-white"
             >
               待簽 {list.length}
             </span>
@@ -141,9 +141,9 @@ export default async function ApprovalsPage() {
 
       {!list.length ? (
         <div className="space-y-4">
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
             <CheckCircle2
-              className="mb-3 size-14 text-[#E0DCD6]"
+              className="mb-3 size-14 text-border"
               strokeWidth={1.5}
               aria-hidden
             />

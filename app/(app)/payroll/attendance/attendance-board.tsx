@@ -288,8 +288,8 @@ export function AttendanceBoard({
           <p className="mt-1.5 text-sm text-muted-foreground">每天點一次名。月底算薪水的出勤天數與加班，都以這裡為準。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-10 items-center rounded-md border border-[#E0DCD6] bg-white">
-            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent" aria-label="上個月">
+          <div className="inline-flex h-10 items-center rounded-md border border-border bg-white">
+            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-accent" aria-label="上個月">
               <ChevronLeft className="size-4" />
             </button>
             <span className="min-w-[6.5rem] px-1 text-center text-sm font-medium text-primary">
@@ -299,13 +299,13 @@ export function AttendanceBoard({
               type="button"
               onClick={() => goMonth(1)}
               disabled={month >= today.slice(0, 7)}
-              className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+              className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
               aria-label="下個月"
             >
               <ChevronRight className="size-4" />
             </button>
           </div>
-          <div className="inline-flex h-10 overflow-hidden rounded-md border border-[#E0DCD6] bg-white text-sm" role="tablist">
+          <div className="inline-flex h-10 overflow-hidden rounded-md border border-border bg-white text-sm" role="tablist">
             {(["day", "month"] as const).map((v) => (
               <button
                 key={v}
@@ -313,7 +313,7 @@ export function AttendanceBoard({
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => (v === view ? null : leaveDay(() => setView(v)))}
-                className={`px-4 font-medium transition-colors ${view === v ? "bg-primary text-primary-foreground" : "text-[#5A5050] hover:bg-[#F5F1EC]"}`}
+                className={`px-4 font-medium transition-colors ${view === v ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-background"}`}
               >
                 {v === "day" ? "每日點名" : "整月總表"}
               </button>
@@ -322,7 +322,7 @@ export function AttendanceBoard({
           <button
             type="button"
             onClick={() => setRosterOpen(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#5A5050] transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
           >
             <Users className="size-4" /> 調整名單
           </button>
@@ -332,7 +332,7 @@ export function AttendanceBoard({
       {view === "day" ? (
         <>
           {/* 日期列 */}
-          <div className="mb-5 overflow-x-auto rounded-md border border-[#E0DCD6] bg-card px-2 py-2">
+          <div className="mb-5 overflow-x-auto rounded-md border border-border bg-card px-2 py-2">
             <div className="flex min-w-[46rem] gap-0.5">
               {dates.map((d) => {
                 const selected = d === date;
@@ -350,8 +350,8 @@ export function AttendanceBoard({
                       selected
                         ? "bg-primary text-primary-foreground"
                         : off
-                          ? "bg-[#EFEAE3]/70 text-[#8A847C] hover:bg-[#E8E4DE]"
-                          : "text-[#5A5050] hover:bg-[#F5F1EC]"
+                          ? "bg-surface-hover/70 text-muted-foreground hover:bg-secondary"
+                          : "text-foreground hover:bg-background"
                     } ${d === today && !selected ? "ring-1 ring-inset ring-accent" : ""}`}
                   >
                     <span className={selected ? "opacity-80" : "opacity-70"}>{WEEKDAY_CHAR[isoWeekday(d)]}</span>
@@ -359,7 +359,7 @@ export function AttendanceBoard({
                     <span
                       aria-hidden
                       className={`absolute bottom-1 h-[3px] w-4 rounded-full ${
-                        p === "full" ? "bg-[#4A7C59]" : p === "partial" ? "bg-[#D97706]" : "bg-transparent"
+                        p === "full" ? "bg-success" : p === "partial" ? "bg-warning" : "bg-transparent"
                       }`}
                     />
                   </button>
@@ -374,14 +374,14 @@ export function AttendanceBoard({
               <h2 className="text-xl font-semibold text-primary">
                 <span className="font-serif text-2xl tabular-nums">{Number(date.slice(5, 7))}</span> 月{" "}
                 <span className="font-serif text-2xl tabular-nums">{Number(date.slice(8))}</span> 日
-                <span className="ml-2 text-base font-normal text-[#8A847C]">星期{WEEKDAY_CHAR[isoWeekday(date)]}</span>
+                <span className="ml-2 text-base font-normal text-muted-foreground">星期{WEEKDAY_CHAR[isoWeekday(date)]}</span>
               </h2>
               {holiday && !holiday.is_workday && (
-                <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">{holiday.name}</span>
+                <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">{holiday.name}</span>
               )}
               {date === today && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">今天</span>}
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#5A5050]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground">
               <Stat label="已點名" value={`${recorded}`} suffix={`／${rosterPeople.length} 人`} />
               <Stat label="出勤" value={formatDays(manDays)} suffix=" 人天" />
               <Stat label="加班" value={formatDays(otSum)} suffix=" 小時" />
@@ -398,7 +398,7 @@ export function AttendanceBoard({
                 <button
                   type="button"
                   onClick={markRestAsFull}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-primary transition-colors hover:border-accent hover:text-accent"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-primary transition-colors hover:border-accent hover:text-accent"
                 >
                   <Check className="size-4" /> 還沒點的都記全天
                 </button>
@@ -407,7 +407,7 @@ export function AttendanceBoard({
           </div>
 
           {rosterPeople.length === 0 ? (
-            <div className="rounded-md border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+            <div className="rounded-md border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
               名單是空的。按右上角「調整名單」把要點名的人勾起來。
             </div>
           ) : (
@@ -417,14 +417,14 @@ export function AttendanceBoard({
                 const list = byGroup(g);
                 if (list.length === 0) return null;
                 return (
-                  <section key={g} className="overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
-                    <header className="flex items-center justify-between border-b border-[#E0DCD6] bg-[#FAF7F2] px-5 py-2.5">
+                  <section key={g} className="overflow-hidden rounded-md border border-border bg-card">
+                    <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-2.5">
                       <h3 className="text-sm font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</h3>
-                      <span className="text-xs text-[#8A847C]">
+                      <span className="text-xs text-muted-foreground">
                         {list.filter((p) => draftOf(p.id).days !== null).length}／{list.length} 人已點
                       </span>
                     </header>
-                    <ul className="divide-y divide-[#F0EBE4]">
+                    <ul className="divide-y divide-divider">
                       {list.map((p) => (
                         <PersonRow
                           key={p.id}
@@ -471,7 +471,7 @@ export function AttendanceBoard({
                   <span className="font-serif text-lg tabular-nums">{dirtyIds.length}</span> 人有變更，還沒儲存
                 </span>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setEdits({})} className="rounded-md px-3 py-1.5 text-sm text-[#E8E4DE] hover:bg-white/10">
+                  <button type="button" onClick={() => setEdits({})} className="rounded-md px-3 py-1.5 text-sm text-secondary hover:bg-white/10">
                     放棄
                   </button>
                   <Button type="button" onClick={() => save()} disabled={isSaving} className="bg-accent text-white hover:bg-accent/90">
@@ -509,13 +509,13 @@ function shortDate(d: string) {
  */
 function LogCheckCard({ logs, drafts }: { logs: LogCheck[]; drafts: DayDraft[] }) {
   return (
-    <section className="rounded-md border border-[#E0DCD6] bg-card">
-      <header className="flex items-center gap-2 border-b border-[#F0EBE4] px-5 py-2.5">
-        <FileText className="size-4 text-[#8A847C]" strokeWidth={1.75} />
+    <section className="rounded-md border border-border bg-card">
+      <header className="flex items-center gap-2 border-b border-divider px-5 py-2.5">
+        <FileText className="size-4 text-muted-foreground" strokeWidth={1.75} />
         <h3 className="text-sm font-semibold tracking-wider text-primary">今天的施工日誌</h3>
-        <span className="ml-auto text-xs text-[#8A847C]">日誌寫的出工人數，對照這裡點名在那個工地的人數</span>
+        <span className="ml-auto text-xs text-muted-foreground">日誌寫的出工人數，對照這裡點名在那個工地的人數</span>
       </header>
-      <ul className="divide-y divide-[#F0EBE4]">
+      <ul className="divide-y divide-divider">
         {logs.map((l) => {
           const rolled = rollHeadcountAt(l.case_id, drafts);
           const match = l.headcount !== null && l.headcount === rolled;
@@ -524,25 +524,25 @@ function LogCheckCard({ logs, drafts }: { logs: LogCheck[]; drafts: DayDraft[] }
               <a href={links.log(l.log_id)} target="_blank" rel="noopener" className="font-medium text-primary underline-offset-4 hover:text-accent hover:underline">
                 {l.label}
               </a>
-              {l.supervisor && <span className="text-xs text-[#8A847C]">{l.supervisor} 填</span>}
+              {l.supervisor && <span className="text-xs text-muted-foreground">{l.supervisor} 填</span>}
               <span className="ml-auto flex items-center gap-3 tabular-nums">
                 {l.noWork ? (
-                  <span className="text-[#8A847C]">本日無施工</span>
+                  <span className="text-muted-foreground">本日無施工</span>
                 ) : (
                   <>
-                    <span className="text-[#5A5050]">
+                    <span className="text-foreground">
                       日誌 <span className="font-semibold">{l.headcount ?? "—"}</span> 人
                     </span>
-                    <span className="text-[#5A5050]">
+                    <span className="text-foreground">
                       點名 <span className="font-semibold">{rolled}</span> 人
                     </span>
                     {l.headcount !== null &&
                       (match ? (
-                        <span className="inline-flex items-center gap-1 text-xs text-[#4A7C59]">
+                        <span className="inline-flex items-center gap-1 text-xs text-success">
                           <Check className="size-3.5" /> 相符
                         </span>
                       ) : (
-                        <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+                        <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
                           差 {Math.abs(l.headcount - rolled)} 人
                         </span>
                       ))}
@@ -560,9 +560,9 @@ function LogCheckCard({ logs, drafts }: { logs: LogCheck[]; drafts: DayDraft[] }
 function Stat({ label, value, suffix }: { label: string; value: string; suffix: string }) {
   return (
     <span className="inline-flex items-baseline gap-1.5">
-      <span className="text-xs text-[#8A847C]">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span className="font-serif text-lg font-semibold tabular-nums text-accent">{value}</span>
-      <span className="text-xs text-[#8A847C]">{suffix}</span>
+      <span className="text-xs text-muted-foreground">{suffix}</span>
     </span>
   );
 }
@@ -574,7 +574,7 @@ function Stat({ label, value, suffix }: { label: string; value: string; suffix: 
 const DAY_OPTIONS: { value: DayValue; active: string }[] = [
   { value: 1, active: "bg-primary text-primary-foreground" },
   { value: 0.5, active: "bg-accent text-white" },
-  { value: 0, active: "bg-[#5A5050] text-white" },
+  { value: 0, active: "bg-foreground text-white" },
 ];
 
 function PersonRow({
@@ -617,22 +617,22 @@ function PersonRow({
     <li
       className={`grid grid-cols-1 items-center gap-x-5 gap-y-3 px-5 py-3.5 transition-colors ${
         isSite ? "lg:grid-cols-[10rem_auto_minmax(0,1fr)_auto_11rem]" : "lg:grid-cols-[10rem_auto_auto_minmax(0,1fr)]"
-      } ${dirty ? "bg-[#FAF7F2]" : ""}`}
+      } ${dirty ? "bg-surface" : ""}`}
     >
       {/* 姓名 */}
       <div className="flex items-center gap-2">
-        <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : draft.days === null ? "bg-[#E0DCD6]" : "bg-[#4A7C59]"}`} />
+        <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : draft.days === null ? "bg-border" : "bg-success"}`} />
         <div className="min-w-0">
           <div className="truncate text-base font-medium text-primary">{person.name}</div>
-          <div className="flex items-center gap-1.5 text-xs text-[#8A847C]">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{ROLE_SHORT[person.role] ?? person.role}</span>
-            {leaveMark && <span className="rounded-full bg-[#0369A1]/10 px-1.5 text-[#0369A1]">已請{leaveMark}</span>}
+            {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
           </div>
         </div>
       </div>
 
       {/* 出勤 */}
-      <div className="inline-flex h-10 w-fit overflow-hidden rounded-md border border-[#E0DCD6] bg-white" role="radiogroup" aria-label={`${person.name} 出勤`}>
+      <div className="inline-flex h-10 w-fit overflow-hidden rounded-md border border-border bg-white" role="radiogroup" aria-label={`${person.name} 出勤`}>
         {DAY_OPTIONS.map((o) => {
           const selected = draft.days === o.value;
           return (
@@ -651,8 +651,8 @@ function PersonRow({
                       : { days: o.value },
                 )
               }
-              className={`min-w-[3.75rem] border-l border-[#E0DCD6] px-3 text-sm font-medium transition-colors first:border-l-0 ${
-                selected ? o.active : "text-[#8A847C] hover:bg-[#F5F1EC] hover:text-[#5A5050]"
+              className={`min-w-[3.75rem] border-l border-border px-3 text-sm font-medium transition-colors first:border-l-0 ${
+                selected ? o.active : "text-muted-foreground hover:bg-background hover:text-foreground"
               }`}
             >
               {DAY_VALUE_LABEL[String(o.value)]}
@@ -686,7 +686,7 @@ function PersonRow({
         maxLength={60}
         placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
         aria-label={`${person.name} 備註`}
-        className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-[#B5AFA7] focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
+        className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
       />
     </li>
   );
@@ -728,7 +728,7 @@ function SitePicker({
   return (
     <div
       className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2 py-1 transition-colors ${
-        disabled ? "border-transparent" : "border-[#E0DCD6] bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25"
+        disabled ? "border-transparent" : "border-border bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25"
       }`}
     >
       {sites.map((s) => (
@@ -781,23 +781,23 @@ function SitePicker({
           onBlur={() => add(text)}
           placeholder={sites.length === 0 && !hint ? "工地（可填多個）" : ""}
           aria-label="工地"
-          className="h-7 min-w-[7rem] flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-[#B5AFA7]"
+          className="h-7 min-w-[7rem] flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-faint"
         />
       )}
-      {disabled && sites.length === 0 && !hint && <span className="px-1 text-sm text-[#C9C3BB]">—</span>}
+      {disabled && sites.length === 0 && !hint && <span className="px-1 text-sm text-faint">—</span>}
     </div>
   );
 }
 
 function OtStepper({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (n: number) => void }) {
   return (
-    <div className={`inline-flex h-10 w-fit items-center rounded-md border ${disabled ? "border-transparent opacity-40" : "border-[#E0DCD6] bg-white"}`}>
-      <span className="pl-3 pr-1 text-xs text-[#8A847C]">加班</span>
+    <div className={`inline-flex h-10 w-fit items-center rounded-md border ${disabled ? "border-transparent opacity-40" : "border-border bg-white"}`}>
+      <span className="pl-3 pr-1 text-xs text-muted-foreground">加班</span>
       <button
         type="button"
         disabled={disabled || value <= 0}
         onClick={() => onChange(normalizeOtHours(value - 1))}
-        className="flex h-full w-7 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+        className="flex h-full w-7 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
         aria-label="加班減 1 小時"
       >
         <Minus className="size-3.5" />
@@ -813,18 +813,18 @@ function OtStepper({ value, disabled, onChange }: { value: number; disabled: boo
         placeholder="0"
         onChange={(e) => onChange(normalizeOtHours(Number(e.target.value)))}
         aria-label="加班小時"
-        className={`w-9 bg-transparent text-center text-sm font-semibold tabular-nums outline-none [appearance:textfield] placeholder:font-normal placeholder:text-[#C9C3BB] [&::-webkit-inner-spin-button]:appearance-none ${value > 0 ? "text-accent" : ""}`}
+        className={`w-9 bg-transparent text-center text-sm font-semibold tabular-nums outline-none [appearance:textfield] placeholder:font-normal placeholder:text-faint [&::-webkit-inner-spin-button]:appearance-none ${value > 0 ? "text-accent" : ""}`}
       />
       <button
         type="button"
         disabled={disabled || value >= 24}
         onClick={() => onChange(normalizeOtHours(value + 1))}
-        className="flex h-full w-7 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+        className="flex h-full w-7 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
         aria-label="加班加 1 小時"
       >
         <Plus className="size-3.5" />
       </button>
-      <span className="pr-3 text-xs text-[#8A847C]">時</span>
+      <span className="pr-3 text-xs text-muted-foreground">時</span>
     </div>
   );
 }
@@ -857,7 +857,7 @@ function MonthGrid({
   const grandOt = people.reduce((s, p) => s + (totalsById.get(p.id)?.otHours ?? 0), 0);
   return (
     <div>
-      <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
         {/* table-fixed + colgroup:31 天平均分掉中間的寬度,桌機不用橫向捲;窄螢幕才捲 */}
         <table className="w-full min-w-[62rem] table-fixed border-collapse text-sm">
           <colgroup>
@@ -869,10 +869,10 @@ function MonthGrid({
             <col className="w-[3.75rem]" />
           </colgroup>
           <thead>
-            <tr className="border-b border-[#E0DCD6] bg-[#FAF7F2] text-xs text-[#8A847C]">
-              <th className="sticky left-0 z-10 bg-[#FAF7F2] px-4 py-2 text-left font-medium">姓名</th>
+            <tr className="border-b border-border bg-surface text-xs text-muted-foreground">
+              <th className="sticky left-0 z-10 bg-surface px-4 py-2 text-left font-medium">姓名</th>
               {dates.map((d) => (
-                <th key={d} className={`px-0 py-1.5 font-normal ${isOff(d) ? "bg-[#EFEAE3]/70" : ""}`}>
+                <th key={d} className={`px-0 py-1.5 font-normal ${isOff(d) ? "bg-surface-hover/70" : ""}`}>
                   <button
                     type="button"
                     disabled={d > today}
@@ -881,11 +881,11 @@ function MonthGrid({
                     className={`flex w-full flex-col items-center leading-tight hover:text-accent disabled:opacity-40 ${d === today ? "font-semibold text-accent" : ""}`}
                   >
                     <span>{WEEKDAY_CHAR[isoWeekday(d)]}</span>
-                    <span className="tabular-nums text-[#5A5050]">{Number(d.slice(8))}</span>
+                    <span className="tabular-nums text-foreground">{Number(d.slice(8))}</span>
                   </button>
                 </th>
               ))}
-              <th className="border-l border-[#E0DCD6] px-3 py-2 text-right font-medium">天數</th>
+              <th className="border-l border-border px-3 py-2 text-right font-medium">天數</th>
               <th className="px-3 py-2 text-right font-medium">加班</th>
             </tr>
           </thead>
@@ -894,7 +894,7 @@ function MonthGrid({
             if (list.length === 0) return null;
             return (
               <tbody key={g}>
-                <tr className="border-b border-[#F0EBE4]">
+                <tr className="border-b border-divider">
                   <td colSpan={dates.length + 3} className="sticky left-0 bg-card px-4 pb-1 pt-3 text-xs font-semibold tracking-wider text-primary">
                     {ROSTER_GROUP_LABEL[g]}
                   </td>
@@ -902,12 +902,12 @@ function MonthGrid({
                 {list.map((p) => {
                   const t = totalsById.get(p.id) ?? monthTotals([]);
                   return (
-                    <tr key={p.id} className="group border-b border-[#F0EBE4] last:border-b-0">
-                      <td className="sticky left-0 z-10 h-11 truncate bg-card px-4 font-medium text-primary group-hover:bg-[#FAF7F2]" title={p.name}>{p.name}</td>
+                    <tr key={p.id} className="group border-b border-divider last:border-b-0">
+                      <td className="sticky left-0 z-10 h-11 truncate bg-card px-4 font-medium text-primary group-hover:bg-surface" title={p.name}>{p.name}</td>
                       {dates.map((d) => {
                         const r = cells.get(key(p.id, d));
                         return (
-                          <td key={d} className={`relative h-11 p-0 text-center ${isOff(d) ? "bg-[#EFEAE3]/45" : ""} group-hover:bg-[#FAF7F2]`}>
+                          <td key={d} className={`relative h-11 p-0 text-center ${isOff(d) ? "bg-surface-hover/45" : ""} group-hover:bg-surface`}>
                             <button
                               type="button"
                               disabled={d > today}
@@ -920,10 +920,10 @@ function MonthGrid({
                           </td>
                         );
                       })}
-                      <td className="border-l border-[#E0DCD6] px-3 text-right font-serif text-base font-semibold tabular-nums text-accent">
-                        {t.recorded > 0 ? formatDays(t.days) : <span className="font-sans text-sm font-normal text-[#C9C3BB]">—</span>}
+                      <td className="border-l border-border px-3 text-right font-serif text-base font-semibold tabular-nums text-accent">
+                        {t.recorded > 0 ? formatDays(t.days) : <span className="font-sans text-sm font-normal text-faint">—</span>}
                       </td>
-                      <td className="px-3 text-right tabular-nums text-[#5A5050]">{t.otHours > 0 ? formatDays(t.otHours) : <span className="text-[#C9C3BB]">—</span>}</td>
+                      <td className="px-3 text-right tabular-nums text-foreground">{t.otHours > 0 ? formatDays(t.otHours) : <span className="text-faint">—</span>}</td>
                     </tr>
                   );
                 })}
@@ -931,19 +931,19 @@ function MonthGrid({
             );
           })}
           <tfoot>
-            <tr className="border-t border-[#E0DCD6] bg-[#FAF7F2] text-sm">
-              <td className="sticky left-0 bg-[#FAF7F2] px-4 py-2.5 font-medium text-primary">合計</td>
+            <tr className="border-t border-border bg-surface text-sm">
+              <td className="sticky left-0 bg-surface px-4 py-2.5 font-medium text-primary">合計</td>
               <td colSpan={dates.length} />
-              <td className="border-l border-[#E0DCD6] px-3 text-right font-serif text-base font-semibold tabular-nums text-primary">{formatDays(grandDays)}</td>
+              <td className="border-l border-border px-3 text-right font-serif text-base font-semibold tabular-nums text-primary">{formatDays(grandDays)}</td>
               <td className="px-3 text-right font-semibold tabular-nums text-primary">{formatDays(grandOt)}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[#8A847C]">
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5"><FullDot /> 全天</span>
         <span className="inline-flex items-center gap-1.5"><HalfDot /> 半天</span>
-        <span className="inline-flex items-center gap-1.5"><span className="text-[#B91C1C]/80">特</span> 沒來（顯示原因第一個字）</span>
+        <span className="inline-flex items-center gap-1.5"><span className="text-destructive/80">特</span> 沒來（顯示原因第一個字）</span>
         <span className="inline-flex items-center gap-1.5"><span className="font-semibold text-accent">+2</span> 加班小時</span>
         <span>點任何一格可以回到那天修改</span>
       </div>
@@ -961,12 +961,12 @@ function cellTitle(r: AttendanceDay): string {
 
 const FullDot = () => <span className="inline-block size-2.5 rounded-full bg-primary" />;
 const HalfDot = () => (
-  <span className="inline-block size-2.5 rounded-full border border-primary" style={{ background: "linear-gradient(90deg, #003153 50%, transparent 50%)" }} />
+  <span className="inline-block size-2.5 rounded-full border border-primary" style={{ background: "linear-gradient(90deg, var(--primary) 50%, transparent 50%)" }} />
 );
 
 function CellMark({ row }: { row: AttendanceDay }) {
   if (row.days === 0) {
-    return <span className="text-xs text-[#B91C1C]/80">{row.note ? row.note.slice(0, 1) : "✕"}</span>;
+    return <span className="text-xs text-destructive/80">{row.note ? row.note.slice(0, 1) : "✕"}</span>;
   }
   return (
     <>
@@ -1010,13 +1010,13 @@ function RosterDialog({ people, roster, onClose }: { people: BoardPerson[]; rost
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-lg border border-[#E0DCD6] bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-[#E0DCD6] px-5 py-3.5">
+      <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
           <div>
             <h2 className="text-base font-semibold text-primary">調整名單</h2>
-            <p className="mt-0.5 text-xs text-[#8A847C]">勾起來的人才會出現在點名表。之前的紀錄不會被刪掉。</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">勾起來的人才會出現在點名表。之前的紀錄不會被刪掉。</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-[#F5F1EC]" aria-label="關閉">
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-background" aria-label="關閉">
             <X className="size-4" />
           </button>
         </div>
@@ -1028,7 +1028,7 @@ function RosterDialog({ people, roster, onClose }: { people: BoardPerson[]; rost
               <div key={g} className="py-2">
                 <div className="mb-1 text-xs font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</div>
                 {list.map((p) => (
-                  <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-[#FAF7F2]">
+                  <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-surface">
                     <input
                       type="checkbox"
                       checked={checked.has(p.id)}
@@ -1038,20 +1038,20 @@ function RosterDialog({ people, roster, onClose }: { people: BoardPerson[]; rost
                         else next.delete(p.id);
                         setChecked(next);
                       }}
-                      className="size-5 accent-[#003153]"
+                      className="size-5 accent-primary"
                     />
                     <span className="flex-1 text-sm text-foreground">{p.name}</span>
-                    <span className="text-xs text-[#8A847C]">{ROLE_SHORT[p.role] ?? p.role}</span>
+                    <span className="text-xs text-muted-foreground">{ROLE_SHORT[p.role] ?? p.role}</span>
                   </label>
                 ))}
               </div>
             );
           })}
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-[#E0DCD6] px-5 py-3">
-          <span className="text-xs text-[#8A847C]">已選 {checked.size} 人</span>
+        <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-3">
+          <span className="text-xs text-muted-foreground">已選 {checked.size} 人</span>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose} className="border-[#E0DCD6]">取消</Button>
+            <Button type="button" variant="outline" onClick={onClose} className="border-border">取消</Button>
             <Button type="button" onClick={save} disabled={isPending}>{isPending ? "儲存中…" : "儲存"}</Button>
           </div>
         </div>

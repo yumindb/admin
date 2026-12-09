@@ -7,6 +7,7 @@ import {
   deleteSignatureStampAction,
   uploadSignatureStampAction,
 } from "../logs/[id]/photo-actions";
+import { BRAND } from "@/lib/brand-colors";
 
 /**
  * 簽名圖章卡(我的帳號;目前限 owner)。
@@ -117,12 +118,12 @@ export function SignatureStampCard({
   return (
     <div>
       {url ? (
-        <div className="mb-3 rounded-md border border-[#E0DCD6] bg-white p-3">
+        <div className="mb-3 rounded-md border border-border bg-white p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt="簽名圖章" className="mx-auto max-h-28" />
         </div>
       ) : (
-        <div className="mb-3 rounded-md border border-dashed border-[#E0DCD6] bg-[#FAF7F2] px-4 py-6 text-center text-sm text-muted-foreground">
+        <div className="mb-3 rounded-md border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
           還沒上傳圖章。上傳後核定日誌可以直接蓋章，不用每次手寫。
         </div>
       )}
@@ -133,12 +134,12 @@ export function SignatureStampCard({
             在下方手寫板簽名，寫好按「存成圖章」
           </p>
           <div
-            className="rounded-md border border-[#E0DCD6] bg-white"
+            className="rounded-md border border-border bg-white"
             style={{ touchAction: "none" }}
           >
             <SignatureCanvas
               ref={sigRef}
-              penColor="#003153"
+              penColor={BRAND.navy}
               minWidth={2}
               maxWidth={4}
               clearOnResize={false}
@@ -165,7 +166,7 @@ export function SignatureStampCard({
               type="button"
               onClick={() => sigRef.current?.clear()}
               disabled={busy}
-              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-[#F5F1EC] hover:text-accent disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-background hover:text-accent disabled:opacity-50"
             >
               清除重寫
             </button>
@@ -173,7 +174,7 @@ export function SignatureStampCard({
               type="button"
               onClick={() => setDrawing(false)}
               disabled={busy}
-              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-[#F5F1EC] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-background disabled:opacity-50"
             >
               取消
             </button>
@@ -205,7 +206,7 @@ export function SignatureStampCard({
             type="button"
             onClick={() => setDrawing(true)}
             disabled={busy}
-            className="inline-flex min-h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm font-medium text-foreground hover:border-accent hover:text-accent disabled:opacity-50"
+            className="inline-flex min-h-11 items-center rounded-md border border-border bg-white px-4 text-sm font-medium text-foreground hover:border-accent hover:text-accent disabled:opacity-50"
           >
             {url ? "手寫更換" : "手寫建立"}
           </button>
@@ -214,7 +215,7 @@ export function SignatureStampCard({
               type="button"
               onClick={handleDelete}
               disabled={isPending}
-              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-[#F5F1EC] hover:text-[#B91C1C] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-background hover:text-destructive disabled:opacity-50"
             >
               移除
             </button>

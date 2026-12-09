@@ -207,7 +207,7 @@ export function PhotoAnnotator({
           type="button"
           onClick={handleSave}
           disabled={shapes.length === 0 || saving}
-          className="inline-flex min-h-11 items-center rounded-md bg-[#A07850] px-4 text-sm font-medium text-white disabled:opacity-40"
+          className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
         >
           {saving ? "儲存中…" : "儲存標註"}
         </button>
@@ -246,7 +246,7 @@ export function PhotoAnnotator({
               aria-pressed={tool === t.value}
               className={`inline-flex min-h-11 items-center rounded px-3 text-sm transition-colors ${
                 tool === t.value
-                  ? "bg-white text-[#003153]"
+                  ? "bg-white text-primary"
                   : "text-white/85 hover:bg-white/10"
               }`}
             >

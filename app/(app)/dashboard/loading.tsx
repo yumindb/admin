@@ -2,15 +2,15 @@
 export default function Loading() {
   return (
     <div className="mx-auto max-w-7xl animate-pulse" aria-label="載入中" role="status">
-      <div className="mb-6 h-8 w-48 rounded bg-[#E0DCD6]" />
+      <div className="mb-6 h-8 w-48 rounded bg-border" />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-28 rounded-lg border border-[#E0DCD6] bg-card p-4"
+            className="h-28 rounded-lg border border-border bg-card p-4"
           >
-            <div className="h-4 w-16 rounded bg-[#E0DCD6]/70" />
-            <div className="mt-3 h-8 w-12 rounded bg-[#F0EBE4]" />
+            <div className="h-4 w-16 rounded bg-border/70" />
+            <div className="mt-3 h-8 w-12 rounded bg-surface-hover" />
           </div>
         ))}
       </div>
@@ -18,11 +18,11 @@ export default function Loading() {
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-32 rounded-lg border border-[#E0DCD6] bg-card p-4"
+            className="h-32 rounded-lg border border-border bg-card p-4"
           >
-            <div className="h-5 w-1/4 rounded bg-[#E0DCD6]/70" />
-            <div className="mt-3 h-4 w-3/4 rounded bg-[#F0EBE4]" />
-            <div className="mt-2 h-4 w-1/2 rounded bg-[#F0EBE4]" />
+            <div className="h-5 w-1/4 rounded bg-border/70" />
+            <div className="mt-3 h-4 w-3/4 rounded bg-surface-hover" />
+            <div className="mt-2 h-4 w-1/2 rounded bg-surface-hover" />
           </div>
         ))}
       </div>

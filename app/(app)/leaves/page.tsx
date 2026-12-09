@@ -73,7 +73,7 @@ export default async function LeavesPage() {
         {canCreate && (
           <Link
             href="/leaves/new"
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-[#8B6845] bg-[#A07850] px-5 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-[#8B6845] active:scale-[0.97]"
+            className="inline-flex h-12 items-center gap-2 rounded-full border border-accent-hover bg-accent px-5 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97]"
           >
             <Plus className="size-5" strokeWidth={2.25} aria-hidden />
             <span>新請假</span>
@@ -88,14 +88,14 @@ export default async function LeavesPage() {
           {pending.length > 0 && (
             <span
               aria-label={`待簽 ${pending.length} 筆`}
-              className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-[#B91C1C] px-2 py-0.5 text-sm font-semibold tabular-nums text-white"
+              className="inline-flex min-w-[2rem] items-center justify-center rounded-full bg-destructive px-2 py-0.5 text-sm font-semibold tabular-nums text-white"
             >
               {pending.length}
             </span>
           )}
         </div>
         {!pending.length ? (
-          <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-5 py-10 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
             目前沒有等你簽的請假
           </div>
         ) : (
@@ -114,7 +114,7 @@ export default async function LeavesPage() {
         <section>
           <h2 className="mb-3 text-lg font-semibold text-primary">我的請假</h2>
           {!mine.length ? (
-            <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-5 py-12 text-center">
+            <div className="rounded-lg border border-dashed border-border bg-card px-5 py-12 text-center">
               <p className="text-base text-foreground">尚無請假紀錄</p>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 按右上「新請假」開始填單
@@ -166,8 +166,8 @@ function RequestCard({
   return (
     <Link
       href={links.leave(r.id)}
-      className={`block rounded-lg border bg-card p-4 transition-colors hover:border-accent active:bg-[#FAF7F2] ${
-        highlight ? "border-[#A07850]/60" : "border-[#E0DCD6]"
+      className={`block rounded-lg border bg-card p-4 transition-colors hover:border-accent active:bg-surface ${
+        highlight ? "border-accent/60" : "border-border"
       }`}
     >
       <div className="flex items-start justify-between gap-3">

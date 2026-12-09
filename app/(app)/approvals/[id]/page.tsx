@@ -298,7 +298,7 @@ export default async function ApprovalDetailPage({
           <span>{l.cases?.code ?? "未編號"} · {stageCopy.title}階段</span>
           {isBackfilledLog(l) && (
             <span
-              className="rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2 py-0.5 text-xs text-[#C2410C]"
+              className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong"
               title="此日誌的施工日期跟實際填寫日期不同（隔天以上補填）"
             >
               補件
@@ -319,7 +319,7 @@ export default async function ApprovalDetailPage({
             (role === "site_supervisor" && l.supervisor_id === actor.id)) && (
             <Link
               href={links.logEdit(id)}
-              className="inline-flex min-h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 items-center rounded-md border border-border bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               直接修改這份
             </Link>
@@ -384,21 +384,21 @@ export default async function ApprovalDetailPage({
           )}
         </div>
         {noWork && (
-          <p className="mt-3 rounded-md border border-[#B8C4D0] bg-[#EEF2F6] px-4 py-2.5 text-sm text-[#3A5670]">
+          <p className="mt-3 rounded-md border border-info-line bg-info-soft px-4 py-2.5 text-sm text-info">
             <span className="font-medium">{formatNoWorkLabel(l.manpower)}</span>
             ：工地主任標記這天沒有施工，日誌沒有工項與出工人數，照常簽核即可。
           </p>
         )}
         {!!l.manpower?.day_labor_note && (
-          <p className="mt-3 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-2.5 text-sm text-muted-foreground">
+          <p className="mt-3 rounded-md border border-border bg-surface px-4 py-2.5 text-sm text-muted-foreground">
             <span className="font-medium text-primary">點工工作內容：</span>
             {l.manpower.day_labor_note}
           </p>
         )}
         {/* 送出後被改過 — 簽之前要看得到改了哪裡 */}
         {edits.length > 0 && (
-          <div className="mt-3 rounded-md border border-[#C9B79C] bg-[#FAF3E8] px-4 py-3">
-            <p className="text-sm font-medium text-[#8A6D3B]">
+          <div className="mt-3 rounded-md border border-copper-line bg-copper-soft px-4 py-3">
+            <p className="text-sm font-medium text-accent">
               {editedByOffice ? "這份日誌經助理修改" : "這份日誌送出後有修改"}
             </p>
             <div className="mt-2 space-y-3">
@@ -439,7 +439,7 @@ export default async function ApprovalDetailPage({
             {noWork ? `${formatNoWorkLabel(l.manpower)}，沒有施作工項` : "無合約內工項"}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <table className="min-w-full text-base">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
@@ -471,7 +471,7 @@ export default async function ApprovalDetailPage({
         {/* 辦公室助理視角:審核時想知道主任本日漏掉哪些合約內工項。
             不一定每天都要全填(自然不會),但提供一目了然的對照能加快判斷。 */}
         {missingContractItems.length > 0 && (
-          <details className="mt-3 rounded-md border border-[#E0DCD6] bg-[#FAF7F2]">
+          <details className="mt-3 rounded-md border border-border bg-surface">
             <summary className="cursor-pointer list-none px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden>▸</span>
@@ -488,7 +488,7 @@ export default async function ApprovalDetailPage({
                 )}
               </span>
             </summary>
-            <ul className="divide-y divide-[#E0DCD6] border-t border-[#E0DCD6]">
+            <ul className="divide-y divide-border border-t border-border">
               {missingContractItems.slice(0, 50).map((it) => (
                 <li
                   key={it.id}
@@ -662,20 +662,20 @@ function SummaryCard({
     <div
       className={`rounded-md border px-3 py-2.5 ${
         alert
-          ? "border-[#FCA5A5] bg-[#FEF2F2]"
-          : "border-[#E0DCD6] bg-white"
+          ? "border-danger-line bg-danger-soft"
+          : "border-border bg-white"
       }`}
     >
       <div
         className={`text-xs ${
-          alert ? "text-[#B91C1C]" : "text-muted-foreground"
+          alert ? "text-destructive" : "text-muted-foreground"
         }`}
       >
         {label}
       </div>
       <div
         className={`mt-0.5 text-lg font-semibold tabular-nums ${
-          alert ? "text-[#B91C1C]" : "text-primary"
+          alert ? "text-destructive" : "text-primary"
         }`}
       >
         {value}
@@ -703,7 +703,7 @@ function GroupRows({
   return (
     <>
       {showHeader && (
-        <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC]">
+        <tr className="border-b border-border bg-background">
           <td
             colSpan={cols}
             className="px-4 py-2 text-sm font-semibold text-primary"
@@ -723,7 +723,7 @@ function GroupRows({
       {group.items.map((w) => {
         const wi = wiMap.get(w.work_item_id);
         return (
-          <tr key={w.work_item_id} className="border-b border-[#E0DCD6]">
+          <tr key={w.work_item_id} className="border-b border-border">
             <td className="px-4 py-2 align-top font-mono text-sm text-muted-foreground">
               {wi?.tender_code ?? "—"}
             </td>
@@ -740,7 +740,7 @@ function GroupRows({
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-[#E0DCD6] bg-white px-4 py-3">
+    <div className="rounded-md border border-border bg-white px-4 py-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium text-primary">{value}</div>
     </div>
@@ -761,7 +761,7 @@ function ApprovalExtraUnsignedTable({
     return `${w.qty}${unit ? " " + unit : ""}`;
   };
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
@@ -775,7 +775,7 @@ function ApprovalExtraUnsignedTable({
           {rows.map((w, i) => {
             const meta = wiMap.get(w.work_item_id);
             return (
-              <tr key={`${w.work_item_id}-${i}`} className="border-b border-[#E0DCD6]">
+              <tr key={`${w.work_item_id}-${i}`} className="border-b border-border">
                 <td className="px-4 py-2 align-top">{meta?.name ?? "（已刪除）"}</td>
                 <td className="px-4 py-2 align-top">{meta?.unit ?? "—"}</td>
                 <td className="px-4 py-2 align-top text-right tabular-nums">

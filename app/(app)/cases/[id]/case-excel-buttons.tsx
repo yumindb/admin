@@ -65,7 +65,7 @@ export function MonthlyReportXlsxButton({ caseId }: { caseId: string }) {
           type="month"
           value={monthInputValue}
           onChange={(e) => onMonthChange(e.target.value)}
-          className="h-11 rounded-md border border-[#E0DCD6] bg-card px-3 text-sm tabular-nums focus:border-accent focus:outline-none"
+          className="h-11 rounded-md border border-border bg-card px-3 text-sm tabular-nums focus:border-accent focus:outline-none"
         />
       </label>
       <ExcelDownloadButton

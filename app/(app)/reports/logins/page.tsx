@@ -162,19 +162,19 @@ export default async function LoginRecordsPage({
             className={`rounded-full border px-3 py-1.5 text-sm ${
               days === d
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-[#E0DCD6] bg-card text-muted-foreground hover:border-accent"
+                : "border-border bg-card text-muted-foreground hover:border-accent"
             }`}
           >
             近 {d} 天
           </Link>
         ))}
-        <span className="mx-1 h-5 w-px bg-[#E0DCD6]" />
+        <span className="mx-1 h-5 w-px bg-border" />
         <Link
           href={pillHref(days, !failOnly)}
           className={`rounded-full border px-3 py-1.5 text-sm ${
             failOnly
               ? "border-red-300 bg-red-50 text-red-700"
-              : "border-[#E0DCD6] bg-card text-muted-foreground hover:border-accent"
+              : "border-border bg-card text-muted-foreground hover:border-accent"
           }`}
         >
           只看失敗
@@ -187,24 +187,24 @@ export default async function LoginRecordsPage({
             name="q"
             defaultValue={q}
             placeholder="搜尋帳號或姓名"
-            className="h-10 w-44 rounded-md border border-[#E0DCD6] bg-card px-3 text-sm outline-none focus:border-accent md:w-56"
+            className="h-10 w-44 rounded-md border border-border bg-card px-3 text-sm outline-none focus:border-accent md:w-56"
           />
         </form>
       </div>
 
       {attemptsError ? (
-        <p className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-muted-foreground">
+        <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
           讀取登入紀錄失敗：{attemptsError.message}
         </p>
       ) : filtered.length === 0 ? (
-        <p className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-muted-foreground">
+        <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
           這段期間沒有符合條件的登入紀錄。
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
-              <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+              <tr className="border-b border-border bg-background text-left text-muted-foreground">
                 <th className="px-4 py-3 font-medium">時間</th>
                 <th className="px-4 py-3 font-medium">帳號</th>
                 <th className="px-4 py-3 font-medium">結果</th>
@@ -214,7 +214,7 @@ export default async function LoginRecordsPage({
             </thead>
             <tbody>
               {filtered.map((r) => (
-                <tr key={r.id} className="border-b border-[#E0DCD6]/60 last:border-0">
+                <tr key={r.id} className="border-b border-border/60 last:border-0">
                   <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">
                     {formatTW(r.attempted_at, {
                       month: "2-digit",
@@ -249,7 +249,7 @@ export default async function LoginRecordsPage({
             </tbody>
           </table>
           {rows.length >= 500 && (
-            <p className="border-t border-[#E0DCD6] px-4 py-2.5 text-xs text-muted-foreground">
+            <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
               僅顯示最近 500 筆，縮短天數或用搜尋可看得更精準。
             </p>
           )}

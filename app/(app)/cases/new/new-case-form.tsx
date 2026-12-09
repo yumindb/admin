@@ -268,7 +268,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
   return (
     <form onSubmit={onSubmit} className="space-y-6 pb-24 md:pb-0">
       {/* 1) 上傳標單／報價單區 */}
-      <section className="rounded-md border border-dashed border-[#E0DCD6] bg-[#FBF8F4] p-4 md:p-5">
+      <section className="rounded-md border border-dashed border-border bg-surface p-4 md:p-5">
         <div className="mb-1 flex items-center justify-between">
           <div className="text-sm font-medium text-primary">先上傳標單／報價單（選用）</div>
           {parsed && (
@@ -288,16 +288,16 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
           type="file"
           accept=".xlsx,.xls"
           onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-          className="block w-full rounded-md border border-[#E0DCD6] bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+          className="block w-full rounded-md border border-border bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
         />
         {parseError && (
-          <p className="mt-3 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+          <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
             {parseError}
           </p>
         )}
         {parsed && !parseError && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4A7C59]">
-            <span className="rounded-md bg-[#ECFDF5] px-2 py-1">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-success">
+            <span className="rounded-md bg-success-soft px-2 py-1">
               已解析「{parsed.fileName}」· {parsed.sheetName}
             </span>
             <Stat label="分類" v={parsed.stats.sections} />
@@ -305,7 +305,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
             <Stat label="規格" v={parsed.stats.specs} />
             <Stat label="忽略" v={parsed.stats.skipped} muted />
             {parsed.warnings.length > 0 && (
-              <span className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2 py-1 text-[#92400E]">
+              <span className="rounded-md border border-warning-line bg-warning-soft px-2 py-1 text-warning-strong">
                 {parsed.warnings.length} 個解析警告
               </span>
             )}
@@ -322,7 +322,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
 
       {/* 3) 工項預覽 — 只在已解析時顯示 */}
       {parsed && (
-        <section className="rounded-md border border-[#E0DCD6] bg-card p-4 md:p-5">
+        <section className="rounded-md border border-border bg-card p-4 md:p-5">
           <div className="mb-3 flex items-center justify-between">
             <div className="text-sm font-medium text-primary">工項預覽</div>
             <div className="text-xs text-muted-foreground">
@@ -341,7 +341,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
       )}
 
       {/* 4) 手動新增工項 — 沒標單也能列幾筆；跟標單匯入並存無妨 */}
-      <section className="rounded-md border border-[#E0DCD6] bg-card p-4 md:p-5">
+      <section className="rounded-md border border-border bg-card p-4 md:p-5">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
           <div className="text-sm font-medium text-primary">
             手動新增工項{manualValidCount > 0 ? `（${manualValidCount}）` : "（選填）"}
@@ -364,7 +364,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
       </section>
 
       {submitState?.error && (
-        <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           {submitState.error}
         </p>
       )}
@@ -378,7 +378,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
       {/* sticky 送出列 — 辦公室助理視角:標單匯入 100+ 筆工項時要捲老遠才按到。
           手機 + 桌機都 sticky 在視窗底,計數即時顯示讓使用者知道按下去會發生什麼。 */}
       <div
-        className="sticky bottom-0 -mx-4 border-t border-[#E0DCD6] bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6"
+        className="sticky bottom-0 -mx-4 border-t border-border bg-card/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6"
         style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">

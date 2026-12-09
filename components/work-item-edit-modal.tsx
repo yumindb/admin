@@ -172,8 +172,8 @@ export function WorkItemEditModal({
       aria-modal="true"
       aria-labelledby="work-item-modal-title"
     >
-      <div className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-2xl border border-[#E0DCD6] bg-card md:rounded-lg">
-        <div className="flex items-center justify-between border-b border-[#E0DCD6] py-2 pl-5 pr-2">
+      <div className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-2xl border border-border bg-card md:rounded-lg">
+        <div className="flex items-center justify-between border-b border-border py-2 pl-5 pr-2">
           <h2
             id="work-item-modal-title"
             className="text-base font-semibold text-primary"
@@ -183,7 +183,7 @@ export function WorkItemEditModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground"
+            className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
             aria-label="關閉"
           >
             <X className="size-5" />
@@ -201,7 +201,7 @@ export function WorkItemEditModal({
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
-                className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
               >
                 <option value="">（不指定 — 放在最上層）</option>
                 {sectionOptions.map((opt) => (
@@ -220,7 +220,7 @@ export function WorkItemEditModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </Field>
 
@@ -231,7 +231,7 @@ export function WorkItemEditModal({
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="M / 式 / 組"
-                className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </Field>
             <Field label="契約數量">
@@ -240,7 +240,7 @@ export function WorkItemEditModal({
                 step="any"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+                className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
               />
             </Field>
           </div>
@@ -251,7 +251,7 @@ export function WorkItemEditModal({
               step="any"
               value={unitPrice}
               onChange={(e) => setUnitPrice(e.target.value)}
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </Field>
 
@@ -260,29 +260,29 @@ export function WorkItemEditModal({
               type="text"
               value={brandNote}
               onChange={(e) => setBrandNote(e.target.value)}
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           </Field>
 
           {mode === "edit" && target?.itemType !== "manual" && (
-            <p className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2 text-xs text-muted-foreground">
+            <p className="rounded-md border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
               編輯後此工項將標記為「已修改」，下次匯入時不會被覆蓋。
             </p>
           )}
 
           {errorMsg && (
-            <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+            <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
               {errorMsg}
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="inline-flex min-h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm text-foreground transition-colors hover:border-accent disabled:opacity-50"
+            className="inline-flex min-h-11 items-center rounded-md border border-border bg-white px-4 text-sm text-foreground transition-colors hover:border-accent disabled:opacity-50"
           >
             取消
           </button>
@@ -313,7 +313,7 @@ function Field({
     <label className="block">
       <span className="mb-1 block text-xs font-medium text-muted-foreground">
         {label}
-        {required && <span className="ml-1 text-[#B91C1C]">*</span>}
+        {required && <span className="ml-1 text-destructive">*</span>}
       </span>
       {children}
     </label>

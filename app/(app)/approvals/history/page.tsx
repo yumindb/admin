@@ -67,8 +67,8 @@ export default async function ApprovalsHistoryPage() {
       </div>
 
       {list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
-          <div className="mb-3 text-5xl text-[#E0DCD6]">📜</div>
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
+          <div className="mb-3 text-5xl text-border">📜</div>
           <p className="text-base text-foreground">還沒有任何簽核紀錄</p>
           <p className="mt-1.5 text-sm text-muted-foreground">
             等你開始通過 / 退回日誌後就會出現在這裡

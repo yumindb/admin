@@ -74,7 +74,7 @@ const isBackground = (step: Step) =>
 const ENDING_TEXT: Record<VisitEnding, { text: string; cls: string } | null> = {
   blocked: { text: "最後一步被擋住，之後就沒再操作", cls: "bg-amber-50 text-amber-800" },
   error: { text: "最後一步碰到程式錯誤", cls: "bg-red-50 text-red-700" },
-  feedback: { text: "最後送了一則問題回報", cls: "bg-[#EEF3F7] text-primary" },
+  feedback: { text: "最後送了一則問題回報", cls: "bg-info-soft text-primary" },
   normal: null,
 };
 
@@ -230,8 +230,8 @@ function VisitCard({
   ].filter(Boolean);
 
   return (
-    <li className="rounded-md border border-[#E0DCD6] bg-card">
-      <div className="border-b border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3">
+    <li className="rounded-md border border-border bg-card">
+      <div className="border-b border-border bg-surface px-4 py-3">
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-base font-semibold tabular-nums text-primary">
             第 {number} 次・{clockShort(visit.start)} – {clockShort(visit.end)}
@@ -241,17 +241,17 @@ function VisitCard({
             {summary.device && `・${summary.device}`}
           </span>
         </p>
-        <p className="mt-1 text-sm text-[#5A5050]">{chips.join("・")}</p>
+        <p className="mt-1 text-sm text-foreground">{chips.join("・")}</p>
       </div>
 
-      <ol className="divide-y divide-[#E0DCD6]/60">
+      <ol className="divide-y divide-border/60">
         {steps.map((step, i) => {
           const prev = steps[i - 1];
           const gap = prev ? new Date(step.at).getTime() - new Date(prev.at).getTime() : 0;
           return (
             <li key={step.key}>
               {gap >= DWELL_NOTE_MS && (
-                <p className="bg-[#F5F1EC]/60 px-4 py-1 text-center text-xs text-muted-foreground">
+                <p className="bg-background/60 px-4 py-1 text-center text-xs text-muted-foreground">
                   停了約 {dwellText(gap)}
                 </p>
               )}
@@ -261,7 +261,7 @@ function VisitCard({
         })}
       </ol>
 
-      <div className="border-t border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3 text-sm">
+      <div className="border-t border-border bg-surface px-4 py-3 text-sm">
         <span className="font-semibold text-primary">停在：</span>
         {summary.lastStop ? (
           <>
@@ -303,7 +303,7 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
         </>
       ) : (
         <>
-          <span className={`${TAG_CLS} border border-[#E0DCD6] text-muted-foreground`}>
+          <span className={`${TAG_CLS} border border-border text-muted-foreground`}>
             {m.kind === "page" ? "開頁面" : "換頁"}
           </span>
           <span className="text-foreground">{routeLabel(m.route)}</span>
@@ -337,7 +337,7 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
   } else {
     body = (
       <>
-        <span className={`${TAG_CLS} bg-[#EEF3F7] text-primary`}>
+        <span className={`${TAG_CLS} bg-info-soft text-primary`}>
           問題回報・{FEEDBACK_KIND_LABEL[m.kind as FeedbackKind] ?? m.kind}
         </span>
         <span className="w-full whitespace-pre-wrap break-words text-foreground">{m.message}</span>
@@ -352,7 +352,7 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
   return (
     <div
       id={m.type === "feedback" ? `fb-${m.id}` : undefined}
-      className={`flex scroll-mt-24 gap-3 px-4 py-2.5 ${focused ? "bg-[#EEF3F7] outline outline-2 -outline-offset-2 outline-primary" : ""}`}
+      className={`flex scroll-mt-24 gap-3 px-4 py-2.5 ${focused ? "bg-info-soft outline outline-2 -outline-offset-2 outline-primary" : ""}`}
     >
       <span className="w-[4.5rem] shrink-0 pt-0.5 text-sm tabular-nums text-muted-foreground">{clock(step.at)}</span>
       <div className="min-w-0 flex-1">

@@ -34,7 +34,7 @@ export function DeleteCaseButton({
       onClick={onClick}
       disabled={isPending}
       title="刪除案件"
-      className="inline-flex size-9 items-center justify-center rounded-md border border-[#E0DCD6] bg-white text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
+      className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-white text-destructive transition-colors hover:bg-danger-soft disabled:opacity-50 sm:h-9 sm:w-auto sm:justify-start sm:gap-1.5 sm:px-3"
     >
       <Trash2 className="size-4 shrink-0" />
       <span className="hidden sm:inline">{isPending ? "刪除中…" : "刪除案件"}</span>

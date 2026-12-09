@@ -119,7 +119,7 @@ export function LeaveRequestForm({
               className={`min-h-[44px] rounded-md border px-3 text-sm transition-colors ${
                 leaveType === t
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-[#E0DCD6] bg-white text-foreground hover:bg-[#FAF7F2]"
+                  : "border-border bg-white text-foreground hover:bg-surface"
               }`}
             >
               {LEAVE_TYPE_LABEL[t]}
@@ -160,7 +160,7 @@ export function LeaveRequestForm({
             type="datetime-local"
             value={startAt}
             onChange={(e) => setStartAt(e.target.value)}
-            className="block h-12 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="block h-12 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
         <div>
@@ -175,13 +175,13 @@ export function LeaveRequestForm({
             type="datetime-local"
             value={endAt}
             onChange={(e) => setEndAt(e.target.value)}
-            className="block h-12 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="block h-12 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
       </div>
 
       {/* 時數預覽 */}
-      <div className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3 text-sm">
+      <div className="rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <span className="text-muted-foreground">合計時數：</span>
         <span className="ml-1 text-base font-semibold tabular-nums text-primary">
           {hoursPreview === null ? "—" : `${hoursPreview} 小時`}
@@ -205,7 +205,7 @@ export function LeaveRequestForm({
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="例：回診、家中有事、子女學校活動…"
-          className="block w-full resize-y rounded-md border border-[#E0DCD6] bg-white px-3 py-2.5 text-base leading-relaxed outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="block w-full resize-y rounded-md border border-border bg-white px-3 py-2.5 text-base leading-relaxed outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
       </div>
 
@@ -222,7 +222,7 @@ export function LeaveRequestForm({
             id="leave-proxy"
             value={proxyId}
             onChange={(e) => setProxyId(e.target.value)}
-            className="block h-12 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="block h-12 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           >
             <option value="">不指定</option>
             {proxyCandidates.map((c) => (
@@ -239,7 +239,7 @@ export function LeaveRequestForm({
       )}
 
       {error && (
-        <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -267,7 +267,7 @@ function PresetButton({
     <button
       type="button"
       onClick={onClick}
-      className="min-h-[40px] rounded-full border border-[#A07850]/40 bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:bg-[#FAF7F2]"
+      className="min-h-[40px] rounded-full border border-accent/40 bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:bg-surface"
     >
       {children}
     </button>

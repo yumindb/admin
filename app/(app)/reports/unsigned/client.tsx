@@ -166,7 +166,7 @@ export function UnsignedReportClient({
   return (
     <>
       {/* 篩選 */}
-      <div className="mb-5 space-y-3 rounded-lg border border-[#E0DCD6] bg-card p-4 md:p-5">
+      <div className="mb-5 space-y-3 rounded-lg border border-border bg-card p-4 md:p-5">
         <div className="grid gap-3 md:grid-cols-3">
           <label className="flex flex-col">
             <span className="mb-1 text-sm font-medium text-primary">起</span>
@@ -174,7 +174,7 @@ export function UnsignedReportClient({
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="h-10 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm focus:border-accent focus:outline-none"
+              className="h-10 rounded-md border border-border bg-white px-3 text-sm focus:border-accent focus:outline-none"
             />
           </label>
           <label className="flex flex-col">
@@ -183,7 +183,7 @@ export function UnsignedReportClient({
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="h-10 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm focus:border-accent focus:outline-none"
+              className="h-10 rounded-md border border-border bg-white px-3 text-sm focus:border-accent focus:outline-none"
             />
           </label>
           <div>
@@ -199,7 +199,7 @@ export function UnsignedReportClient({
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       active
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                        : "border-border bg-white text-foreground hover:border-accent"
                     }`}
                   >
                     {o.label}
@@ -235,7 +235,7 @@ export function UnsignedReportClient({
           {cases.length === 0 ? (
             <span className="text-xs text-muted-foreground">沒有相關案件</span>
           ) : (
-            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-[#E0DCD6] bg-[#FAF7F2] p-2">
+            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border bg-surface p-2">
               {cases.map((c) => {
                 const active = selectedCases.has(c.id);
                 return (
@@ -246,7 +246,7 @@ export function UnsignedReportClient({
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
                       active
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                        : "border-border bg-white text-foreground hover:border-accent"
                     }`}
                   >
                     <span className="rounded bg-white/20 px-1 text-[10px]">
@@ -267,7 +267,7 @@ export function UnsignedReportClient({
           共 {filtered.length} 筆 / {rows.length} 筆
         </span>
         {totalQuote > 0 && (
-          <span className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-1.5 text-foreground">
+          <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-foreground">
             報價金額合計：
             <span className="ml-1.5 font-semibold tabular-nums text-primary">
               ${totalQuote.toLocaleString("en-US")}
@@ -278,11 +278,11 @@ export function UnsignedReportClient({
 
       {/* 表格 */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           沒有符合條件的項目
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="bg-primary text-primary-foreground">
@@ -302,7 +302,7 @@ export function UnsignedReportClient({
               {filtered.map((r, i) => (
                 <tr
                   key={`${r.logId}-${r.kind}-${i}`}
-                  className="border-b border-[#E0DCD6]"
+                  className="border-b border-border"
                 >
                   <Td>
                     <Link
@@ -326,11 +326,11 @@ export function UnsignedReportClient({
                   <Td>{r.supervisorName}</Td>
                   <Td>
                     {r.kind === "extra" ? (
-                      <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[11px] text-[#92400E]">
+                      <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-[11px] text-warning-strong">
                         合約外
                       </span>
                     ) : (
-                      <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[11px] text-[#B91C1C]">
+                      <span className="rounded-full border border-danger-line bg-danger-soft px-2 py-0.5 text-[11px] text-destructive">
                         {r.category ? `未簽約·${r.category}` : "未簽約"}
                       </span>
                     )}

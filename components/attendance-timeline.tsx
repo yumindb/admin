@@ -47,7 +47,7 @@ export function AttendanceTimeline({
 }) {
   if (events.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-[#E0DCD6] bg-[#FBF8F4] px-4 py-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-md border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
         {emptyText}
       </div>
     );
@@ -76,10 +76,10 @@ export function AttendanceTimeline({
           <div className="mb-1.5 text-xs font-medium text-muted-foreground">
             {group.label}
           </div>
-          <ul className="divide-y divide-[#F2EFEB] rounded-md border border-[#E0DCD6] bg-card">
+          <ul className="divide-y divide-divider rounded-md border border-border bg-card">
             {group.events.map((e) => (
               <li key={e.id} className="flex items-start gap-3 px-3 py-2.5">
-                <span className="mt-0.5 inline-block w-12 shrink-0 rounded-md bg-[#F5F1EC] py-0.5 text-center font-mono text-xs tabular-nums text-foreground">
+                <span className="mt-0.5 inline-block w-12 shrink-0 rounded-md bg-background py-0.5 text-center font-mono text-xs tabular-nums text-foreground">
                   {TIME_FMT.format(new Date(e.created_at))}
                 </span>
                 <span
@@ -102,14 +102,14 @@ export function AttendanceTimeline({
                   )}
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                     {e.source === "manual" ? (
-                      <span className="rounded bg-[#F5F1EC] px-1.5 py-0.5 text-[#A07850]">
+                      <span className="rounded bg-background px-1.5 py-0.5 text-accent">
                         辦公室補登（無 GPS）
                       </span>
                     ) : e.distance_m !== null ? (
                       <span>
                         {formatDistance(e.distance_m)}
                         {e.within_geofence === false && (
-                          <span className="ml-1 rounded bg-[#FFFBEB] px-1.5 py-0.5 text-[#A07850]">
+                          <span className="ml-1 rounded bg-warning-soft px-1.5 py-0.5 text-accent">
                             超出範圍
                           </span>
                         )}

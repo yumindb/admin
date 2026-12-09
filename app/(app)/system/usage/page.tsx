@@ -134,7 +134,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
       </div>
 
       <Section title="每日使用量" description="頁面瀏覽＋操作次數。滑鼠移到長條上看當天明細">
-        <div className="rounded-md border border-[#E0DCD6] bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <DailyBars data={chart} unit="次" ariaLabel="每日使用量" />
         </div>
       </Section>
@@ -143,10 +143,10 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
         {mainActions.length === 0 ? (
           <EmptyNote>這段期間還沒有操作紀錄。</EmptyNote>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-md border border-border bg-card">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+                <tr className="border-b border-border bg-background text-left text-muted-foreground">
                   <th className="px-4 py-3 font-medium">操作</th>
                   <th className="px-4 py-3 text-right font-medium">次數</th>
                   <th className="px-4 py-3 text-right font-medium">人數</th>
@@ -157,7 +157,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
               </thead>
               <tbody>
                 {mainActions.map((a) => (
-                  <tr key={a.action_name ?? a.route} className="border-b border-[#E0DCD6]/60 last:border-0">
+                  <tr key={a.action_name ?? a.route} className="border-b border-border/60 last:border-0">
                     <td className="px-4 py-2.5">
                       <div className="text-foreground">{actionLabel(a.action_name)}</div>
                       <div className="text-xs text-muted-foreground">在「{routeLabel(a.route)}」</div>
@@ -195,10 +195,10 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
         {views.length === 0 ? (
           <EmptyNote>這段期間還沒有頁面瀏覽紀錄。</EmptyNote>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-md border border-border bg-card">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
-                <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+                <tr className="border-b border-border bg-background text-left text-muted-foreground">
                   <th className="px-4 py-3 font-medium">頁面</th>
                   <th className="px-4 py-3 text-right font-medium">次數</th>
                   <th className="px-4 py-3 text-right font-medium">人數</th>
@@ -208,7 +208,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
               </thead>
               <tbody>
                 {views.map((v) => (
-                  <tr key={v.route} className="border-b border-[#E0DCD6]/60 last:border-0">
+                  <tr key={v.route} className="border-b border-border/60 last:border-0">
                     <td className="px-4 py-2.5">
                       <div className="text-foreground">{routeLabel(v.route)}</div>
                       <div className="font-mono text-xs text-muted-foreground">{v.route}</div>
@@ -226,10 +226,10 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
       </Section>
 
       <Section title="每個人的使用情況" description="所有啟用中的帳號都列出來；灰色的是這段期間完全沒登入也沒使用">
-        <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+        <div className="overflow-x-auto rounded-md border border-border bg-card">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
-              <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+              <tr className="border-b border-border bg-background text-left text-muted-foreground">
                 <th className="px-4 py-3 font-medium">姓名</th>
                 <th className="px-4 py-3 font-medium">角色</th>
                 <th className="px-4 py-3 text-right font-medium">登入</th>
@@ -242,7 +242,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
               {personRows.map((p) => {
                 const idle = p.views + p.actions + p.logins === 0;
                 return (
-                  <tr key={p.id} className={`border-b border-[#E0DCD6]/60 last:border-0 ${idle ? "text-muted-foreground" : ""}`}>
+                  <tr key={p.id} className={`border-b border-border/60 last:border-0 ${idle ? "text-muted-foreground" : ""}`}>
                     <td className="px-4 py-2.5">
                       {p.name}
                       {p.username && <span className="ml-2 font-mono text-xs text-muted-foreground">{p.username}</span>}

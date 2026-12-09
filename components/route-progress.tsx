@@ -106,7 +106,7 @@ function RouteProgressInner() {
   return (
     <div
       aria-hidden
-      className={`pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-[#A07850]/10 transition-opacity duration-200 ${
+      className={`pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-accent/10 transition-opacity duration-200 ${
         active ? "opacity-100" : "opacity-0"
       }`}
     >
