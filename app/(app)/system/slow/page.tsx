@@ -91,7 +91,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <DayPills basePath="/system/slow" sp={sp} days={days} />
-        <span className="mx-1 h-5 w-px bg-[#E0DCD6]" />
+        <span className="mx-1 h-5 w-px bg-border" />
         <span className="text-sm text-muted-foreground">超過</span>
         {SLOW_THRESHOLD_OPTIONS.map((ms) => (
           <Pill key={ms} href={hrefWith("/system/slow", sp, { ms: String(ms) })} active={slowMs === ms}>
@@ -117,7 +117,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
       </div>
 
       <Section title="每日慢請求數">
-        <div className="rounded-md border border-[#E0DCD6] bg-card p-4">
+        <div className="rounded-md border border-border bg-card p-4">
           <DailyBars data={chart} unit="次慢請求" ariaLabel="每日慢請求數" />
         </div>
       </Section>
@@ -129,10 +129,10 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
         {ranked.length === 0 ? (
           <EmptyNote>這段期間還沒有請求紀錄。</EmptyNote>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-md border border-border bg-card">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+                <tr className="border-b border-border bg-background text-left text-muted-foreground">
                   <th className="px-4 py-3 font-medium">頁面／操作</th>
                   <th className="px-4 py-3 text-right font-medium">次數</th>
                   <th className="px-4 py-3 text-right font-medium">一般</th>
@@ -145,7 +145,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
                 {ranked.map((s) => {
                   const isAction = s.kind === "action";
                   return (
-                    <tr key={`${s.kind}|${s.route}|${s.action_name ?? ""}`} className="border-b border-[#E0DCD6]/60 last:border-0">
+                    <tr key={`${s.kind}|${s.route}|${s.action_name ?? ""}`} className="border-b border-border/60 last:border-0">
                       <td className="px-4 py-2.5">
                         <div className="text-foreground">{isAction ? actionLabel(s.action_name) : routeLabel(s.route)}</div>
                         <div className="text-xs text-muted-foreground">
@@ -181,10 +181,10 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
         {slowRows.length === 0 ? (
           <EmptyNote>這段期間沒有超過 {slowMs / 1000} 秒的請求。</EmptyNote>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-md border border-border bg-card">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+                <tr className="border-b border-border bg-background text-left text-muted-foreground">
                   <th className="px-4 py-3 font-medium">時間</th>
                   <th className="px-4 py-3 font-medium">使用者</th>
                   <th className="px-4 py-3 font-medium">頁面／操作</th>
@@ -196,7 +196,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
                 {slowRows.map((r) => {
                   const person = r.user_id ? people.get(r.user_id) : undefined;
                   return (
-                    <tr key={r.id} className="border-b border-[#E0DCD6]/60 last:border-0">
+                    <tr key={r.id} className="border-b border-border/60 last:border-0">
                       <td className="whitespace-nowrap px-4 py-2.5 tabular-nums">
                         {formatTW(r.occurred_at, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                       </td>
@@ -213,7 +213,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
                       <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
                         {formatMs(r.duration_ms)}
                         {r.cold_start && (
-                          <span className="ml-1.5 rounded-full border border-[#E0DCD6] px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                          <span className="ml-1.5 rounded-full border border-border px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
                             冷啟動
                           </span>
                         )}
@@ -231,7 +231,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
         )}
       </Section>
 
-      <div className="mb-8 rounded-md border border-[#E0DCD6] bg-[#F5F1EC] p-4 text-sm text-[#5A5050]">
+      <div className="mb-8 rounded-md border border-border bg-background p-4 text-sm text-foreground">
         <p className="font-semibold text-primary">怎麼看這一頁</p>
         <ul className="mt-2 list-inside list-disc space-y-1">
           <li>耗時是伺服器端的處理時間，不含使用者手機的網路；工地訊號差時使用者實際等得會更久。</li>

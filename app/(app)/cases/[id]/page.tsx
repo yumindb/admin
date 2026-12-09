@@ -526,12 +526,12 @@ export default async function CaseDetailPage({
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             {c.code ?? "未編號"}
             {c.status === "closed" && (
-              <span className="rounded-full border border-[#E0DCD6] bg-[#F3F4F6] px-2 py-0.5 text-xs text-[#6B7280]">
+              <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                 已結案
               </span>
             )}
             {c.status === "paused" && (
-              <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+              <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
                 暫停中
               </span>
             )}
@@ -571,7 +571,7 @@ export default async function CaseDetailPage({
                 asChild
                 size="sm"
                 variant="outline"
-                className="border-[#E0DCD6] size-9 sm:h-9 sm:w-auto sm:px-4"
+                className="border-border size-9 sm:h-9 sm:w-auto sm:px-4"
                 title="編輯案件"
               >
                 <Link href={`/cases/${id}/edit`}>
@@ -631,7 +631,7 @@ export default async function CaseDetailPage({
 
       {/* 匯入紀錄 — 同案件可匯多份標單(附加模式),每筆都可個別撤銷 */}
       {importsList.length > 0 && (
-        <div className="mb-6 divide-y divide-[#EAE5DE] rounded-lg border border-[#E0DCD6] bg-[#FAF7F2] px-5 py-1.5 text-base text-muted-foreground">
+        <div className="mb-6 divide-y divide-divider rounded-lg border border-border bg-surface px-5 py-1.5 text-base text-muted-foreground">
           {importsList.map((imp, i) => (
             <div
               key={imp.id}
@@ -693,7 +693,7 @@ export default async function CaseDetailPage({
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
           <p className="mb-1.5 text-base text-foreground">尚未匯入工項</p>
           <p className="mb-6 text-sm text-muted-foreground">
             上傳 .xlsx（標單／報價單）後，工項會自動建立並依項次階層排列
@@ -854,7 +854,7 @@ export default async function CaseDetailPage({
       )}
 
       {c.notes && (
-        <div className="mt-8 rounded-lg border border-[#E0DCD6] bg-card p-6">
+        <div className="mt-8 rounded-lg border border-border bg-card p-6">
           <div className="mb-2 text-sm uppercase tracking-wider text-muted-foreground">
             備註
           </div>
@@ -875,7 +875,7 @@ function Stat({
   accent?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-[#E0DCD6] bg-card p-5 md:p-6">
+    <div className="rounded-lg border border-border bg-card p-5 md:p-6">
       <div className="text-sm text-muted-foreground">{label}</div>
       <div
         className={`mt-1.5 text-3xl font-semibold tabular-nums md:text-4xl ${
@@ -904,7 +904,7 @@ function LegacyAggregateTable<
   cols: AggregateCol<T>[];
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
@@ -922,7 +922,7 @@ function LegacyAggregateTable<
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} className="border-b border-[#E0DCD6]">
+            <tr key={i} className="border-b border-border">
               {cols.map((c) => {
                 const v = row[c.key];
                 const display =

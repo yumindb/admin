@@ -431,11 +431,11 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder="今天現場有什麼狀況？（選填）&#10;例：屋主要多打一道牆 / 1F 廁所地磚要換款"
-        className="block w-full resize-y rounded-lg border-2 border-[#E0DCD6] bg-white px-4 py-4 text-lg leading-relaxed outline-none focus-visible:border-accent"
+        className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg leading-relaxed outline-none focus-visible:border-accent"
       />
 
       {/* 3. 照片 — 大按鈕 */}
-      <label className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[#A07850]/50 bg-[#FAF7F2] px-5 py-6 text-center transition-colors hover:border-[#A07850] hover:bg-[#F5F1EC] active:bg-[#F0EBE4]">
+      <label className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-accent/50 bg-surface px-5 py-6 text-center transition-colors hover:border-accent hover:bg-background active:bg-surface-hover">
         <span className="text-3xl" aria-hidden>📷</span>
         <span className="text-xl font-semibold text-primary">
           {uploading
@@ -459,9 +459,9 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
           {photos.map((p, idx) => (
             <li
               key={p.path + idx}
-              className="overflow-hidden rounded-lg border-2 border-[#E0DCD6] bg-card"
+              className="overflow-hidden rounded-lg border-2 border-border bg-card"
             >
-              <div className="relative bg-[#F5F1EC]">
+              <div className="relative bg-background">
                 <button
                   type="button"
                   onClick={() => setLightboxPath(p.path)}
@@ -496,7 +496,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
                 value={p.caption}
                 onChange={(e) => setCaption(idx, e.target.value)}
                 placeholder="（選填） 這張照片想說什麼？"
-                className="block w-full border-t-2 border-[#E0DCD6] bg-white px-4 py-3 text-base outline-none focus-visible:border-accent"
+                className="block w-full border-t-2 border-border bg-white px-4 py-3 text-base outline-none focus-visible:border-accent"
               />
             </li>
           ))}
@@ -517,7 +517,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
 
       {/* 4. 送出 — sticky 緊貼底部 tab bar 上緣 */}
       <div
-        className="sticky -mx-4 mt-6 border-t border-[#E0DCD6] bg-background px-4 py-4 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:bottom-0 md:mx-0 md:rounded-lg md:border-2 md:bg-card md:px-5 md:shadow-none"
+        className="sticky -mx-4 mt-6 border-t border-border bg-background px-4 py-4 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:bottom-0 md:mx-0 md:rounded-lg md:border-2 md:bg-card md:px-5 md:shadow-none"
         style={{ bottom: "calc(67px + env(safe-area-inset-bottom))" }}
       >
         <button
@@ -561,9 +561,9 @@ function PendingReportsCard({
   if (pending.length === 0) return null;
   const failed = pending.filter((p) => p.attempts >= MAX_REPORT_ATTEMPTS);
   return (
-    <section className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-4">
+    <section className="rounded-md border border-warning-line bg-warning-soft p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[#92400E]">
+        <h3 className="text-sm font-semibold text-warning-strong">
           離線回報待送出 （{pending.length} 筆）
           {flushing && <span className="ml-2 text-xs">送出中…</span>}
         </h3>
@@ -571,12 +571,12 @@ function PendingReportsCard({
           type="button"
           onClick={onRetry}
           disabled={flushing}
-          className="inline-flex items-center rounded-md border border-[#FDE68A] bg-white px-3 py-1 text-xs text-[#92400E] hover:bg-[#FFF7E0] disabled:opacity-50"
+          className="inline-flex items-center rounded-md border border-warning-line bg-white px-3 py-1 text-xs text-warning-strong hover:bg-warning-soft disabled:opacity-50"
         >
           立即重試
         </button>
       </div>
-      <ul className="space-y-1 text-xs text-[#92400E]">
+      <ul className="space-y-1 text-xs text-warning-strong">
         {pending.map((p) => {
           const time = new Date(p.client_created_at).toLocaleTimeString("zh-TW", {
             hour: "2-digit",
@@ -598,7 +598,7 @@ function PendingReportsCard({
         })}
       </ul>
       {failed.length > 0 && (
-        <p className="mt-2 text-xs text-[#B91C1C]">
+        <p className="mt-2 text-xs text-destructive">
           ⚠ 有 {failed.length} 筆已重試 {MAX_REPORT_ATTEMPTS} 次失敗，請聯絡辦公室手動補登。
         </p>
       )}

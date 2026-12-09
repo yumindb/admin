@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useBodyScrollLock } from "@/lib/use-modal-behavior";
+import { BRAND } from "@/lib/brand-colors";
 
 /**
  * 首次登入的角色歡迎小卡 —— 依角色列出「最基本的 3-4 件事」,讓人不被系統嚇到。
@@ -34,7 +35,7 @@ type CardDef = {
 const CARDS: Record<Role, CardDef> = {
   field_assistant: {
     title: "現場人員",
-    color: "#4A7C59",
+    color: BRAND.success,
     line: "你只要顧好兩件事：打卡、拍照回報。",
     items: [
       ["到工地", "按底部「打卡」→ 上班打卡；收工按下班打卡。"],
@@ -50,7 +51,7 @@ const CARDS: Record<Role, CardDef> = {
   },
   site_supervisor: {
     title: "工地主任",
-    color: "#2C577E",
+    color: BRAND.info,
     line: "每天收工花五分鐘填一份日誌，就完成大半工作。",
     items: [
       ["填日誌", "「日誌」→ 新日誌：勾工項、按數量、簽名、送出。"],
@@ -66,7 +67,7 @@ const CARDS: Record<Role, CardDef> = {
   },
   office_staff: {
     title: "辦公室助理",
-    color: "#A07850",
+    color: BRAND.deepCopper,
     line: "案件和帳的管家 —— 畫面上的紅色數字，點進去處理就對了。",
     items: [
       ["開案 + 匯標單", "「案件總覽」→ 開新案件 → 匯入工項。"],
@@ -82,7 +83,7 @@ const CARDS: Record<Role, CardDef> = {
   },
   reviewer: {
     title: "審閱人",
-    color: "#3A5670",
+    color: BRAND.slate,
     line: "辦公室審核過的日誌，想簽就簽；簽名只留在系統，不會印在 PDF 上。",
     items: [
       ["加簽日誌", "上方「加簽」→ 點開看內容 → 簽名（可留意見）。簽不簽都不影響流程。"],
@@ -96,7 +97,7 @@ const CARDS: Record<Role, CardDef> = {
   },
   owner: {
     title: "老闆",
-    color: "#003153",
+    color: BRAND.navy,
     line: "綠色不用管，黃色瞄一眼，紅色點進去。",
     items: [
       ["早上滑儀表板", "有紅燈點進去，沒紅燈就放心。"],
@@ -165,7 +166,7 @@ export function RoleWelcomeCard({
       onClick={close}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-[#E0DCD6] bg-card shadow-xl sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* header */}
@@ -210,7 +211,7 @@ export function RoleWelcomeCard({
                 href={v.href}
                 target="_blank"
                 rel="noopener"
-                className="flex min-h-11 items-center gap-2.5 rounded-md border border-[#A07850]/40 bg-[#FAF7F2] px-3 py-2.5 text-sm font-medium text-accent transition-colors hover:border-accent active:bg-[#F0EBE4]"
+                className="flex min-h-11 items-center gap-2.5 rounded-md border border-accent/40 bg-surface px-3 py-2.5 text-sm font-medium text-accent transition-colors hover:border-accent active:bg-surface-hover"
               >
                 <span aria-hidden>▶</span>
                 <span>教學影片：{v.label}</span>
@@ -218,7 +219,7 @@ export function RoleWelcomeCard({
             ))}
           </div>
 
-          <div className="mt-3 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2.5 text-sm text-muted-foreground">
+          <div className="mt-3 rounded-md border border-border bg-surface px-3 py-2.5 text-sm text-muted-foreground">
             需要更詳細的步驟、或用聽的？
             <a
               href={`/manual.html#${card.manualHash}`}
@@ -233,7 +234,7 @@ export function RoleWelcomeCard({
         </div>
 
         {/* footer */}
-        <div className="flex shrink-0 flex-col gap-3 border-t border-[#E0DCD6] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex shrink-0 flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"

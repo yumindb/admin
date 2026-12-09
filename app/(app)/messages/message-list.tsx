@@ -59,7 +59,7 @@ export function MessageList({ messages }: { messages: AppMessage[] }) {
             type="button"
             onClick={markAll}
             disabled={isPending}
-            className="inline-flex min-h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm text-muted-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
+            className="inline-flex min-h-11 items-center rounded-md border border-border bg-white px-4 text-sm text-muted-foreground transition-colors hover:border-accent hover:text-accent disabled:opacity-50"
           >
             全部標成已讀（{unreadCount}）
           </button>
@@ -76,15 +76,15 @@ export function MessageList({ messages }: { messages: AppMessage[] }) {
                 onClick={() => open(m)}
                 className={`w-full rounded-md border px-4 py-3.5 text-left transition-colors ${
                   unread
-                    ? "border-[#E0DCD6] border-l-4 border-l-[#A07850] bg-[#FAF7F2] hover:bg-[#F5F1EC]"
-                    : "border-[#E0DCD6] bg-white hover:bg-[#FAF7F2]"
+                    ? "border-border border-l-4 border-l-accent bg-surface hover:bg-background"
+                    : "border-border bg-white hover:bg-surface"
                 }`}
               >
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   {unread && (
                     <span
                       aria-label="未讀"
-                      className="inline-flex items-center rounded-full bg-[#B91C1C] px-2 py-0.5 text-xs font-semibold text-white"
+                      className="inline-flex items-center rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white"
                     >
                       未讀
                     </span>

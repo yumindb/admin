@@ -24,7 +24,7 @@ export function StatusControl({ id, status }: { id: string; status: FeedbackStat
   };
 
   return (
-    <div className="inline-flex overflow-hidden rounded-md border border-[#E0DCD6]" role="radiogroup" aria-label="處理狀態">
+    <div className="inline-flex overflow-hidden rounded-md border border-border" role="radiogroup" aria-label="處理狀態">
       {FEEDBACK_STATUSES.map((s) => (
         <button
           key={s}
@@ -33,8 +33,8 @@ export function StatusControl({ id, status }: { id: string; status: FeedbackStat
           aria-checked={s === status}
           disabled={pending}
           onClick={() => change(s)}
-          className={`min-h-9 border-r border-[#E0DCD6] px-3 text-sm transition-colors last:border-r-0 disabled:opacity-60 ${
-            s === status ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-[#FAF7F2]"
+          className={`min-h-9 border-r border-border px-3 text-sm transition-colors last:border-r-0 disabled:opacity-60 ${
+            s === status ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-surface"
           }`}
         >
           {FEEDBACK_STATUS_LABEL[s]}

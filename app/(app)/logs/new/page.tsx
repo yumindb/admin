@@ -211,7 +211,7 @@ export default async function NewLogPage({
       )}
 
       {prefilledFrom && (
-        <div className="mb-7 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-sm text-[#92400E] md:px-4 md:py-3">
+        <div className="mb-7 rounded-md border border-warning-line bg-warning-soft px-3 py-2.5 text-sm text-warning-strong md:px-4 md:py-3">
           從 {formatDateTW(prefilledFrom.sourceLogDate)} 的日誌複製。
           請檢查工項數量與外包人員後再送出。
           照片、備註、簽名不會帶過來，日期已帶今天。

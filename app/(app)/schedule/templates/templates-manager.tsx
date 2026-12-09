@@ -34,9 +34,9 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+      <div className="overflow-hidden rounded-md border border-border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-[#F5F1EC]/60 text-left text-xs text-muted-foreground">
+          <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">短名</th>
               <th className="px-4 py-2.5 font-medium">名稱</th>
@@ -47,11 +47,11 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
               <th className="px-4 py-2.5" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EBE4]">
+          <tbody className="divide-y divide-divider">
             {rows.map((t) => {
               const minutes = shiftDurationMinutes(t.start_time, t.end_time, t.break_minutes);
               return (
-                <tr key={t.id} className={`hover:bg-[#F5F1EC]/40 ${t.is_active ? "" : "opacity-60"}`}>
+                <tr key={t.id} className={`hover:bg-background/40 ${t.is_active ? "" : "opacity-60"}`}>
                   <td className="px-4 py-2.5">
                     <span className="inline-flex min-w-6 items-center justify-center rounded bg-primary/10 px-1.5 font-medium text-primary">{t.short_name}</span>
                   </td>
@@ -63,20 +63,20 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
                   <td className="px-4 py-2.5 text-muted-foreground">{t.break_minutes} 分</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{(minutes / 60).toFixed(1).replace(/\.0$/, "")} 小時</td>
                   <td className="px-4 py-2.5">
-                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${t.is_active ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]" : "border-[#E5E7EB] bg-[#F3F4F6] text-[#6B7280]"}`}>
+                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${t.is_active ? "border-success-line bg-success-soft text-success" : "border-border bg-muted text-muted-foreground"}`}>
                       {t.is_active ? "啟用中" : "已停用"}
                     </span>
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center justify-end gap-1">
-                      <button type="button" onClick={() => setEditing(t)} className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground hover:border-accent hover:text-accent">
+                      <button type="button" onClick={() => setEditing(t)} className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground hover:border-accent hover:text-accent">
                         <Pencil className="size-3" /> 編輯
                       </button>
                       <button
                         type="button"
                         onClick={() => toggle(t)}
                         disabled={isPending}
-                        className={`inline-flex items-center gap-1 rounded-md border bg-white px-2 py-1 text-xs disabled:opacity-50 ${t.is_active ? "border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEF2F2]" : "border-[#A7F3D0] text-[#4A7C59] hover:bg-[#ECFDF5]"}`}
+                        className={`inline-flex items-center gap-1 rounded-md border bg-white px-2 py-1 text-xs disabled:opacity-50 ${t.is_active ? "border-danger-line text-destructive hover:bg-danger-soft" : "border-success-line text-success hover:bg-success-soft"}`}
                       >
                         <Power className="size-3" /> {t.is_active ? "停用" : "啟用"}
                       </button>
@@ -153,10 +153,10 @@ function TemplateModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-lg border border-[#E0DCD6] bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-[#E0DCD6] px-5 py-3">
+      <div className="w-full max-w-md rounded-lg border border-border bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 className="text-base font-semibold text-primary">{template ? `編輯：${template.name}` : "新增班別"}</h2>
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground">
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground">
             <X className="size-4" />
           </button>
         </div>
@@ -165,12 +165,12 @@ function TemplateModal({
             <div>
               <Label htmlFor="tpl-name">名稱</Label>
               <Input id="tpl-name" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="例:日班、早班、晚班" className="mt-1 h-10 md:h-10" />
-              {errors?.name && <p className="mt-1 text-xs text-[#B91C1C]">{errors.name[0]}</p>}
+              {errors?.name && <p className="mt-1 text-xs text-destructive">{errors.name[0]}</p>}
             </div>
             <div>
               <Label htmlFor="tpl-short">短名</Label>
               <Input id="tpl-short" value={shortName} maxLength={2} onChange={(e) => setShortName(e.target.value)} placeholder="日" className="mt-1 h-10 text-center md:h-10" />
-              {errors?.shortName && <p className="mt-1 text-xs text-[#B91C1C]">{errors.shortName[0]}</p>}
+              {errors?.shortName && <p className="mt-1 text-xs text-destructive">{errors.shortName[0]}</p>}
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
@@ -181,7 +181,7 @@ function TemplateModal({
             <div>
               <Label htmlFor="tpl-end">下班</Label>
               <Input id="tpl-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="mt-1 h-10 md:h-10" />
-              {errors?.endTime && <p className="mt-1 text-xs text-[#B91C1C]">{errors.endTime[0]}</p>}
+              {errors?.endTime && <p className="mt-1 text-xs text-destructive">{errors.endTime[0]}</p>}
             </div>
             <div>
               <Label htmlFor="tpl-break">休息（分）</Label>

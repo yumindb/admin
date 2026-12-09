@@ -71,7 +71,7 @@ export function HolidaysManager({
             className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
               y === year
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-[#E0DCD6] bg-white text-foreground hover:border-accent hover:text-accent"
+                : "border-border bg-white text-foreground hover:border-accent hover:text-accent"
             }`}
           >
             {y} 年
@@ -82,9 +82,9 @@ export function HolidaysManager({
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+      <div className="overflow-hidden rounded-md border border-border bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-[#F5F1EC]/60 text-left text-xs text-muted-foreground">
+          <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">日期</th>
               <th className="px-4 py-2.5 font-medium">星期</th>
@@ -93,9 +93,9 @@ export function HolidaysManager({
               <th className="px-4 py-2.5" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EBE4]">
+          <tbody className="divide-y divide-divider">
             {rows.map((r) => (
-              <tr key={r.holiday_date} className="hover:bg-[#F5F1EC]/40">
+              <tr key={r.holiday_date} className="hover:bg-background/40">
                 <td className="px-4 py-2.5 font-mono text-foreground">{r.holiday_date}</td>
                 <td className="px-4 py-2.5 text-muted-foreground">
                   {WEEKDAY_LABEL[isoWeekday(r.holiday_date)]}
@@ -103,11 +103,11 @@ export function HolidaysManager({
                 <td className="px-4 py-2.5 text-foreground">{r.name}</td>
                 <td className="px-4 py-2.5">
                   {r.is_workday ? (
-                    <span className="inline-flex rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+                    <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
                       補班日
                     </span>
                   ) : (
-                    <span className="inline-flex rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-xs text-[#4A7C59]">
+                    <span className="inline-flex rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-xs text-success">
                       放假
                     </span>
                   )}
@@ -119,14 +119,14 @@ export function HolidaysManager({
                         type="button"
                         onClick={() => remove(r.holiday_date)}
                         disabled={isPending}
-                        className="rounded-md border border-[#FCA5A5] bg-white px-2 py-1 text-xs text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-50"
+                        className="rounded-md border border-danger-line bg-white px-2 py-1 text-xs text-destructive hover:bg-danger-soft disabled:opacity-50"
                       >
                         確定移除
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(null)}
-                        className="rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground"
+                        className="rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground"
                       >
                         取消
                       </button>
@@ -136,7 +136,7 @@ export function HolidaysManager({
                       type="button"
                       onClick={() => setConfirmDelete(r.holiday_date)}
                       title="移除"
-                      className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground hover:border-[#FCA5A5] hover:text-[#B91C1C]"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground hover:border-danger-line hover:text-destructive"
                     >
                       <Trash2 className="size-3" /> 移除
                     </button>
@@ -155,7 +155,7 @@ export function HolidaysManager({
         </table>
       </div>
 
-      <div className="rounded-md border border-[#E0DCD6] bg-card px-5 py-4">
+      <div className="rounded-md border border-border bg-card px-5 py-4">
         <h2 className="mb-3 text-base font-semibold text-primary">新增一天</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[10rem_1fr_auto] md:items-end">
           <div>
@@ -188,7 +188,7 @@ export function HolidaysManager({
             type="checkbox"
             checked={isWorkday}
             onChange={(e) => setIsWorkday(e.target.checked)}
-            className="size-4 accent-[#003153]"
+            className="size-4 accent-primary"
           />
           這天是補班日(週六日要上班,當平日算)
         </label>

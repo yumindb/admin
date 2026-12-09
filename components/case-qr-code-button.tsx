@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useBodyScrollLock, useEscToClose } from "@/lib/use-modal-behavior";
 import { QRCodeSVG } from "qrcode.react";
 import { X, QrCode } from "lucide-react";
+import { BRAND } from "@/lib/brand-colors";
 
 export function CaseQrCodeButton({
   caseId,
@@ -26,7 +27,7 @@ export function CaseQrCodeButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex size-16 flex-col items-center justify-center gap-1 rounded-lg border border-[#E0DCD6] bg-card text-primary transition-colors hover:border-accent hover:text-accent active:bg-[#F5F1EC]"
+        className="inline-flex size-16 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-card text-primary transition-colors hover:border-accent hover:text-accent active:bg-background"
         aria-label="顯示 QR Code"
       >
         <QrCode className="size-6 shrink-0" aria-hidden />
@@ -39,14 +40,14 @@ export function CaseQrCodeButton({
           onClick={() => setOpen(false)}
         >
           <div
-            className="relative w-full max-w-[320px] rounded-lg border border-[#E0DCD6] bg-white p-6 shadow-2xl"
+            className="relative w-full max-w-[320px] rounded-lg border border-border bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close */}
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="absolute right-3 top-3 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-[#F5F1EC] hover:text-primary"
+              className="absolute right-3 top-3 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-primary"
               aria-label="關閉"
             >
               <X className="size-5" />
@@ -62,11 +63,11 @@ export function CaseQrCodeButton({
 
             {/* QR Code */}
             <div className="mt-5 flex justify-center">
-              <div className="rounded-md border-2 border-[#E0DCD6] p-3">
+              <div className="rounded-md border-2 border-border p-3">
                 <QRCodeSVG
                   value={url}
                   size={220}
-                  fgColor="#003153"
+                  fgColor={BRAND.navy}
                   bgColor="#FFFFFF"
                   level="M"
                 />

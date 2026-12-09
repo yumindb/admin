@@ -30,7 +30,7 @@ export type CloseState =
   | { kind: "closed"; closedAt: string | null; closedBy: string | null };
 
 const GROUPS: RosterGroup[] = ["site", "office"];
-const RED = "text-[#B91C1C]";
+const RED = "text-destructive";
 
 /** 金額:負的用全形減號(−1,654),不用連字號 */
 function money(n: number): string {
@@ -114,8 +114,8 @@ export function CloseBoard({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-10 items-center rounded-md border border-[#E0DCD6] bg-white">
-            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent" aria-label="上個月">
+          <div className="inline-flex h-10 items-center rounded-md border border-border bg-white">
+            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-accent" aria-label="上個月">
               <ChevronLeft className="size-4" />
             </button>
             <span className="min-w-[6.5rem] px-1 text-center text-sm font-medium text-primary">
@@ -125,7 +125,7 @@ export function CloseBoard({
               type="button"
               onClick={() => goMonth(1)}
               disabled={month >= thisMonth}
-              className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+              className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
               aria-label="下個月"
             >
               <ChevronRight className="size-4" />
@@ -143,31 +143,31 @@ export function CloseBoard({
       </div>
 
       {/* 這個月的總額 + 狀態 */}
-      <section className="mb-6 overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+      <section className="mb-6 overflow-hidden rounded-md border border-border bg-card">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 px-6 py-5">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="text-xs tracking-wider text-[#8A847C]">{mo} 月實領合計</span>
+              <span className="text-xs tracking-wider text-muted-foreground">{mo} 月實領合計</span>
               <StatusChip state={state} />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
-              <span className={`font-serif text-4xl font-semibold tabular-nums md:text-5xl ${closed ? "text-primary" : "text-[#5A5050]"}`}>
+              <span className={`font-serif text-4xl font-semibold tabular-nums md:text-5xl ${closed ? "text-primary" : "text-foreground"}`}>
                 {money(totals.net)}
               </span>
-              <span className="text-sm text-[#8A847C]">元・{totals.people} 人</span>
+              <span className="text-sm text-muted-foreground">元・{totals.people} 人</span>
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             {closed ? (
               <>
-                <p className="text-xs text-[#8A847C]">
+                <p className="text-xs text-muted-foreground">
                   {taipeiStamp(state.closedAt)}
                   {state.closedBy ? ` 由 ${state.closedBy} 鎖定` : " 鎖定"}
                 </p>
                 <button
                   type="button"
                   onClick={() => setConfirm("reopen")}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#5A5050] transition-colors hover:border-accent hover:text-accent"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
                 >
                   <LockOpen className="size-4" /> 重新開啟
                 </button>
@@ -175,7 +175,7 @@ export function CloseBoard({
             ) : (
               <>
                 {state.kind === "reopened" && (
-                  <p className="text-xs text-[#8A847C]">
+                  <p className="text-xs text-muted-foreground">
                     {taipeiStamp(state.reopenedAt)}
                     {state.reopenedBy ? ` 由 ${state.reopenedBy} 重新開啟` : " 重新開啟"}
                   </p>
@@ -188,7 +188,7 @@ export function CloseBoard({
           </div>
         </div>
         {/* 怎麼加出來的 */}
-        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t border-[#F0EBE4] bg-[#FAF7F2] px-6 py-3 text-sm">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t border-divider bg-surface px-6 py-3 text-sm">
           <Term label="本薪" value={formatNTD(totals.base)} />
           <Term op="＋" label="加班費" value={formatNTD(totals.ot)} />
           <Term op="＋" label="加項" value={formatNTD(totals.add)} />
@@ -201,7 +201,7 @@ export function CloseBoard({
       {!closed && (blockers.length > 0 || warnings.length > 0) && (
         <section className="mb-6 space-y-2">
           {blockers.map((b) => (
-            <div key={b} className="flex items-start gap-2.5 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-sm text-[#991B1B]">
+            <div key={b} className="flex items-start gap-2.5 rounded-md border border-danger-line bg-danger-soft px-4 py-2.5 text-sm text-danger-strong">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
               <span>
                 <span className="font-medium">還不能鎖定：</span>
@@ -210,7 +210,7 @@ export function CloseBoard({
             </div>
           ))}
           {warnings.map((w) => (
-            <div key={w} className="flex items-start gap-2.5 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-sm text-[#92400E]">
+            <div key={w} className="flex items-start gap-2.5 rounded-md border border-warning-line bg-warning-soft px-4 py-2.5 text-sm text-warning-strong">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
               <span>{w}</span>
             </div>
@@ -218,20 +218,20 @@ export function CloseBoard({
         </section>
       )}
       {!closed && !readOnly && slips.length > 0 && blockers.length === 0 && warnings.length === 0 && (
-        <div className="mb-6 flex items-center gap-2 rounded-md border border-[#CFE3D6] bg-[#F3F8F4] px-4 py-2.5 text-sm text-[#3A6347]">
+        <div className="mb-6 flex items-center gap-2 rounded-md border border-success-line bg-success-soft px-4 py-2.5 text-sm text-success-strong">
           <Check className="size-4" strokeWidth={2} /> 資料都齊了。逐一看過每個人的數字，沒問題就可以鎖定。
         </div>
       )}
 
       {/* 每個人 */}
       {slips.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-md border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           這個月沒有可以算的人。先到人員管理幫每個人設定薪制（日薪或月薪）。
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+        <div className="overflow-x-auto rounded-md border border-border bg-card">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-[#F5F1EC]/60 text-xs text-muted-foreground">
+            <thead className="bg-background/60 text-xs text-muted-foreground">
               <tr>
                 <th className="px-5 py-2.5 text-left font-medium">姓名</th>
                 <th className="px-3 py-2.5 text-left font-medium">出勤</th>
@@ -250,10 +250,10 @@ export function CloseBoard({
                 if (list.length === 0) return null;
                 return (
                   <Fragment key={g}>
-                    <tr className="border-t border-[#E0DCD6] bg-[#FAF7F2]">
+                    <tr className="border-t border-border bg-surface">
                       <td colSpan={9} className="px-5 py-1.5 text-xs font-semibold tracking-wider text-primary">
                         {ROSTER_GROUP_LABEL[g]}
-                        <span className="ml-2 font-normal text-[#8A847C]">
+                        <span className="ml-2 font-normal text-muted-foreground">
                           {list.length} 人・{money(list.reduce((n, s) => n + s.net_pay, 0))}
                         </span>
                       </td>
@@ -263,18 +263,18 @@ export function CloseBoard({
                       return (
                         <Fragment key={s.user_id}>
                           <tr
-                            className="cursor-pointer border-t border-[#F0EBE4] transition-colors hover:bg-[#FAF7F2]"
+                            className="cursor-pointer border-t border-divider transition-colors hover:bg-surface"
                             onClick={() => setOpen(isOpen ? null : s.user_id)}
                           >
                             <td className="px-5 py-3">
                               <button type="button" className="text-left font-medium text-primary" aria-expanded={isOpen}>
                                 {s.name}
                               </button>
-                              {s.flags.length > 0 && <span className="ml-2 inline-block size-1.5 rounded-full bg-[#D97706] align-middle" title="有要留意的地方" />}
+                              {s.flags.length > 0 && <span className="ml-2 inline-block size-1.5 rounded-full bg-warning align-middle" title="有要留意的地方" />}
                             </td>
-                            <td className="px-3 py-3 text-[#5A5050]">
+                            <td className="px-3 py-3 text-foreground">
                               {formatDays(s.days)} 天
-                              {s.ot_hours > 0 && <span className="ml-1.5 text-xs text-[#8A847C]">加班 {formatDays(s.ot_hours)}h</span>}
+                              {s.ot_hours > 0 && <span className="ml-1.5 text-xs text-muted-foreground">加班 {formatDays(s.ot_hours)}h</span>}
                             </td>
                             <td className="px-3 py-3 text-right tabular-nums">{formatNTD(s.base_pay)}</td>
                             <Money value={s.ot_pay} />
@@ -284,12 +284,12 @@ export function CloseBoard({
                             <td className={`px-5 py-3 text-right font-serif text-lg font-semibold tabular-nums ${s.net_pay < 0 ? RED : "text-primary"}`}>
                               {money(s.net_pay)}
                             </td>
-                            <td className="pr-3 text-[#C9C3BB]">
+                            <td className="pr-3 text-faint">
                               <ChevronDown className={`size-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                             </td>
                           </tr>
                           {isOpen && (
-                            <tr className="border-t border-[#F0EBE4] bg-[#FDFCFA]">
+                            <tr className="border-t border-divider bg-surface">
                               <td colSpan={9} className="px-5 py-4">
                                 <SlipDetail slip={s} month={month} formula={formula} editable={!closed} />
                               </td>
@@ -307,7 +307,7 @@ export function CloseBoard({
       )}
 
       {formula && slips.length > 0 && (
-        <p className="mt-3 text-xs leading-relaxed text-[#8A847C]">
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           加班費＝無條件進位（日薪 ÷ {formula.dailyHours} ÷ {formula.otDivisor} × {formula.otMultiplier} × 加班小時）。月薪人員整月照底薪，請假扣款記在加減項。點任何一列看算式。
         </p>
       )}
@@ -320,7 +320,7 @@ export function CloseBoard({
             <>
               <span />
               <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={() => setConfirm(null)} className="border-[#E0DCD6]">
+                <Button type="button" variant="outline" onClick={() => setConfirm(null)} className="border-border">
                   再看一下
                 </Button>
                 <Button type="button" onClick={doClose} disabled={isPending}>
@@ -330,7 +330,7 @@ export function CloseBoard({
             </>
           }
         >
-          <div className="space-y-3 text-sm leading-relaxed text-[#5A5050]">
+          <div className="space-y-3 text-sm leading-relaxed text-foreground">
             <p>
               共 <span className="font-semibold text-primary">{totals.people} 人</span>，實領合計{" "}
               <span className="font-serif text-lg font-semibold tabular-nums text-primary">{money(totals.net)}</span> 元。
@@ -342,7 +342,7 @@ export function CloseBoard({
               <li>發現錯誤可以「重新開啟」，改完再鎖一次。</li>
             </ul>
             {warnings.length > 0 && (
-              <p className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[#92400E]">
+              <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-warning-strong">
                 還有 {warnings.length} 件提醒沒處理（見頁面上方黃色的部分），確定不用改再鎖。
               </p>
             )}
@@ -358,7 +358,7 @@ export function CloseBoard({
             <>
               <span />
               <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={() => setConfirm(null)} className="border-[#E0DCD6]">
+                <Button type="button" variant="outline" onClick={() => setConfirm(null)} className="border-border">
                   取消
                 </Button>
                 <Button type="button" onClick={doReopen} disabled={isPending}>
@@ -368,7 +368,7 @@ export function CloseBoard({
             </>
           }
         >
-          <div className="space-y-3 text-sm leading-relaxed text-[#5A5050]">
+          <div className="space-y-3 text-sm leading-relaxed text-foreground">
             <p>
               重新開啟後，{mo} 月的出勤和加減項可以再改，畫面上的數字會變回即時試算（照現在的薪制、固定項目和勞健保重算）。
             </p>
@@ -385,13 +385,13 @@ export function CloseBoard({
 function StatusChip({ state }: { state: CloseState }) {
   if (state.kind === "closed") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-[#CFE3D6] bg-[#F3F8F4] px-2 py-px text-[11px] font-medium text-[#3A6347]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-success-line bg-success-soft px-2 py-px text-[11px] font-medium text-success-strong">
         <Lock className="size-3" strokeWidth={2} /> 已鎖定
       </span>
     );
   }
   return (
-    <span className="rounded-full border border-[#E0DCD6] bg-[#F5F1EC] px-2 py-px text-[11px] font-medium text-[#8A847C]">
+    <span className="rounded-full border border-border bg-background px-2 py-px text-[11px] font-medium text-muted-foreground">
       {state.kind === "reopened" ? "重新開啟・試算中" : "試算中"}
     </span>
   );
@@ -400,15 +400,15 @@ function StatusChip({ state }: { state: CloseState }) {
 function Term({ op, label, value, red }: { op?: string; label: string; value: string; red?: boolean }) {
   return (
     <span className="inline-flex items-baseline gap-1.5">
-      {op && <span className="text-[#C9C3BB]">{op}</span>}
-      <span className="text-xs text-[#8A847C]">{label}</span>
-      <span className={`font-medium tabular-nums ${red ? RED : "text-[#5A5050]"}`}>{value}</span>
+      {op && <span className="text-faint">{op}</span>}
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className={`font-medium tabular-nums ${red ? RED : "text-foreground"}`}>{value}</span>
     </span>
   );
 }
 
 function Money({ value, minus = false }: { value: number; minus?: boolean }) {
-  if (value === 0) return <td className="px-3 py-3 text-right text-[#C9C3BB]">—</td>;
+  if (value === 0) return <td className="px-3 py-3 text-right text-faint">—</td>;
   return (
     <td className={`px-3 py-3 text-right tabular-nums ${minus ? RED : ""}`}>
       {minus ? "−" : ""}
@@ -436,8 +436,8 @@ function SlipDetail({
     <div>
       <div className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
         <div>
-          <h4 className="mb-1.5 text-xs font-semibold tracking-wider text-[#8A847C]">應發</h4>
-          <ul className="divide-y divide-[#F0EBE4]">
+          <h4 className="mb-1.5 text-xs font-semibold tracking-wider text-muted-foreground">應發</h4>
+          <ul className="divide-y divide-divider">
             <Row label="本薪" hint={slip.employment_type === "monthly" ? `月薪・出勤 ${formatDays(slip.days)} 天` : describeBase(slip)} amount={slip.base_pay} />
             {(slip.ot_pay > 0 || slip.ot_hours > 0) && (
               <Row
@@ -457,8 +457,8 @@ function SlipDetail({
           </ul>
         </div>
         <div>
-          <h4 className="mb-1.5 text-xs font-semibold tracking-wider text-[#8A847C]">應扣</h4>
-          <ul className="divide-y divide-[#F0EBE4]">
+          <h4 className="mb-1.5 text-xs font-semibold tracking-wider text-muted-foreground">應扣</h4>
+          <ul className="divide-y divide-divider">
             {deducts.map((l, i) => (
               <Row key={`d${i}`} label={l.name} hint={[l.scope === "recurring" ? "每月固定" : null, l.note].filter(Boolean).join("・")} amount={-l.amount} />
             ))}
@@ -479,8 +479,8 @@ function SlipDetail({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E0DCD6] pt-3">
-        <div className="space-y-1 text-xs text-[#92400E]">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="space-y-1 text-xs text-warning-strong">
           {slip.flags.map((f) => (
             <p key={f} className="flex items-center gap-1.5">
               <AlertTriangle className="size-3.5" strokeWidth={1.75} /> {SLIP_FLAG_LABEL[f]}
@@ -499,7 +499,7 @@ function SlipDetail({
             </span>
           )}
           <span className="inline-flex items-baseline gap-2">
-            <span className="text-xs text-[#8A847C]">實領</span>
+            <span className="text-xs text-muted-foreground">實領</span>
             <span className={`font-serif text-2xl font-semibold tabular-nums ${slip.net_pay < 0 ? RED : "text-primary"}`}>
               {money(slip.net_pay)}
             </span>
@@ -515,7 +515,7 @@ function Row({ label, hint, amount, strong = false }: { label: string; hint?: st
     <li className="flex items-baseline justify-between gap-4 py-1.5">
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
         <span className={`text-sm ${strong ? "font-semibold text-primary" : "text-foreground"}`}>{label}</span>
-        {hint && <span className="text-xs text-[#8A847C]">{hint}</span>}
+        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </span>
       <span className={`shrink-0 text-sm tabular-nums ${strong ? "font-semibold" : ""} ${amount < 0 ? RED : strong ? "text-primary" : "text-foreground"}`}>
         {money(amount)}

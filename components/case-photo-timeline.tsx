@@ -170,7 +170,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
 
   if (photos.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
         目前沒有照片
       </div>
     );
@@ -182,7 +182,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
       {(hasReports || months.length > 1) && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {hasReports && (
-            <div className="flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-card p-1">
+            <div className="flex items-center gap-1 rounded-md border border-border bg-card p-1">
               {(
                 [
                   { value: "all", label: "全部" },
@@ -198,7 +198,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
                   className={`inline-flex min-h-9 items-center rounded px-3 text-sm transition-colors ${
                     sourceFilter === f.value
                       ? "bg-primary text-white"
-                      : "text-foreground hover:bg-[#F5F1EC]"
+                      : "text-foreground hover:bg-background"
                   }`}
                 >
                   {f.label}
@@ -213,7 +213,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
                   key={m}
                   type="button"
                   onClick={() => jumpToMonth(m)}
-                  className="inline-flex min-h-9 items-center rounded-full border border-[#E0DCD6] bg-card px-3 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+                  className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-3 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
                 >
                   {formatMonth(m)}
                 </button>
@@ -224,7 +224,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
           此來源沒有照片
         </div>
       ) : (
@@ -240,7 +240,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
             >
               {/* sticky 日期標頭:捲動時知道自己在哪一天。
                   top 讓出案件頁 SectionJumpNav 的高度(z-20、約 52px),貼在它下緣 */}
-              <div className="sticky top-[3.25rem] z-10 -mx-1 mb-2 flex items-center justify-between gap-3 bg-[#F5F1EC]/95 px-1 py-2 backdrop-blur-sm">
+              <div className="sticky top-[3.25rem] z-10 -mx-1 mb-2 flex items-center justify-between gap-3 bg-background/95 px-1 py-2 backdrop-blur-sm">
                 <h3 className="flex items-baseline gap-2 text-sm font-semibold text-primary">
                   {formatGroupDate(g.date)}
                   <span className="text-xs font-normal text-muted-foreground">
@@ -266,7 +266,7 @@ export function CasePhotoTimeline({ photos }: { photos: TimelinePhoto[] }) {
                     type="button"
                     onClick={() => setLightboxPath(p.src)}
                     title={p.caption || undefined}
-                    className="group relative block aspect-square cursor-zoom-in overflow-hidden rounded-md border border-[#E0DCD6] bg-white"
+                    className="group relative block aspect-square cursor-zoom-in overflow-hidden rounded-md border border-border bg-white"
                     aria-label={p.caption || "放大檢視"}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}

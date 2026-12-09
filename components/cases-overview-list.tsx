@@ -33,9 +33,9 @@ type SortKey = "recent" | "oldest" | "name" | "started";
 type ExtraFilter = "behind" | null;
 
 const STATUS_LABEL: Record<CaseStatus, { label: string; cls: string }> = {
-  active: { label: "進行中", cls: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]" },
-  paused: { label: "暫停", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
-  closed: { label: "結案", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
+  active: { label: "進行中", cls: "bg-success-soft text-success border-success-line" },
+  paused: { label: "暫停", cls: "bg-warning-soft text-warning border-warning-line" },
+  closed: { label: "結案", cls: "bg-muted text-muted-foreground border-border" },
 };
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
@@ -206,7 +206,7 @@ export function CasesOverviewList({
     <>
       {/* Company tabs（僅有 ≥1 公司時才顯示） */}
       {companies.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-[#E0DCD6] bg-card px-4 py-3">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             公司
           </span>
@@ -234,7 +234,7 @@ export function CasesOverviewList({
       )}
 
       {/* 搜尋：案件名稱 / 案號 / 業主 / 施工地點 — 200 筆內快速找特定案件 */}
-      <div className="mb-3 rounded-lg border border-[#E0DCD6] bg-card px-4 py-2.5">
+      <div className="mb-3 rounded-lg border border-border bg-card px-4 py-2.5">
         <label className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">搜尋</span>
           <input
@@ -242,13 +242,13 @@ export function CasesOverviewList({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="案件名稱、案號、業主或施工地點"
-            className="h-11 flex-1 rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="h-11 flex-1 rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+              className="rounded-md border border-border bg-white px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
               aria-label="清除搜尋"
             >
               清除
@@ -257,7 +257,7 @@ export function CasesOverviewList({
         </label>
       </div>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E0DCD6] bg-card px-4 py-3">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           {STATUS_TABS.map((tab) => {
             const active = tab.key === statusFilter;
@@ -268,7 +268,7 @@ export function CasesOverviewList({
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
                   active
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                    : "border-border bg-white text-foreground hover:border-accent"
                 }`}
               >
                 <span>{tab.label}</span>
@@ -296,7 +296,7 @@ export function CasesOverviewList({
                   href={buildHref({ sort: opt.key })}
                   className={`rounded-md px-2.5 py-1 text-sm transition-colors ${
                     active
-                      ? "bg-[#F5F1EC] text-primary"
+                      ? "bg-background text-primary"
                       : "text-muted-foreground hover:text-primary"
                   }`}
                 >
@@ -309,7 +309,7 @@ export function CasesOverviewList({
       </div>
 
       {extraFilter === "behind" && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-sm text-[#B91C1C]">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-sm text-destructive">
           <span>
             已套用「進度落後」篩選 — 只顯示進度比工期該有的進度落後 {BEHIND_GAP_PP}{" "}
             個百分點以上的案件
@@ -317,7 +317,7 @@ export function CasesOverviewList({
           <button
             type="button"
             onClick={clearExtraFilter}
-            className="rounded-md border border-[#FCA5A5] bg-white px-2.5 py-1 text-xs hover:bg-[#FEE2E2]"
+            className="rounded-md border border-danger-line bg-white px-2.5 py-1 text-xs hover:bg-danger-soft"
           >
             清除篩選
           </button>
@@ -328,7 +328,7 @@ export function CasesOverviewList({
         cases.length === 0 ? (
           <EmptyState />
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
             <p className="mb-1.5 text-base text-foreground">
               {q ? `找不到符合「${searchQuery}」的案件` : "這個篩選下沒有案件"}
             </p>
@@ -391,8 +391,8 @@ function CompanyPill({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
         active
-          ? "border-accent bg-[#F5F1EC] text-primary"
-          : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+          ? "border-accent bg-background text-primary"
+          : "border-border bg-white text-foreground hover:border-accent"
       }`}
     >
       <span>{label}</span>
@@ -409,14 +409,14 @@ function CompanyPill({
 
 // Health chip 樣式 — 對齊 dashboard / today-attendance 的紅綠燈調色
 const HEALTH_CLS: Record<CaseHealth, string> = {
-  red: "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]",
-  amber: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
-  green: "border-[#A7F3D0] bg-[#ECFDF5] text-[#15803D]",
+  red: "border-danger-line bg-danger-soft text-destructive",
+  amber: "border-warning-line bg-warning-soft text-warning-strong",
+  green: "border-success-line bg-success-soft text-success-strong",
 };
 const HEALTH_DOT: Record<CaseHealth, string> = {
-  red: "bg-[#B91C1C]",
-  amber: "bg-[#D97706]",
-  green: "bg-[#4A7C59]",
+  red: "bg-destructive",
+  amber: "bg-warning",
+  green: "bg-success",
 };
 
 function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
@@ -424,11 +424,11 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
   // active 案件才算健康度;暫停 / 結案維持原狀態 chip
   const health: CaseHealth | null = c.status === "active" ? caseHealth(stats) : null;
   return (
-    <div className="group rounded-lg border border-[#E0DCD6] bg-card p-5 transition-colors hover:border-accent">
+    <div className="group rounded-lg border border-border bg-card p-5 transition-colors hover:border-accent">
       <Link href={`/cases/${c.id}`} className="block">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="shrink-0 rounded-md border border-[#E0DCD6] bg-[#F5F1EC] px-2 py-0.5 text-xs font-medium text-primary">
+            <span className="shrink-0 rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-primary">
               {c.company ? getCompanyShort(c.company) : "—"}
             </span>
             <span className="truncate text-sm text-muted-foreground">
@@ -479,7 +479,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
             </span>
           </span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-[#F0EBE4]">
+        <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover">
           <div
             className="h-full bg-accent transition-all"
             style={{ width: `${stats.progressPct ?? 0}%` }}
@@ -497,7 +497,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
             {stats.photos.map((p, i) => (
               <div
                 key={`${p.path}-${i}`}
-                className="relative aspect-square overflow-hidden rounded-md border border-[#E0DCD6] bg-[#F5F1EC]"
+                className="relative aspect-square overflow-hidden rounded-md border border-border bg-background"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -521,7 +521,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
       <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
         <Link
           href={`/logs?case=${c.id}`}
-          className="flex items-baseline justify-between rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-[#F5F1EC] hover:text-primary"
+          className="flex items-baseline justify-between rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-background hover:text-primary"
           title="查看此案件的施工日誌"
         >
           <span>日誌</span>
@@ -531,7 +531,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
         </Link>
         <Link
           href={`/cases/${c.id}`}
-          className="flex items-baseline justify-between rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-[#F5F1EC] hover:text-primary"
+          className="flex items-baseline justify-between rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-background hover:text-primary"
           title="查看工項清單"
         >
           <span>工項</span>
@@ -542,7 +542,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
         <div
           className={`flex items-baseline justify-between rounded-md px-2 py-1 ${
             stats.extraCount > 0
-              ? "text-[#A07850]"
+              ? "text-accent"
               : "text-muted-foreground"
           }`}
           title="日誌中已登記的合約外項目"
@@ -553,7 +553,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
         <div
           className={`flex items-baseline justify-between rounded-md px-2 py-1 ${
             stats.unsignedCount > 0
-              ? "text-[#B91C1C]"
+              ? "text-destructive"
               : "text-muted-foreground"
           }`}
           title="日誌中已登記的未簽約項目"
@@ -565,7 +565,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-[#F0EBE4] pt-3 text-xs text-muted-foreground">
+      <div className="mt-4 flex items-center justify-between border-t border-divider pt-3 text-xs text-muted-foreground">
         <span className="truncate">{c.client || "—"}</span>
         {/* 「尚未開工」只在真的還沒動工時講;已經有日誌卻沒填開工日,
             要講的是「開工日未填」而不是「尚未開工」(2026-07 業主指出會誤解) */}
@@ -583,8 +583,8 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
-      <div className="mb-3 text-5xl text-[#E0DCD6]">＋</div>
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
+      <div className="mb-3 text-5xl text-border">＋</div>
       <p className="mb-1.5 text-base text-foreground">還沒有任何案件</p>
       <p className="mb-6 text-sm text-muted-foreground">
         點下方按鈕開新案，接著上傳 .xlsx 自動建立工項

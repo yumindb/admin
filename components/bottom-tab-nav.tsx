@@ -31,7 +31,7 @@ export function BottomTabNav({ tabs }: { tabs: BottomTab[] }) {
   return (
     <nav
       aria-label="主要導覽"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E0DCD6] bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:hidden"
     >
       <div
         className="grid"
@@ -47,8 +47,8 @@ export function BottomTabNav({ tabs }: { tabs: BottomTab[] }) {
               href={tab.href}
               className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 py-2.5 text-xs transition-colors ${
                 active
-                  ? "bg-[#FAF7F2] text-accent"
-                  : "text-muted-foreground hover:text-foreground active:bg-[#F5F1EC]"
+                  ? "bg-surface text-accent"
+                  : "text-muted-foreground hover:text-foreground active:bg-background"
               }`}
               aria-current={active ? "page" : undefined}
             >

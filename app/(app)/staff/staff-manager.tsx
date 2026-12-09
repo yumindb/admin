@@ -60,6 +60,7 @@ import {
   sortPayProfilesDesc,
   type EmploymentType,
 } from "@/lib/payroll/pay-profiles";
+import { BRAND } from "@/lib/brand-colors";
 
 /** 台灣今天的 YYYY-MM-DD(client 端;薪制「目前生效」與生效日預設值用) */
 function todayTaipei(): string {
@@ -82,7 +83,7 @@ const ROLES: RoleMeta[] = [
     label: "老闆",
     shortLabel: "老闆",
     icon: Crown,
-    tint: "#A07850",
+    tint: BRAND.deepCopper,
     permission: "工作日誌填表、現場回報、最終核定、全公司可見、管理人員",
     level: 1,
   },
@@ -91,7 +92,7 @@ const ROLES: RoleMeta[] = [
     label: "辦公室助理",
     shortLabel: "助理",
     icon: ClipboardList,
-    tint: "#0369A1",
+    tint: BRAND.info,
     permission: "開案、匯入工項、審核工作日誌、管理人員",
     level: 2,
   },
@@ -100,7 +101,7 @@ const ROLES: RoleMeta[] = [
     label: "審閱人",
     shortLabel: "審閱",
     icon: FileSearch,
-    tint: "#3A5670",
+    tint: BRAND.slate,
     permission: "辦公室審核通過後可加簽日誌（不影響流程、簽名不進 PDF）、日誌與案件唯讀",
     level: 3,
   },
@@ -109,7 +110,7 @@ const ROLES: RoleMeta[] = [
     label: "工地主任",
     shortLabel: "主任",
     icon: HardHat,
-    tint: "#4A7C59",
+    tint: BRAND.success,
     permission: "工作日誌填表、現場回報",
     level: 4,
   },
@@ -118,7 +119,7 @@ const ROLES: RoleMeta[] = [
     label: "現場人員",
     shortLabel: "現場",
     icon: UserCog,
-    tint: "#8A847C",
+    tint: BRAND.muted,
     permission: "僅能新增現場回報",
     level: 5,
   },
@@ -265,7 +266,7 @@ export function StaffManager({
       </div>
 
       {/* 搜尋：姓名 / 帳號 / 電話 — 三家公司幾十人時用得到 */}
-      <div className="mb-3 rounded-lg border border-[#E0DCD6] bg-card px-4 py-2.5">
+      <div className="mb-3 rounded-lg border border-border bg-card px-4 py-2.5">
         <label className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">搜尋</span>
           <input
@@ -273,13 +274,13 @@ export function StaffManager({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="姓名、帳號或電話"
-            className="h-10 flex-1 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="h-10 flex-1 rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              className="rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+              className="rounded-md border border-border bg-white px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
               aria-label="清除搜尋"
             >
               清除
@@ -295,7 +296,7 @@ export function StaffManager({
 
       {/* 公司 tab（動態；空時隱藏） */}
       {companies.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-[#E0DCD6] bg-card px-4 py-3">
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             公司
           </span>
@@ -331,7 +332,7 @@ export function StaffManager({
       {/* 檢視模式切換 */}
       <div className="mt-6 flex items-center justify-between">
         <h2 className="text-base font-semibold text-primary">人員名單</h2>
-        <div className="inline-flex rounded-md border border-[#E0DCD6] bg-white p-0.5">
+        <div className="inline-flex rounded-md border border-border bg-white p-0.5">
           <ViewModeButton
             active={viewMode === "table"}
             onClick={() => setViewMode("table")}
@@ -423,8 +424,8 @@ function CompanyTab({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
         active
-          ? "border-accent bg-[#F5F1EC] text-primary"
-          : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+          ? "border-accent bg-background text-primary"
+          : "border-border bg-white text-foreground hover:border-accent"
       }`}
     >
       <span>{label}</span>
@@ -456,7 +457,7 @@ function ViewModeButton({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm transition-colors ${
         active
-          ? "bg-[#F5F1EC] text-primary"
+          ? "bg-background text-primary"
           : "text-muted-foreground hover:text-primary"
       }`}
     >
@@ -478,11 +479,11 @@ function HierarchyOverview({
   onToggle: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="rounded-lg border border-border bg-card">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#F5F1EC]/40"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-background/40"
       >
         <div className="flex items-center gap-2">
           {open ? (
@@ -519,7 +520,7 @@ function HierarchyOverview({
       </button>
 
       {open && (
-        <div className="border-t border-[#E0DCD6] px-6 py-5 md:px-8 md:py-6">
+        <div className="border-t border-border px-6 py-5 md:px-8 md:py-6">
           <div className="space-y-3">
             {ROLES.map((role, idx) => {
               const Icon = role.icon;
@@ -535,7 +536,7 @@ function HierarchyOverview({
                       className="flex shrink-0 flex-col items-center"
                       style={{ width: "1rem" }}
                     >
-                      <div className="h-full w-px bg-[#E0DCD6]" />
+                      <div className="h-full w-px bg-border" />
                     </div>
                   )}
                   <div
@@ -567,7 +568,7 @@ function HierarchyOverview({
             })}
           </div>
 
-          <div className="mt-5 rounded-md border border-dashed border-[#E0DCD6] bg-[#F5F1EC]/60 px-4 py-3 text-sm text-muted-foreground">
+          <div className="mt-5 rounded-md border border-dashed border-border bg-background/60 px-4 py-3 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">流程：</span>
             現場回報（現場人員／工地主任／老闆，前置）→ 工作日誌填表（工地主任／老闆）→ 審核（辦公室助理）→ 核定（老闆）
           </div>
@@ -602,17 +603,17 @@ function StaffTable({
 }) {
   if (staff.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
         還沒有任何帳號
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-[#F5F1EC]/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
+          <thead className="bg-background/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">姓名</th>
               <th className="px-4 py-3 font-medium">帳號</th>
@@ -629,7 +630,7 @@ function StaffTable({
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EBE4]">
+          <tbody className="divide-y divide-divider">
             {staff.map((s) => (
               <StaffTableRow
                 key={s.id}
@@ -690,7 +691,7 @@ function StaffTableRow({
 
   return (
     <tr
-      className={`transition-colors hover:bg-[#F5F1EC]/40 ${
+      className={`transition-colors hover:bg-background/40 ${
         staff.is_active ? "" : "opacity-60"
       }`}
     >
@@ -698,7 +699,7 @@ function StaffTableRow({
         <div className="flex items-center gap-2">
           <span className="font-medium text-primary">{staff.full_name}</span>
           {isSelf && (
-            <span className="rounded-full border border-[#A07850]/40 bg-[#F5F1EC] px-1.5 py-0 text-xs text-[#A07850]">
+            <span className="rounded-full border border-accent/40 bg-background px-1.5 py-0 text-xs text-accent">
               您
             </span>
           )}
@@ -712,8 +713,8 @@ function StaffTableRow({
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs"
           style={{
-            backgroundColor: role ? `${role.tint}1A` : "#E0DCD6",
-            color: role?.tint ?? "#5A5050",
+            backgroundColor: role ? `${role.tint}1A` : BRAND.border,
+            color: role?.tint ?? BRAND.ink,
           }}
         >
           <Icon className="size-3" />
@@ -724,8 +725,8 @@ function StaffTableRow({
         <span
           className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${
             staff.is_active
-              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]"
-              : "border-[#E5E7EB] bg-[#F3F4F6] text-[#6B7280]"
+              ? "border-success-line bg-success-soft text-success"
+              : "border-border bg-muted text-muted-foreground"
           }`}
         >
           {staff.is_active ? "啟用中" : "已停用"}
@@ -733,7 +734,7 @@ function StaffTableRow({
       </td>
       <td className="px-4 py-3">
         {staff.line_bound ? (
-          <span className="inline-flex rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-xs text-[#4A7C59]">
+          <span className="inline-flex rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-xs text-success">
             已綁定
           </span>
         ) : (
@@ -755,7 +756,7 @@ function StaffTableRow({
               type="button"
               onClick={onEdit}
               title="編輯"
-              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               <Pencil className="size-3" />
               編輯
@@ -765,7 +766,7 @@ function StaffTableRow({
                 type="button"
                 onClick={onPay}
                 title="薪制設定"
-                className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
               >
                 <Banknote className="size-3" />
                 薪制
@@ -776,7 +777,7 @@ function StaffTableRow({
                 type="button"
                 onClick={onReset}
                 title="改密碼"
-                className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
               >
                 <KeyRound className="size-3" />
                 改密碼
@@ -786,7 +787,7 @@ function StaffTableRow({
               type="button"
               onClick={onNotify}
               title="LINE 通知設定"
-              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               <Bell className="size-3" />
               通知
@@ -799,8 +800,8 @@ function StaffTableRow({
                 title={staff.is_active ? "停用" : "啟用"}
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors disabled:opacity-50 ${
                   staff.is_active
-                    ? "border-[#FCA5A5] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]"
-                    : "border-[#A7F3D0] bg-white text-[#4A7C59] hover:bg-[#ECFDF5]"
+                    ? "border-danger-line bg-white text-destructive hover:bg-danger-soft"
+                    : "border-success-line bg-white text-success hover:bg-success-soft"
                 }`}
               >
                 <Power className="size-3" />
@@ -871,7 +872,7 @@ function RoleSection({
       </div>
 
       {staff.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#E0DCD6] bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-md border border-dashed border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
           目前沒有「{role.label}」角色的帳號
         </div>
       ) : (
@@ -939,7 +940,7 @@ function StaffCard({
   return (
     <div
       className={`flex flex-col rounded-lg border bg-card p-4 transition-colors ${
-        staff.is_active ? "border-[#E0DCD6]" : "border-[#E0DCD6] opacity-60"
+        staff.is_active ? "border-border" : "border-border opacity-60"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -949,7 +950,7 @@ function StaffCard({
               {staff.full_name}
             </span>
             {isSelf && (
-              <span className="shrink-0 rounded-full border border-[#A07850]/40 bg-[#F5F1EC] px-2 py-0.5 text-xs text-[#A07850]">
+              <span className="shrink-0 rounded-full border border-accent/40 bg-background px-2 py-0.5 text-xs text-accent">
                 您
               </span>
             )}
@@ -977,8 +978,8 @@ function StaffCard({
         <span
           className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
             staff.is_active
-              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]"
-              : "border-[#E5E7EB] bg-[#F3F4F6] text-[#6B7280]"
+              ? "border-success-line bg-success-soft text-success"
+              : "border-border bg-muted text-muted-foreground"
           }`}
         >
           {staff.is_active ? "啟用中" : "已停用"}
@@ -996,11 +997,11 @@ function StaffCard({
       </div>
 
       {canManage && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#F0EBE4] pt-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-divider pt-3">
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
           >
             <Pencil className="size-3" /> 編輯
           </button>
@@ -1008,7 +1009,7 @@ function StaffCard({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               <KeyRound className="size-3" /> 改密碼
             </button>
@@ -1016,7 +1017,7 @@ function StaffCard({
           <button
             type="button"
             onClick={onNotify}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
           >
             <Bell className="size-3" /> 通知
           </button>
@@ -1024,7 +1025,7 @@ function StaffCard({
             <button
               type="button"
               onClick={onPay}
-              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               <Banknote className="size-3" /> 薪制
             </button>
@@ -1036,8 +1037,8 @@ function StaffCard({
               disabled={isPending}
               className={`ml-auto inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${
                 staff.is_active
-                  ? "border-[#FCA5A5] bg-white text-[#B91C1C] hover:bg-[#FEF2F2]"
-                  : "border-[#A7F3D0] bg-white text-[#4A7C59] hover:bg-[#ECFDF5]"
+                  ? "border-danger-line bg-white text-destructive hover:bg-danger-soft"
+                  : "border-success-line bg-white text-success hover:bg-success-soft"
               }`}
             >
               <Power className="size-3" />
@@ -1091,21 +1092,21 @@ function ConfirmDialog({
       aria-modal="true"
     >
       <div
-        className="w-full max-w-md rounded-lg border border-[#E0DCD6] bg-card shadow-lg"
+        className="w-full max-w-md rounded-lg border border-border bg-card shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-[#E0DCD6] px-5 py-3">
+        <div className="border-b border-border px-5 py-3">
           <h2 className="text-base font-semibold text-primary">{title}</h2>
         </div>
         <div className="px-5 py-4 text-sm leading-relaxed text-foreground">
           {message}
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
           <Button
             type="button"
             variant="outline"
             onClick={onCancel}
-            className="border-[#E0DCD6]"
+            className="border-border"
           >
             取消
           </Button>
@@ -1114,7 +1115,7 @@ function ConfirmDialog({
             onClick={onConfirm}
             className={
               danger
-                ? "bg-[#B91C1C] text-white hover:bg-[#991B1B]"
+                ? "bg-destructive text-white hover:bg-danger-strong"
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
             }
           >
@@ -1145,15 +1146,15 @@ function ModalShell({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-lg border border-[#E0DCD6] bg-card shadow-lg"
+        className="w-full max-w-lg rounded-lg border border-border bg-card shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E0DCD6] px-5 py-3">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 className="text-base font-semibold text-primary">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground"
+            className="rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground"
           >
             <X className="size-4" />
           </button>
@@ -1166,7 +1167,7 @@ function ModalShell({
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
-  return <p className="mt-1 text-xs text-[#B91C1C]">{msg}</p>;
+  return <p className="mt-1 text-xs text-destructive">{msg}</p>;
 }
 
 function RoleSelector({
@@ -1194,8 +1195,8 @@ function RoleSelector({
             onClick={() => onChange(r.key)}
             className={`flex items-center gap-2 rounded-md border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
               active
-                ? "border-accent bg-[#F5F1EC]"
-                : "border-[#E0DCD6] bg-white hover:border-accent/50"
+                ? "border-accent bg-background"
+                : "border-border bg-white hover:border-accent/50"
             }`}
           >
             <div
@@ -1382,7 +1383,7 @@ function EditModal({
   return (
     <ModalShell title={`編輯：${staff.full_name}`} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <div className="rounded-md border border-[#E0DCD6] bg-[#F5F1EC]/40 px-3 py-2 text-sm text-muted-foreground">
+        <div className="rounded-md border border-border bg-background/40 px-3 py-2 text-sm text-muted-foreground">
           帳號：<span className="font-mono">{staff.username ?? staff.email ?? "—"}</span>
         </div>
         <div>
@@ -1423,12 +1424,12 @@ function EditModal({
           )}
         </div>
         {showPayrollAccess && (
-          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-[#E0DCD6] bg-[#F5F1EC]/40 px-3 py-2.5">
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-background/40 px-3 py-2.5">
             <input
               type="checkbox"
               checked={canManagePayroll}
               onChange={(e) => setCanManagePayroll(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-[#003153]"
+              className="mt-0.5 size-5 shrink-0 accent-primary"
             />
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">可處理薪資</span>
@@ -1480,7 +1481,7 @@ function PaySummary({ staff, compact = false }: { staff: StaffRow; compact?: boo
     );
   }
   return (
-    <span className="inline-flex rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+    <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
       未設定
     </span>
   );
@@ -1525,7 +1526,7 @@ function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) 
   return (
     <ModalShell title={`薪制設定：${staff.full_name}`} onClose={onClose}>
       <div className="space-y-4">
-        <div className="rounded-md border border-[#E0DCD6] bg-[#F5F1EC]/40 px-3 py-2 text-sm">
+        <div className="rounded-md border border-border bg-background/40 px-3 py-2 text-sm">
           目前生效：
           {current ? (
             <span className="font-medium text-foreground">
@@ -1548,8 +1549,8 @@ function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) 
                   onClick={() => setEmploymentType(t)}
                   className={`flex items-center justify-between rounded-md border p-3 text-left text-sm transition-colors ${
                     active
-                      ? "border-accent bg-[#F5F1EC] font-medium text-foreground"
-                      : "border-[#E0DCD6] bg-white text-foreground hover:border-accent/50"
+                      ? "border-accent bg-background font-medium text-foreground"
+                      : "border-border bg-white text-foreground hover:border-accent/50"
                   }`}
                 >
                   {EMPLOYMENT_TYPE_LABEL[t]}
@@ -1575,7 +1576,7 @@ function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) 
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder={employmentType === "monthly" ? "例:36000" : "例:1800"}
-                className={fieldErrors?.amount ? "border-[#FCA5A5]" : ""}
+                className={fieldErrors?.amount ? "border-danger-line" : ""}
               />
               <span className="shrink-0 text-sm text-muted-foreground">
                 {AMOUNT_UNIT_LABEL[employmentType]}
@@ -1590,7 +1591,7 @@ function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) 
               type="date"
               value={effectiveFrom}
               onChange={(e) => setEffectiveFrom(e.target.value)}
-              className={`mt-1 ${fieldErrors?.effectiveFrom ? "border-[#FCA5A5]" : ""}`}
+              className={`mt-1 ${fieldErrors?.effectiveFrom ? "border-danger-line" : ""}`}
             />
             <FieldError msg={fieldErrors?.effectiveFrom?.[0]} />
           </div>
@@ -1616,7 +1617,7 @@ function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) 
         {history.length > 0 && (
           <div>
             <div className="mb-1.5 text-xs font-medium text-muted-foreground">歷史紀錄</div>
-            <div className="max-h-40 divide-y divide-[#F0EBE4] overflow-y-auto rounded-md border border-[#E0DCD6] bg-white text-sm">
+            <div className="max-h-40 divide-y divide-divider overflow-y-auto rounded-md border border-border bg-white text-sm">
               {history.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
                   <span className="font-mono text-xs text-muted-foreground">{p.effective_from}</span>
@@ -1625,7 +1626,7 @@ function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) 
                   </span>
                   {p.note && <span className="text-xs text-muted-foreground">{p.note}</span>}
                   {p.id === current?.id && (
-                    <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 text-[11px] text-[#4A7C59]">
+                    <span className="rounded-full border border-success-line bg-success-soft px-1.5 text-[11px] text-success">
                       目前
                     </span>
                   )}
@@ -1704,7 +1705,7 @@ function ResetModal({
   return (
     <ModalShell title={`重設密碼：${staff.full_name}`} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <div className="rounded-md border border-[#E0DCD6] bg-[#F5F1EC]/40 px-3 py-2 text-sm text-muted-foreground">
+        <div className="rounded-md border border-border bg-background/40 px-3 py-2 text-sm text-muted-foreground">
           帳號：<span className="font-mono">{staff.username ?? staff.email ?? "—"}</span>
         </div>
         <div>
@@ -1719,18 +1720,18 @@ function ResetModal({
           />
           <FieldError msg={state?.fieldErrors?.password?.[0]} />
           {savedPassword && (
-            <div className="mt-2 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2.5 text-sm text-[#4A7C59]">
+            <div className="mt-2 rounded-md border border-success-line bg-success-soft px-3 py-2.5 text-sm text-success">
               <div className="mb-1 font-medium">
                 已重設「{staff.full_name}」的密碼，請當面或透過 LINE 告知本人。
               </div>
               <div className="flex items-center justify-between gap-2">
-                <code className="break-all rounded border border-[#A7F3D0] bg-white px-2 py-1 font-mono text-sm text-foreground">
+                <code className="break-all rounded border border-success-line bg-white px-2 py-1 font-mono text-sm text-foreground">
                   {savedPassword}
                 </code>
                 <button
                   type="button"
                   onClick={copyPassword}
-                  className="inline-flex shrink-0 items-center rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
+                  className="inline-flex shrink-0 items-center rounded-md border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
                 >
                   {copied ? "已複製" : "複製"}
                 </button>
@@ -1792,16 +1793,16 @@ function NotifyModal({
     <ModalShell title={`LINE 通知設定：${staff.full_name}`} onClose={onClose}>
       <div className="space-y-4">
         {staff.line_bound ? (
-          <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-sm text-[#4A7C59]">
+          <div className="rounded-md border border-success-line bg-success-soft px-3 py-2 text-sm text-success">
             已綁定 LINE — 勾選的通知會即時傳到本人的 LINE。
           </div>
         ) : (
-          <div className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+          <div className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
             還沒綁定 LINE — 設定會先保留，等本人到「我的帳號」完成綁定後生效。
           </div>
         )}
 
-        <div className="divide-y divide-[#F0EBE4] rounded-md border border-[#E0DCD6] bg-white">
+        <div className="divide-y divide-divider rounded-md border border-border bg-white">
           {NOTIFICATION_CATEGORIES.map((cat) => {
             const on = prefs[cat.key];
             return (
@@ -1818,7 +1819,7 @@ function NotifyModal({
                       [cat.key]: e.target.checked,
                     }))
                   }
-                  className="size-5 shrink-0 accent-[#003153]"
+                  className="size-5 shrink-0 accent-primary"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-foreground">
@@ -1848,7 +1849,7 @@ function NotifyModal({
               onClick={() =>
                 setPrefs({ ...ROLE_RECOMMENDED_PREFS[role] })
               }
-              className="border-[#E0DCD6]"
+              className="border-border"
             >
               套用建議值
             </Button>

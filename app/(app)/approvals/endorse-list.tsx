@@ -35,9 +35,9 @@ export function EndorseList({ logs }: { logs: LogRow[] }) {
       </div>
 
       {logs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-20 text-center">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
           <CheckCircle2
-            className="mb-3 size-14 text-[#E0DCD6]"
+            className="mb-3 size-14 text-border"
             strokeWidth={1.5}
             aria-hidden
           />
@@ -52,7 +52,7 @@ export function EndorseList({ logs }: { logs: LogRow[] }) {
             <li key={l.id}>
               <Link
                 href={`/approvals/${l.id}`}
-                className="block rounded-lg border border-[#E0DCD6] bg-card p-4 transition-colors hover:border-accent md:p-5"
+                className="block rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent md:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -72,8 +72,8 @@ export function EndorseList({ logs }: { logs: LogRow[] }) {
                   <span
                     className={
                       l.status === "approved"
-                        ? "rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-xs text-[#4A7C59]"
-                        : "rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]"
+                        ? "rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-xs text-success"
+                        : "rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong"
                     }
                   >
                     {l.status === "approved" ? "已核定" : "核定中"}

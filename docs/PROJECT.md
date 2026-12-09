@@ -314,15 +314,19 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 ## 設計原則（簡述；詳見 `.claude/agents/frontend-designer.md`）
 
-### 配色（裕民品牌）
-- 主：深邃海軍藍 `#003153`（headers、按鈕、sidebar）
-- 背景：暖米白 `#F5F1EC`（不用 `#f8f9fa` 冷灰）
-- 內文：中性棕灰 `#5A5050`（不用純黑）
-- Accent：溫銅金 `#A07850`（每頁最多一處）
+### 配色（裕民品牌，2026-12-09 改為「C3 亮紅銅」定版）
+- 主：深海軍藍 `#002B4E`（headers、主按鈕）；背景：淺米白 `#F8F7F5`；內文：藍黑 `#26313D`
+- 重點色分兩個：**深銅 `#8B532F`**（`accent`，淺底上的字與按鈕）、**亮紅銅 `#CE8456`**（`copper`，可以當線條與邊框，淺底上不當字 — 2026-12-09 Evelyn 放寬，原本寫「只放深藍底上，每頁最多一處」，兩條都拿掉）
+- 輔助面色：淺藍灰 `#E9EEF3`（`secondary`）、淺紅銅 `#FDEEE6`（`copper-soft`）
+- **色值只寫在 `app/globals.css`**，頁面一律用色名（`bg-surface`、`text-muted-foreground`、`border-warning-line`…）；
+  吃不到 CSS 變數的地方（PDF、LINE、canvas、inline style）用 `lib/brand-colors.ts`。
+  寫死 `[#hex]` 會被 CI 的 `npm run lint:colors` 擋；舊分支合併前跑 `node scripts/color-tokens-codemod.mjs` 自動換。
+  完整色名表在 `.claude/agents/frontend-designer.md`。
+- 標題（h1–h3）預設深藍，寫在 `@layer base`，所以標題自己加的 `text-*` class 會生效。
 
 ### 反 SaaS 模板規則
 - ❌ `rounded-xl` 到處用 → ✅ `rounded-md` 為主
-- ❌ `shadow-lg` 浮動效果 → ✅ 邊框 `#E0DCD6`
+- ❌ `shadow-lg` 浮動效果 → ✅ 邊框 `border-border`
 - ❌ AI 預設藍色按鈕 → ✅ 深海軍藍主按鈕
 
 ## 驗證方式

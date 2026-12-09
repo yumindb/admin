@@ -38,10 +38,10 @@ export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
 };
 
 export const LEAVE_STATUS_CLS: Record<LeaveStatus, string> = {
-  pending: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]",
-  approved: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]",
-  rejected: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]",
-  cancelled: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]",
+  pending: "bg-warning-soft text-warning border-warning-line",
+  approved: "bg-success-soft text-success border-success-line",
+  rejected: "bg-danger-soft text-destructive border-danger-line",
+  cancelled: "bg-muted text-muted-foreground border-border",
 };
 
 export const ROLE_LABEL: Record<UserRole, string> = {

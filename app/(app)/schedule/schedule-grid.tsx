@@ -114,7 +114,7 @@ export function ScheduleGrid({
     <div className="space-y-4">
       {/* 週導覽 + 工具列 */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex items-center rounded-md border border-[#E0DCD6] bg-white">
+        <div className="inline-flex items-center rounded-md border border-border bg-white">
           <Link href={`/schedule?week=${prevWeek}`} className="px-2 py-2 text-muted-foreground hover:text-accent" title="上一週">
             <ChevronLeft className="size-4" />
           </Link>
@@ -135,7 +135,7 @@ export function ScheduleGrid({
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="h-9 rounded-md border border-[#E0DCD6] bg-white px-2 text-sm"
+          className="h-9 rounded-md border border-border bg-white px-2 text-sm"
         >
           <option value="all">全部角色</option>
           <option value="site_supervisor">工地主任</option>
@@ -147,7 +147,7 @@ export function ScheduleGrid({
           <select
             value={companyFilter}
             onChange={(e) => setCompanyFilter(e.target.value)}
-            className="h-9 rounded-md border border-[#E0DCD6] bg-white px-2 text-sm"
+            className="h-9 rounded-md border border-border bg-white px-2 text-sm"
           >
             <option value="all">全部公司</option>
             {companies.map((c) => (
@@ -175,11 +175,11 @@ export function ScheduleGrid({
       )}
 
       {/* 格子 */}
-      <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[56rem] border-collapse text-sm">
           <thead>
-            <tr className="bg-[#F5F1EC]/60 text-xs text-muted-foreground">
-              <th className="sticky left-0 z-10 w-40 bg-[#F5F1EC] px-3 py-2 text-left font-medium">人員</th>
+            <tr className="bg-background/60 text-xs text-muted-foreground">
+              <th className="sticky left-0 z-10 w-40 bg-background px-3 py-2 text-left font-medium">人員</th>
               {dates.map((d) => {
                 const h = holidayByDate.get(d);
                 const wd = isoWeekday(d);
@@ -187,21 +187,21 @@ export function ScheduleGrid({
                 return (
                   <th
                     key={d}
-                    className={`px-2 py-2 text-center font-medium ${d === today ? "text-accent" : ""} ${off ? "bg-[#EFEAE3]/70" : ""}`}
+                    className={`px-2 py-2 text-center font-medium ${d === today ? "text-accent" : ""} ${off ? "bg-surface-hover/70" : ""}`}
                   >
                     <div>{WEEKDAY_LABEL[wd]}</div>
                     <div className={`text-sm ${d === today ? "font-semibold" : "text-foreground"}`}>{shortDateLabel(d)}</div>
-                    {h && <div className="mt-0.5 truncate text-[11px] text-[#92400E]">{h.name}</div>}
+                    {h && <div className="mt-0.5 truncate text-[11px] text-warning-strong">{h.name}</div>}
                   </th>
                 );
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EBE4]">
+          <tbody className="divide-y divide-divider">
             {visibleStaff.map((s) => {
               const byDate = grouped.get(s.id);
               return (
-                <tr key={s.id} className="hover:bg-[#F5F1EC]/30">
+                <tr key={s.id} className="hover:bg-background/30">
                   <td className="sticky left-0 z-10 bg-card px-3 py-1.5">
                     <div className="truncate font-medium text-primary">{s.name}</div>
                     <div className="text-[11px] text-muted-foreground">
@@ -215,7 +215,7 @@ export function ScheduleGrid({
                     const off = h ? !h.is_workday : isoWeekday(d) >= 6;
                     const dayOff = dayOffByKey.get(`${s.id}|${d}`);
                     return (
-                      <td key={d} className={`p-1 align-top ${off ? "bg-[#EFEAE3]/40" : ""}`}>
+                      <td key={d} className={`p-1 align-top ${off ? "bg-surface-hover/40" : ""}`}>
                         <button
                           type="button"
                           disabled={!canEdit}
@@ -224,16 +224,16 @@ export function ScheduleGrid({
                             canEdit ? "hover:border-accent" : "cursor-default"
                           } ${
                             list.length > 0
-                              ? "border-[#E0DCD6] bg-white"
+                              ? "border-border bg-white"
                               : dayOff
-                                ? "border-dashed border-[#D97706]/50 bg-[#FFFBEB]/60"
-                                : "border-dashed border-[#E0DCD6]/80 bg-transparent"
+                                ? "border-dashed border-warning/50 bg-warning-soft/60"
+                                : "border-dashed border-border/80 bg-transparent"
                           }`}
                           title={dayOff ? `本人排休${dayOff.note ? `:${dayOff.note}` : ""}` : canEdit ? "點一下排班" : undefined}
                         >
                           {list.length === 0 ? (
                             dayOff ? (
-                              <span className="text-[11px] text-[#92400E]">休{dayOff.note ? "・" + dayOff.note : ""}</span>
+                              <span className="text-[11px] text-warning-strong">休{dayOff.note ? "・" + dayOff.note : ""}</span>
                             ) : (
                               <span className="text-[11px] text-muted-foreground/60">{canEdit ? "＋" : "—"}</span>
                             )
@@ -250,7 +250,7 @@ export function ScheduleGrid({
                             ))
                           )}
                           {list.length > 0 && dayOff && (
-                            <span className="text-[10px] text-[#92400E]">本人有排休</span>
+                            <span className="text-[10px] text-warning-strong">本人有排休</span>
                           )}
                         </button>
                       </td>
@@ -277,7 +277,7 @@ export function ScheduleGrid({
           </span>
         ))}
         <span>灰底 = 休息日／例假日／國定假日</span>
-        <span className="text-[#92400E]">休 = 本人排休(可以照排,存檔會再問)</span>
+        <span className="text-warning-strong">休 = 本人排休(可以照排,存檔會再問)</span>
       </div>
 
       {editing && (
@@ -330,10 +330,10 @@ export function ScheduleGrid({
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="w-full max-w-lg rounded-lg border border-[#E0DCD6] bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-[#E0DCD6] px-5 py-3">
+      <div className="w-full max-w-lg rounded-lg border border-border bg-card shadow-lg" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 className="text-base font-semibold text-primary">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-[#F5F1EC] hover:text-foreground">
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground">
             <X className="size-4" />
           </button>
         </div>
@@ -343,7 +343,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-const selectCls = "h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-2 text-sm";
+const selectCls = "h-10 w-full rounded-md border border-border bg-white px-2 text-sm";
 
 /* ------------------------------------------------------------------ */
 /* 某人某天                                                            */
@@ -430,13 +430,13 @@ function DayEditor({
 
         <div className="space-y-2">
           {rows.map((r, i) => (
-            <div key={r.key} className="space-y-2 rounded-md border border-[#F0EBE4] bg-white p-3">
+            <div key={r.key} className="space-y-2 rounded-md border border-divider bg-white p-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">第 {i + 1} 段</span>
                 <button
                   type="button"
                   onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] px-2 py-0.5 text-xs text-[#B91C1C] hover:bg-[#FEF2F2]"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs text-destructive hover:bg-danger-soft"
                 >
                   <Trash2 className="size-3" /> 移除
                 </button>
@@ -493,7 +493,7 @@ function DayEditor({
               onClick={() =>
                 setRows([...rows, { key: Date.now(), shiftTemplateId: defaultTemplate, startTime: "", endTime: "", caseId: null }])
               }
-              className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
             >
               <Plus className="size-3" /> 再加一段（兩頭班）
             </button>
@@ -506,7 +506,7 @@ function DayEditor({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <Button type="button" variant="outline" onClick={() => save([])} disabled={isPending || existing.length === 0} className="text-[#B91C1C]">
+          <Button type="button" variant="outline" onClick={() => save([])} disabled={isPending || existing.length === 0} className="text-destructive">
             清掉這天
           </Button>
           <div className="flex items-center gap-2">
@@ -587,7 +587,7 @@ function FillWeekDialog({
                   key={wd}
                   type="button"
                   onClick={() => setWeekdays(on ? weekdays.filter((x) => x !== wd) : [...weekdays, wd].sort())}
-                  className={`rounded-md border px-3 py-1.5 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "border-[#E0DCD6] bg-white text-foreground"}`}
+                  className={`rounded-md border px-3 py-1.5 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground"}`}
                 >
                   {WEEKDAY_LABEL[wd]}
                 </button>
@@ -603,7 +603,7 @@ function FillWeekDialog({
               <button type="button" className="text-muted-foreground underline-offset-4 hover:underline" onClick={() => setSelected(new Set())}>全不選</button>
             </div>
           </div>
-          <div className="mt-1 max-h-48 divide-y divide-[#F0EBE4] overflow-y-auto rounded-md border border-[#E0DCD6] bg-white">
+          <div className="mt-1 max-h-48 divide-y divide-divider overflow-y-auto rounded-md border border-border bg-white">
             {staff.map((s) => (
               <label key={s.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm">
                 <input
@@ -615,7 +615,7 @@ function FillWeekDialog({
                     else next.delete(s.id);
                     setSelected(next);
                   }}
-                  className="size-4 accent-[#003153]"
+                  className="size-4 accent-primary"
                 />
                 <span className="text-foreground">{s.name}</span>
                 <span className="text-xs text-muted-foreground">{ROLE_LABEL[s.role] ?? s.role}</span>

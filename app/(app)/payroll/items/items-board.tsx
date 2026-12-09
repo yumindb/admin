@@ -44,7 +44,7 @@ export type ItemsPerson = {
 };
 
 const GROUPS: RosterGroup[] = ["site", "office"];
-const RED = "text-[#B91C1C]";
+const RED = "text-destructive";
 
 type DialogState =
   | { type: "line"; person: ItemsPerson; line?: PayLine }
@@ -119,8 +119,8 @@ export function ItemsBoard({
           <p className="mt-1.5 text-sm text-muted-foreground">每個人這個月除了本薪以外，要加什麼、扣什麼。月結會照這裡帶入。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-10 items-center rounded-md border border-[#E0DCD6] bg-white">
-            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent" aria-label="上個月">
+          <div className="inline-flex h-10 items-center rounded-md border border-border bg-white">
+            <button type="button" onClick={() => goMonth(-1)} className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-accent" aria-label="上個月">
               <ChevronLeft className="size-4" />
             </button>
             <span className="min-w-[6.5rem] px-1 text-center text-sm font-medium text-primary">
@@ -130,7 +130,7 @@ export function ItemsBoard({
               type="button"
               onClick={() => goMonth(1)}
               disabled={month > thisMonth}
-              className="flex h-full w-9 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+              className="flex h-full w-9 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
               aria-label="下個月"
             >
               <ChevronRight className="size-4" />
@@ -139,7 +139,7 @@ export function ItemsBoard({
           <button
             type="button"
             onClick={() => setDialog({ type: "catalog" })}
-            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#5A5050] transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
           >
             <SlidersHorizontal className="size-4" /> 項目設定
           </button>
@@ -147,13 +147,13 @@ export function ItemsBoard({
       </div>
 
       {/* 這個月的合計 */}
-      <div className="mb-6 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-md border border-[#E0DCD6] bg-card px-5 py-4">
+      <div className="mb-6 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-md border border-border bg-card px-5 py-4">
         <Stat label="加項" value={formatSigned(sum.add)} />
         <Stat label="扣項" value={formatSigned(-sum.deduct)} tone={sum.deduct > 0 ? "red" : undefined} />
         <Stat label="勞健保" value={formatSigned(-sum.insurance)} tone={sum.insurance > 0 ? "red" : undefined} />
-        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs text-[#8A847C]">
+        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           {sum.unset > 0 && (
-            <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-[#92400E]">
+            <span className="rounded-full border border-warning-line bg-warning-soft px-2.5 py-0.5 text-warning-strong">
               {sum.unset} 人還沒設定勞健保
             </span>
           )}
@@ -164,7 +164,7 @@ export function ItemsBoard({
       </div>
 
       {people.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+        <div className="rounded-md border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           名單是空的。到「出勤登記」按右上角「調整名單」，把要算薪水的人勾起來。
         </div>
       ) : (
@@ -176,7 +176,7 @@ export function ItemsBoard({
               <section key={g}>
                 <div className="mb-3 flex items-baseline gap-2">
                   <h2 className="text-sm font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</h2>
-                  <span className="text-xs text-[#8A847C]">{list.length} 人</span>
+                  <span className="text-xs text-muted-foreground">{list.length} 人</span>
                 </div>
                 <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                   {list.map((c) => (
@@ -234,7 +234,7 @@ export function ItemsBoard({
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "red" }) {
   return (
     <span className="inline-flex items-baseline gap-2">
-      <span className="text-xs text-[#8A847C]">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span className={`font-serif text-xl font-semibold tabular-nums ${tone === "red" ? RED : "text-primary"}`}>{value}</span>
     </span>
   );
@@ -242,7 +242,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "re
 
 function RecurringTag() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#E6D9CA] bg-[#FAF5EF] px-1.5 py-px text-[11px] font-medium text-accent">
+    <span className="inline-flex items-center gap-1 rounded-full border border-copper-line bg-surface px-1.5 py-px text-[11px] font-medium text-accent">
       <Repeat className="size-3" strokeWidth={2} />
       每月
     </span>
@@ -285,23 +285,23 @@ function PersonCard({
   onInsurance: () => void;
 }) {
   const rowCls =
-    "flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors enabled:hover:bg-[#FAF7F2] disabled:cursor-default";
+    "flex w-full items-center gap-3 px-5 py-2.5 text-left transition-colors enabled:hover:bg-surface disabled:cursor-default";
   return (
-    <article className="overflow-hidden rounded-md border border-[#E0DCD6] bg-card">
+    <article className="overflow-hidden rounded-md border border-border bg-card">
       <header className="flex items-end justify-between gap-4 px-5 pb-3.5 pt-4">
         <div className="min-w-0">
           <h3 className="truncate text-base font-semibold text-primary">{person.name}</h3>
-          <p className={`mt-0.5 text-xs ${person.pay ? "text-[#8A847C]" : "text-[#92400E]"}`}>{payText(person.pay)}</p>
+          <p className={`mt-0.5 text-xs ${person.pay ? "text-muted-foreground" : "text-warning-strong"}`}>{payText(person.pay)}</p>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[11px] tracking-wider text-[#8A847C]">本薪以外</div>
+          <div className="text-[11px] tracking-wider text-muted-foreground">本薪以外</div>
           <div className={`font-serif text-2xl font-semibold leading-tight tabular-nums ${net < 0 ? RED : "text-primary"}`}>
             {formatSigned(net)}
           </div>
         </div>
       </header>
 
-      <ul className="divide-y divide-[#F0EBE4] border-t border-[#F0EBE4]">
+      <ul className="divide-y divide-divider border-t border-divider">
         {lines.map((l) => (
           <li key={l.key}>
             <button
@@ -314,7 +314,7 @@ function PersonCard({
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span className="text-sm text-foreground">{l.name}</span>
                 {l.scope === "recurring" && <RecurringTag />}
-                {l.note && <span className="truncate text-xs text-[#8A847C]">{l.note}</span>}
+                {l.note && <span className="truncate text-xs text-muted-foreground">{l.note}</span>}
               </span>
               <span className={`shrink-0 text-sm font-medium tabular-nums ${l.kind === "deduct" ? RED : "text-foreground"}`}>
                 {formatSigned(l.kind === "deduct" ? -l.amount : l.amount)}
@@ -327,12 +327,12 @@ function PersonCard({
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="text-sm text-foreground">勞健保</span>
               {insuranceUnset ? (
-                <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-px text-[11px] text-[#92400E]">還沒設定</span>
+                <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-px text-[11px] text-warning-strong">還沒設定</span>
               ) : (
-                <span className="truncate text-xs text-[#8A847C]">{insuranceText}</span>
+                <span className="truncate text-xs text-muted-foreground">{insuranceText}</span>
               )}
             </span>
-            <span className={`shrink-0 text-sm font-medium tabular-nums ${insuranceTotal > 0 ? RED : "text-[#C9C3BB]"}`}>
+            <span className={`shrink-0 text-sm font-medium tabular-nums ${insuranceTotal > 0 ? RED : "text-faint"}`}>
               {insuranceUnset ? "—" : formatSigned(-insuranceTotal)}
             </span>
           </button>
@@ -340,7 +340,7 @@ function PersonCard({
       </ul>
 
       {!readOnly && (
-        <footer className="border-t border-[#F0EBE4] px-3 py-1.5">
+        <footer className="border-t border-divider px-3 py-1.5">
           <button
             type="button"
             onClick={onAdd}
@@ -369,7 +369,7 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex w-full overflow-hidden rounded-md border border-[#E0DCD6] bg-white text-sm">
+    <div className="inline-flex w-full overflow-hidden rounded-md border border-border bg-white text-sm">
       {options.map((o) => (
         <button
           key={o.value}
@@ -377,7 +377,7 @@ function Segmented<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={`h-10 flex-1 px-2 font-medium transition-colors ${
-            value === o.value ? "bg-primary text-primary-foreground" : "text-[#5A5050] hover:bg-[#F5F1EC]"
+            value === o.value ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-background"
           }`}
         >
           {o.label}
@@ -464,11 +464,11 @@ function LineDialog({
         <>
           {line ? (
             confirmDelete ? (
-              <Button type="button" variant="outline" onClick={remove} disabled={isPending} className="border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEF2F2]">
+              <Button type="button" variant="outline" onClick={remove} disabled={isPending} className="border-danger-line text-destructive hover:bg-danger-soft">
                 確定刪除
               </Button>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="text-sm text-[#8A847C] underline-offset-4 hover:text-[#B91C1C] hover:underline">
+              <button type="button" onClick={() => setConfirmDelete(true)} className="text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline">
                 刪除這一筆
               </button>
             )
@@ -476,7 +476,7 @@ function LineDialog({
             <span />
           )}
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose} className="border-[#E0DCD6]">取消</Button>
+            <Button type="button" variant="outline" onClick={onClose} className="border-border">取消</Button>
             <Button type="button" onClick={save} disabled={isPending}>{isPending ? "儲存中…" : "儲存"}</Button>
           </div>
         </>
@@ -484,7 +484,7 @@ function LineDialog({
     >
       <div className="space-y-5">
         {!line && monthLocked && (
-          <p className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+          <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
             {mo} 月已經結算鎖定，這裡只能加「每個月固定」的項目，從還沒結算的月份開始算。
           </p>
         )}
@@ -510,7 +510,7 @@ function LineDialog({
               if (list.length === 0) return null;
               return (
                 <div key={kind}>
-                  <div className={`mb-1.5 text-xs font-medium tracking-wider ${kind === "deduct" ? RED : "text-[#4A7C59]"}`}>
+                  <div className={`mb-1.5 text-xs font-medium tracking-wider ${kind === "deduct" ? RED : "text-success"}`}>
                     {PAY_ITEM_KIND_LABEL[kind]}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -523,7 +523,7 @@ function LineDialog({
                         className={`h-9 rounded-md border px-3 text-sm transition-colors ${
                           itemId === i.id
                             ? "border-primary bg-primary text-primary-foreground"
-                            : "border-[#E0DCD6] bg-white text-[#5A5050] hover:border-accent hover:text-accent"
+                            : "border-border bg-white text-foreground hover:border-accent hover:text-accent"
                         }`}
                       >
                         {i.name}
@@ -535,7 +535,7 @@ function LineDialog({
             })}
             {choices.length === 0 && <p className="text-sm text-muted-foreground">還沒有任何項目。</p>}
           </div>
-          <button type="button" onClick={onOpenCatalog} className="mt-2.5 text-xs text-[#8A847C] underline-offset-4 hover:text-accent hover:underline">
+          <button type="button" onClick={onOpenCatalog} className="mt-2.5 text-xs text-muted-foreground underline-offset-4 hover:text-accent hover:underline">
             找不到要的項目？到項目設定新增
           </button>
         </div>
@@ -571,7 +571,7 @@ function LineDialog({
         </div>
 
         {willOverwrite && (
-          <p className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+          <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning-strong">
             {person.name} 已經有這個每月固定項目，儲存後會改成新的金額。
           </p>
         )}
@@ -646,7 +646,7 @@ function InsuranceDialog({
         <>
           <span />
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose} className="border-[#E0DCD6]">取消</Button>
+            <Button type="button" variant="outline" onClick={onClose} className="border-border">取消</Button>
             <Button type="button" onClick={save} disabled={isPending}>{isPending ? "儲存中…" : "儲存"}</Button>
           </div>
         </>
@@ -668,7 +668,7 @@ function InsuranceDialog({
                   id="ins-salary"
                   value={salary}
                   onChange={(e) => setSalary(Number(e.target.value))}
-                  className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm tabular-nums text-foreground focus:border-primary focus:outline-none"
+                  className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm tabular-nums text-foreground focus:border-primary focus:outline-none"
                 >
                   {grades.map((g) => (
                     <option key={g} value={g}>
@@ -679,12 +679,12 @@ function InsuranceDialog({
               </div>
               <div>
                 <Label className="mb-1.5 block">健保眷屬</Label>
-                <div className="inline-flex h-10 items-center rounded-md border border-[#E0DCD6] bg-white">
+                <div className="inline-flex h-10 items-center rounded-md border border-border bg-white">
                   <button
                     type="button"
                     onClick={() => setDependents(Math.max(0, dependents - 1))}
                     disabled={dependents <= 0}
-                    className="flex h-full w-10 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+                    className="flex h-full w-10 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
                     aria-label="少一位眷屬"
                   >
                     <Minus className="size-4" />
@@ -694,7 +694,7 @@ function InsuranceDialog({
                     type="button"
                     onClick={() => setDependents(Math.min(maxDep, dependents + 1))}
                     disabled={dependents >= maxDep}
-                    className="flex h-full w-10 items-center justify-center text-[#8A847C] hover:text-accent disabled:opacity-30"
+                    className="flex h-full w-10 items-center justify-center text-muted-foreground hover:text-accent disabled:opacity-30"
                     aria-label="多一位眷屬"
                   >
                     <Plus className="size-4" />
@@ -702,25 +702,25 @@ function InsuranceDialog({
                 </div>
               </div>
             </div>
-            <p className="-mt-2 text-xs text-[#8A847C]">眷屬是跟著這個人一起保健保的家人，最多算 {maxDep} 位。</p>
+            <p className="-mt-2 text-xs text-muted-foreground">眷屬是跟著這個人一起保健保的家人，最多算 {maxDep} 位。</p>
 
-            <dl className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3 text-sm">
+            <dl className="rounded-md border border-border bg-surface px-4 py-3 text-sm">
               <div className="flex items-baseline justify-between py-1">
-                <dt className="text-[#5A5050]">勞保（含就保）</dt>
+                <dt className="text-foreground">勞保（含就保）</dt>
                 <dd className="tabular-nums text-foreground">{formatNTD(breakdown.labor)}</dd>
               </div>
               <div className="flex items-baseline justify-between py-1">
-                <dt className="text-[#5A5050]">
+                <dt className="text-foreground">
                   健保
                   {breakdown.heads > 1 && (
-                    <span className="ml-2 text-xs text-[#8A847C]">
+                    <span className="ml-2 text-xs text-muted-foreground">
                       {formatNTD(breakdown.healthPerHead)} × {breakdown.heads} 人
                     </span>
                   )}
                 </dt>
                 <dd className="tabular-nums text-foreground">{formatNTD(breakdown.health)}</dd>
               </div>
-              <div className="mt-1 flex items-baseline justify-between border-t border-[#E0DCD6] pt-2">
+              <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2">
                 <dt className="font-medium text-primary">每月扣</dt>
                 <dd className="font-serif text-xl font-semibold tabular-nums text-primary">{formatNTD(breakdown.total)}</dd>
               </div>
@@ -744,12 +744,12 @@ function InsuranceDialog({
               />
               <span className="text-sm text-muted-foreground">元</span>
             </div>
-            <p className="mt-2 text-xs text-[#8A847C]">月中到職、離職要按天數算的月份，或金額跟級距表對不上時用這個。</p>
+            <p className="mt-2 text-xs text-muted-foreground">月中到職、離職要按天數算的月份，或金額跟級距表對不上時用這個。</p>
           </div>
         )}
 
         {mode === "none" && (
-          <p className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3 text-sm text-[#5A5050]">
+          <p className="rounded-md border border-border bg-surface px-4 py-3 text-sm text-foreground">
             這個人的勞健保不在公司保（例如在工會投保），薪水不扣。
           </p>
         )}
@@ -797,8 +797,8 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
       onClose={onClose}
       footer={
         <>
-          <span className="text-xs text-[#8A847C]">勞健保不用加在這裡，系統會照每個人的投保級距自動算。</span>
-          <Button type="button" variant="outline" onClick={onClose} className="shrink-0 border-[#E0DCD6]">完成</Button>
+          <span className="text-xs text-muted-foreground">勞健保不用加在這裡，系統會照每個人的投保級距自動算。</span>
+          <Button type="button" variant="outline" onClick={onClose} className="shrink-0 border-border">完成</Button>
         </>
       }
     >
@@ -807,10 +807,10 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
           const list = sorted.filter((i) => i.kind === kind);
           return (
             <div key={kind}>
-              <div className={`mb-1 text-xs font-semibold tracking-wider ${kind === "deduct" ? RED : "text-[#4A7C59]"}`}>
+              <div className={`mb-1 text-xs font-semibold tracking-wider ${kind === "deduct" ? RED : "text-success"}`}>
                 {PAY_ITEM_KIND_LABEL[kind]}
               </div>
-              <ul className="divide-y divide-[#F0EBE4] border-y border-[#F0EBE4]">
+              <ul className="divide-y divide-divider border-y border-divider">
                 {list.map((i) => (
                   <li key={i.id} className="flex min-h-11 items-center gap-2 py-1.5">
                     {editingId === i.id ? (
@@ -833,7 +833,7 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
                           value={editKind}
                           onChange={(e) => setEditKind(e.target.value as PayItemKind)}
                           aria-label="加項或扣項"
-                          className="h-8 shrink-0 rounded-md border border-[#E0DCD6] bg-white px-1.5 text-xs text-[#5A5050]"
+                          className="h-8 shrink-0 rounded-md border border-border bg-white px-1.5 text-xs text-foreground"
                         >
                           {PAY_ITEM_KINDS.map((k) => (
                             <option key={k} value={k}>
@@ -849,13 +849,13 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
                         >
                           存
                         </button>
-                        <button type="button" onClick={() => setEditingId(null)} className="shrink-0 text-xs text-[#8A847C] hover:text-accent">
+                        <button type="button" onClick={() => setEditingId(null)} className="shrink-0 text-xs text-muted-foreground hover:text-accent">
                           取消
                         </button>
                       </>
                     ) : (
                       <>
-                        <span className={`min-w-0 flex-1 truncate text-sm ${i.is_active ? "text-foreground" : "text-[#C9C3BB] line-through"}`}>{i.name}</span>
+                        <span className={`min-w-0 flex-1 truncate text-sm ${i.is_active ? "text-foreground" : "text-faint line-through"}`}>{i.name}</span>
                         {!readOnly && (
                           <>
                             <button
@@ -865,7 +865,7 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
                                 setEditName(i.name);
                                 setEditKind(i.kind);
                               }}
-                              className="shrink-0 text-xs text-[#8A847C] underline-offset-4 hover:text-accent hover:underline"
+                              className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:text-accent hover:underline"
                             >
                               修改
                             </button>
@@ -878,7 +878,7 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
                                   i.is_active ? `已停用「${i.name}」` : `已啟用「${i.name}」`,
                                 )
                               }
-                              className="shrink-0 text-xs text-[#8A847C] underline-offset-4 hover:text-accent hover:underline"
+                              className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:text-accent hover:underline"
                             >
                               {i.is_active ? "停用" : "啟用"}
                             </button>
@@ -896,7 +896,7 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
       </div>
 
       {!readOnly && (
-        <div className="mt-6 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3.5">
+        <div className="mt-6 rounded-md border border-border bg-surface px-4 py-3.5">
           <Label htmlFor="new-item" className="mb-1.5 block">新增項目</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Input

@@ -201,7 +201,7 @@ export default async function SignDelaysPage() {
       </p>
 
       {slowestStage && (
-        <div className="mb-6 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-sm text-[#92400E]">
+        <div className="mb-6 rounded-lg border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-strong">
           <strong>本週瓶頸：</strong>「{STAGE_LABEL[slowestStage.stage]}」關平均花
           <span className="mx-1 font-semibold tabular-nums">
             {fmtDays(slowestStage.avgCompletedDays!)}
@@ -216,7 +216,7 @@ export default async function SignDelaysPage() {
         {rows.map((r) => (
           <section
             key={r.stage}
-            className="rounded-lg border border-[#E0DCD6] bg-card p-5"
+            className="rounded-lg border border-border bg-card p-5"
           >
             <h2 className="text-base font-semibold text-primary">
               {STAGE_LABEL[r.stage]}
@@ -257,16 +257,16 @@ export default async function SignDelaysPage() {
           目前最久還在等的日誌
         </h2>
         {topPending.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-12 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
             目前沒有待簽日誌
           </div>
         ) : (
-          <ul className="divide-y divide-[#E0DCD6] rounded-lg border border-[#E0DCD6] bg-card">
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
             {topPending.map((p) => (
               <li key={p.id}>
                 <Link
                   href={`/approvals/${p.id}`}
-                  className="block px-4 py-3 transition-colors hover:bg-[#FAF7F2]"
+                  className="block px-4 py-3 transition-colors hover:bg-surface"
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
@@ -275,8 +275,8 @@ export default async function SignDelaysPage() {
                     <span
                       className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
                         p.daysWaiting >= 2
-                          ? "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
-                          : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
+                          ? "border-danger-line bg-danger-soft text-destructive"
+                          : "border-warning-line bg-warning-soft text-warning-strong"
                       }`}
                     >
                       等 {fmtDays(p.daysWaiting)}

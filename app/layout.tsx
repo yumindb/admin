@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { EnvRibbon } from "@/components/env-ribbon";
+import { BRAND } from "@/lib/brand-colors";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#003153",
+  themeColor: BRAND.navy,
 };
 
 export default function RootLayout({
@@ -57,7 +58,7 @@ export default function RootLayout({
           closeButton
           toastOptions={{
             classNames: {
-              toast: "border border-[#E0DCD6] rounded-md font-sans",
+              toast: "border border-border rounded-md font-sans",
             },
           }}
         />

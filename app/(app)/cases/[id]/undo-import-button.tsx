@@ -53,7 +53,7 @@ export function UndoImportButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 rounded-md px-3 text-sm text-[#B91C1C] underline-offset-2 hover:underline"
+        className="min-h-11 rounded-md px-3 text-sm text-destructive underline-offset-2 hover:underline"
       >
         撤銷此次匯入
       </button>

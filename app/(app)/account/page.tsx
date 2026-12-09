@@ -84,7 +84,7 @@ export default async function AccountPage() {
         修改密碼或檢視個人資料。如果忘記目前密碼，請聯絡辦公室助理或老闆協助重設。
       </p>
 
-      <section className="mb-8 rounded-lg border border-[#E0DCD6] bg-card p-5">
+      <section className="mb-8 rounded-lg border border-border bg-card p-5">
         <h2 className="mb-3 text-base font-semibold text-primary md:text-lg">
           基本資料
         </h2>
@@ -100,7 +100,7 @@ export default async function AccountPage() {
         </p>
       </section>
 
-      <section className="mb-8 rounded-lg border border-[#E0DCD6] bg-card p-5">
+      <section className="mb-8 rounded-lg border border-border bg-card p-5">
         <h2 className="mb-1 text-base font-semibold text-primary md:text-lg">
           LINE 通知
         </h2>
@@ -116,7 +116,7 @@ export default async function AccountPage() {
       </section>
 
       {canUseStamp && (
-        <section className="mb-8 rounded-lg border border-[#E0DCD6] bg-card p-5">
+        <section className="mb-8 rounded-lg border border-border bg-card p-5">
           <h2 className="mb-1 text-base font-semibold text-primary md:text-lg">
             簽名圖章
           </h2>
@@ -127,7 +127,7 @@ export default async function AccountPage() {
         </section>
       )}
 
-      <section className="rounded-lg border border-[#E0DCD6] bg-card p-5">
+      <section className="rounded-lg border border-border bg-card p-5">
         <h2 className="mb-1 text-base font-semibold text-primary md:text-lg">
           修改密碼
         </h2>
@@ -137,7 +137,7 @@ export default async function AccountPage() {
         <PasswordForm />
       </section>
 
-      <section className="mt-8 rounded-lg border border-[#E0DCD6] bg-card p-5">
+      <section className="mt-8 rounded-lg border border-border bg-card p-5">
         <h2 className="mb-1 text-base font-semibold text-primary md:text-lg">
           使用說明書
         </h2>

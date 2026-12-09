@@ -99,7 +99,7 @@ export function AttendanceReportClient({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-md border border-[#E0DCD6] bg-card p-4">
+      <section className="rounded-md border border-border bg-card p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
           <div>
             <label className="mb-1 block text-xs text-muted-foreground">起始日</label>
@@ -107,7 +107,7 @@ export function AttendanceReportClient({
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent"
+              className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent"
             />
           </div>
           <div>
@@ -116,7 +116,7 @@ export function AttendanceReportClient({
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent"
+              className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent"
             />
           </div>
           <div>
@@ -124,7 +124,7 @@ export function AttendanceReportClient({
             <select
               value={caseId}
               onChange={(e) => setCaseId(e.target.value)}
-              className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent"
+              className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent"
             >
               <option value="">全部案件</option>
               {cases.map((c) => (
@@ -139,7 +139,7 @@ export function AttendanceReportClient({
             <select
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
-              className="h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent"
+              className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent"
             >
               <option value="">全部人員</option>
               {users.map((u) => (
@@ -167,7 +167,7 @@ export function AttendanceReportClient({
               <Button
                 onClick={() => setBackfillOpen(true)}
                 variant="outline"
-                className="h-10 border-[#E0DCD6]"
+                className="h-10 border-border"
                 title="幫忘記打卡 / 手機沒電的同事補一筆"
               >
                 補登打卡
@@ -176,7 +176,7 @@ export function AttendanceReportClient({
           </div>
         </div>
         {error && (
-          <p className="mt-2 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+          <p className="mt-2 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
             {error}
           </p>
         )}
@@ -184,17 +184,17 @@ export function AttendanceReportClient({
 
       {/* 統計列 */}
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <span className="rounded-md bg-[#F5F1EC] px-3 py-1">
+        <span className="rounded-md bg-background px-3 py-1">
           總計 <span className="font-semibold tabular-nums">{rows.length}</span> 筆
         </span>
-        <span className="rounded-md bg-[#ECFDF5] px-3 py-1 text-[#15803D]">
+        <span className="rounded-md bg-success-soft px-3 py-1 text-success-strong">
           範圍內 <span className="font-semibold tabular-nums">{stats.inside}</span>
         </span>
-        <span className="rounded-md bg-[#FFFBEB] px-3 py-1 text-[#92400E]">
+        <span className="rounded-md bg-warning-soft px-3 py-1 text-warning-strong">
           超出 <span className="font-semibold tabular-nums">{stats.outside}</span>
         </span>
         {stats.unknown > 0 && (
-          <span className="rounded-md bg-[#F5F1EC] px-3 py-1 text-muted-foreground">
+          <span className="rounded-md bg-background px-3 py-1 text-muted-foreground">
             無案件座標 <span className="font-semibold tabular-nums">{stats.unknown}</span>
           </span>
         )}
@@ -269,7 +269,7 @@ function BackfillDialog({
   }
 
   const inputCls =
-    "h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-sm outline-none focus-visible:border-accent";
+    "h-10 w-full rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent";
 
   return (
     <div
@@ -279,10 +279,10 @@ function BackfillDialog({
       aria-modal="true"
     >
       <div
-        className="w-full max-w-md rounded-lg border border-[#E0DCD6] bg-card shadow-lg"
+        className="w-full max-w-md rounded-lg border border-border bg-card shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-[#E0DCD6] px-5 py-3">
+        <div className="border-b border-border px-5 py-3">
           <h2 className="text-base font-semibold text-primary">補登打卡</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             給忘記打卡、手機沒電的同事補一筆。補登沒有 GPS，會標示「補登」以與現場打卡區隔。
@@ -340,8 +340,8 @@ function BackfillDialog({
             />
           </div>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
-          <Button type="button" variant="outline" onClick={onClose} disabled={pending} className="border-[#E0DCD6]">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
+          <Button type="button" variant="outline" onClick={onClose} disabled={pending} className="border-border">
             取消
           </Button>
           <Button

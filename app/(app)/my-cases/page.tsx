@@ -118,7 +118,7 @@ export default async function MyCasesPage() {
       </div>
 
       {caseRows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-16 text-center">
+        <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
           <p className="mb-2 text-base text-foreground">
             最近 14 天還沒有打卡或回報紀錄
           </p>
@@ -146,12 +146,12 @@ export default async function MyCasesPage() {
                     : `${d} 天前去過`;
             const recencyTone =
               d !== null && d <= 1
-                ? "bg-[#ECFDF5] text-[#15803D] border-[#A7D7B1]"
-                : "bg-[#F5F1EC] text-foreground border-[#E0DCD6]";
+                ? "bg-success-soft text-success-strong border-success-line"
+                : "bg-background text-foreground border-border";
             return (
               <li
                 key={c.id}
-                className="rounded-lg border border-[#E0DCD6] bg-card p-4 transition-colors hover:border-accent"
+                className="rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent"
               >
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -161,12 +161,12 @@ export default async function MyCasesPage() {
                     <div className="mt-0.5 text-lg font-semibold text-primary">
                       {c.name}
                       {c.status === "paused" && (
-                        <span className="ml-2 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-xs text-[#92400E]">
+                        <span className="ml-2 rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
                           暫停
                         </span>
                       )}
                       {c.status === "closed" && (
-                        <span className="ml-2 rounded-full border border-[#E5E7EB] bg-[#F3F4F6] px-2 py-0.5 text-xs text-muted-foreground">
+                        <span className="ml-2 rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                           已結案
                         </span>
                       )}
@@ -207,7 +207,7 @@ export default async function MyCasesPage() {
                       href={`https://www.google.com/maps?q=${c.lat},${c.lng}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-11 items-center rounded-md border border-[#E0DCD6] bg-white px-4 text-sm text-foreground hover:border-accent"
+                      className="inline-flex h-11 items-center rounded-md border border-border bg-white px-4 text-sm text-foreground hover:border-accent"
                     >
                       🗺 地圖
                     </a>

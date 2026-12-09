@@ -20,7 +20,7 @@ export function ExtraItemsTable<T extends Record<string, unknown>>({
     return <p className="text-base text-muted-foreground">無</p>;
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
@@ -38,7 +38,7 @@ export function ExtraItemsTable<T extends Record<string, unknown>>({
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} className="border-b border-[#E0DCD6]">
+            <tr key={i} className="border-b border-border">
               {cols.map((c) => {
                 const v = row[c.key];
                 return (

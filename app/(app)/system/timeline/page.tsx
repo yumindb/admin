@@ -106,10 +106,10 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
         {activity.length === 0 ? (
           <EmptyNote>這段期間還沒有人使用。</EmptyNote>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-md border border-border bg-card">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
-                <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC] text-left text-muted-foreground">
+                <tr className="border-b border-border bg-background text-left text-muted-foreground">
                   <th className="px-4 py-3 font-medium">姓名</th>
                   <th className="px-4 py-3 font-medium">最後出現</th>
                   <th className="px-4 py-3 font-medium">最後停在</th>
@@ -124,7 +124,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
                 {activity.map((a) => {
                   const person = people.get(a.user_id);
                   return (
-                    <tr key={a.user_id} className="border-b border-[#E0DCD6]/60 last:border-0 hover:bg-[#FAF7F2]">
+                    <tr key={a.user_id} className="border-b border-border/60 last:border-0 hover:bg-surface">
                       <td className="px-4 py-2.5">
                         <Link
                           href={hrefWith(`/system/timeline/${a.user_id}`, {}, { days: String(days) })}
@@ -175,7 +175,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
         ) : (
           <ul className="space-y-2">
             {blockGroups.map((g) => (
-              <li key={g.fingerprint} className="rounded-md border border-[#E0DCD6] bg-card px-4 py-3">
+              <li key={g.fingerprint} className="rounded-md border border-border bg-card px-4 py-3">
                 <p className="break-words font-medium text-foreground">
                   {g.level === "warning" && (
                     <span className="mr-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-normal text-amber-800">

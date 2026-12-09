@@ -27,7 +27,7 @@ export default async function NewCasePage() {
       </nav>
       <h1 className="mb-7 text-2xl font-semibold text-primary md:text-3xl">開新案</h1>
 
-      <div className="rounded-lg border border-[#E0DCD6] bg-card p-6 md:p-8">
+      <div className="rounded-lg border border-border bg-card p-6 md:p-8">
         <NewCaseForm suggestedCode={suggestedCode} />
       </div>
     </div>

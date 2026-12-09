@@ -139,19 +139,19 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
             className={`rounded-full border px-3 py-1.5 text-sm ${
               days === d
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-[#E0DCD6] bg-card text-muted-foreground hover:border-accent"
+                : "border-border bg-card text-muted-foreground hover:border-accent"
             }`}
           >
             近 {d} 天
           </Link>
         ))}
-        <span className="mx-1 h-5 w-px bg-[#E0DCD6]" />
+        <span className="mx-1 h-5 w-px bg-border" />
         <Link
           href={pillHref(days, "")}
           className={`rounded-full border px-3 py-1.5 text-sm ${
             !table
               ? "border-primary bg-primary text-primary-foreground"
-              : "border-[#E0DCD6] bg-card text-muted-foreground hover:border-accent"
+              : "border-border bg-card text-muted-foreground hover:border-accent"
           }`}
         >
           全部
@@ -163,7 +163,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
             className={`rounded-full border px-3 py-1.5 text-sm ${
               table === key
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-[#E0DCD6] bg-card text-muted-foreground hover:border-accent"
+                : "border-border bg-card text-muted-foreground hover:border-accent"
             }`}
           >
             {label}
@@ -172,11 +172,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
       </div>
 
       {error ? (
-        <p className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-muted-foreground">
+        <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
           讀取操作紀錄失敗：{error.message}
         </p>
       ) : rows.length === 0 ? (
-        <p className="rounded-md border border-[#E0DCD6] bg-card p-6 text-sm text-muted-foreground">
+        <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
           這段期間沒有操作紀錄 — 表示沒有人動過人員、單價或合約資料。
         </p>
       ) : (
@@ -185,7 +185,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
             const name = recordName(r);
             const changed = (r.changed_fields ?? []).filter((f) => f !== "updated_at");
             return (
-              <div key={r.id} className="rounded-lg border border-[#E0DCD6] bg-card p-4">
+              <div key={r.id} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <span className="whitespace-nowrap tabular-nums text-muted-foreground">
                     {formatTW(r.changed_at, {
@@ -203,7 +203,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
                       刪除
                     </span>
                   ) : (
-                    <span className="rounded-full bg-[#F5F1EC] px-2 py-0.5 text-xs text-[#A07850]">
+                    <span className="rounded-full bg-background px-2 py-0.5 text-xs text-accent">
                       修改
                     </span>
                   )}
@@ -218,7 +218,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
                       <li key={f}>
                         <span className="text-foreground">{FIELD_LABEL[f] ?? f}</span>：
                         {fmtValue(f, r.before_values?.[f])}
-                        <span className="mx-1 text-[#A07850]">→</span>
+                        <span className="mx-1 text-accent">→</span>
                         {fmtValue(f, r.after_values?.[f])}
                       </li>
                     ))}

@@ -31,9 +31,9 @@ const SUBTITLE = "試用的人從畫面右側「回報問題」送出的內容 �
 
 const KIND_CLS: Record<string, string> = {
   stuck: "bg-amber-50 text-amber-800",
-  confused: "bg-[#EEF3F7] text-primary",
+  confused: "bg-info-soft text-primary",
   wrong_data: "bg-red-50 text-red-700",
-  idea: "bg-[#F5F1EC] text-[#5A5050]",
+  idea: "bg-background text-foreground",
 };
 
 export default async function FeedbackPage({ searchParams }: { searchParams: SearchParams }) {
@@ -93,7 +93,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Sea
             return (
               <li
                 key={r.id}
-                className={`rounded-md border bg-card p-4 ${rowStatus === "new" ? "border-[#A07850]" : "border-[#E0DCD6]"}`}
+                className={`rounded-md border bg-card p-4 ${rowStatus === "new" ? "border-accent" : "border-border"}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

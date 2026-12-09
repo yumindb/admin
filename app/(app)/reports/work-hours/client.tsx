@@ -14,7 +14,7 @@ import { ANOMALY_LABEL, minutesToHoursLabel, taipeiTime } from "@/lib/payroll/wo
 import { exportWorkHoursXlsxAction } from "./actions";
 
 const h = minutesToHoursLabel;
-const selectCls = "h-10 rounded-md border border-[#E0DCD6] bg-white px-2 text-sm";
+const selectCls = "h-10 rounded-md border border-border bg-white px-2 text-sm";
 
 export function WorkHoursClient({
   month,
@@ -68,23 +68,23 @@ export function WorkHoursClient({
       </div>
 
       {/* 異常 */}
-      <section className="rounded-md border border-[#E0DCD6] bg-card">
-        <div className="flex items-center gap-2 border-b border-[#F0EBE4] px-4 py-3">
-          <AlertTriangle className={`size-4 ${anomalies.length > 0 ? "text-[#D97706]" : "text-muted-foreground"}`} strokeWidth={1.75} />
+      <section className="rounded-md border border-border bg-card">
+        <div className="flex items-center gap-2 border-b border-divider px-4 py-3">
+          <AlertTriangle className={`size-4 ${anomalies.length > 0 ? "text-warning" : "text-muted-foreground"}`} strokeWidth={1.75} />
           <h2 className="text-base font-semibold text-primary">要先處理的異常</h2>
           <span className="ml-auto text-xs text-muted-foreground">{anomalies.length} 筆</span>
         </div>
         {anomalies.length === 0 ? (
           <p className="px-4 py-4 text-sm text-muted-foreground">這個月沒有漏卡、缺勤。</p>
         ) : (
-          <ul className="max-h-72 divide-y divide-[#F0EBE4] overflow-y-auto text-sm">
+          <ul className="max-h-72 divide-y divide-divider overflow-y-auto text-sm">
             {anomalies
               .filter((a) => !selected || a.user.id === selected.user.id)
               .map((a, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
                   <span className="font-mono text-xs text-muted-foreground">{a.date}</span>
                   <span className="font-medium text-foreground">{a.user.full_name}</span>
-                  <span className={a.kind === "absent" ? "text-[#B91C1C]" : "text-[#92400E]"}>{ANOMALY_LABEL[a.kind]}</span>
+                  <span className={a.kind === "absent" ? "text-destructive" : "text-warning-strong"}>{ANOMALY_LABEL[a.kind]}</span>
                   <span className="text-xs text-muted-foreground">{a.detail}</span>
                   {a.kind !== "absent" && (
                     <Link
@@ -98,7 +98,7 @@ export function WorkHoursClient({
               ))}
           </ul>
         )}
-        <div className="border-t border-[#F0EBE4] px-4 py-2 text-xs text-muted-foreground">
+        <div className="border-t border-divider px-4 py-2 text-xs text-muted-foreground">
           漏卡的那段不算工時,補登後這頁會自動重算。缺勤 = 有排班、沒打卡、也沒有核准的假。
         </div>
       </section>
@@ -122,9 +122,9 @@ function SummaryTable({ people, settings, onPick }: { people: PersonWorkHours[];
           {people.length} 人有紀錄・時數皆已扣休息・每月加班上限 {settings.work_rules.monthly_ot_cap_hours} 小時
         </span>
       </div>
-      <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[60rem] text-sm">
-          <thead className="bg-[#F5F1EC]/60 text-left text-xs text-muted-foreground">
+          <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2.5 font-medium">姓名</th>
               <th className="px-3 py-2.5 text-right font-medium">排班天</th>
@@ -143,11 +143,11 @@ function SummaryTable({ people, settings, onPick }: { people: PersonWorkHours[];
               <th className="px-3 py-2.5 text-right font-medium">異常</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EBE4]">
+          <tbody className="divide-y divide-divider">
             {people.map((p) => {
               const s = p.summary;
               return (
-                <tr key={p.user.id} className="cursor-pointer hover:bg-[#F5F1EC]/40" onClick={() => onPick(p.user.id)}>
+                <tr key={p.user.id} className="cursor-pointer hover:bg-background/40" onClick={() => onPick(p.user.id)}>
                   <td className="px-3 py-2">
                     <div className="font-medium text-primary">{p.user.full_name}</div>
                     <div className="text-[11px] text-muted-foreground">{ROLE_LABEL[p.user.role as UserRole] ?? p.user.role}</div>
@@ -159,16 +159,16 @@ function SummaryTable({ people, settings, onPick }: { people: PersonWorkHours[];
                   <td className="px-3 py-2 text-xs tabular-nums">{s.weekdayOt.map((o) => `${h(o.minutes)}h×${o.multiplier}`).join(" + ") || "—"}</td>
                   <td className="px-3 py-2 text-xs tabular-nums">{s.restDayOt.map((o) => `${h(o.minutes)}h×${o.multiplier}`).join(" + ") || "—"}</td>
                   <td className="px-3 py-2 text-xs tabular-nums">{s.holidayMinutes > 0 ? `${h(s.holidayMinutes)}h×${s.holidayMultiplier}` : "—"}</td>
-                  <td className={`px-3 py-2 text-right tabular-nums ${s.otCapExceeded ? "font-semibold text-[#D97706]" : ""}`}>
+                  <td className={`px-3 py-2 text-right tabular-nums ${s.otCapExceeded ? "font-semibold text-warning" : ""}`}>
                     {h(s.totalOtMinutes)}
                     {s.otCapExceeded && <span className="ml-1 text-[11px]">超過</span>}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{s.lateCount > 0 ? `${s.lateCount} 次／${s.lateMinutes} 分` : "—"}</td>
-                  <td className={`px-3 py-2 text-right tabular-nums ${s.absentDays > 0 ? "text-[#B91C1C]" : ""}`}>{s.absentDays || "—"}</td>
+                  <td className={`px-3 py-2 text-right tabular-nums ${s.absentDays > 0 ? "text-destructive" : ""}`}>{s.absentDays || "—"}</td>
                   {leaveTypes.map((t) => (
                     <td key={t} className="px-3 py-2 text-right tabular-nums">{s.leaveHours[t] ?? "—"}</td>
                   ))}
-                  <td className={`px-3 py-2 text-right tabular-nums ${s.anomalies.length > 0 ? "text-[#92400E]" : ""}`}>{s.anomalies.length || "—"}</td>
+                  <td className={`px-3 py-2 text-right tabular-nums ${s.anomalies.length > 0 ? "text-warning-strong" : ""}`}>{s.anomalies.length || "—"}</td>
                 </tr>
               );
             })}
@@ -204,9 +204,9 @@ function PersonDetail({ person, settings }: { person: PersonWorkHours; settings:
       {s.otCapExceeded && (
         <NextStepHint tone="warning">加班已超過每月上限,月結時會再提醒;要不要調整由辦公室決定,系統不擋。</NextStepHint>
       )}
-      <div className="overflow-x-auto rounded-md border border-[#E0DCD6] bg-card">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[56rem] text-sm">
-          <thead className="bg-[#F5F1EC]/60 text-left text-xs text-muted-foreground">
+          <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-3 py-2.5 font-medium">日期</th>
               <th className="px-3 py-2.5 font-medium">日型別</th>
@@ -221,9 +221,9 @@ function PersonDetail({ person, settings }: { person: PersonWorkHours; settings:
               <th className="px-3 py-2.5 font-medium">異常</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EBE4]">
+          <tbody className="divide-y divide-divider">
             {days.map((d) => (
-              <tr key={d.date} className={d.anomalies.length > 0 ? "bg-[#FFFBEB]/50" : d.dayType !== "workday" ? "bg-[#EFEAE3]/30" : ""}>
+              <tr key={d.date} className={d.anomalies.length > 0 ? "bg-warning-soft/50" : d.dayType !== "workday" ? "bg-surface-hover/30" : ""}>
                 <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                   {d.date} <span className="text-muted-foreground">{WEEKDAY_LABEL[isoWeekday(d.date)]}</span>
                 </td>
@@ -234,7 +234,7 @@ function PersonDetail({ person, settings }: { person: PersonWorkHours; settings:
                     ? "—"
                     : d.sessions.map((x, i) => (
                         <span key={i} className="mr-2 whitespace-nowrap">
-                          {taipeiTime(x.inAt)}–{x.outAt ? taipeiTime(x.outAt) : <span className="text-[#B91C1C]">？</span>}
+                          {taipeiTime(x.inAt)}–{x.outAt ? taipeiTime(x.outAt) : <span className="text-destructive">？</span>}
                           {(x.inSource === "manual" || x.outSource === "manual") && <span className="ml-0.5 text-muted-foreground">(補)</span>}
                         </span>
                       ))}
@@ -246,10 +246,10 @@ function PersonDetail({ person, settings }: { person: PersonWorkHours; settings:
                   {d.holidayMinutes > 0 ? `${h(d.holidayMinutes)}h×${d.holidayMultiplier}` : ""}
                   {d.otSegments.length === 0 && d.holidayMinutes === 0 ? "—" : ""}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-[#92400E]">{d.lateMinutes || ""}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-warning-strong">{d.lateMinutes || ""}</td>
                 <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{d.earlyMinutes || ""}</td>
                 <td className="px-3 py-2 text-xs">{d.leave ? `${LEAVE_TYPE_LABEL[d.leave.type]} ${d.leave.hours}h` : ""}</td>
-                <td className="px-3 py-2 text-xs text-[#92400E]">{d.anomalies.map((a) => ANOMALY_LABEL[a.kind]).join("；")}</td>
+                <td className="px-3 py-2 text-xs text-warning-strong">{d.anomalies.map((a) => ANOMALY_LABEL[a.kind]).join("；")}</td>
               </tr>
             ))}
             {days.length === 0 && (

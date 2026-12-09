@@ -87,7 +87,7 @@ export function CaseFormFields({
           name="company"
           required
           defaultValue={defaults.company ?? DEFAULT_COMPANY}
-          className="flex h-10 w-full rounded-md border border-[#E0DCD6] bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="flex h-10 w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         >
           {COMPANIES.map((c) => (
             <option key={c} value={c}>
@@ -128,7 +128,7 @@ export function CaseFormFields({
           name="notes"
           rows={3}
           defaultValue={defaults.notes ?? ""}
-          className="flex w-full rounded-md border border-[#E0DCD6] bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="flex w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
       </Field>
     </div>
@@ -157,7 +157,7 @@ export function CaseForm({
       <CaseFormFields defaults={defaults} fieldErrors={state?.fieldErrors} />
 
       {state?.error && (
-        <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
           {state.error}
         </p>
       )}
@@ -193,7 +193,7 @@ function Field({
     <div className="space-y-2">
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
-      {error && <p className="text-xs text-[#B91C1C]">{error}</p>}
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }

@@ -51,7 +51,7 @@
 
 表格容器固定寫法：
 ```tsx
-<div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+<div className="overflow-x-auto rounded-lg border border-border bg-card">
   <table className="min-w-full text-sm">
 ```
 
@@ -118,7 +118,7 @@
 
 ```tsx
 // 案件 chips — 固定高度 + 縱向捲動
-<div className="max-h-28 overflow-y-auto flex flex-wrap gap-1.5 rounded-md border border-[#E0DCD6] bg-[#FAF7F2] p-2">
+<div className="max-h-28 overflow-y-auto flex flex-wrap gap-1.5 rounded-md border border-border bg-surface p-2">
   {caseChips}
 </div>
 ```

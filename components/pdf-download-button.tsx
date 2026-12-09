@@ -66,7 +66,7 @@ export function PdfDownloadButton({
   const cls =
     variant === "primary"
       ? "bg-primary text-primary-foreground hover:bg-primary/90"
-      : "border-[#E0DCD6]";
+      : "border-border";
   const buttonVariant = variant === "primary" ? "default" : "outline";
 
   // generating: 顯示 spinner button(無動作)
@@ -77,7 +77,7 @@ export function PdfDownloadButton({
           type="button"
           disabled
           variant="outline"
-          className="border-[#E0DCD6]"
+          className="border-border"
         >
           PDF 生成中…
         </Button>
@@ -94,14 +94,14 @@ export function PdfDownloadButton({
           onClick={onRegenerate}
           disabled={pending}
           variant="outline"
-          className="border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEF2F2]"
+          className="border-danger-line text-destructive hover:bg-danger-soft"
         >
           {pending ? "產生中…" : "重新產生 PDF"}
         </Button>
-        <span className="max-w-[16rem] text-right text-[11px] text-[#B91C1C]">
+        <span className="max-w-[16rem] text-right text-[11px] text-destructive">
           生成失敗:{pdfError ?? "未知原因"}
         </span>
-        {error && <span className="text-xs text-[#B91C1C]">{error}</span>}
+        {error && <span className="text-xs text-destructive">{error}</span>}
       </div>
     );
   }
@@ -125,7 +125,7 @@ export function PdfDownloadButton({
           onClick={onRegenerate}
           disabled={pending}
           variant="outline"
-          className="border-[#E0DCD6]"
+          className="border-border"
         >
           {pending ? "產生中…" : "產生 PDF"}
         </Button>
@@ -140,7 +140,7 @@ export function PdfDownloadButton({
           {pending ? "處理中…" : "重新產生"}
         </button>
       )}
-      {error && <span className="text-xs text-[#B91C1C]">{error}</span>}
+      {error && <span className="text-xs text-destructive">{error}</span>}
     </div>
   );
 }

@@ -43,11 +43,11 @@ import {
 } from "@/lib/work-item-grouping";
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  draft: { label: "草稿", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
+  draft: { label: "草稿", cls: "bg-muted text-muted-foreground border-border" },
   // submitted 用「簽核中」當基底,實際顯示時依 current_stage 接「:審核 / :審閱 / :核定」
-  submitted: { label: "簽核中", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
-  approved: { label: "已核定", cls: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]" },
-  rejected: { label: "已退回", cls: "bg-[#FEF2F2] text-[#B91C1C] border-[#FCA5A5]" },
+  submitted: { label: "簽核中", cls: "bg-warning-soft text-warning border-warning-line" },
+  approved: { label: "已核定", cls: "bg-success-soft text-success border-success-line" },
+  rejected: { label: "已退回", cls: "bg-danger-soft text-destructive border-danger-line" },
 };
 
 // 完整版 — 顯示在 NextStepHint / 簽核紀錄 etc.
@@ -390,7 +390,7 @@ export default async function LogDetailPage({
             </span>
             {isBackfilledLog(l) && (
               <span
-                className="inline-block rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2.5 py-0.5 text-xs text-[#C2410C]"
+                className="inline-block rounded-full border border-warning-line bg-warning-soft px-2.5 py-0.5 text-xs text-warning-strong"
                 title="此日誌的施工日期跟實際填寫日期不同（隔天以上補填）"
               >
                 補件
@@ -398,7 +398,7 @@ export default async function LogDetailPage({
             )}
             {isNoWorkLog(l.manpower) && (
               <span
-                className="inline-block rounded-full border border-[#B8C4D0] bg-[#EEF2F6] px-2.5 py-0.5 text-xs text-[#3A5670]"
+                className="inline-block rounded-full border border-info-line bg-info-soft px-2.5 py-0.5 text-xs text-info"
                 title="工地主任標記這天沒有施工，日誌不含工項"
               >
                 {formatNoWorkLabel(l.manpower)}
@@ -406,7 +406,7 @@ export default async function LogDetailPage({
             )}
             {proxyFillerLabel && (
               <span
-                className="inline-block rounded-full border border-[#B8C4D0] bg-[#EEF2F6] px-2.5 py-0.5 text-xs text-[#3A5670]"
+                className="inline-block rounded-full border border-info-line bg-info-soft px-2.5 py-0.5 text-xs text-info"
                 title="主任請假時，由代理人填寫、簽名送出"
               >
                 代理填寫：{proxyFillerLabel}
@@ -415,7 +415,7 @@ export default async function LogDetailPage({
             {editedByOffice && (
               <a
                 href="#edit-trail"
-                className="inline-block rounded-full border border-[#C9B79C] bg-[#FAF3E8] px-2.5 py-0.5 text-xs text-[#8A6D3B] transition-colors hover:border-accent hover:text-accent"
+                className="inline-block rounded-full border border-copper-line bg-copper-soft px-2.5 py-0.5 text-xs text-accent transition-colors hover:border-accent hover:text-accent"
                 title="送出後由辦公室助理修改過內容，點我看改了哪裡"
               >
                 經助理修改
@@ -453,7 +453,7 @@ export default async function LogDetailPage({
             <Button
               asChild
               variant="outline"
-              className="border-[#E0DCD6]"
+              className="border-border"
             >
               <Link href={`/logs/${id}/edit`}>編輯</Link>
             </Button>
@@ -466,7 +466,7 @@ export default async function LogDetailPage({
               <input type="hidden" name="logId" value={id} />
               <button
                 type="submit"
-                className="inline-flex h-9 items-center rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-[#B91C1C] hover:bg-[#FEF2F2]"
+                className="inline-flex h-9 items-center rounded-md border border-border bg-white px-3 text-sm text-destructive hover:bg-danger-soft"
               >
                 刪除草稿
               </button>
@@ -518,7 +518,7 @@ export default async function LogDetailPage({
             <Button
               asChild
               variant="outline"
-              className="border-[#E0DCD6]"
+              className="border-border"
             >
               <Link href={`/logs/new?from=${id}`}>複製為新日誌</Link>
             </Button>
@@ -658,7 +658,7 @@ export default async function LogDetailPage({
               : "未填合約內工項"}
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <table className="min-w-full text-base">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
@@ -695,7 +695,7 @@ export default async function LogDetailPage({
         <div className="space-y-5">
           {/* 點工:臨時人力,只請款不簽約 → 與出工人數分開列 */}
           {(!!l.manpower?.day_labor || !!l.manpower?.day_labor_note) && (
-            <div className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2] px-4 py-3">
+            <div className="rounded-md border border-border bg-surface px-4 py-3">
               <p className="text-sm font-medium text-primary">
                 點工 {l.manpower?.day_labor ?? 0} 人
                 {l.manpower?.day_labor_accumulated !== undefined && (
@@ -816,7 +816,7 @@ export default async function LogDetailPage({
                 return (
                   <li
                     key={r.id}
-                    className="rounded-md border border-[#E0DCD6] bg-card px-3 py-2 text-sm"
+                    className="rounded-md border border-border bg-card px-3 py-2 text-sm"
                   >
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="font-medium text-primary">
@@ -838,7 +838,7 @@ export default async function LogDetailPage({
                         {r.changedFields.map((f) => (
                           <span
                             key={f}
-                            className="inline-block rounded-full border border-[#E0DCD6] bg-[#FAF7F2] px-2 py-0.5 text-xs text-muted-foreground"
+                            className="inline-block rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-muted-foreground"
                           >
                             {FIELD_LABEL[f] ?? f}
                           </span>
@@ -846,7 +846,7 @@ export default async function LogDetailPage({
                       </div>
                     )}
                     {diff && diff.changes.length > 0 && (
-                      <div className="mt-2 border-t border-dashed border-[#E0DCD6] pt-2">
+                      <div className="mt-2 border-t border-dashed border-border pt-2">
                         <RevisionDiffRows changes={diff.changes} />
                       </div>
                     )}
@@ -878,7 +878,7 @@ export default async function LogDetailPage({
             {apListSigned.map((a) => (
               <li
                 key={a.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#E0DCD6] bg-card px-3 py-2 text-sm"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-card px-3 py-2 text-sm"
               >
                 <span className="font-medium text-primary">
                   {a.stage === "fill" && proxyFillerLabel
@@ -888,8 +888,8 @@ export default async function LogDetailPage({
                 <span
                   className={`rounded-full border px-2 py-0.5 text-xs ${
                     a.decision === "approved"
-                      ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]"
-                      : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
+                      ? "border-success-line bg-success-soft text-success"
+                      : "border-danger-line bg-danger-soft text-destructive"
                   }`}
                 >
                   {a.decision === "approved" ? "通過" : "退回"}
@@ -899,8 +899,8 @@ export default async function LogDetailPage({
                 </span>
                 {/* 意見不再是灰色小字 — 這正是業主寫了、底下的人卻沒看到的東西 */}
                 {a.comment && (
-                  <div className="basis-full rounded-md border border-[#C9B79C] bg-[#FAF3E8] px-3 py-2">
-                    <span className="text-xs font-medium text-[#8A6D3B]">
+                  <div className="basis-full rounded-md border border-copper-line bg-copper-soft px-3 py-2">
+                    <span className="text-xs font-medium text-accent">
                       意見
                     </span>
                     <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-foreground">
@@ -913,7 +913,7 @@ export default async function LogDetailPage({
                   <img
                     src={a.signature_url}
                     alt="簽名"
-                    className="basis-full rounded-md border border-[#E0DCD6] bg-white p-2 max-h-24 object-contain"
+                    className="basis-full rounded-md border border-border bg-white p-2 max-h-24 object-contain"
                   />
                 )}
               </li>
@@ -948,7 +948,7 @@ function GroupRows({
   return (
     <>
       {showHeader && (
-        <tr className="border-b border-[#E0DCD6] bg-[#F5F1EC]">
+        <tr className="border-b border-border bg-background">
           <td
             colSpan={cols}
             className="px-4 py-2 text-sm font-semibold text-primary"
@@ -968,7 +968,7 @@ function GroupRows({
       {group.items.map((w) => {
         const wi = wiMap.get(w.work_item_id);
         return (
-          <tr key={w.work_item_id} className="border-b border-[#E0DCD6]">
+          <tr key={w.work_item_id} className="border-b border-border">
             <td className="px-4 py-2 align-top font-mono text-sm text-muted-foreground">
               {wi?.tender_code ?? "—"}
             </td>
@@ -1002,7 +1002,7 @@ function formatLogQty(
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-[#E0DCD6] bg-white px-4 py-3">
+    <div className="rounded-md border border-border bg-white px-4 py-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium text-primary">{value}</div>
     </div>
@@ -1019,7 +1019,7 @@ function NewExtraUnsignedTable({
   wiMap: Map<string, WorkItemRow>;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
@@ -1033,7 +1033,7 @@ function NewExtraUnsignedTable({
           {rows.map((w, i) => {
             const meta = wiMap.get(w.work_item_id);
             return (
-              <tr key={`${w.work_item_id}-${i}`} className="border-b border-[#E0DCD6]">
+              <tr key={`${w.work_item_id}-${i}`} className="border-b border-border">
                 <td className="px-4 py-2 align-top">
                   <div>{meta?.name ?? "（已刪除）"}</div>
                 </td>

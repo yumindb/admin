@@ -59,7 +59,7 @@ export default async function EditCasePage({
       </nav>
       <h1 className="mb-7 text-2xl font-semibold text-primary md:text-3xl">編輯案件</h1>
 
-      <div className="rounded-lg border border-[#E0DCD6] bg-card p-6 md:p-8">
+      <div className="rounded-lg border border-border bg-card p-6 md:p-8">
         <EditCaseForm
           caseId={c.id}
           defaults={{

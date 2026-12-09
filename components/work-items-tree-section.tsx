@@ -188,7 +188,7 @@ export function WorkItemsTreeSection({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`搜尋 ${leafCount} 個工項`}
-            className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white pl-9 pr-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="h-11 w-full rounded-md border border-border bg-white pl-9 pr-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -202,7 +202,7 @@ export function WorkItemsTreeSection({
                 className={`inline-flex items-center rounded-full border px-3 py-1 text-xs transition-colors ${
                   active
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-[#E0DCD6] bg-white text-foreground hover:border-accent"
+                    : "border-border bg-white text-foreground hover:border-accent"
                 }`}
               >
                 {p.label}
@@ -214,7 +214,7 @@ export function WorkItemsTreeSection({
           <button
             type="button"
             onClick={() => setExpandSignal((n) => n + 1)}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
             title="展開全部"
           >
             <ChevronsUpDown className="size-3.5" /> 展開
@@ -222,7 +222,7 @@ export function WorkItemsTreeSection({
           <button
             type="button"
             onClick={() => setCollapseSignal((n) => n + 1)}
-            className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-accent hover:text-accent"
             title="收合全部"
           >
             <ChevronsDownUp className="size-3.5" /> 收合
@@ -244,10 +244,10 @@ export function WorkItemsTreeSection({
         <div
           className={`rounded-md border px-3 py-2 text-sm ${
             feedback.tone === "error"
-              ? "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
+              ? "border-danger-line bg-danger-soft text-destructive"
               : feedback.tone === "warn"
-              ? "border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]"
-              : "border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]"
+              ? "border-warning-line bg-warning-soft text-warning-strong"
+              : "border-success-line bg-success-soft text-success"
           }`}
         >
           {feedback.msg}

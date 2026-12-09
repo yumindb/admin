@@ -146,7 +146,7 @@ export function ImportPreview({
   return (
     <div className="space-y-6">
       {/* Step 1: 上傳檔案 */}
-      <div className="rounded-lg border border-[#E0DCD6] bg-card p-6 md:p-7">
+      <div className="rounded-lg border border-border bg-card p-6 md:p-7">
         <div className="mb-2 text-base font-semibold text-primary md:text-lg">1. 選擇標單／報價單</div>
         <p className="mb-4 text-xs text-muted-foreground">
           支援 .xlsx 格式（裕民工務 7 欄標單／報價單模板）。檔案不會上傳到伺服器，瀏覽器先解析、確認後才寫入資料庫。
@@ -155,10 +155,10 @@ export function ImportPreview({
           type="file"
           accept=".xlsx,.xls"
           onChange={(e) => onFileChange(e.target.files?.[0] ?? null)}
-          className="block w-full rounded-md border border-[#E0DCD6] bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+          className="block w-full rounded-md border border-border bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
         />
         {parseError && (
-          <p className="mt-3 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-sm text-[#B91C1C]">
+          <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
             {parseError}
           </p>
         )}
@@ -167,7 +167,7 @@ export function ImportPreview({
       {parsed && (
         <>
           {/* Step 2: 預覽 */}
-          <div className="rounded-lg border border-[#E0DCD6] bg-card p-6 md:p-7">
+          <div className="rounded-lg border border-border bg-card p-6 md:p-7">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <div className="text-sm font-medium text-primary">2. 預覽工項</div>
@@ -184,7 +184,7 @@ export function ImportPreview({
             </div>
 
             {parsed.warnings.length > 0 && (
-              <div className="mb-3 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+              <div className="mb-3 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning-strong">
                 <strong>{parsed.warnings.length}</strong> 個解析警告（可確認後仍匯入；範例：第{" "}
                 {parsed.warnings.slice(0, 3).map((w) => w.row).join(", ")} 列）
               </div>
@@ -198,7 +198,7 @@ export function ImportPreview({
           </div>
 
           {/* Step 3: 確認 */}
-          <div className="rounded-lg border border-[#E0DCD6] bg-card p-6 md:p-7">
+          <div className="rounded-lg border border-border bg-card p-6 md:p-7">
             <div className="mb-3 text-base font-semibold text-primary md:text-lg">3. 確認匯入</div>
 
             {/* 案件已有工項 → 選這份標單要「附加」還是「合併更新」 */}
@@ -230,8 +230,8 @@ export function ImportPreview({
               <p
                 className={`mb-3 rounded-md px-3 py-2 text-sm ${
                   submitMsg.startsWith("匯入失敗")
-                    ? "border border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
-                    : "border border-[#A7F3D0] bg-[#ECFDF5] text-[#4A7C59]"
+                    ? "border border-danger-line bg-danger-soft text-destructive"
+                    : "border border-success-line bg-success-soft text-success"
                 }`}
               >
                 {submitMsg}
@@ -271,8 +271,8 @@ function ModeCard({
     <label
       className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3.5 transition-colors ${
         checked
-          ? "border-primary bg-[#F0F4F8]"
-          : "border-[#E0DCD6] bg-white hover:border-[#C8C2BA]"
+          ? "border-primary bg-info-soft"
+          : "border-border bg-white hover:border-border-strong"
       }`}
     >
       <input
@@ -280,7 +280,7 @@ function ModeCard({
         name="import-mode"
         checked={checked}
         onChange={onSelect}
-        className="mt-1 h-4 w-4 accent-[#003153]"
+        className="mt-1 h-4 w-4 accent-primary"
       />
       <span>
         <span className="block text-sm font-medium text-foreground">{title}</span>

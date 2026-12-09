@@ -67,6 +67,7 @@ import type {
   FieldReportPhoto,
   LogPhoto,
 } from "@/lib/types";
+import { BRAND } from "@/lib/brand-colors";
 
 /**
  * 案件下拉選單用的輕量資料 — 工項與累計「不」放這裡。
@@ -1244,7 +1245,7 @@ export function NewLogForm({
       className="space-y-4 md:space-y-6"
     >
       {/* 表頭 — 手機：壓成一張小卡；桌機：完整 grid */}
-      <div className="rounded-md border border-[#E0DCD6] bg-card px-4 py-3 md:hidden">
+      <div className="rounded-md border border-border bg-card px-4 py-3 md:hidden">
         <div className="flex items-baseline justify-between gap-2 text-sm">
           <span className="text-xs text-muted-foreground">表報編號</span>
           <span className="font-mono text-sm font-medium text-primary">
@@ -1262,7 +1263,7 @@ export function NewLogForm({
         </div>
       </div>
       {/* 桌機：緊湊 2 行資訊條，不再 8 張卡片佔半個畫面 */}
-      <div className="hidden rounded-lg border border-[#E0DCD6] bg-card px-5 py-4 md:block">
+      <div className="hidden rounded-lg border border-border bg-card px-5 py-4 md:block">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1.5">
           <HeaderField label="表報編號" value={reportNumber} mono />
           <HeaderField label="日期" value={`${logDate} ${weekdayLabel}`} />
@@ -1309,10 +1310,10 @@ export function NewLogForm({
       {caseId && availableReports.length > 0 && (
         <details
           open
-          className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-5 md:p-6"
+          className="rounded-lg border border-warning-line bg-warning-soft p-5 md:p-6"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <h2 className="text-base font-semibold text-[#92400E] md:text-lg">
+            <h2 className="text-base font-semibold text-warning-strong md:text-lg">
               待整合的現場回報 ({availableReports.length})
             </h2>
             <span className="flex shrink-0 items-center gap-2">
@@ -1324,14 +1325,14 @@ export function NewLogForm({
                   e.stopPropagation();
                   toggleSelectAllReports();
                 }}
-                className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-[#92400E] underline underline-offset-2 transition-colors hover:text-[#B45309]"
+                className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-warning-strong underline underline-offset-2 transition-colors hover:text-warning-strong"
               >
                 {allReportsSelected ? "取消全選" : "全選"}
               </button>
-              <span className="text-xs text-[#92400E]">點開展開 / 收合</span>
+              <span className="text-xs text-warning-strong">點開展開 / 收合</span>
             </span>
           </summary>
-          <p className="mt-1 mb-4 text-sm text-[#92400E]/80">
+          <p className="mt-1 mb-4 text-sm text-warning-strong/80">
             勾選後選文字要併到哪一節，再按「合併到此日誌」。照片帶 caption 一起進照片區，被合併的回報會標為「已併入」不再出現在這。標了日期的是別天的回報，補登時再勾，別併進今天的日誌。
           </p>
           <ul className="space-y-2">
@@ -1351,8 +1352,8 @@ export function NewLogForm({
                   <div
                     className={`rounded-md border bg-white transition-colors ${
                       checked
-                        ? "border-[#A07850] bg-[#FAF7F2]"
-                        : "border-[#E0DCD6] hover:border-[#A07850]/40"
+                        ? "border-accent bg-surface"
+                        : "border-border hover:border-accent/40"
                     }`}
                   >
                     <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
@@ -1360,12 +1361,12 @@ export function NewLogForm({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleReportSelection(r.id)}
-                        className="mt-1 size-5 shrink-0 cursor-pointer accent-[#A07850]"
+                        className="mt-1 size-5 shrink-0 cursor-pointer accent-accent"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           {isOtherDay && (
-                            <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2 py-0.5 font-medium text-[#B45309]">
+                            <span className="inline-flex items-center rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 font-medium text-warning-strong">
                               {formatTW(r.createdAt, { month: "numeric", day: "numeric" })} 的回報
                             </span>
                           )}
@@ -1386,7 +1387,7 @@ export function NewLogForm({
                                 key={p.path + idx}
                                 type="button"
                                 title={p.caption || undefined}
-                                className="block size-14 cursor-zoom-in overflow-hidden rounded border border-[#E0DCD6] bg-[#F5F1EC]"
+                                className="block size-14 cursor-zoom-in overflow-hidden rounded border border-border bg-background"
                                 onClick={(e) => {
                                   // 在 checkbox 的 label 裡,擋掉勾選 toggle
                                   e.preventDefault();
@@ -1406,7 +1407,7 @@ export function NewLogForm({
                               </button>
                             ))}
                             {r.photos.length > 6 && (
-                              <span className="inline-flex size-14 items-center justify-center rounded border border-[#E0DCD6] bg-white text-xs text-muted-foreground">
+                              <span className="inline-flex size-14 items-center justify-center rounded border border-border bg-white text-xs text-muted-foreground">
                                 +{r.photos.length - 6}
                               </span>
                             )}
@@ -1415,13 +1416,13 @@ export function NewLogForm({
                       </div>
                     </label>
                     {checked && (
-                      <div className="border-t border-[#E0DCD6]/60 bg-[#FAF7F2]/60 px-4 py-2">
+                      <div className="border-t border-border/60 bg-surface/60 px-4 py-2">
                         <div
                           role="radiogroup"
                           aria-label="文字併到哪一節"
                           className="flex flex-wrap items-center gap-1.5 text-xs"
                         >
-                          <span className="text-[#92400E]">文字併到：</span>
+                          <span className="text-warning-strong">文字併到：</span>
                           {MERGE_DEST_OPTIONS.map((opt) => {
                             const disabled = opt.requiresText && !hasText;
                             const active = dest === opt.value;
@@ -1439,10 +1440,10 @@ export function NewLogForm({
                                 }}
                                 className={`rounded-full border px-2.5 py-1 transition-colors ${
                                   active
-                                    ? "border-[#A07850] bg-[#A07850] text-white"
+                                    ? "border-accent bg-accent text-white"
                                     : disabled
-                                      ? "cursor-not-allowed border-[#E8E2DA] bg-[#F5F1EC] text-[#B8B0A6]"
-                                      : "border-[#E0DCD6] bg-white text-foreground hover:bg-[#F5F1EC]"
+                                      ? "cursor-not-allowed border-divider bg-background text-faint"
+                                      : "border-border bg-white text-foreground hover:bg-background"
                                 }`}
                               >
                                 {opt.label}
@@ -1515,7 +1516,7 @@ export function NewLogForm({
           一樣走完整簽核。放在日期天氣之後 — 主任選完「大雨」順手就按得到。
           開啟後 出工 / 一 / 二 / 三 / 四 / 舊資料 這幾區整段收起,只剩照片、重要事項、簽名。 */}
       {noWork ? (
-        <section className="rounded-lg border-2 border-primary bg-[#EEF2F6] p-4 md:p-6">
+        <section className="rounded-lg border-2 border-primary bg-info-soft p-4 md:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-primary md:text-lg">
@@ -1528,7 +1529,7 @@ export function NewLogForm({
             <button
               type="button"
               onClick={() => setNoWork(false)}
-              className="min-h-11 shrink-0 rounded-md border border-[#E0DCD6] bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
+              className="min-h-11 shrink-0 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
             >
               取消，今天有施工
             </button>
@@ -1544,7 +1545,7 @@ export function NewLogForm({
                   className={`min-h-[44px] rounded-md border px-4 text-sm transition-colors ${
                     noWorkReason === r
                       ? "border-accent bg-accent text-white"
-                      : "border-[#E0DCD6] bg-white text-foreground hover:bg-[#FAF7F2]"
+                      : "border-border bg-white text-foreground hover:bg-surface"
                   }`}
                 >
                   {r}
@@ -1561,7 +1562,7 @@ export function NewLogForm({
           </div>
         </section>
       ) : (
-        <section className="rounded-lg border border-[#E0DCD6] bg-card p-4 md:p-6">
+        <section className="rounded-lg border border-border bg-card p-4 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-primary md:text-lg">
@@ -1613,13 +1614,13 @@ export function NewLogForm({
           <details
             open={dayLaborOpen}
             onToggle={(e) => setDayLaborOpen(e.currentTarget.open)}
-            className="rounded-md border border-[#E0DCD6] bg-[#FAF7F2]"
+            className="rounded-md border border-border bg-surface"
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
               <span className="text-sm font-medium text-primary">
                 點工（臨時加的人力）
                 {!dayLaborOpen && dayLaborNum > 0 && (
-                  <span className="ml-2 rounded-full border border-[#C9B79C] bg-white px-2 py-0.5 text-xs font-normal text-[#8A6D3B]">
+                  <span className="ml-2 rounded-full border border-copper-line bg-white px-2 py-0.5 text-xs font-normal text-accent">
                     {dayLaborNum} 人
                   </span>
                 )}
@@ -1628,7 +1629,7 @@ export function NewLogForm({
                 {dayLaborOpen ? "收合" : "今天有叫點工再點開"}
               </span>
             </summary>
-            <div className="space-y-2 border-t border-[#E0DCD6] p-4">
+            <div className="space-y-2 border-t border-border p-4">
             <Label htmlFor="day_labor">本日點工人數</Label>
             <Input
               id="day_labor"
@@ -1744,13 +1745,13 @@ export function NewLogForm({
               <button
                 type="button"
                 onClick={() => setTempDialogKind("unsigned")}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E0DCD6] bg-white px-3 py-1.5 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-3 py-1.5 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
               >
                 <Plus className="size-3.5" /> 新增未簽約項目
               </button>
             </div>
             {unsignedItemsExtra.length === 0 ? (
-              <p className="rounded-md border border-dashed border-[#E0DCD6] bg-[#FAF7F2] px-4 py-6 text-center text-sm text-muted-foreground">
+              <p className="rounded-md border border-dashed border-border bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
                 此案件目前沒有未簽約項目。現場臨時施工時點上方「新增未簽約項目」即時建立。
               </p>
             ) : (
@@ -1838,7 +1839,7 @@ export function NewLogForm({
           multiple
           onChange={(e) => onUploadPhoto(e.target.files)}
           disabled={uploading}
-          className="block w-full rounded-md border border-[#E0DCD6] bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
+          className="block w-full rounded-md border border-border bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
         />
         <p className="mt-2 text-xs text-muted-foreground">
           手機照片會先在瀏覽器自動壓縮，再上傳到系統，減少現場等待時間。
@@ -1848,7 +1849,7 @@ export function NewLogForm({
             <span>
               上傳中… {uploadProgress.done}/{uploadProgress.total}
             </span>
-            <div className="h-1.5 w-32 overflow-hidden rounded-full bg-[#E0DCD6]">
+            <div className="h-1.5 w-32 overflow-hidden rounded-full bg-border">
               <div
                 className="h-full bg-accent transition-all"
                 style={{
@@ -1862,8 +1863,8 @@ export function NewLogForm({
         {/* 失敗的照片留在這裡 — 工地主任現場訊號不穩，讓他可以針對單張重試
             （avoids 整批失敗就全部重來）。重試成功會自動移到下方成功 list。 */}
         {failedUploads.length > 0 && (
-          <div className="mt-3 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] p-3">
-            <div className="mb-2 text-xs font-medium text-[#B91C1C]">
+          <div className="mt-3 rounded-md border border-danger-line bg-danger-soft p-3">
+            <div className="mb-2 text-xs font-medium text-destructive">
               {failedUploads.length} 張照片上傳失敗 — 可單張重試
             </div>
             <ul className="space-y-2">
@@ -1876,7 +1877,7 @@ export function NewLogForm({
                     <div className="truncate font-medium text-foreground">
                       {f.file.name}
                     </div>
-                    <div className="truncate text-xs text-[#B91C1C]">
+                    <div className="truncate text-xs text-destructive">
                       {f.error}
                     </div>
                   </div>
@@ -1884,14 +1885,14 @@ export function NewLogForm({
                     type="button"
                     onClick={() => retryFailedUpload(f.id)}
                     disabled={uploading}
-                    className="inline-flex h-9 shrink-0 items-center rounded-md border border-[#FCA5A5] bg-white px-3 text-xs font-medium text-[#B91C1C] hover:bg-[#FEE2E2] disabled:opacity-50"
+                    className="inline-flex h-9 shrink-0 items-center rounded-md border border-danger-line bg-white px-3 text-xs font-medium text-destructive hover:bg-danger-soft disabled:opacity-50"
                   >
                     重試這張
                   </button>
                   <button
                     type="button"
                     onClick={() => removeFailedUpload(f.id)}
-                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-danger-soft hover:text-destructive"
                     aria-label="放棄這張"
                   >
                     ×
@@ -1907,11 +1908,11 @@ export function NewLogForm({
             {photos.map((p) => (
               <div
                 key={p.path}
-                className="overflow-hidden rounded-md border border-[#E0DCD6] bg-white"
+                className="overflow-hidden rounded-md border border-border bg-white"
               >
                 {/* 手機：固定 160px 高、object-contain 不裁切（跟現場回報一樣） */}
                 {/* 桌機：維持 1:1 grid 整齊感，object-cover 填滿 */}
-                <div className="relative h-40 bg-[#F5F1EC] md:aspect-square md:h-auto">
+                <div className="relative h-40 bg-background md:aspect-square md:h-auto">
                   <button
                     type="button"
                     onClick={() => setLightboxPath(p.path)}
@@ -1947,7 +1948,7 @@ export function NewLogForm({
                   value={p.caption}
                   onChange={(e) => setPhotoCaption(p.path, e.target.value)}
                   placeholder="說明（選填，例：三樓鋼樑焊接）"
-                  className="block w-full border-t border-[#F0EBE4] bg-white px-2 py-2 text-base outline-none placeholder:text-[#9C9088] focus-visible:bg-[#FAF7F2]"
+                  className="block w-full border-t border-divider bg-white px-2 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:bg-surface"
                 />
               </div>
             ))}
@@ -1956,17 +1957,17 @@ export function NewLogForm({
 
         {/* 從合併進來的現場回報但被刪掉的照片 — 給「不小心刪掉、想加回來」的退路 */}
         {missingMergedPhotos.length > 0 && (
-          <div className="mt-4 rounded-md border border-dashed border-[#FDE68A] bg-[#FFFBEB] p-3">
-            <div className="mb-2 text-xs text-[#92400E]">
+          <div className="mt-4 rounded-md border border-dashed border-warning-line bg-warning-soft p-3">
+            <div className="mb-2 text-xs text-warning-strong">
               從合併進來的現場回報移除過的照片 ({missingMergedPhotos.length}) — 不小心刪掉的可以再加回來
             </div>
             <ul className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {missingMergedPhotos.map((p) => (
                 <li
                   key={p.path}
-                  className="overflow-hidden rounded-md border border-[#E8DFD3] bg-white"
+                  className="overflow-hidden rounded-md border border-copper-line bg-white"
                 >
-                  <div className="relative h-24 bg-[#F5F1EC]">
+                  <div className="relative h-24 bg-background">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={p.path}
@@ -1988,7 +1989,7 @@ export function NewLogForm({
                         },
                       ])
                     }
-                    className="block w-full border-t border-[#F0EBE4] bg-white px-2 py-1.5 text-xs font-medium text-accent hover:bg-[#FAF7F2]"
+                    className="block w-full border-t border-divider bg-white px-2 py-1.5 text-xs font-medium text-accent hover:bg-surface"
                   >
                     + 加回來
                   </button>
@@ -2015,12 +2016,12 @@ export function NewLogForm({
           done={sigDrawn || hasStoredSig}
         >
           <div
-            className="rounded-md border border-[#E0DCD6] bg-white"
+            className="rounded-md border border-border bg-white"
             style={{ touchAction: "none" }}
           >
             <SignatureCanvas
               ref={sigRef}
-              penColor="#003153"
+              penColor={BRAND.navy}
               minWidth={2}
               maxWidth={4}
               onEnd={() => setSigDrawn(true)}
@@ -2042,12 +2043,12 @@ export function NewLogForm({
                 type="checkbox"
                 checked={rememberSig}
                 onChange={(e) => setRememberSig(e.target.checked)}
-                className="size-4 cursor-pointer accent-[#003153]"
+                className="size-4 cursor-pointer accent-primary"
               />
               <span>
                 記住簽名（60 分鐘內）
                 {hasStoredSig && (
-                  <span className="ml-1 text-xs text-[#4A7C59]">
+                  <span className="ml-1 text-xs text-success">
                     ✓ 已套用上次
                   </span>
                 )}
@@ -2056,7 +2057,7 @@ export function NewLogForm({
             <button
               type="button"
               onClick={clearSig}
-              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-[#F5F1EC] hover:text-accent"
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-background hover:text-accent"
             >
               清除重簽
             </button>
@@ -2082,7 +2083,7 @@ export function NewLogForm({
 
       {/* 動作 — 手機 sticky 緊貼底部 tab bar 上緣；桌機自然落地 */}
       <div
-        className="sticky -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E0DCD6] bg-background px-4 py-4 md:static md:bottom-auto md:mx-0 md:rounded-md md:border md:bg-card md:px-5"
+        className="sticky -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-4 py-4 md:static md:bottom-auto md:mx-0 md:rounded-md md:border md:bg-card md:px-5"
         style={{ bottom: "calc(67px + env(safe-area-inset-bottom))" }}
       >
         <Button
@@ -2101,7 +2102,7 @@ export function NewLogForm({
                 type="button"
                 onClick={() => submit("draft")}
                 disabled={isPending || uploading}
-                className="border-[#E0DCD6]"
+                className="border-border"
               >
                 {isPending ? "儲存中…" : isRejected ? "暫存修改" : "儲存草稿"}
               </Button>
@@ -2167,10 +2168,10 @@ export function NewLogForm({
           aria-labelledby="post-edit-confirm-title"
         >
           <div
-            className="w-full max-w-md rounded-lg border border-[#E0DCD6] bg-card shadow-lg"
+            className="w-full max-w-md rounded-lg border border-border bg-card shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="border-b border-[#E0DCD6] px-5 py-3">
+            <div className="border-b border-border px-5 py-3">
               <h2
                 id="post-edit-confirm-title"
                 className="text-base font-semibold text-primary"
@@ -2183,12 +2184,12 @@ export function NewLogForm({
                 ? "這份日誌之前被退回。存檔後會直接送回辦公室助理重新審核，通過後再交給核定人。是否送出？"
                 : "日誌已在簽核流程中。儲存後若內容有變，流程會自動退回到辦公室助理階段，由助理重新審核再交給老闆。是否仍要儲存？"}
             </div>
-            <div className="flex items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setShowPostEditConfirm(false)}
-                className="border-[#E0DCD6]"
+                className="border-border"
               >
                 取消
               </Button>
@@ -2251,9 +2252,9 @@ function CasePicker({
   return (
     <div className="space-y-2">
       {selected && !browseOpen ? (
-        <div className="flex items-center gap-3 rounded-md border border-accent bg-[#FAF7F2] px-3 py-2.5">
-          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-[#A07850] bg-white">
-            <span className="size-2.5 rounded-full bg-[#A07850]" />
+        <div className="flex items-center gap-3 rounded-md border border-accent bg-surface px-3 py-2.5">
+          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-white">
+            <span className="size-2.5 rounded-full bg-accent" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -2271,7 +2272,7 @@ function CasePicker({
           <button
             type="button"
             onClick={() => setBrowseOpen(true)}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm text-accent hover:bg-[#F5F1EC] hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm text-accent hover:bg-background hover:underline"
           >
             換一個
           </button>
@@ -2284,10 +2285,10 @@ function CasePicker({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`搜尋案件編號或名稱（共 ${cases.length} 個）`}
-              className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+              className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           )}
-          <div className="max-h-[60vh] divide-y divide-[#F0EBE4] overflow-y-auto rounded-md border border-[#E0DCD6] bg-white">
+          <div className="max-h-[60vh] divide-y divide-divider overflow-y-auto rounded-md border border-border bg-white">
             {filtered.length === 0 ? (
               <p className="px-3 py-4 text-center text-sm text-muted-foreground">
                 找不到符合「{query}」的案件
@@ -2302,8 +2303,8 @@ function CasePicker({
                   }}
                   className={`flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors ${
                     value === c.id
-                      ? "bg-[#FAF7F2]"
-                      : "hover:bg-[#F5F1EC]"
+                      ? "bg-surface"
+                      : "hover:bg-background"
                   }`}
                 >
                   <input
@@ -2312,7 +2313,7 @@ function CasePicker({
                     checked={value === c.id}
                     readOnly
                     tabIndex={-1}
-                    className="size-4 shrink-0 cursor-pointer accent-[#A07850]"
+                    className="size-4 shrink-0 cursor-pointer accent-accent"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-2">
@@ -2356,19 +2357,19 @@ function Section({
   const filled = done === true || (count !== undefined && count > 0);
   const showEmpty = !filled && (done !== undefined || count !== undefined);
   return (
-    <section className="rounded-lg border border-[#E0DCD6] bg-card p-4 md:p-6">
+    <section className="rounded-lg border border-border bg-card p-4 md:p-6">
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-primary md:text-lg">{title}</h2>
         <span className="flex shrink-0 items-center gap-1.5">
           {count !== undefined && count > 0 && (
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#A07850]/12 px-2 text-xs font-semibold text-[#A07850]">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent/12 px-2 text-xs font-semibold text-accent">
               {count}
             </span>
           )}
           {filled && (
-            <CheckCircle2 className="size-5 text-[#4D7C0F]" aria-label="已填" />
+            <CheckCircle2 className="size-5 text-success-strong" aria-label="已填" />
           )}
-          {showEmpty && <span className="text-xs text-[#B8B0A6]">未填</span>}
+          {showEmpty && <span className="text-xs text-faint">未填</span>}
         </span>
       </div>
       {hint && <p className="mb-3 text-sm text-muted-foreground md:mb-4">{hint}</p>}
@@ -2452,7 +2453,7 @@ function readStoredDraft(draftKey: string | null): StoredDraft | null {
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-[#E0DCD6] bg-white px-4 py-3">
+    <div className="rounded-md border border-border bg-white px-4 py-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium text-primary">{value}</div>
     </div>
@@ -2522,7 +2523,7 @@ function WeatherPicker({
             className={`min-h-[44px] rounded-md border px-4 text-sm transition-colors ${
               value === w
                 ? "border-accent bg-accent text-white"
-                : "border-[#E0DCD6] bg-white text-foreground hover:bg-[#FAF7F2]"
+                : "border-border bg-white text-foreground hover:bg-surface"
             }`}
           >
             {w}
@@ -2591,21 +2592,21 @@ function OverflowSplitDialog({
       aria-modal="true"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4"
     >
-      <div className="w-full max-w-md rounded-lg border border-[#A07850]/40 bg-card shadow-lg">
-        <div className="border-b border-[#E0DCD6] bg-[#FAF7F2] px-5 py-3">
+      <div className="w-full max-w-md rounded-lg border border-accent/40 bg-card shadow-lg">
+        <div className="border-b border-border bg-surface px-5 py-3">
           <h3 className="text-lg font-semibold text-primary">超出契約量</h3>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
             {item.name}
           </p>
         </div>
         <div className="space-y-3 px-5 py-4 text-sm leading-relaxed text-foreground">
-          <div className="flex items-baseline justify-between gap-3 rounded-md border border-[#E0DCD6] bg-white px-3 py-2">
+          <div className="flex items-baseline justify-between gap-3 rounded-md border border-border bg-white px-3 py-2">
             <span className="text-xs text-muted-foreground">剩餘可填</span>
             <span className="font-medium tabular-nums">{capLabel}</span>
           </div>
-          <div className="flex items-baseline justify-between gap-3 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2">
-            <span className="text-xs text-[#B91C1C]">超出</span>
-            <span className="font-semibold tabular-nums text-[#B91C1C]">
+          <div className="flex items-baseline justify-between gap-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2">
+            <span className="text-xs text-destructive">超出</span>
+            <span className="font-semibold tabular-nums text-destructive">
               {overflowLabel}
             </span>
           </div>
@@ -2613,12 +2614,12 @@ function OverflowSplitDialog({
             建立追加工項 = 超出量自動寫到一筆「{item.name} （追加）」，辦公室之後補報價。
           </p>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E0DCD6] px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onCancel}
             disabled={isPending}
-            className="inline-flex items-center rounded-md border border-[#E0DCD6] bg-white px-3 py-1.5 text-sm transition-colors hover:border-accent disabled:opacity-50"
+            className="inline-flex items-center rounded-md border border-border bg-white px-3 py-1.5 text-sm transition-colors hover:border-accent disabled:opacity-50"
           >
             手滑了，只填 {capLabel}
           </button>

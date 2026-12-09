@@ -30,9 +30,9 @@ export type CaseOverviewRow = {
 type SortKey = "name" | "progress" | "started" | "logs" | "behind";
 
 const STATUS_LABEL: Record<CaseStatus, { label: string; cls: string }> = {
-  active: { label: "進行中", cls: "bg-[#ECFDF5] text-[#4A7C59] border-[#A7F3D0]" },
-  paused: { label: "暫停", cls: "bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]" },
-  closed: { label: "結案", cls: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]" },
+  active: { label: "進行中", cls: "bg-success-soft text-success border-success-line" },
+  paused: { label: "暫停", cls: "bg-warning-soft text-warning border-warning-line" },
+  closed: { label: "結案", cls: "bg-muted text-muted-foreground border-border" },
 };
 
 export function CasesOverviewReportClient({
@@ -87,14 +87,14 @@ export function CasesOverviewReportClient({
         <span className="text-muted-foreground">
           共 {rows.length} 個案件
           {behindCount > 0 && (
-            <span className="ml-3 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-xs text-[#B91C1C]">
+            <span className="ml-3 rounded-full border border-danger-line bg-danger-soft px-2 py-0.5 text-xs text-destructive">
               落後 {behindCount}
             </span>
           )}
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-[#E0DCD6] bg-card">
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="bg-primary text-primary-foreground">
@@ -143,7 +143,7 @@ export function CasesOverviewReportClient({
             {sorted.map((r) => {
               const s = STATUS_LABEL[r.status];
               return (
-                <tr key={r.caseId} className="border-b border-[#E0DCD6]">
+                <tr key={r.caseId} className="border-b border-border">
                   <td className="h-12 px-3">
                     <Link
                       href={`/cases/${r.caseId}`}
@@ -178,7 +178,7 @@ export function CasesOverviewReportClient({
                   <Td align="right">{r.logCount}</Td>
                   <Td>
                     {r.behind ? (
-                      <span className="rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 text-[11px] text-[#B91C1C]">
+                      <span className="rounded-full border border-danger-line bg-danger-soft px-2 py-0.5 text-[11px] text-destructive">
                         落後
                       </span>
                     ) : (

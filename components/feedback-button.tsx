@@ -72,7 +72,7 @@ export function FeedbackButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="fixed right-0 top-[58%] z-30 flex min-h-[6.5rem] w-9 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-[#D9A441] bg-[#FDE68A] text-sm font-semibold tracking-[0.2em] text-[#78350F] transition-colors [writing-mode:vertical-rl] before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-[''] hover:bg-[#FCD34D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#78350F] print:hidden"
+        className="fixed right-0 top-[58%] z-30 flex min-h-[6.5rem] w-9 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-warning-line bg-warning-line text-sm font-semibold tracking-[0.2em] text-warning-strong transition-colors [writing-mode:vertical-rl] before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-[''] hover:bg-warning-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-strong print:hidden"
       >
         回報問題
       </button>
@@ -86,10 +86,10 @@ export function FeedbackButton() {
           aria-labelledby="feedback-title"
         >
           <div
-            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-md border border-[#E0DCD6] bg-card md:rounded-md"
+            className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-md border border-border bg-card md:rounded-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="border-b border-[#E0DCD6] px-5 py-3">
+            <div className="border-b border-border px-5 py-3">
               <h2 id="feedback-title" className="text-base font-semibold text-primary">
                 回報問題
               </h2>
@@ -110,7 +110,7 @@ export function FeedbackButton() {
                       className={`min-h-11 rounded-md border px-3 text-base transition-colors ${
                         kind === k
                           ? "border-primary bg-primary text-primary-foreground"
-                          : "border-[#E0DCD6] bg-card text-foreground hover:border-[#A07850]"
+                          : "border-border bg-card text-foreground hover:border-accent"
                       }`}
                     >
                       {FEEDBACK_KIND_LABEL[k]}
@@ -131,7 +131,7 @@ export function FeedbackButton() {
                   maxLength={FEEDBACK_MESSAGE_MAX}
                   rows={5}
                   placeholder={FEEDBACK_KIND_PROMPT[kind]}
-                  className="w-full rounded-md border border-[#E0DCD6] bg-white px-3 py-2.5 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-md border border-border bg-white px-3 py-2.5 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
@@ -140,7 +140,7 @@ export function FeedbackButton() {
               </NextStepHint>
             </div>
 
-            <div className="flex gap-3 border-t border-[#E0DCD6] px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex gap-3 border-t border-border px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <Button type="button" variant="outline" size="xl" className="flex-1" onClick={close} disabled={pending}>
                 取消
               </Button>

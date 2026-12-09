@@ -87,13 +87,13 @@ function KpiCardLink({
       href={href}
       className={`group flex flex-col items-start rounded-lg border px-4 py-3.5 transition-colors md:px-5 md:py-4 ${
         danger
-          ? "border-[#FCA5A5] bg-[#FEF2F2] hover:border-[#B91C1C]"
-          : "border-[#E0DCD6] bg-card hover:border-accent"
+          ? "border-danger-line bg-danger-soft hover:border-destructive"
+          : "border-border bg-card hover:border-accent"
       }`}
     >
       <div
         className={`flex items-center gap-1.5 text-xs ${
-          danger ? "text-[#B91C1C]" : "text-muted-foreground"
+          danger ? "text-destructive" : "text-muted-foreground"
         }`}
       >
         {icon}
@@ -101,7 +101,7 @@ function KpiCardLink({
       </div>
       <div
         className={`mt-1 text-2xl font-semibold tabular-nums md:text-3xl ${
-          danger ? "text-[#B91C1C]" : "text-primary"
+          danger ? "text-destructive" : "text-primary"
         }`}
       >
         {value}
@@ -109,7 +109,7 @@ function KpiCardLink({
       {hint && (
         <div
           className={`mt-1 text-[11px] ${
-            danger ? "text-[#B91C1C]/70" : "text-muted-foreground"
+            danger ? "text-destructive/70" : "text-muted-foreground"
           }`}
         >
           {hint}

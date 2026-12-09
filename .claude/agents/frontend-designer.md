@@ -23,41 +23,43 @@
 
 ## 配色系統 — 品牌色為主，狀態色為輔
 
-### 主色調（覆寫 shadcn/ui 預設）
+### 主色調（2026-12-09 品牌定版「C3 亮紅銅」）
 
-不用 shadcn 預設的灰藍色，改用裕民品牌色：
+色值只在 `app/globals.css` 定義一次，頁面**一律用色名**，不要寫 `[#hex]`
+（CI 的 `npm run lint:colors` 會擋；舊分支合併前跑 `node scripts/color-tokens-codemod.mjs` 自動換）。
+PDF、LINE 訊息、canvas、inline style 這類吃不到 CSS 變數的地方用 `lib/brand-colors.ts` 的 `BRAND`。
 
-```css
-/* tailwind.config.ts 品牌 token */
-:root {
-  --background: #F5F1EC;        /* 暖米白，不是冷灰 #f8f9fa */
-  --foreground: #5A5050;         /* 棕灰內文，不是純黑 */
-  --card: #FFFFFF;
-  --card-foreground: #5A5050;
-  --primary: #1C2B3A;            /* 深邃海軍藍 — 主按鈕、Header、側邊欄 */
-  --primary-foreground: #F5F1EC;
-  --secondary: #E8E4DE;          /* 淺暖灰 — 次要按鈕、hover 背景 */
-  --secondary-foreground: #5A5050;
-  --accent: #A07850;             /* 溫銅金 — 重點標示、active tab、重要數字 */
-  --accent-foreground: #FFFFFF;
-  --muted: #E8E4DE;
-  --muted-foreground: #8A847C;
-  --border: #E0DCD6;             /* 邊框用暖灰，不用冷灰 */
-  --ring: #A07850;               /* focus ring 用銅金 */
-}
-```
+| 色名（class） | 值 | 用途 |
+|---|---|---|
+| `background` | `#F8F7F5` 淺米白 | 頁面底色 |
+| `card` | `#FFFFFF` | 卡片 |
+| `foreground` | `#26313D` 藍黑 | 內文 |
+| `primary` | `#002B4E` 深海軍藍 | 標題、Header、主按鈕 |
+| `secondary` | `#E9EEF3` 淺藍灰 | 次要區塊底（只當面不當字） |
+| `muted-foreground` | `#5A6675` | 次要文字（白底 5.9:1） |
+| `accent` | `#8B532F` 深銅 | **淺底上**的紅銅字、重點按鈕、active tab、重要數字 |
+| `accent-hover` | `#74431F` | accent 按鈕 hover |
+| `copper` | `#CE8456` 亮紅銅 | **可以當線條與邊框，淺底上不當字**（淺底上當字只有 2.8:1）。例：Header 的 active 底線、深藍底上的數字、「全部功能」卡片選到時的邊框 |
+| `copper-soft` / `copper-line` | `#FDEEE6` / `#EFCDB6` | 重點標籤底與框，上面用 `text-accent` |
+| `surface` | `#FAF9F7` | 卡片裡的淺底區塊、表頭 |
+| `surface-hover` | `#EEF1F4` | 列 hover、按下 |
+| `border` / `divider` / `border-strong` | `#DCE1E7` / `#EAEDF1` / `#C3CAD3` | 一般邊框／比較淡的分隔線／要明顯一點的框 |
+| `faint` | `#9AA3AE` | 佔位用的「—」，不承載資訊 |
 
-### 狀態色（功能性，不受品牌色限制）
+品牌規則：禁用橘色、鮮綠、螢光色。（亮紅銅「每頁最多一處」那條 2026-12-09 Evelyn 拿掉了。）
 
-| 用途 | 色彩 | Hex | 使用情境 |
-|------|------|-----|---------|
-| 待審 / 進行中 | 琥珀 | `#D97706` | 待審核 badge、進行中狀態 |
-| 通過 / 成功 | 松綠 | `#4A7C59` | 已通過、打卡成功、操作成功 toast |
-| 退回 / 錯誤 | 磚紅 | `#B91C1C` | 退回、錯誤、必填提示 |
-| 草稿 / 停用 | 灰 | `#9CA3AF` | 草稿狀態、停用項目 |
-| 資訊提示 | 海藍 | `#0369A1` | 說明 tooltip、info banner |
+### 狀態色（功能性，已調成低彩度配合品牌）
 
-狀態色可以大膽使用（badge、border、背景），不需要克制 — 這是功能性需求，不是品牌裝飾。
+每組都有 `X`（字／圖示）、`X-strong`（深一階的字）、`X-soft`（底）、`X-line`（框）：
+
+| 組 | 字 | 底 | 框 | 使用情境 |
+|---|---|---|---|---|
+| `info` | `#2E5578` | `#E9EEF3` | `#B9C7D5` | 說明、資訊提示 |
+| `success` | `#4A7C59`／strong `#3A6347` | `#EDF5EF` | `#BFD9C7` | 已通過、打卡成功 |
+| `warning` | `#9A6514`／strong `#7A4E0E` | `#FBF5E6` | `#EBD6A6` | 待審、提醒 |
+| `destructive`＋`danger-*` | `#B91C1C`／strong `#991B1B` | `#FDF1F1` | `#F1B5B5` | 退回、錯誤、必填 |
+
+寫法範例：`rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-warning-strong`。
 
 ### 銅金 accent 在 admin 的用法
 
@@ -101,7 +103,7 @@ body {
 .page-title {
   font-size: 1.5rem;       /* 不用太大 */
   font-weight: 600;
-  color: #1C2B3A;
+  color: var(--primary);
   letter-spacing: 0.04em;
 }
 
@@ -110,7 +112,7 @@ body {
   font-family: 'Georgia', serif;  /* 數字用襯線體更有質感 */
   font-size: 2rem;
   font-weight: 700;
-  color: #A07850;
+  color: var(--accent);
 }
 ```
 
@@ -118,14 +120,14 @@ body {
 
 | AI / 預設模板的毛病 | 裕民 admin 的做法 |
 |-----------------|---------------|
-| 背景 `#f8f9fa`（冷灰） | 背景 `#F5F1EC`（暖米白） |
-| 邊框 `border-gray-200`（冷） | 邊框 `#E0DCD6`（暖灰） |
+| 背景 `#f8f9fa`（冷灰） | 背景 `bg-background`（淺米白） |
+| 邊框 `border-gray-200` | 邊框 `border-border` |
 | 到處 `rounded-xl` | `rounded-md` 為主（不過圓） |
-| 按鈕全用 `bg-blue-600` | 主按鈕 `#1C2B3A`，重點用 `#A07850` |
+| 按鈕全用 `bg-blue-600` | 主按鈕 `bg-primary`，重點用 `bg-accent` |
 | `shadow-lg` 到處飛 | 幾乎不用 shadow，用邊框區隔 |
-| 表格行 hover 用 `bg-blue-50` | hover 用 `bg-[#F5F1EC]`（暖色） |
-| 側邊欄純白或純灰 | 側邊欄 `#1C2B3A` 深藍（有存在感） |
-| 所有 icon 用同一個顏色 | icon 用 `#8A847C`，active 用 `#A07850` |
+| 表格行 hover 用 `bg-blue-50` | hover 用 `bg-surface-hover` |
+| 側邊欄純白或純灰 | Header `bg-primary` 深藍（有存在感） |
+| 所有 icon 用同一個顏色 | icon 用 `text-muted-foreground`，active 用 `text-accent` |
 
 ---
 
@@ -133,44 +135,44 @@ body {
 
 ### 側邊欄（Sidebar）
 ```
-背景：#1C2B3A（深藍）
-文字：#E8E4DE（暖灰白）
+背景：bg-primary（深藍）
+文字：text-secondary（淺藍灰）
 hover：rgba(255,255,255,0.08)
-active 項目：左側 2px 銅金 border + 文字變白 + 背景 rgba(160,120,80,0.12)
-logo / 公司名：最上方，銅金色
+active 項目：2px 亮紅銅 border（border-copper）+ 文字變白
+公司名：text-copper（亮紅銅當字只在深藍底上）
 ```
 
 ### 卡片（Card）
 ```
 背景：#FFFFFF
-邊框：1px solid #E0DCD6（暖灰，不是冷灰）
+邊框：border border-border
 圓角：rounded-md（不是 rounded-xl）
-hover：border 變 #A07850（銅金提示可點擊）
+hover：border 變 border-accent（提示可點擊）
 padding：p-5 到 p-6
 不用 shadow — 用邊框就夠
 ```
 
 ### 表格（Table）
 ```
-表頭：bg-[#1C2B3A] text-white（深藍底白字，有份量）
+表頭：bg-surface text-muted-foreground（或 bg-primary text-white 要有份量時）
 行高：h-12 到 h-14（不要太密）
-hover：bg-[#F5F1EC]（暖米白）
-邊框：border-b border-[#E0DCD6]
+hover：bg-surface-hover
+邊框：border-b border-divider
 斑馬紋：不用（靠行高和 hover 就夠）
 ```
 
 ### 狀態 Badge
 ```tsx
 // 用圓角小標籤，底色 + 文字
-<Badge variant="waiting">待審核</Badge>  // bg-amber-50 text-amber-700 border-amber-200
-<Badge variant="approved">已通過</Badge>  // bg-green-50 text-green-700 border-green-200
-<Badge variant="rejected">已退回</Badge>  // bg-red-50 text-red-700 border-red-200
-<Badge variant="draft">草稿</Badge>       // bg-gray-100 text-gray-500 border-gray-200
+<Badge variant="waiting">待審核</Badge>  // bg-warning-soft text-warning-strong border-warning-line
+<Badge variant="approved">已通過</Badge>  // bg-success-soft text-success-strong border-success-line
+<Badge variant="rejected">已退回</Badge>  // bg-danger-soft text-danger-strong border-danger-line
+<Badge variant="draft">草稿</Badge>       // bg-muted text-muted-foreground border-border
 ```
 
 ### 儀表板數字卡
 ```
-重要數字用 Georgia serif 體 + 銅金色
+重要數字用 Georgia serif 體 + 深銅（.stat-number）；亮紅銅當字只在深藍底上
 次要數字用預設字型 + 深藍色
 卡片底部有一條 2px 的狀態色 border-bottom（紅/黃/綠）
 不要用大色塊填滿整張卡 — 白底 + 底部色條就好
@@ -183,7 +185,7 @@ hover：bg-[#F5F1EC]（暖米白）
 - 一個簡單的 line icon（不用 3D 插圖）
 - 一句說明文字
 - 一個操作按鈕（如果有的話）
-整體居中，色調柔和（icon 用 #E0DCD6，文字用 #8A847C）
+整體居中，色調柔和（icon 用 text-border-strong，文字用 text-muted-foreground）
 ```
 
 ---

@@ -13,7 +13,7 @@ import { geocodeAddress, type GeocodeResult } from "@/lib/geocode";
 const MapPicker = dynamic(() => import("./map-picker"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[280px] items-center justify-center rounded-md border border-dashed border-[#E0DCD6] bg-[#FBF8F4] text-sm text-muted-foreground">
+    <div className="flex h-[280px] items-center justify-center rounded-md border border-dashed border-border bg-surface text-sm text-muted-foreground">
       載入地圖中…
     </div>
   ),
@@ -139,7 +139,7 @@ export function CaseLocationPicker({
   const radiusPresets = [100, 200, 500, 1000];
 
   return (
-    <div className="space-y-3 rounded-md border border-[#E0DCD6] bg-[#FBF8F4] p-4">
+    <div className="space-y-3 rounded-md border border-border bg-surface p-4">
       <div className="flex items-baseline justify-between">
         <label className="text-sm font-medium text-primary">
           工地座標（GPS 打卡用，選填）
@@ -174,12 +174,12 @@ export function CaseLocationPicker({
         </span>
       </div>
       {geoError && (
-        <p className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs text-[#B91C1C]">
+        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs text-destructive">
           {geoError}
         </p>
       )}
       {geoResults && geoResults.length > 0 && (
-        <div className="rounded-md border border-[#E0DCD6] bg-white p-2">
+        <div className="rounded-md border border-border bg-white p-2">
           <div className="mb-1 px-2 text-xs text-muted-foreground">
             找到 {geoResults.length} 個結果，請選擇：
           </div>
@@ -189,7 +189,7 @@ export function CaseLocationPicker({
                 <button
                   type="button"
                   onClick={() => pickGeoResult(r)}
-                  className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-[#F5F1EC]"
+                  className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-background"
                 >
                   <div className="text-foreground">{r.display_name}</div>
                   <div className="font-mono text-[10px] text-muted-foreground">
@@ -209,13 +209,13 @@ export function CaseLocationPicker({
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
           placeholder="貼上 Google Maps 連結，或直接輸入 25.0337,121.5645"
-          className="flex h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 py-2 text-base text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          className="flex h-11 w-full rounded-md border border-border bg-white px-3 py-2 text-base text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
         {urlError && (
-          <p className="text-xs text-[#B91C1C]">{urlError}</p>
+          <p className="text-xs text-destructive">{urlError}</p>
         )}
         {urlOk && (
-          <p className="text-xs text-[#4A7C59]">✓ 已解析座標，地圖已定位</p>
+          <p className="text-xs text-success">✓ 已解析座標，地圖已定位</p>
         )}
       </div>
 
@@ -246,7 +246,7 @@ export function CaseLocationPicker({
               className={`rounded-md border px-2.5 py-1 text-xs transition ${
                 radius === r
                   ? "border-accent bg-accent text-white"
-                  : "border-[#E0DCD6] bg-white text-foreground hover:border-accent/50"
+                  : "border-border bg-white text-foreground hover:border-accent/50"
               }`}
             >
               {r} m
@@ -262,7 +262,7 @@ export function CaseLocationPicker({
               const v = Number(e.target.value);
               if (Number.isFinite(v)) setRadius(Math.max(10, Math.min(5000, Math.round(v))));
             }}
-            className="ml-auto h-8 w-24 rounded-md border border-[#E0DCD6] bg-white px-2 text-xs tabular-nums outline-none focus-visible:border-accent"
+            className="ml-auto h-8 w-24 rounded-md border border-border bg-white px-2 text-xs tabular-nums outline-none focus-visible:border-accent"
             aria-label="自訂半徑（公尺）"
           />
         </div>
@@ -270,7 +270,7 @@ export function CaseLocationPicker({
 
       {/* 顯示已選座標 */}
       {point && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#E0DCD6] bg-white px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-white px-3 py-2 text-xs">
           <span className="text-muted-foreground">已選座標</span>
           <span className="font-mono tabular-nums text-foreground">
             {formatLatLng(point)}

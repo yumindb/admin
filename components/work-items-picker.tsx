@@ -289,7 +289,7 @@ export function WorkItemsPicker({
 
   if (!items.length) {
     return (
-      <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-4 py-10 text-center text-base text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card px-4 py-10 text-center text-base text-muted-foreground">
         此案件還沒匯入工項，請先請辦公室助理匯入
       </div>
     );
@@ -305,9 +305,9 @@ export function WorkItemsPicker({
       {/* 已選卡片區 — 視覺強調這裡是重點 */}
       {selectedInOrder.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between border-b-2 border-[#A07850]/30 pb-2">
+          <div className="flex items-center justify-between border-b-2 border-accent/30 pb-2">
             <h3 className="flex items-center gap-2 text-lg font-bold text-primary">
-              <span className="inline-flex size-7 items-center justify-center rounded-full bg-[#A07850] text-sm font-semibold text-white">
+              <span className="inline-flex size-7 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
                 {selectedInOrder.length}
               </span>
               今天要填的工項
@@ -337,7 +337,7 @@ export function WorkItemsPicker({
                   },
                 });
               }}
-              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm text-muted-foreground transition-colors hover:text-[#B91C1C]"
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm text-muted-foreground transition-colors hover:text-destructive"
             >
               全部移除
             </button>
@@ -365,21 +365,21 @@ export function WorkItemsPicker({
 
       {/* 瀏覽器 — 搜尋框常駐；「瀏覽全部」用 details 折疊。
           一律預設收起（長清單難滑），搜尋框永遠在頂部不需要先點才能找工項。 */}
-      <div className="rounded-lg border border-[#E0DCD6] bg-card">
+      <div className="rounded-lg border border-border bg-card">
         <div className="px-3 py-3">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜尋項次、工項名稱或單位"
-            className="h-11 w-full rounded-md border border-[#E0DCD6] bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 md:h-12"
+            className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 md:h-12"
           />
         </div>
 
         <details
           open={browserOpen || query.trim().length > 0}
           onToggle={(e) => setBrowserOpen((e.target as HTMLDetailsElement).open)}
-          className="border-t border-[#E0DCD6]"
+          className="border-t border-border"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-medium text-primary [&::-webkit-details-marker]:hidden">
             <span>
@@ -406,7 +406,7 @@ export function WorkItemsPicker({
           </div>
 
           {/* 桌機：樹狀展開 — 寬度足夠多層展開不會擠 */}
-          <div className="hidden divide-y divide-[#E0DCD6] md:block">
+          <div className="hidden divide-y divide-border md:block">
             {visibleRoots.length === 0 ? (
               <div className="px-4 py-8 text-center text-base text-muted-foreground">
                 找不到符合「{query}」的工項
@@ -527,15 +527,15 @@ function SelectedItemCard({
     <div
       ref={cardRef}
       className={cn(
-        "overflow-hidden rounded-lg border bg-[#FAF7F2] shadow-sm transition-all duration-300",
+        "overflow-hidden rounded-lg border bg-surface shadow-sm transition-all duration-300",
         highlight
           ? "border-2 border-accent ring-4 ring-accent/30 shadow-md"
-          : "border border-[#A07850]/40",
+          : "border border-accent/40",
       )}
     >
       {showProgress && (
         <div
-          className="relative h-1 w-full bg-[#E8DFD3]"
+          className="relative h-1 w-full bg-copper-line"
           aria-label={`填寫後 ${Math.round(totalPct * 100)}%`}
           role="progressbar"
           aria-valuenow={Math.round(totalPct * 100)}
@@ -544,13 +544,13 @@ function SelectedItemCard({
         >
           {priorPct > 0 && (
             <div
-              className="absolute left-0 top-0 h-full bg-[#C9B59A]"
+              className="absolute left-0 top-0 h-full bg-copper-line"
               style={{ width: `${priorPct * 100}%` }}
             />
           )}
           {addedPct > 0 && (
             <div
-              className="absolute top-0 h-full bg-[#A07850]"
+              className="absolute top-0 h-full bg-accent"
               style={{
                 left: `${priorPct * 100}%`,
                 width: `${addedPct * 100}%`,
@@ -594,7 +594,7 @@ function SelectedItemCard({
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] active:bg-[#FCE7E7]"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-destructive transition-colors hover:bg-danger-soft active:bg-danger-soft"
           aria-label="移除這個工項"
         >
           <Trash2 className="size-4" />
@@ -608,7 +608,7 @@ function SelectedItemCard({
           <button
             type="button"
             onClick={onMinus}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-[#E0DCD6] bg-white text-lg text-[#5A5050] hover:bg-[#F5F1EC] active:bg-[#F0EBE4]"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-white text-lg text-foreground hover:bg-background active:bg-surface-hover"
             aria-label="減"
           >
             −
@@ -629,12 +629,12 @@ function SelectedItemCard({
               onChangeQty(clampStored(isPct ? n / 100 : n));
             }}
             onBlur={() => setQtyDraft(null)}
-            className="h-11 w-20 rounded-md border border-[#E0DCD6] bg-white px-1 text-center text-base tabular-nums outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            className="h-11 w-20 rounded-md border border-border bg-white px-1 text-center text-base tabular-nums outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
           <button
             type="button"
             onClick={onPlus}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-[#E0DCD6] bg-white text-lg text-[#5A5050] hover:bg-[#F5F1EC] active:bg-[#F0EBE4]"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-white text-lg text-foreground hover:bg-background active:bg-surface-hover"
             aria-label="加"
           >
             ＋
@@ -672,7 +672,7 @@ function ModeSegment({
   return (
     <div
       className={cn(
-        "inline-flex overflow-hidden rounded-md border border-[#E0DCD6] bg-white",
+        "inline-flex overflow-hidden rounded-md border border-border bg-white",
         locked && "opacity-60"
       )}
       role="tablist"
@@ -695,8 +695,8 @@ function ModeSegment({
         className={cn(
           segBase,
           isPct
-            ? "bg-[#A07850] text-white"
-            : "text-muted-foreground hover:bg-[#F5F1EC]"
+            ? "bg-accent text-white"
+            : "text-muted-foreground hover:bg-background"
         )}
       >
         %
@@ -712,10 +712,10 @@ function ModeSegment({
         }}
         className={cn(
           segBase,
-          "border-l border-[#E0DCD6]",
+          "border-l border-border",
           !isPct
-            ? "bg-[#A07850] text-white"
-            : "text-muted-foreground hover:bg-[#F5F1EC]"
+            ? "bg-accent text-white"
+            : "text-muted-foreground hover:bg-background"
         )}
       >
         {unit || "數量"}
@@ -788,9 +788,9 @@ function BrowseRow({
         className={cn(
           // 單行 row:標單動輒上千項,每項佔三行的話光滑到底就要好幾十秒。
           // 項次／名稱／數量橫排,名稱過長才 wrap,其餘一律一行 36px。
-          "flex min-h-9 cursor-pointer items-center gap-2 px-3 py-1.5 transition-colors active:bg-[#F5F1EC]",
-          isSection && "bg-[#FAF7F2]",
-          checked && !isSection && "bg-[#FAF7F2]"
+          "flex min-h-9 cursor-pointer items-center gap-2 px-3 py-1.5 transition-colors active:bg-background",
+          isSection && "bg-surface",
+          checked && !isSection && "bg-surface"
         )}
         style={{ paddingLeft: `${12 + node.depth * 14}px` }}
       >
@@ -816,7 +816,7 @@ function BrowseRow({
             checked={checked}
             readOnly
             tabIndex={-1}
-            className="size-4 shrink-0 cursor-pointer accent-[#A07850] pointer-events-none"
+            className="size-4 shrink-0 cursor-pointer accent-accent pointer-events-none"
           />
         ) : (
           <span className="inline-block size-4 shrink-0" />
@@ -845,12 +845,12 @@ function BrowseRow({
         </div>
 
         {checked && !isSection && (
-          <span className="shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 text-xs font-medium leading-5 text-[#4A7C59]">
+          <span className="shrink-0 rounded-full border border-success-line bg-success-soft px-2 text-xs font-medium leading-5 text-success">
             ✓ 已選
           </span>
         )}
         {isSection && selectedDescendantCount > 0 && (
-          <span className="shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 text-xs font-medium leading-5 text-[#4A7C59]">
+          <span className="shrink-0 rounded-full border border-success-line bg-success-soft px-2 text-xs font-medium leading-5 text-success">
             已選 {selectedDescendantCount}
           </span>
         )}
@@ -914,7 +914,7 @@ function MobileBrowseView({
       );
     }
     return (
-      <ul className="divide-y divide-[#E0DCD6]">
+      <ul className="divide-y divide-border">
         {matches.map((it) => (
           <MobileItemRow
             key={it.id}
@@ -945,7 +945,7 @@ function MobileBrowseView({
   return (
     <div>
       {effectivePath.length > 0 && (
-        <div className="border-b border-[#E0DCD6] bg-[#FAF7F2] px-3 py-2.5">
+        <div className="border-b border-border bg-surface px-3 py-2.5">
           {path.length > 0 && (
             <button
               type="button"
@@ -965,7 +965,7 @@ function MobileBrowseView({
           這層裡沒有工項
         </div>
       ) : (
-        <ul className="divide-y divide-[#E0DCD6]">
+        <ul className="divide-y divide-border">
           {currentChildren.map((child) =>
             child.itemType === "section" ? (
               <MobileSectionRow
@@ -1006,7 +1006,7 @@ function MobileSectionRow({
       <button
         type="button"
         onClick={onTap}
-        className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left transition-colors active:bg-[#F5F1EC]"
+        className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left transition-colors active:bg-background"
       >
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           {section.tenderCode && (
@@ -1021,7 +1021,7 @@ function MobileSectionRow({
             {count > 0 ? `${count} 項` : "無工項"}
           </span>
           {selectedCount > 0 && (
-            <span className="shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 text-xs leading-5 text-[#4A7C59]">
+            <span className="shrink-0 rounded-full border border-success-line bg-success-soft px-1.5 text-xs leading-5 text-success">
               已選 {selectedCount}
             </span>
           )}
@@ -1048,8 +1048,8 @@ function MobileItemRow({
         onClick={onToggle}
         className={cn(
           // 一行一項(min-h-11 保住 44px 觸控目標),名稱太長才 wrap
-          "flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left transition-colors active:bg-[#F5F1EC]",
-          checked && "bg-[#FAF7F2]"
+          "flex min-h-11 w-full items-center gap-2 px-4 py-2 text-left transition-colors active:bg-background",
+          checked && "bg-surface"
         )}
       >
         <input
@@ -1057,7 +1057,7 @@ function MobileItemRow({
           checked={checked}
           readOnly
           tabIndex={-1}
-          className="size-5 shrink-0 cursor-pointer accent-[#A07850] pointer-events-none"
+          className="size-5 shrink-0 cursor-pointer accent-accent pointer-events-none"
         />
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           {item.tenderCode && (
@@ -1076,7 +1076,7 @@ function MobileItemRow({
           )}
         </div>
         {checked && (
-          <span className="shrink-0 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 text-xs font-medium leading-5 text-[#4A7C59]">
+          <span className="shrink-0 rounded-full border border-success-line bg-success-soft px-2 text-xs font-medium leading-5 text-success">
             ✓
           </span>
         )}

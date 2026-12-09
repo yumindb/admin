@@ -21,10 +21,10 @@ export type CaseTimelineEvent = {
 };
 
 const TONE_CLASS: Record<NonNullable<CaseTimelineEvent["tone"]>, string> = {
-  default: "bg-[#F5F1EC] text-[#5A5050]",
+  default: "bg-background text-foreground",
   success: "bg-emerald-50 text-emerald-700",
   danger: "bg-red-50 text-red-700",
-  accent: "bg-[#F5F1EC] text-[#A07850]",
+  accent: "bg-background text-accent",
 };
 
 export function CaseTimeline({
@@ -36,14 +36,14 @@ export function CaseTimeline({
 }) {
   if (events.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#E0DCD6] bg-card px-6 py-10 text-center text-sm text-muted-foreground">
+      <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
         {emptyText}
       </div>
     );
   }
 
   return (
-    <ol className="rounded-lg border border-[#E0DCD6] bg-card">
+    <ol className="rounded-lg border border-border bg-card">
       {events.map((e) => {
         const inner = (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5">
@@ -71,12 +71,12 @@ export function CaseTimeline({
         return (
           <li
             key={e.id}
-            className="border-b border-[#E0DCD6]/60 last:border-0"
+            className="border-b border-border/60 last:border-0"
           >
             {e.href ? (
               <Link
                 href={e.href}
-                className="block transition-colors hover:bg-[#F5F1EC]/50"
+                className="block transition-colors hover:bg-background/50"
               >
                 {inner}
               </Link>
