@@ -39,7 +39,7 @@
 ```css
 /* 背景不是平的 — 有微妙的紋理 */
 .page-background {
-  background-color: #F5F1EC;
+  background-color: #F8F7F5;
   background-image: url('/textures/paper-grain.webp');
   background-blend-mode: multiply;
   opacity: 0.97; /* 紙張不會是完美的白 */
@@ -49,13 +49,13 @@
 .divider {
   width: 48px;
   height: 1px;
-  background: #A07850;
+  background: #8B532F;
   opacity: 0.6;
 }
 
 /* 卡片不用 box-shadow — 用邊框和背景差異 */
 .card {
-  border: 1px solid rgba(28, 43, 58, 0.08);
+  border: 1px solid rgba(0, 43, 78, 0.08);
   background: rgba(255, 255, 255, 0.5);
 }
 ```
@@ -76,7 +76,7 @@
   font-weight: 300;
   letter-spacing: 0.05em;
   line-height: 1.9;
-  color: #5A5050;
+  color: #26313D;
 }
 
 /* 英文副標：Cormorant，小字，大寫間距 */
@@ -85,7 +85,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #A07850;
+  color: #8B532F;
 }
 ```
 
@@ -100,7 +100,7 @@
 /* 連結 hover：不是變色，是下底線緩慢出現 */
 .text-link {
   text-decoration: none;
-  background-image: linear-gradient(#A07850, #A07850);
+  background-image: linear-gradient(#8B532F, #8B532F);
   background-size: 0% 1px;
   background-position: left bottom;
   background-repeat: no-repeat;
@@ -131,21 +131,26 @@
 - Framer Motion（動畫）
 - Google Fonts：Noto Serif TC（標題）、Noto Sans TC（內文）、Cormorant Garamond（英文）
 
-## 品牌色系
+## 品牌色系（2026-12-09 定版「C3 亮紅銅」，舊色值全部廢止）
 
 | Hex | 名稱 | 用途 | 規則 |
 |-----|------|------|------|
-| `#1C2B3A` | 深邃海軍藍 | 主色，大色塊 | Hero 背景、Header、Footer |
-| `#A07850` | 溫銅金 | 重點色 | **每頁最多用一次**，是焦點不是裝飾 |
-| `#F5F1EC` | 暖米白 | 背景色 | 不是白色 — 有材質溫度的米白 |
-| `#5A5050` | 中性棕灰 | 內文色 | 不是黑色 — 像質感書本的印刷色 |
-| `#FFFFFF` | 純白 | 留白 | 只用於呼吸空間 |
+| `#002B4E` | 深海軍藍 | 主色，大色塊 | Hero 背景、Header、Footer、次要按鈕描邊 |
+| `#CE8456` | 亮紅銅 | 重點色 | **每頁最多用一次**；只放在深藍上（線條、數字、徽章），或當按鈕底配**深藍字**（不放白字，只有 3.0:1） |
+| `#8B532F` | 深銅 | 淺底上的紅銅字 | 英文小標、eyebrow、細分隔線、連結底線（白底 6.2:1）；不算那一次強調 |
+| `#F8F7F5` | 淺米白 | 背景色 | 乾淨、接近中性的底 |
+| `#26313D` | 藍黑 | 內文色 | 帶藍的深灰，跟深藍同一家，不用純黑也不用棕灰 |
+| `#FFFFFF` | 純白 | 卡片、留白 | 跟淺米白交替製造層次 |
+| `#E9EEF3` / `#FDEEE6` | 淺藍灰 / 淺紅銅 | 面色 | 次要區塊 / 重點標籤底；只當面，不當字 |
 
 ### 色彩使用的微妙之處
-- 海軍藍不要用在小元素上（按鈕文字、icon），會顯得重 → 小元素用 `#5A5050`
-- 銅金不要用在大面積上 → 只用在：一條細線、一個標題裝飾、一個 CTA 按鈕
-- 暖米白 vs 純白的交替使用可以創造層次感，不需要 shadow
-- 需要「更深的背景」時用 `#1C2B3A` 而不是 `#000000`
+- 舊色（`#1C2B3A`、`#003153`、`#A07850`、`#F5F1EC`、`#5A5050`）一律不用；舊組合底、字、金都是暖棕，整頁偏糊
+- 海軍藍不要用在小元素上（icon、細字），會顯得重 → 小元素用藍黑 `#26313D`
+- 亮紅銅不要用在大面積上 → 只用在：深藍上的一條細線／一個數字、或一個 CTA 按鈕
+- 淺底上需要銅色時一律用深銅，不要直接用亮紅銅（只有 2.8:1）
+- 淺米白 vs 純白的交替使用可以創造層次感，不需要 shadow
+- 需要「更深的背景」時用 `#002B4E` 而不是 `#000000`
+- Logo／紋樣原始檔仍是舊色，等重新出色；在那之前照原檔用，不要自己改色
 
 ## 字型規則
 
@@ -234,11 +239,11 @@ const scrollReveal = {
 
 ### Button
 ```tsx
-{/* 主要按鈕：銅金，方正，有重量 */}
+{/* 主要按鈕：亮紅銅底＋深藍字，方正，有重量（不要白字） */}
 <button className="
   px-8 py-3.5
-  bg-[#A07850] text-white text-sm tracking-widest
-  hover:bg-[#8B6844]
+  bg-[#CE8456] text-[#002B4E] font-medium text-sm tracking-widest
+  hover:bg-[#C0784A]
   transition-all duration-300
   hover:-translate-y-px hover:shadow-md
 ">
@@ -248,8 +253,8 @@ const scrollReveal = {
 {/* 次要按鈕：深藍描邊，不填色 */}
 <button className="
   px-8 py-3.5
-  border border-[#1C2B3A] text-[#1C2B3A] text-sm tracking-widest
-  hover:bg-[#1C2B3A] hover:text-white
+  border border-[#002B4E] text-[#002B4E] text-sm tracking-widest
+  hover:bg-[#002B4E] hover:text-white
   transition-all duration-300
 ">
   了解更多
@@ -264,13 +269,13 @@ const scrollReveal = {
 function SectionTitle({ en, zh, align = 'left' }: Props) {
   return (
     <div className={align === 'center' ? 'text-center' : ''}>
-      <span className="block text-xs tracking-[0.2em] uppercase text-[#A07850] font-cormorant">
+      <span className="block text-xs tracking-[0.2em] uppercase text-[#8B532F] font-cormorant">
         {en}
       </span>
-      <h2 className="mt-2 text-3xl md:text-4xl font-noto-serif font-bold tracking-wider text-[#1C2B3A] leading-[1.6]">
+      <h2 className="mt-2 text-3xl md:text-4xl font-noto-serif font-bold tracking-wider text-[#002B4E] leading-[1.6]">
         {zh}
       </h2>
-      <div className="mt-6 w-12 h-px bg-[#A07850] opacity-50" />
+      <div className="mt-6 w-12 h-px bg-[#8B532F] opacity-50" />
     </div>
   )
 }
