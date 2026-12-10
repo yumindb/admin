@@ -123,7 +123,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
           <li key={log.id}>
             <Link
               href={`/approvals/${log.id}`}
-              className="block rounded-md border border-warning-line bg-warning-soft px-4 py-3.5 transition-colors hover:border-accent active:bg-warning-soft"
+              className="block rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3.5 transition-colors hover:border-accent active:bg-surface"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-base font-semibold text-primary">
@@ -145,7 +145,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
           <li key={r.id}>
             <Link
               href={`/leaves/${r.id}`}
-              className="block rounded-md border border-warning-line bg-warning-soft px-4 py-3.5 transition-colors hover:border-accent active:bg-warning-soft"
+              className="block rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3.5 transition-colors hover:border-accent active:bg-surface"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-base font-semibold text-primary">

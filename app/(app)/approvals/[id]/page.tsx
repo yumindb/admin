@@ -661,7 +661,7 @@ function SummaryCard({
     <div
       className={`rounded-md border px-3 py-2.5 ${
         alert
-          ? "border-danger-line bg-danger-soft"
+          ? "border-border border-l-4 border-l-destructive bg-card"
           : "border-border bg-white"
       }`}
     >

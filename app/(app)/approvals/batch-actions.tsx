@@ -332,7 +332,7 @@ export function BatchApprovalsList({
                 const d = daysSinceSubmit(l);
                 if (!canForceAction || d === null || d < STUCK_WARN_DAYS) return null;
                 return (
-                  <div className="border-t border-danger-line bg-danger-soft px-5 py-2 md:px-6">
+                  <div className="border-t border-border bg-surface px-5 py-2 md:px-6">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -652,7 +652,7 @@ function BatchResultView({
   const verb = VERB[stage];
   return (
     <div>
-      <div className="mb-3 rounded-md border border-success-line bg-success-soft px-3 py-2.5 text-sm text-success">
+      <div className="mb-3 rounded-md border border-border border-l-4 border-l-success bg-card px-3 py-2.5 text-sm text-foreground">
         成功簽名 {result.ok.length} 份{verb}。
         {result.failed.length > 0 && (
           <span className="ml-2 text-destructive">
@@ -661,7 +661,7 @@ function BatchResultView({
         )}
       </div>
       {result.failed.length > 0 && (
-        <div className="mb-3 rounded-md border border-danger-line bg-danger-soft p-3 text-sm">
+        <div className="mb-3 rounded-md border border-border border-l-4 border-l-destructive bg-card p-3 text-sm">
           <div className="mb-1.5 font-medium text-destructive">失敗清單</div>
           <ul className="space-y-1">
             {result.failed.map((f) => (
@@ -861,7 +861,7 @@ function ForceActionModal({
           </>
         ) : (
           <>
-            <div className="mb-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2.5 text-sm text-destructive">
+            <div className="mb-3 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2.5 text-sm text-destructive">
               ⚠ 此動作會 <strong>永久刪除整份日誌</strong>（含照片、簽名、簽核紀錄）。
               系統會在 audit_logs 留下完整紀錄（誰、何時、刪了什麼）。
               一般情況請選「退回填表人」。

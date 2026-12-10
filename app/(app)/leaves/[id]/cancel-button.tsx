@@ -35,7 +35,7 @@ export function CancelButton({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="rounded-md border border-danger-line bg-danger-soft p-4">
+    <div className="rounded-md border border-border border-l-4 border-l-destructive bg-card p-4">
       <p className="text-sm text-destructive">
         確定要取消？取消後不可復原，要請假請重送新的一份。
       </p>

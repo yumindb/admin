@@ -22,8 +22,8 @@ export type CaseTimelineEvent = {
 
 const TONE_CLASS: Record<NonNullable<CaseTimelineEvent["tone"]>, string> = {
   default: "bg-background text-foreground",
-  success: "bg-emerald-50 text-emerald-700",
-  danger: "bg-red-50 text-red-700",
+  success: "bg-success-soft text-success-strong",
+  danger: "bg-danger-soft text-destructive",
   accent: "bg-background text-accent",
 };
 

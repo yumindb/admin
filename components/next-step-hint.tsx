@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
  *
  * 設計原則:不擋畫面、不搶 CTA 焦點。
  * - tone "info":淺米白 + 銅金細左 border(預設)
- * - tone "success":淺綠
- * - tone "warning":淺琥珀
+ * - tone "success":白底 + 綠色細左 border
+ * - tone "warning":白底 + 琥珀細左 border
  * - tone "muted":灰色,純說明
  *
  * 用法:
@@ -29,8 +29,8 @@ export function NextStepHint({
 }) {
   const toneCls = {
     info: "border-border bg-surface text-foreground border-l-4 border-l-accent",
-    success: "border-success-line bg-success-soft text-success border-l-4 border-l-success",
-    warning: "border-warning-line bg-warning-soft text-warning-strong border-l-4 border-l-warning",
+    success: "border-border bg-card text-foreground border-l-4 border-l-success",
+    warning: "border-border bg-card text-foreground border-l-4 border-l-warning",
     muted: "border-border bg-white text-muted-foreground",
   }[tone];
 

@@ -484,7 +484,7 @@ function LineDialog({
     >
       <div className="space-y-5">
         {!line && monthLocked && (
-          <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+          <p className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
             {mo} 月已經結算鎖定，這裡只能加「每個月固定」的項目，從還沒結算的月份開始算。
           </p>
         )}
@@ -571,7 +571,7 @@ function LineDialog({
         </div>
 
         {willOverwrite && (
-          <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning-strong">
+          <p className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-xs text-foreground">
             {person.name} 已經有這個每月固定項目，儲存後會改成新的金額。
           </p>
         )}

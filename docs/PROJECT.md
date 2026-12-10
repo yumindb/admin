@@ -323,6 +323,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   寫死 `[#hex]` 會被 CI 的 `npm run lint:colors` 擋；舊分支合併前跑 `node scripts/color-tokens-codemod.mjs` 自動換。
   完整色名表在 `.claude/agents/frontend-designer.md`。
 - 標題（h1–h3）預設深藍，寫在 `@layer base`，所以標題自己加的 `text-*` class 會生效。
+- **狀態色（紅黃綠）不塗滿大區塊**（2026-12-10）：提示框是白底＋左側細色條，數字卡是白卡＋頂端細色條＋圓點；
+  淺色底只留給小標籤與被選中的選項。toast 也是白底＋左色條（不用 sonner richColors）。Tailwind 內建色（`text-red-700`）同樣被 `lint:colors` 擋。
 
 ### 反 SaaS 模板規則
 - ❌ `rounded-xl` 到處用 → ✅ `rounded-md` 為主

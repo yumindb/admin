@@ -86,15 +86,15 @@ export function PendingReportsCard() {
   const failed = pending.filter((p) => p.attempts >= MAX_REPORT_ATTEMPTS);
 
   return (
-    <div className="mb-4 rounded-lg border border-warning-line bg-warning-soft px-4 py-3">
+    <div className="mb-4 rounded-lg border border-border border-l-4 border-l-warning bg-card px-4 py-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-warning-strong">
+        <p className="text-sm font-medium text-foreground">
           {failed.length < pending.length
             ? `有 ${pending.length - failed.length} 筆離線回報排隊中 — 連上網路後回到本頁會自動補送`
             : "離線回報補送失敗"}
         </p>
         {flushing && (
-          <span className="shrink-0 text-xs text-warning-strong/70">補送中…</span>
+          <span className="shrink-0 text-xs text-muted-foreground">補送中…</span>
         )}
       </div>
       {failed.length > 0 && (

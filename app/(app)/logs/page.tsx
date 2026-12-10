@@ -272,7 +272,7 @@ export default async function LogsPage({
       )}
 
       {hitAllLimit && (
-        <p className="mb-4 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+        <p className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
           日誌很多，目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間或從上方選特定案件查看。
         </p>
       )}
@@ -293,7 +293,7 @@ export default async function LogsPage({
       )}
 
       {error && (
-        <p className="mb-4 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
+        <p className="mb-4 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
           載入失敗:{error.message}
         </p>
       )}

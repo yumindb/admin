@@ -59,7 +59,13 @@ PDF、LINE 訊息、canvas、inline style 這類吃不到 CSS 變數的地方用
 | `warning` | `#9A6514`／strong `#7A4E0E` | `#FBF5E6` | `#EBD6A6` | 待審、提醒 |
 | `destructive`＋`danger-*` | `#B91C1C`／strong `#991B1B` | `#FDF1F1` | `#F1B5B5` | 退回、錯誤、必填 |
 
-寫法範例：`rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-warning-strong`。
+**狀態色不塗滿大區塊**（2026-12-10 Evelyn：「盡量用品牌色，除非真的有必要」）：
+- 提示框／區塊卡：白底＋細灰框＋左側 4px 狀態色條，字用內文色、標題用深藍；錯誤訊息的字可以保留紅色。
+  `rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground`
+- 數字卡（儀表板、案件總覽 KPI）：白卡＋頂端 `h-1` 色條＋標題前小圓點，數字深藍。
+- `X-soft` 底只留給**小標籤**（`rounded-full` 的狀態 chip）與被選中的選項。
+- toast 不用 sonner 的 richColors，樣式在 `app/layout.tsx`（白底＋左色條）。
+- Tailwind 內建色（`text-red-700`、`bg-amber-50`）也會被 `npm run lint:colors` 擋，一律用色名。
 
 ### 銅金 accent 在 admin 的用法
 
@@ -172,10 +178,9 @@ hover：bg-surface-hover
 
 ### 儀表板數字卡
 ```
-重要數字用 Georgia serif 體 + 深銅（.stat-number）；亮紅銅當字只在深藍底上
-次要數字用預設字型 + 深藍色
-卡片底部有一條 2px 的狀態色 border-bottom（紅/黃/綠）
-不要用大色塊填滿整張卡 — 白底 + 底部色條就好
+數字用預設字型 + 深藍色（Georgia 的 0 像字母 O，儀表板已拿掉）
+卡片頂端一條 h-1 的狀態色條（紅/黃/綠）＋標題前小圓點
+不要用大色塊填滿整張卡 — 白底 + 頂端色條就好
 ```
 
 ### 空狀態（Empty State）

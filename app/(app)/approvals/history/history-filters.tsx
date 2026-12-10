@@ -171,9 +171,8 @@ function ToggleBtn({
   tone?: "success" | "danger";
   onClick: () => void;
 }) {
-  let activeCls = "bg-primary text-primary-foreground";
-  if (active && tone === "success") activeCls = "bg-success text-white";
-  if (active && tone === "danger") activeCls = "bg-destructive text-white";
+  // 選中一律深藍（品牌色）；狀態顏色留給未選中時的小字
+  const activeCls = "bg-primary text-primary-foreground";
   return (
     <button
       type="button"

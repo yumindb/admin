@@ -201,7 +201,7 @@ export function CloseBoard({
       {!closed && (blockers.length > 0 || warnings.length > 0) && (
         <section className="mb-6 space-y-2">
           {blockers.map((b) => (
-            <div key={b} className="flex items-start gap-2.5 rounded-md border border-danger-line bg-danger-soft px-4 py-2.5 text-sm text-danger-strong">
+            <div key={b} className="flex items-start gap-2.5 rounded-md border border-border border-l-4 border-l-destructive bg-card px-4 py-2.5 text-sm text-danger-strong">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
               <span>
                 <span className="font-medium">還不能鎖定：</span>
@@ -210,7 +210,7 @@ export function CloseBoard({
             </div>
           ))}
           {warnings.map((w) => (
-            <div key={w} className="flex items-start gap-2.5 rounded-md border border-warning-line bg-warning-soft px-4 py-2.5 text-sm text-warning-strong">
+            <div key={w} className="flex items-start gap-2.5 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-2.5 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
               <span>{w}</span>
             </div>
@@ -218,7 +218,7 @@ export function CloseBoard({
         </section>
       )}
       {!closed && !readOnly && slips.length > 0 && blockers.length === 0 && warnings.length === 0 && (
-        <div className="mb-6 flex items-center gap-2 rounded-md border border-success-line bg-success-soft px-4 py-2.5 text-sm text-success-strong">
+        <div className="mb-6 flex items-center gap-2 rounded-md border border-border border-l-4 border-l-success bg-card px-4 py-2.5 text-sm text-foreground">
           <Check className="size-4" strokeWidth={2} /> 資料都齊了。逐一看過每個人的數字，沒問題就可以鎖定。
         </div>
       )}
@@ -342,7 +342,7 @@ export function CloseBoard({
               <li>發現錯誤可以「重新開啟」，改完再鎖一次。</li>
             </ul>
             {warnings.length > 0 && (
-              <p className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-warning-strong">
+              <p className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-foreground">
                 還有 {warnings.length} 件提醒沒處理（見頁面上方黃色的部分），確定不用改再鎖。
               </p>
             )}

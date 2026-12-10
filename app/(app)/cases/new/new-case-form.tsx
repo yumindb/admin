@@ -290,7 +290,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
           className="block w-full rounded-md border border-border bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
         />
         {parseError && (
-          <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
+          <p className="mt-3 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
             {parseError}
           </p>
         )}
@@ -363,7 +363,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
       </section>
 
       {submitState?.error && (
-        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
+        <p className="rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
           {submitState.error}
         </p>
       )}
