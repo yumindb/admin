@@ -310,7 +310,7 @@ export function CasesOverviewList({
       </div>
 
       {extraFilter === "behind" && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-danger-line bg-danger-soft px-4 py-2.5 text-sm text-destructive">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-border border-l-4 border-l-destructive bg-card px-4 py-2.5 text-sm text-destructive">
           <span>
             已套用「進度落後」篩選 — 只顯示進度比工期該有的進度落後 {BEHIND_GAP_PP}{" "}
             個百分點以上的案件

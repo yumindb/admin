@@ -31,9 +31,9 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const SUBTITLE = "試用的人從畫面右側「回報問題」送出的內容 — 可以跳到他當時的使用足跡對照";
 
 const KIND_CLS: Record<string, string> = {
-  stuck: "bg-amber-50 text-amber-800",
+  stuck: "bg-warning-soft text-warning-strong",
   confused: "bg-info-soft text-primary",
-  wrong_data: "bg-red-50 text-red-700",
+  wrong_data: "bg-danger-soft text-destructive",
   idea: "bg-background text-foreground",
 };
 

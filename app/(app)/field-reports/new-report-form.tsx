@@ -562,9 +562,9 @@ function PendingReportsCard({
   if (pending.length === 0) return null;
   const failed = pending.filter((p) => p.attempts >= MAX_REPORT_ATTEMPTS);
   return (
-    <section className="rounded-md border border-warning-line bg-warning-soft p-4">
+    <section className="rounded-md border border-border border-l-4 border-l-warning bg-card p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-warning-strong">
+        <h3 className="text-sm font-semibold text-primary">
           離線回報待送出 （{pending.length} 筆）
           {flushing && <span className="ml-2 text-xs">送出中…</span>}
         </h3>
@@ -572,12 +572,12 @@ function PendingReportsCard({
           type="button"
           onClick={onRetry}
           disabled={flushing}
-          className="inline-flex items-center rounded-md border border-warning-line bg-white px-3 py-1 text-xs text-warning-strong hover:bg-warning-soft disabled:opacity-50"
+          className="inline-flex items-center rounded-md border border-border bg-card px-3 py-1 text-xs text-primary hover:border-copper hover:bg-surface disabled:opacity-50"
         >
           立即重試
         </button>
       </div>
-      <ul className="space-y-1 text-xs text-warning-strong">
+      <ul className="space-y-1 text-xs text-foreground">
         {pending.map((p) => {
           const time = new Date(p.client_created_at).toLocaleTimeString("zh-TW", {
             hour: "2-digit",

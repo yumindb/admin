@@ -165,7 +165,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Search
                     <td className="px-4 py-2.5 text-right tabular-nums">{formatCount(a.calls)}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{a.users}</td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{formatMs(a.avg_ms)}</td>
-                    <td className={`px-4 py-2.5 text-right tabular-nums ${a.errors > 0 ? "font-semibold text-red-700" : "text-muted-foreground"}`}>
+                    <td className={`px-4 py-2.5 text-right tabular-nums ${a.errors > 0 ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
                       {a.errors > 0 ? a.errors : "—"}
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-muted-foreground">{lastAt(a.last_at)}</td>

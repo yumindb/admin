@@ -218,7 +218,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
                           </span>
                         )}
                         {r.status === "error" && (
-                          <span className="ml-1.5 rounded-full bg-red-50 px-1.5 py-0.5 text-[11px] font-normal text-red-700">出錯</span>
+                          <span className="ml-1.5 rounded-full bg-danger-soft px-1.5 py-0.5 text-[11px] font-normal text-destructive">出錯</span>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{r.device ?? "—"}</td>

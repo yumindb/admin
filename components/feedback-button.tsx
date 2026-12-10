@@ -72,7 +72,7 @@ export function FeedbackButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="fixed right-0 top-[58%] z-30 flex min-h-[6.5rem] w-9 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-warning-line bg-warning-line text-sm font-semibold tracking-[0.2em] text-warning-strong transition-colors [writing-mode:vertical-rl] before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-[''] hover:bg-warning-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-strong print:hidden"
+        className="fixed right-0 top-[58%] z-30 flex min-h-[6.5rem] w-9 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-copper-line bg-copper-soft text-sm font-semibold tracking-[0.2em] text-accent transition-colors [writing-mode:vertical-rl] before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-[''] hover:border-copper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden"
       >
         回報問題
       </button>

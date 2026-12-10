@@ -133,9 +133,9 @@ export default async function LoginRecordsPage({
       )}
 
       {suspicious.length > 0 && (
-        <div className="mb-5 flex items-start gap-3 rounded-md border border-red-200 bg-red-50 p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-600" strokeWidth={1.75} />
-          <div className="text-sm text-red-800">
+        <div className="mb-5 flex items-start gap-3 rounded-md border border-border border-l-4 border-l-destructive bg-card p-4">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" strokeWidth={1.75} />
+          <div className="text-sm text-danger-strong">
             <p className="font-semibold">
               有帳號連續登入失敗，可能是忘記密碼或有人嘗試猜密碼：
             </p>
@@ -146,7 +146,7 @@ export default async function LoginRecordsPage({
                 </li>
               ))}
             </ul>
-            <p className="mt-1 text-red-700">
+            <p className="mt-1 text-destructive">
               同一台裝置（同一個 IP）連續錯 3 次會暫停 15 分鐘；不同地方累計錯 20 次會鎖住整個帳號 15 分鐘。若確認是本人忘記密碼，可到「人員管理」重設。
             </p>
           </div>
@@ -173,7 +173,7 @@ export default async function LoginRecordsPage({
           href={pillHref(days, !failOnly)}
           className={`rounded-full border px-3 py-1.5 text-sm ${
             failOnly
-              ? "border-red-300 bg-red-50 text-red-700"
+              ? "border-danger-line bg-danger-soft text-destructive"
               : "border-border bg-card text-muted-foreground hover:border-accent"
           }`}
         >
@@ -231,11 +231,11 @@ export default async function LoginRecordsPage({
                   </td>
                   <td className="px-4 py-2.5">
                     {r.success ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+                      <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs text-success-strong">
                         成功
                       </span>
                     ) : (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-destructive">
                         失敗
                       </span>
                     )}

@@ -45,9 +45,9 @@ function Count({ n, tone }: { n: number; tone?: "amber" | "red" | "navy" }) {
   if (n === 0) return <span className="text-muted-foreground">—</span>;
   const cls =
     tone === "amber"
-      ? "font-semibold text-amber-800"
+      ? "font-semibold text-warning-strong"
       : tone === "red"
-        ? "font-semibold text-red-700"
+        ? "font-semibold text-destructive"
         : tone === "navy"
           ? "font-semibold text-primary"
           : "";
@@ -179,7 +179,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
               <li key={g.fingerprint} className="rounded-md border border-border bg-card px-4 py-3">
                 <p className="break-words font-medium text-foreground">
                   {g.level === "warning" && (
-                    <span className="mr-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-normal text-amber-800">
+                    <span className="mr-2 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-normal text-warning-strong">
                       警告
                     </span>
                   )}

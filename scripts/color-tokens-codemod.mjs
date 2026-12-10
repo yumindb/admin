@@ -125,6 +125,29 @@ const PREFIXES =
   "bg|text|border(?:-[trblxy])?|divide|ring|ring-offset|outline|fill|stroke|from|via|to|accent|caret|decoration|placeholder|shadow";
 const RE = new RegExp(`\\b(${PREFIXES})-\\[#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\]`, "g");
 
+// Tailwind 內建色票（text-red-700、bg-amber-50…）也算寫死：換成狀態色名。
+// 灰階（slate/gray…）沒有自動對應，會列在「保留原樣」讓人手動決定。
+const NATIVE_FAMILY = {
+  red: "danger", rose: "danger",
+  amber: "warning", yellow: "warning", orange: "warning",
+  emerald: "success", green: "success", lime: "success", teal: "success",
+  blue: "info", sky: "info", indigo: "info", cyan: "info",
+};
+const NATIVE_RE = new RegExp(
+  `\\b(${PREFIXES})-(slate|gray|zinc|neutral|stone|red|rose|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink)-(50|[1-9]00|950)\\b`,
+  "g",
+);
+function resolveNative(family, shade) {
+  const kind = NATIVE_FAMILY[family];
+  if (!kind) return null;
+  const n = Number(shade);
+  if (n <= 100) return `${kind}-soft`;
+  if (n <= 300) return `${kind}-line`;
+  if (n <= 600) return kind === "danger" ? "destructive" : kind;
+  if (kind === "danger") return n <= 700 ? "destructive" : "danger-strong";
+  return kind === "info" ? "info" : `${kind}-strong`;
+}
+
 function resolve(prefix, hex) {
   const entry = MAP[hex.toLowerCase()];
   if (!entry) return null;
@@ -151,6 +174,14 @@ for (const file of ROOTS.flatMap((r) => walk(r))) {
   let n = 0;
   const next = src.replace(RE, (m, prefix, hex) => {
     const token = resolve(prefix, hex);
+    if (!token) {
+      leftovers.set(`${file}: ${m}`, true);
+      return m;
+    }
+    n++;
+    return `${prefix}-${token}`;
+  }).replace(NATIVE_RE, (m, prefix, family, shade) => {
+    const token = resolveNative(family, shade);
     if (!token) {
       leftovers.set(`${file}: ${m}`, true);
       return m;

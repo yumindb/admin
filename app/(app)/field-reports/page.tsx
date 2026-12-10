@@ -216,7 +216,7 @@ export default async function FieldReportsPage({
       {canCreate && <PendingReportsCard />}
 
       {error && (
-        <p className="mb-4 rounded-lg border-2 border-danger-line bg-danger-soft px-4 py-3 text-base text-destructive">
+        <p className="mb-4 rounded-lg border border-border border-l-4 border-l-destructive bg-card px-4 py-3 text-base text-destructive">
           載入失敗:{error.message}
         </p>
       )}
@@ -289,13 +289,13 @@ export default async function FieldReportsPage({
       )}
 
       {hitAllLimit && (
-        <p className="mb-4 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+        <p className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
           回報很多,目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間查看。
         </p>
       )}
 
       {outsidePendingCount > 0 && (
-        <p className="mb-4 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+        <p className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
           期間外還有 <strong>{outsidePendingCount}</strong> 筆「待整合」回報未顯示 ——
           <Link href="/field-reports?range=all" className="ml-1 underline">看全部</Link>
         </p>

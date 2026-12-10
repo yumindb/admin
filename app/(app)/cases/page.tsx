@@ -306,7 +306,7 @@ export default async function CasesOverviewPage({
       )}
 
       {hitLimit && (
-        <div className="mb-4 rounded-md border border-warning bg-warning-soft px-4 py-3 text-sm text-warning-strong">
+        <div className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
           （依開工日排序）。
           {isSearching ? "請縮窄關鍵字。" : "請通知開發者升級為真正的分頁,或試上方搜尋。"}
@@ -340,7 +340,7 @@ export default async function CasesOverviewPage({
       )}
 
       {error && (
-        <p className="mb-4 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
+        <p className="mb-4 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
           載入失敗:{error.message}
         </p>
       )}

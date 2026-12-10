@@ -85,36 +85,24 @@ function KpiCardLink({
   return (
     <Link
       href={href}
-      className={`group flex flex-col items-start rounded-lg border px-4 py-3.5 transition-colors md:px-5 md:py-4 ${
-        danger
-          ? "border-danger-line bg-danger-soft hover:border-destructive"
-          : "border-border bg-card hover:border-accent"
-      }`}
+      className="group relative flex flex-col items-start overflow-hidden rounded-lg border border-border bg-card px-4 py-3.5 transition-colors hover:border-copper md:px-5 md:py-4"
     >
-      <div
-        className={`flex items-center gap-1.5 text-xs ${
-          danger ? "text-destructive" : "text-muted-foreground"
-        }`}
-      >
-        {icon}
+      {/* 品牌版（2026-12-09）：白卡；有狀況時只在頂端細色條與標籤前的圓點用紅色，數字維持深藍 */}
+      {danger && (
+        <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-destructive" />
+      )}
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {danger ? (
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-destructive" />
+        ) : (
+          icon
+        )}
         <span>{label}</span>
       </div>
-      <div
-        className={`mt-1 text-2xl font-semibold tabular-nums md:text-3xl ${
-          danger ? "text-destructive" : "text-primary"
-        }`}
-      >
+      <div className="mt-1 text-2xl font-semibold tabular-nums text-primary md:text-3xl">
         {value}
       </div>
-      {hint && (
-        <div
-          className={`mt-1 text-[11px] ${
-            danger ? "text-destructive/70" : "text-muted-foreground"
-          }`}
-        >
-          {hint}
-        </div>
-      )}
+      {hint && <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>}
     </Link>
   );
 }

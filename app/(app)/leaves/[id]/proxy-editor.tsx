@@ -72,7 +72,7 @@ export function ProxyEditor({
         </button>
       </div>
       {error && (
-        <p className="mt-2 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
+        <p className="mt-2 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}

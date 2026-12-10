@@ -1311,10 +1311,10 @@ export function NewLogForm({
       {caseId && availableReports.length > 0 && (
         <details
           open
-          className="rounded-lg border border-warning-line bg-warning-soft p-5 md:p-6"
+          className="rounded-lg border border-border border-l-4 border-l-warning bg-card p-5 md:p-6"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <h2 className="text-base font-semibold text-warning-strong md:text-lg">
+            <h2 className="text-base font-semibold text-primary md:text-lg">
               待整合的現場回報 ({availableReports.length})
             </h2>
             <span className="flex shrink-0 items-center gap-2">
@@ -1326,14 +1326,14 @@ export function NewLogForm({
                   e.stopPropagation();
                   toggleSelectAllReports();
                 }}
-                className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-warning-strong underline underline-offset-2 transition-colors hover:text-warning-strong"
+                className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-accent underline underline-offset-2 transition-colors hover:text-accent-hover"
               >
                 {allReportsSelected ? "取消全選" : "全選"}
               </button>
-              <span className="text-xs text-warning-strong">點開展開 / 收合</span>
+              <span className="text-xs text-muted-foreground">點開展開 / 收合</span>
             </span>
           </summary>
-          <p className="mt-1 mb-4 text-sm text-warning-strong/80">
+          <p className="mt-1 mb-4 text-sm text-muted-foreground">
             勾選後選文字要併到哪一節，再按「合併到此日誌」。照片帶 caption 一起進照片區，被合併的回報會標為「已併入」不再出現在這。標了日期的是別天的回報，補登時再勾，別併進今天的日誌。
           </p>
           <ul className="space-y-2">
@@ -1864,7 +1864,7 @@ export function NewLogForm({
         {/* 失敗的照片留在這裡 — 工地主任現場訊號不穩，讓他可以針對單張重試
             （avoids 整批失敗就全部重來）。重試成功會自動移到下方成功 list。 */}
         {failedUploads.length > 0 && (
-          <div className="mt-3 rounded-md border border-danger-line bg-danger-soft p-3">
+          <div className="mt-3 rounded-md border border-border border-l-4 border-l-destructive bg-card p-3">
             <div className="mb-2 text-xs font-medium text-destructive">
               {failedUploads.length} 張照片上傳失敗 — 可單張重試
             </div>
@@ -1958,8 +1958,8 @@ export function NewLogForm({
 
         {/* 從合併進來的現場回報但被刪掉的照片 — 給「不小心刪掉、想加回來」的退路 */}
         {missingMergedPhotos.length > 0 && (
-          <div className="mt-4 rounded-md border border-dashed border-warning-line bg-warning-soft p-3">
-            <div className="mb-2 text-xs text-warning-strong">
+          <div className="mt-4 rounded-md border border-dashed border-border bg-surface p-3">
+            <div className="mb-2 text-xs text-muted-foreground">
               從合併進來的現場回報移除過的照片 ({missingMergedPhotos.length}) — 不小心刪掉的可以再加回來
             </div>
             <ul className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -2605,7 +2605,7 @@ function OverflowSplitDialog({
             <span className="text-xs text-muted-foreground">剩餘可填</span>
             <span className="font-medium tabular-nums">{capLabel}</span>
           </div>
-          <div className="flex items-baseline justify-between gap-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2">
+          <div className="flex items-baseline justify-between gap-3 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2">
             <span className="text-xs text-destructive">超出</span>
             <span className="font-semibold tabular-nums text-destructive">
               {overflowLabel}
