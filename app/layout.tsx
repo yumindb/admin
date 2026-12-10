@@ -54,11 +54,16 @@ export default function RootLayout({
         {children}
         <Toaster
           position="top-center"
-          richColors
           closeButton
+          // 品牌版（2026-12-09）：不用 sonner 的 richColors（整塊亮綠／亮紅），
+          // 改成白底＋左側狀態色條，圖示上色。sonner 的樣式不在 Tailwind layer 裡，所以要加 !。
           toastOptions={{
             classNames: {
-              toast: "border border-border rounded-md font-sans",
+              toast: "rounded-md! border-border! bg-card! text-foreground! font-sans",
+              success: "border-l-4! border-l-success! [&_[data-icon]]:text-success",
+              error: "border-l-4! border-l-destructive! [&_[data-icon]]:text-destructive",
+              warning: "border-l-4! border-l-warning! [&_[data-icon]]:text-warning",
+              info: "border-l-4! border-l-primary! [&_[data-icon]]:text-primary",
             },
           }}
         />

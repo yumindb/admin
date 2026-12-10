@@ -77,7 +77,7 @@ export function RankingBoard({
                 <p className="text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
                 {f.why && <p className="text-sm leading-relaxed text-foreground/80">建議：{f.why}</p>}
                 <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs">
-                  <ForecastLabel at={forecast.get(key)} />
+                  <ForecastLabel at={forecast.get(key)} doing={f.doing} />
                   {f.need && <span className="text-muted-foreground">需要：{f.need}</span>}
                   {f.after && order.indexOf(f.after) > i && (
                     <span className="text-destructive">要先做「{BY_KEY.get(f.after)?.title}」，請把它排到前面</span>
@@ -169,7 +169,8 @@ export function RankingBoard({
   );
 }
 
-function ForecastLabel({ at }: { at?: { year: number; month: number } }) {
+function ForecastLabel({ at, doing }: { at?: { year: number; month: number }; doing?: string }) {
+  if (doing) return <span className="font-medium text-accent">進行中 · {doing}</span>;
   if (!at) return null;
   return (
     <span className="font-medium text-accent">

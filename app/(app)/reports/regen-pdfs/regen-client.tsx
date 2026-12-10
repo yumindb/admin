@@ -149,7 +149,7 @@ export function RegenPdfsClient() {
           )}
 
           {failures.length > 0 && (
-            <div className="mt-5 rounded-md border border-danger-line bg-danger-soft p-3">
+            <div className="mt-5 rounded-md border border-border border-l-4 border-l-destructive bg-card p-3">
               <div className="mb-2 text-xs font-medium text-destructive">
                 {failures.length} 份失敗 — 可單獨重試
               </div>

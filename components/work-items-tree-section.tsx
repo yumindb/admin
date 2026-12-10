@@ -244,10 +244,10 @@ export function WorkItemsTreeSection({
         <div
           className={`rounded-md border px-3 py-2 text-sm ${
             feedback.tone === "error"
-              ? "border-danger-line bg-danger-soft text-destructive"
+              ? "border-border border-l-4 border-l-destructive bg-card text-destructive"
               : feedback.tone === "warn"
-              ? "border-warning-line bg-warning-soft text-warning-strong"
-              : "border-success-line bg-success-soft text-success"
+              ? "border-border border-l-4 border-l-warning bg-card text-foreground"
+              : "border-border border-l-4 border-l-success bg-card text-foreground"
           }`}
         >
           {feedback.msg}

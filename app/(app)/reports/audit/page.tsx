@@ -199,7 +199,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
                     {r.profiles?.full_name ?? "（系統）"}
                   </span>
                   {r.action === "delete" ? (
-                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">
+                    <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-destructive">
                       刪除
                     </span>
                   ) : (

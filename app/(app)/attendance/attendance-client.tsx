@@ -348,8 +348,8 @@ export function AttendanceClient({
           <div
             className={`mt-2 rounded-md px-3 py-2 text-sm ${
               evalForSelected.withinGeofence
-                ? "border border-success-line bg-success-soft text-success-strong"
-                : "border border-warning-line bg-warning-soft text-warning-strong"
+                ? "border border-border border-l-4 border-l-success bg-card text-foreground"
+                : "border border-border border-l-4 border-l-warning bg-card text-foreground"
             }`}
           >
             {evalForSelected.withinGeofence
@@ -451,9 +451,9 @@ function PendingQueueCard({
   if (pending.length === 0) return null;
   const failed = pending.filter((p) => p.attempts >= MAX_ATTEMPTS);
   return (
-    <section className="rounded-md border border-warning-line bg-warning-soft p-4">
+    <section className="rounded-md border border-border border-l-4 border-l-warning bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-medium text-warning-strong">
+        <h2 className="text-sm font-medium text-primary">
           離線待送出（{pending.length}）
           {failed.length > 0 && (
             <span className="ml-2 text-destructive">
@@ -465,7 +465,7 @@ function PendingQueueCard({
           type="button"
           onClick={onRetry}
           disabled={flushing}
-          className="text-xs text-warning-strong underline-offset-2 hover:underline disabled:opacity-50"
+          className="text-xs text-accent underline-offset-2 hover:underline disabled:opacity-50"
         >
           {flushing ? "送出中…" : "立即重試"}
         </button>
@@ -534,7 +534,7 @@ function LocationStatusCard({ geo }: { geo: ReturnType<typeof useGeolocation> })
   }
   if (geo.status === "error") {
     return (
-      <div className="rounded-md border border-danger-line bg-danger-soft p-4 text-sm text-destructive">
+      <div className="rounded-md border border-border border-l-4 border-l-destructive bg-card p-4 text-sm text-destructive">
         <div className="font-medium">無法取得位置</div>
         <p className="mt-1">{geo.message}</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">

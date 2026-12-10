@@ -109,7 +109,7 @@ export function AttendanceTimeline({
                       <span>
                         {formatDistance(e.distance_m)}
                         {e.within_geofence === false && (
-                          <span className="ml-1 rounded bg-warning-soft px-1.5 py-0.5 text-accent">
+                          <span className="ml-1 rounded bg-copper-soft px-1.5 py-0.5 text-accent">
                             超出範圍
                           </span>
                         )}

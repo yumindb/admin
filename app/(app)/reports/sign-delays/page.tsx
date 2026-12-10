@@ -202,7 +202,7 @@ export default async function SignDelaysPage() {
       </p>
 
       {slowestStage && (
-        <div className="mb-6 rounded-lg border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-strong">
+        <div className="mb-6 rounded-lg border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
           <strong>本週瓶頸：</strong>「{STAGE_LABEL[slowestStage.stage]}」關平均花
           <span className="mx-1 font-semibold tabular-nums">
             {fmtDays(slowestStage.avgCompletedDays!)}

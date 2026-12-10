@@ -37,9 +37,9 @@ export const GANTT: GanttRow[] = [
   { title: "NAS 接上", sub: "經公司主機", bars: [{ from: 2, to: 3, label: "試點" }] },
   {
     title: "財務系統整合",
-    sub: "程式已收到，分三步",
+    sub: "第 1 步 12 月提前開工",
     bars: [
-      { from: 3, to: 4, label: "接進來", tone: "open" },
+      { from: 0, to: 4, label: "接進來（進行中）" },
       { from: 5, to: 7, label: "接案件・分權限", tone: "open" },
     ],
   },
@@ -56,6 +56,7 @@ export const FOUNDATION: FoundationRow[] = [
   { month: "12 月", title: "功能模組與權限（後台）：功能清單、每個人可以個別開關權限、統一的頁面外框", need: "每個角色預設能用哪些功能" },
   { month: "12 月", title: "整理公司規則文件（給 AI 用），AI 問答的底層開工", need: "Phil 看過功能順序（這一頁）、最常想問的 20 句話、AI 每月預算、主機方案、用裕民的名義申請 AI 帳號（API）" },
   { month: "12 月", title: "財務系統交接包看完：建議原樣接進裕民系統、不重寫，分三步做（3 月起）", need: "Phil：線上版加「匯出全部資料（含附件）」，接進來之前每週存一份到 NAS；員工測試先用單機版", done: true },
+  { month: "12 月", title: "財務系統第 1 步提前開工（進行中）：先在測試系統接起來，用假資料驗證；真實資料等線上版匯出後再轉入", need: "Phil：線上版的完整匯出（含附件）；之後改程式時，把新版檔案給 Evelyn" },
   { month: "12 月", title: "公司 Claude 帳號的規畫建議：公司帳號（Team）與個人帳號的差別、公司網域與信箱、繪圖規範做成大家共用的技能", need: "Phil 決定要不要開公司帳號、公司網域", done: true },
   { month: "1 月", title: "12 月薪資用系統試算一次，跟 Excel 對照", need: "老闆娘：每人投保薪資、眷屬人數", key: true },
   { month: "1 月", title: "AI 窗口第一版：首頁一個輸入框直接問；案件進度、日誌、待簽、人力，附頁面連結與圖表；先給 Phil 與 Evelyn", need: "Phil 試問後回饋", key: true },
@@ -70,11 +71,13 @@ export const FOUNDATION: FoundationRow[] = [
  * why：為什麼建議排這裡，顯示給 Phil 看。
  * effort：相對工作量，用 2026-04～12 實際做過的功能校準（例：薪資月結 1.5、出勤登記＋加減項勞健保 2）。只拿來推估，不顯示。
  * after：要先做完的功能 key（排在它前面時畫面會提醒）。
+ * doing：已經開工的項目寫一句現況，畫面顯示「進行中」取代預計月份。推估照舊把它的 effort 算進去
+ *   （提前做會占掉地基月份的時間，其他項目的預計月份不因此提前）。
  */
-export type Feature = { key: string; title: string; desc: string; why?: string; effort: number; after?: string; need?: string };
+export type Feature = { key: string; title: string; desc: string; why?: string; effort: number; after?: string; need?: string; doing?: string };
 
 export const FEATURES: Feature[] = [
-  { key: "finance", title: "財務系統接進來（第 1 步）", desc: "Phil 的財務系統原樣搬進裕民系統：用裕民的帳號登入，先只開給老闆、會計、財務；資料每天自動備份；線上版的資料一次轉進來，之後只在系統裡輸入", why: "程式已經收到；線上版目前沒有完整匯出和每日備份，越早搬進來越安全", effort: 6, need: "線上版的完整資料匯出（含附件）、定一個切換日" },
+  { key: "finance", doing: "12 月提前開工，先在測試系統", title: "財務系統接進來（第 1 步）", desc: "Phil 的財務系統原樣搬進裕民系統：用裕民的帳號登入，先只開給老闆、會計、財務；資料每天自動備份；線上版的資料一次轉進來，之後只在系統裡輸入", why: "程式已經收到；線上版目前沒有完整匯出和每日備份，越早搬進來越安全", effort: 6, need: "線上版的完整資料匯出（含附件）、定一個切換日" },
   { key: "payslip", title: "員工薪資單", desc: "員工用手機看自己每月的薪資明細", why: "接在薪資月結後面，很小，員工馬上用得到", effort: 1.5 },
   { key: "estimate-ai", title: "AI 幫忙估價（第一版）", desc: "丟新標單給 AI，AI 從過去匯入的標單找相同或類似工項的單價，列出參考價和出自哪一案", why: "2 月標單建案上線後馬上接得上；估價是最花時間的事", effort: 3, need: "過去的標單盡量都匯入系統" },
   { key: "log-pack", title: "AI 產檔：日誌打包、案件報表", desc: "跟 AI 說要哪一案哪段期間，日誌 PDF 一次打包、案件報表 Excel 直接給你", why: "AI 可以交待工作後，產檔是最常交代的事之一", effort: 3 },

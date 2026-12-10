@@ -165,9 +165,9 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
                       {SOURCE_LABEL[g.source] ?? g.source}
                     </span>
                     {g.level === "warn" ? (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">警告</span>
+                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-warning-strong">警告</span>
                     ) : (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700">錯誤</span>
+                      <span className="rounded-full bg-danger-soft px-2 py-0.5 text-destructive">錯誤</span>
                     )}
                     {isNew && <span className="rounded-full bg-primary px-2 py-0.5 text-primary-foreground">新</span>}
                   </div>

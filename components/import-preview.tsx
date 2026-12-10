@@ -159,7 +159,7 @@ export function ImportPreview({
           className="block w-full rounded-md border border-border bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-foreground hover:file:bg-primary/90"
         />
         {parseError && (
-          <p className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-sm text-destructive">
+          <p className="mt-3 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
             {parseError}
           </p>
         )}
@@ -185,7 +185,7 @@ export function ImportPreview({
             </div>
 
             {parsed.warnings.length > 0 && (
-              <div className="mb-3 rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning-strong">
+              <div className="mb-3 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-xs text-foreground">
                 <strong>{parsed.warnings.length}</strong> 個解析警告（可確認後仍匯入；範例：第{" "}
                 {parsed.warnings.slice(0, 3).map((w) => w.row).join(", ")} 列）
               </div>
@@ -231,8 +231,8 @@ export function ImportPreview({
               <p
                 className={`mb-3 rounded-md px-3 py-2 text-sm ${
                   submitMsg.startsWith("匯入失敗")
-                    ? "border border-danger-line bg-danger-soft text-destructive"
-                    : "border border-success-line bg-success-soft text-success"
+                    ? "border border-border border-l-4 border-l-destructive bg-card text-destructive"
+                    : "border border-border border-l-4 border-l-success bg-card text-foreground"
                 }`}
               >
                 {submitMsg}

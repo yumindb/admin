@@ -1720,7 +1720,7 @@ function ResetModal({
           />
           <FieldError msg={state?.fieldErrors?.password?.[0]} />
           {savedPassword && (
-            <div className="mt-2 rounded-md border border-success-line bg-success-soft px-3 py-2.5 text-sm text-success">
+            <div className="mt-2 rounded-md border border-border border-l-4 border-l-success bg-card px-3 py-2.5 text-sm text-foreground">
               <div className="mb-1 font-medium">
                 已重設「{staff.full_name}」的密碼，請當面或透過 LINE 告知本人。
               </div>
@@ -1793,11 +1793,11 @@ function NotifyModal({
     <ModalShell title={`LINE 通知設定：${staff.full_name}`} onClose={onClose}>
       <div className="space-y-4">
         {staff.line_bound ? (
-          <div className="rounded-md border border-success-line bg-success-soft px-3 py-2 text-sm text-success">
+          <div className="rounded-md border border-border border-l-4 border-l-success bg-card px-3 py-2 text-sm text-foreground">
             已綁定 LINE — 勾選的通知會即時傳到本人的 LINE。
           </div>
         ) : (
-          <div className="rounded-md border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-strong">
+          <div className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
             還沒綁定 LINE — 設定會先保留，等本人到「我的帳號」完成綁定後生效。
           </div>
         )}

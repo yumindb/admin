@@ -72,8 +72,8 @@ const isBackground = (step: Step) =>
   step.attached.length === 0;
 
 const ENDING_TEXT: Record<VisitEnding, { text: string; cls: string } | null> = {
-  blocked: { text: "最後一步被擋住，之後就沒再操作", cls: "bg-amber-50 text-amber-800" },
-  error: { text: "最後一步碰到程式錯誤", cls: "bg-red-50 text-red-700" },
+  blocked: { text: "最後一步被擋住，之後就沒再操作", cls: "bg-warning-soft text-warning-strong" },
+  error: { text: "最後一步碰到程式錯誤", cls: "bg-danger-soft text-destructive" },
   feedback: { text: "最後送了一則問題回報", cls: "bg-info-soft text-primary" },
   normal: null,
 };
@@ -289,7 +289,7 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
   if (m.type === "request") {
     const failed = m.status === "error";
     right = (
-      <span className={`shrink-0 text-xs tabular-nums ${m.durationMs >= 2000 ? "font-semibold text-amber-800" : "text-muted-foreground"}`}>
+      <span className={`shrink-0 text-xs tabular-nums ${m.durationMs >= 2000 ? "font-semibold text-warning-strong" : "text-muted-foreground"}`}>
         {formatMs(m.durationMs)}
       </span>
     );
@@ -299,7 +299,7 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
           <span className={`${TAG_CLS} bg-primary text-primary-foreground`}>操作</span>
           <span className="font-medium text-foreground">{actionLabel(m.actionName)}</span>
           <span className="text-sm text-muted-foreground">在「{routeLabel(m.route)}」</span>
-          {failed && <span className={`${TAG_CLS} bg-red-50 text-red-700`}>出錯</span>}
+          {failed && <span className={`${TAG_CLS} bg-danger-soft text-destructive`}>出錯</span>}
         </>
       ) : (
         <>
@@ -308,16 +308,16 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
           </span>
           <span className="text-foreground">{routeLabel(m.route)}</span>
           {m.path && m.path !== m.route && <span className="break-all font-mono text-xs text-muted-foreground">{m.path}</span>}
-          {failed && <span className={`${TAG_CLS} bg-red-50 text-red-700`}>出錯</span>}
+          {failed && <span className={`${TAG_CLS} bg-danger-soft text-destructive`}>出錯</span>}
         </>
       );
   } else if (m.type === "block") {
     body = (
       <>
-        <span className={`${TAG_CLS} bg-amber-50 text-amber-800`}>
+        <span className={`${TAG_CLS} bg-warning-soft text-warning-strong`}>
           {m.kind === "action" ? "操作沒成功" : m.level === "warning" ? "跳出警告" : "跳出錯誤提示"}
         </span>
-        <span className="break-words font-medium text-amber-900">{m.message}</span>
+        <span className="break-words font-medium text-warning-strong">{m.message}</span>
         <span className="text-sm text-muted-foreground">
           {m.actionName && <>{actionLabel(m.actionName)}・</>}
           {m.route && <>在「{routeLabel(m.route)}」</>}
@@ -327,10 +327,10 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
   } else if (m.type === "error") {
     body = (
       <>
-        <span className={`${TAG_CLS} bg-red-50 text-red-700`}>
+        <span className={`${TAG_CLS} bg-danger-soft text-destructive`}>
           程式錯誤{m.source === "client" ? "（瀏覽器）" : m.source === "db" ? "（資料庫）" : ""}
         </span>
-        <span className="break-words font-medium text-red-800">{m.message}</span>
+        <span className="break-words font-medium text-danger-strong">{m.message}</span>
         <span className="text-sm text-muted-foreground">{m.route && <>在「{routeLabel(m.route)}」</>}</span>
       </>
     );
@@ -361,7 +361,7 @@ function StepRow({ step, focus }: { step: Step; focus: string | null }) {
           <p
             key={`${a.type}-${a.id}`}
             className={`mt-1.5 rounded-md px-3 py-1.5 text-sm ${
-              a.type === "block" ? "bg-amber-50 text-amber-900" : "bg-red-50 text-red-800"
+              a.type === "block" ? "bg-warning-soft text-warning-strong" : "bg-danger-soft text-danger-strong"
             }`}
           >
             <span className="font-semibold">

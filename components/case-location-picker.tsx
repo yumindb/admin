@@ -174,7 +174,7 @@ export function CaseLocationPicker({
         </span>
       </div>
       {geoError && (
-        <p className="rounded-md border border-danger-line bg-danger-soft px-3 py-2 text-xs text-destructive">
+        <p className="rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-xs text-destructive">
           {geoError}
         </p>
       )}
