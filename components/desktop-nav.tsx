@@ -1,94 +1,106 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LayoutGrid } from "lucide-react";
-
-export type DesktopLink = {
-  href: string;
-  label: string;
-  badge?: number;
-  /**
-   * primary(預設):永遠直接放在列上。
-   * secondary:寬螢幕(2xl,≥1536px)直接放;窄一點收進「更多 ▾」。
-   * 有 group 的:一律收在該群組的下拉(例如「人事 ▾」= 人員管理 / 排班 / 薪資)。
-   */
-  tier?: "primary" | "secondary";
-  group?: string;
-  /**
-   * 名稱前面的小圖示。有圖示的項目在窄一點的螢幕只放圖示(名稱留給滑鼠提示與螢幕閱讀器),
-   * xl(≥1280px)起才連名稱一起放 — 導覽列的寬度已經排滿了。目前只有「全部功能」用。
-   */
-  icon?: "grid";
-};
+import { locate, type NavZone } from "@/lib/nav-locate";
 
 /**
- * 桌機頂部導覽(2026-09-26 改版)。
+ * 桌機導覽(2026-12-10 改版:兩層)。內容由 lib/nav.ts 的 buildNav() 算好傳進來。
  *
- * 為什麼:助理 / 老闆的項目到 11–12 個,原本一排不換行,1280 的筆電就被右側帳號區擠爆。
- * 做法:純 CSS 斷點,不量寬度 —
- *   - primary 直接放
- *   - group 收成下拉(人事 ▾)
- *   - secondary 在 2xl 才直接放,其餘寬度收進「更多 ▾」
- * 下拉是自己寫的小元件(click-outside + Esc),沒有多裝套件。
+ *   <DesktopNav>  — 放在深藍的頂部列裡。只放分區(現場、工務、人事…);點分區到那一區的第一頁。
+ *                   頁數少的人(flat)不分層,這裡直接攤成一排頁,分區之間隔一條細線。
+ *   <ZoneSubNav>  — 頂部列下面的白色那一條:列出「目前這一區」的頁。
+ *                   人不在任何一區裡(全部功能、消息、我的帳號)或 flat 時不出現。
  *
- * 2026-12-08:最前面多一格「全部功能」(帶圖示)。為了放得下,xl 以下各項的間距縮 4px
- * (md 16 → 12、lg 20 → 16;xl 以上還是 20)— 實測助理 / 核定人 768 剩 26px、1024 剩 83px、
- * 1280(含名稱)剩 67px,兩個紅色數字都出現時也不會壓到右邊的鈴鐺。
+ * 「現在在哪一頁」= 所有頁裡網址最貼近目前路徑的那一個(/payroll/attendance 亮「出勤登記」
+ * 不亮「薪資」;/cases/123 亮「案件總覽」)。兩個元件用同一支 locate()。
+ *
+ * 改版前是一排連結＋「人事 ▾」「更多 ▾」兩個下拉(每個角色各排一份)。
  */
-export function DesktopNav({ links }: { links: DesktopLink[] }) {
+export function DesktopNav({ zones, flat }: { zones: NavZone[]; flat: boolean }) {
   const pathname = usePathname() ?? "";
-  const primary = links.filter((l) => !l.group && (l.tier ?? "primary") === "primary");
-  const secondary = links.filter((l) => !l.group && l.tier === "secondary");
-  const groups = new Map<string, DesktopLink[]>();
-  for (const l of links) {
-    if (!l.group) continue;
-    const list = groups.get(l.group);
-    if (list) list.push(l);
-    else groups.set(l.group, [l]);
+  const here = locate(zones, pathname);
+
+  if (flat) {
+    return (
+      <nav
+        aria-label="主要導覽"
+        className="hidden items-center gap-4 text-sm text-secondary md:flex lg:gap-5 lg:text-base"
+      >
+        {zones.map((zone, i) => (
+          <Fragment key={zone.key}>
+            {i > 0 && <span aria-hidden className="h-5 w-px bg-secondary/25" />}
+            {zone.pages.map((page) => (
+              <TopLink
+                key={page.href}
+                href={page.href}
+                label={page.label}
+                badge={page.badge}
+                active={here?.href === page.href}
+                current={here?.href === page.href}
+              />
+            ))}
+          </Fragment>
+        ))}
+      </nav>
+    );
   }
 
   return (
-    <nav className="hidden items-center gap-3 text-sm text-secondary md:flex lg:gap-4 lg:text-base xl:gap-5">
-      {primary.map((l) => (
-        <NavLink key={l.href} link={l} active={isActive(pathname, l.href)} />
-      ))}
-      {Array.from(groups.entries()).map(([label, items]) => (
-        <Dropdown
-          key={label}
-          label={label}
-          items={items}
-          pathname={pathname}
-          badge={items.reduce((s, i) => s + (i.badge ?? 0), 0)}
-          activeInside={items.some((i) => isActive(pathname, i.href))}
+    <nav
+      aria-label="分區"
+      className="hidden items-center gap-6 text-base text-secondary md:flex lg:gap-8 lg:text-[1.05rem]"
+    >
+      {zones.map((zone) => (
+        <TopLink
+          key={zone.key}
+          href={zone.pages[0].href}
+          label={zone.label}
+          badge={zone.pages.reduce((sum, p) => sum + (p.badge ?? 0), 0)}
+          active={here?.zone === zone.key}
+          current={false}
         />
       ))}
-      {/* secondary:2xl 直接放(包一層,避免 hidden 與 inline-flex 打架);其餘寬度收進「更多 ▾」 */}
-      {secondary.length > 0 && (
-        <div className="hidden items-center gap-4 lg:gap-5 2xl:flex">
-          {secondary.map((l) => (
-            <NavLink key={l.href} link={l} active={isActive(pathname, l.href)} />
-          ))}
-        </div>
-      )}
-      {secondary.length > 0 && (
-        <Dropdown
-          label="更多"
-          items={secondary}
-          pathname={pathname}
-          badge={secondary.reduce((s, i) => s + (i.badge ?? 0), 0)}
-          activeInside={secondary.some((i) => isActive(pathname, i.href))}
-          className="2xl:hidden"
-        />
-      )}
     </nav>
   );
 }
 
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(href + "/");
+export function ZoneSubNav({ zones, flat }: { zones: NavZone[]; flat: boolean }) {
+  const pathname = usePathname() ?? "";
+  const here = locate(zones, pathname);
+  if (flat || !here) return null;
+  const zone = zones.find((z) => z.key === here.zone);
+  if (!zone) return null;
+
+  return (
+    <nav
+      aria-label={`${zone.label}的頁面`}
+      className="hidden border-b border-border bg-card md:block"
+    >
+      <div className="flex h-11 items-stretch gap-5 overflow-x-auto px-4 text-sm text-muted-foreground md:px-6 lg:gap-6 lg:px-8">
+        <span className="my-auto shrink-0 border-r border-border pr-5 text-xs font-semibold tracking-[0.1em] text-accent lg:pr-6">
+          {zone.label}
+        </span>
+        {zone.pages.map((page) => {
+          const active = page.href === here.href;
+          return (
+            <Link
+              key={page.href}
+              href={page.href}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-y-2 border-t-transparent transition-colors hover:text-foreground ${
+                active ? "border-b-copper font-medium text-primary" : "border-b-transparent"
+              }`}
+            >
+              <span>{page.label}</span>
+              <Badge n={page.badge} />
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
 }
 
 function Badge({ n }: { n?: number }) {
@@ -100,115 +112,31 @@ function Badge({ n }: { n?: number }) {
   );
 }
 
-function NavLink({
-  link,
+function TopLink({
+  href,
+  label,
+  badge,
   active,
-  className = "",
+  current,
 }: {
-  link: DesktopLink;
+  href: string;
+  label: string;
+  badge?: number;
+  /** 底下畫亮紅銅線 */
   active: boolean;
-  className?: string;
+  /** 這個連結就是目前這一頁(分區連結不算,它指向那一區的第一頁) */
+  current: boolean;
 }) {
   return (
     <Link
-      href={link.href}
-      aria-current={active ? "page" : undefined}
-      aria-label={link.icon ? link.label : undefined}
-      title={link.icon ? link.label : undefined}
+      href={href}
+      aria-current={current ? "page" : undefined}
       className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 py-1 transition-colors hover:text-white ${
         active ? "border-copper text-white" : "border-transparent"
-      } ${className}`}
+      }`}
     >
-      {link.icon === "grid" && <LayoutGrid className="size-[18px]" strokeWidth={1.75} aria-hidden />}
-      <span className={link.icon ? "hidden xl:inline" : undefined}>{link.label}</span>
-      <Badge n={link.badge} />
+      <span>{label}</span>
+      <Badge n={badge} />
     </Link>
-  );
-}
-
-function Dropdown({
-  label,
-  items,
-  pathname,
-  badge,
-  activeInside,
-  className = "",
-}: {
-  label: string;
-  items: DesktopLink[];
-  pathname: string;
-  badge: number;
-  activeInside: boolean;
-  className?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  // 換頁後收起(在 render 期間比對路徑,不用 effect)
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    if (open) setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    function onDown(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <div ref={ref} className={`relative ${className}`}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={`inline-flex items-center gap-1 whitespace-nowrap border-b-2 py-1 transition-colors hover:text-white ${
-          activeInside ? "border-copper text-white" : "border-transparent"
-        }`}
-      >
-        <span>{label}</span>
-        <Badge n={badge} />
-        <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute left-0 top-full z-50 mt-2 min-w-[10rem] overflow-hidden rounded-md border border-border bg-card py-1 text-sm text-foreground shadow-lg"
-        >
-          {items.map((l) => {
-            // /payroll 與 /payroll/attendance 同時符合時,只亮最貼近的那一個
-            const best = items
-              .filter((i) => isActive(pathname, i.href))
-              .sort((a, b) => b.href.length - a.href.length)[0];
-            const active = best?.href === l.href;
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className={`flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-background ${
-                  active ? "font-medium text-accent" : ""
-                }`}
-              >
-                <span>{l.label}</span>
-                <Badge n={l.badge} />
-              </Link>
-            );
-          })}
-        </div>
-      )}
-    </div>
   );
 }

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { AllModulesButton } from "@/components/all-modules-button";
 import { BottomTabNav } from "@/components/bottom-tab-nav";
-import { DesktopNav } from "@/components/desktop-nav";
+import { DesktopNav, ZoneSubNav } from "@/components/desktop-nav";
 import { LogoutButton } from "@/components/logout-button";
 import { NavCountsProvider } from "@/components/nav-counts";
 import { RouteProgress } from "@/components/route-progress";
@@ -98,7 +98,8 @@ export default async function AppLayout({
   const leavesBadge = leavesRes?.count ?? 0;
 
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
-  const { desktopNav, mobileTabs } = buildNav({
+  // 電腦:上層分區 + 下層這一區的頁;手機:常用 4 格 + 全部
+  const { zones, flat, mobileTabs } = buildNav({
     role: actor.role,
     perms,
     approvalsBadge,
@@ -129,11 +130,11 @@ export default async function AppLayout({
                 裕民工務<span className="hidden xl:inline"> 管理系統</span>
               </span>
             </Link>
-            {desktopNav.length > 0 && <DesktopNav links={desktopNav} />}
+            {zones.length > 0 && <DesktopNav zones={zones} flat={flat} />}
           </div>
 
           <div className="flex shrink-0 items-center gap-3 text-sm lg:gap-4">
-            {/* 全部功能 — 手機的入口(底部導覽列的格數已經滿了);桌機的入口在導覽列最前面 */}
+            {/* 全部功能 — 電腦 / 平板的入口(手機在底部最後一格「全部」) */}
             <AllModulesButton href={ALL_MODULES_PATH} label={ALL_MODULES_TITLE} />
             {/* 消息 — 簽核意見 / 退回原因的站內通道(不需綁 LINE)。
                 全角色、手機桌機都放這顆:業主 2026-08「底下的人不會跳通知出來」
@@ -233,6 +234,8 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
+      {/* 第二層:目前這一區的頁(只有電腦;頁數少的角色與不在任何一區的頁面不出現) */}
+      <ZoneSubNav zones={zones} flat={flat} />
 
       <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:py-10 lg:px-12">
         {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}

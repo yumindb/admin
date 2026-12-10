@@ -12,16 +12,20 @@ export type IconName =
   | "users"
   | "file"
   | "clock"
-  | "home";
+  | "home"
+  | "grid";
 
 export type BottomTab = {
   href: string;
   label: string;
   icon: IconName;
+  /** 紅色待辦數字;0 就不帶這個欄位 */
+  badge?: number;
 };
 
 /**
- * Mobile webapp-style 底部 tab bar。每個角色不同 tabs。
+ * Mobile webapp-style 底部 tab bar。內容由 lib/nav.ts 算好傳進來:
+ * 每個角色每天用的 4 格,最後一格固定是「全部」(全部功能頁)。
  * 桌機端會被 md:hidden 隱藏 — 桌機改走 top nav。
  */
 export function BottomTabNav({ tabs }: { tabs: BottomTab[] }) {
@@ -58,7 +62,15 @@ export function BottomTabNav({ tabs }: { tabs: BottomTab[] }) {
                   className="absolute inset-x-0 top-0 h-0.5 bg-accent"
                 />
               )}
-              <Icon name={tab.icon} />
+              <span className="relative">
+                <Icon name={tab.icon} />
+                {tab.badge ? (
+                  <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-[1.1rem] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold tabular-nums leading-[1.1rem] text-white">
+                    {tab.badge > 99 ? "99+" : tab.badge}
+                    <span className="sr-only">件待處理</span>
+                  </span>
+                ) : null}
+              </span>
               <span className="font-medium leading-tight">{tab.label}</span>
             </Link>
           );
@@ -150,6 +162,15 @@ function Icon({ name }: { name: IconName }) {
         <svg {...props} aria-hidden>
           <circle cx="12" cy="12" r="10" />
           <polyline points="12 6 12 12 16 14" />
+        </svg>
+      );
+    case "grid":
+      return (
+        <svg {...props} aria-hidden>
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
         </svg>
       );
     case "home":

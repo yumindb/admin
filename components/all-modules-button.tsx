@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 
 /**
- * 頂部列的「全部功能」圖示鈕 — 手機與直立平板的入口(md 以上由桌機導覽列最前面那一格負責)。
+ * 頂部列的「全部功能」圖示鈕 — 電腦與平板的入口(md 以上)。
  *
- * 為什麼不放手機底部:底部導覽列核定人已經 6 格、現場人員代理期間也是 6 格,再加一格字會擠到看不清楚。
+ * 2026-12-10 導覽列改版後:手機的入口是底部最後一格「全部」,所以這顆在手機上不出現;
+ * 電腦的頂部列左邊只放分區,「全部功能」收到右邊這一排圖示裡。
  * 為什麼不改 Logo 的連結:Logo 現在是「回到我的首頁」(各角色不同),大家已經習慣,不去動它。
  * 樣子跟旁邊的鈴鐺、使用說明、我的帳號一致(36px 的圓);人在這一頁時底色填滿。
  * 手指按得到的範圍用 ::before 往外多出去,湊到 44px(跟隔壁的鈕還隔著幾 px,不會按錯)。
@@ -22,7 +23,7 @@ export function AllModulesButton({ href, label }: { href: string; label: string 
       aria-label={label}
       aria-current={active ? "page" : undefined}
       title={label}
-      className={`relative inline-flex size-9 items-center justify-center rounded-full border transition-colors before:absolute before:-inset-[5px] before:content-[''] md:hidden ${
+      className={`relative inline-flex size-9 items-center justify-center rounded-full border transition-colors before:absolute before:-inset-[5px] before:content-[''] max-md:hidden ${
         active
           ? "border-border bg-secondary text-primary"
           : "border-accent/40 text-secondary hover:bg-white/5"

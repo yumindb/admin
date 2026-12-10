@@ -187,7 +187,7 @@ export default async function FieldReportsPage({
           </h1>
           <p className="mt-1.5 text-base text-muted-foreground">
             {isFieldAssistant
-              ? "下面是您拍過、寫過的紀錄。要新增請按下方「新增回報」。"
+              ? "下面是您拍過、寫過的紀錄。要新增請按「新回報」。"
               : "現場拍照與文字紀錄，您也可以自己加。工地主任填日誌時可勾選整合。"}
           </p>
         </div>
@@ -375,9 +375,9 @@ export default async function FieldReportsPage({
       )}
 
       {/* 手機 FAB(extended)：浮在右下，坐在底部 tab bar 上方。圖標 + 文字
-          並排，讓使用者一眼看出來這顆鈕是做什麼的。field_assistant 已有
-          底部 tab「新增回報」，不重複顯示。 */}
-      {canCreate && !isFieldAssistant && (
+          並排，讓使用者一眼看出來這顆鈕是做什麼的。
+          2026-12-10 導覽列改版後現場人員底部不再有「新增」那一格，所以這顆每個能新增的人都有。 */}
+      {canCreate && (
         <Link
           href="/field-reports/new"
           aria-label="新增回報"
@@ -502,7 +502,7 @@ function Empty({
       </p>
       <p className="text-base text-muted-foreground">
         {isFieldAssistant && canCreate
-          ? "按下方「新增回報」開始"
+          ? "按「新回報」開始"
           : "現場人員拍照寫紀錄後會出現在這裡"}
       </p>
     </div>

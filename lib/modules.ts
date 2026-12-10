@@ -281,7 +281,8 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "CalendarOff",
     path: "/leaves",
     desc: "送假單、看假單進度；主管在這裡簽底下的人的假。工地主任請假時可以指定一位現場人員代送日誌。",
-    zone: "personal",
+    // 2026-12-10 Evelyn 定:請假歸人事(原本放「個人」)
+    zone: "hr",
     roles: ALL_ROLES,
     pages: [
       {

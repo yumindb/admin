@@ -92,8 +92,8 @@ async function visit(cookie: string, path: string): Promise<{ outcome: Outcome; 
   return { outcome: "open", html };
 }
 
-/** 從頁面附帶的資料裡找出交給導覽列元件的那個陣列(links = 桌機、tabs = 手機) */
-function navProp(html: string, prop: "links" | "tabs"): unknown[] {
+/** 從頁面附帶的資料裡找出交給導覽列元件的那個陣列(zones = 桌機的分區、tabs = 手機) */
+function navProp(html: string, prop: "zones" | "tabs"): unknown[] {
   const chunks = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map(
     (m) => JSON.parse(m[1]) as string,
   );
@@ -138,10 +138,12 @@ function renderedCards(html: string): RenderedCard[] {
   });
 }
 
-const withoutBadge = (list: unknown[]) =>
+/** 紅色待辦數字不比(看當下測試站有幾筆待辦);分區裡的頁、手機的格子都拿掉 badge */
+const withoutBadge = (list: unknown[]): unknown[] =>
   list.map((item) => {
     const rest = { ...(item as Record<string, unknown>) };
     delete rest.badge;
+    if (Array.isArray(rest.pages)) rest.pages = withoutBadge(rest.pages);
     return rest;
   });
 
@@ -163,8 +165,8 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
         leavesBadge: 0,
         proxyActive: false,
       });
-      expect(withoutBadge(navProp(home.html, "links"))).toEqual(withoutBadge(expected.desktopNav));
-      expect(navProp(home.html, "tabs")).toEqual(expected.mobileTabs);
+      expect(withoutBadge(navProp(home.html, "zones"))).toEqual(withoutBadge(expected.zones));
+      expect(withoutBadge(navProp(home.html, "tabs"))).toEqual(withoutBadge(expected.mobileTabs));
 
       // 2. 清單裡每一個固定網址
       for (const page of ALL_PAGES) {
