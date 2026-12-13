@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SystemBlock } from "./prompt";
-import { ASK_TOOLS, runAskTool, toolStartLabel } from "./tools";
+import { ASK_TOOLS, runAskTool, toolStartLabel, type AskToolContext, type CaseProposal } from "./tools";
 
 /**
  * AI 問答的工具迴圈（Messages API ＋ 自己的工具）。
@@ -48,7 +48,8 @@ export type AskStep = {
 export type AskEvent =
   | { type: "step_start"; id: string; label: string }
   | { type: "step_end"; id: string; summary: string; isError: boolean }
-  | { type: "text"; delta: string };
+  | { type: "text"; delta: string }
+  | { type: "proposal"; proposal: CaseProposal };
 
 export type AskRunResult = {
   answer: string;
@@ -88,16 +89,25 @@ export async function runAsk(opts: {
   history: HistoryTurn[];
   preamble: string;
   question: string;
+  /** 這一題附的標單摘要（tenderSummaryText 產生）；沒有附就不給 */
+  attachmentText?: string;
+  toolContext?: AskToolContext;
   onEvent: (e: AskEvent) => void;
   signal?: AbortSignal;
 }): Promise<AskRunResult> {
+  const toolContext = opts.toolContext ?? { hasAttachment: false, canCreateCase: false };
   const messages: Anthropic.Beta.BetaMessageParam[] = [];
   for (const h of opts.history) {
     // 歷史只帶問與答的文字（不帶上一題的工具過程）：省 token，也不用處理跨題的 thinking 區塊
     messages.push({ role: "user", content: h.question });
     messages.push({ role: "assistant", content: h.answer || "（沒有回答）" });
   }
-  messages.push({ role: "user", content: `${opts.preamble}\n\n${opts.question}` });
+  messages.push({
+    role: "user",
+    content: opts.attachmentText
+      ? `${opts.preamble}\n\n${opts.attachmentText}\n\n［使用者的話］${opts.question}`
+      : `${opts.preamble}\n\n${opts.question}`,
+  });
 
   const steps: AskStep[] = [];
   const totals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
@@ -186,8 +196,9 @@ export async function runAsk(opts: {
         const label = toolStartLabel(tu.name, tu.input);
         opts.onEvent({ type: "step_start", id, label });
         const started = Date.now();
-        const outcome = await runAskTool(opts.supabase, tu.name, tu.input);
+        const outcome = await runAskTool(opts.supabase, tu.name, tu.input, toolContext);
         opts.onEvent({ type: "step_end", id, summary: outcome.summary, isError: outcome.isError });
+        if (outcome.proposal) opts.onEvent({ type: "proposal", proposal: outcome.proposal });
         steps.push({
           tool: tu.name,
           label,

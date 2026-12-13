@@ -2,6 +2,7 @@ import { z } from "zod";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
+import { COMPANIES } from "@/lib/companies";
 import {
   computeCaseProgress,
   type ProgressItem,
@@ -17,7 +18,8 @@ import {
 } from "./query";
 
 /**
- * AI 問答的工具清單（全部唯讀，全部用提問者本人的 Supabase client 跑）。
+ * AI 問答的工具清單（全部用提問者本人的 Supabase client 跑）。
+ * 查詢類全部唯讀；propose_new_case 也不寫資料 — 只在畫面上放一張建案確認卡，建不建由使用者按（tender-attachment.ts）。
  *
  * ⚠ 順序與內容要固定：工具定義是 prompt 快取前綴的一部分，順序一變快取就失效。
  */
@@ -118,7 +120,67 @@ export const ASK_TOOLS: Anthropic.Beta.BetaTool[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "propose_new_case",
+    description:
+      "使用者附了標單、要開新案時用：在畫面上放一張「建立案件」確認卡，欄位先幫他填好。" +
+      "這個工具**不會**建立案件 — 使用者看過、改過、自己按「建立案件」才會建，標單裡的工項會一併匯入。" +
+      "沒有附標單時不能用。同一題只呼叫一次。",
+    eager_input_streaming: true,
+    input_schema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "案件名稱（通常用標單表頭的工程名稱，太長可以精簡）" },
+        company: {
+          type: "string",
+          enum: [...COMPANIES],
+          description: "承接公司；使用者沒說就不要填，讓他在卡片上選",
+        },
+        code: { type: "string", description: "案件編號；只有標單寫了工程編號或使用者指定時才填，不填系統會自動編號" },
+        location: { type: "string", description: "施工地點" },
+        client: { type: "string", description: "業主" },
+        started_at: { type: "string", description: "開工日 YYYY-MM-DD；使用者有說才填" },
+        expected_end: { type: "string", description: "預計完工日 YYYY-MM-DD；使用者有說才填" },
+        notes: { type: "string", description: "備註；使用者有交代才填" },
+      },
+      required: ["name"],
+      additionalProperties: false,
+    },
+  },
 ];
+
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+const optDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "日期要是 YYYY-MM-DD")
+  .nullish()
+  .or(z.literal(""))
+  .transform((v) => (v ? v : null));
+
+export const CaseProposalInput = z
+  .object({
+    name: z.string().trim().min(1, "案件名稱必填").max(200),
+    company: z.enum(COMPANIES).nullish().transform((v) => v ?? null),
+    code: optText(60),
+    location: optText(200),
+    client: optText(120),
+    started_at: optDate,
+    expected_end: optDate,
+    notes: optText(2000),
+  })
+  .strict();
+
+export type CaseProposal = z.infer<typeof CaseProposalInput>;
+
+/** 工具執行時的情境（這一題有沒有附標單、這個人能不能開案） */
+export type AskToolContext = { hasAttachment: boolean; canCreateCase: boolean };
 
 const CaseProgressInput = z
   .object({ case_ids: z.array(z.string().uuid()).max(30).nullish() })
@@ -131,6 +193,8 @@ export type ToolOutcome = {
   /** 給人看的一句話（進度顯示、稽核紀錄） */
   summary: string;
   rows?: number;
+  /** propose_new_case 成功時：要畫在畫面上的建案確認卡 */
+  proposal?: CaseProposal;
 };
 
 const TABLE_LABEL: Record<string, string> = {
@@ -154,6 +218,7 @@ export function toolStartLabel(name: string, input: unknown): string {
   if (name === "query_rows") return `查${what || "資料"}`;
   if (name === "aggregate") return `統計${what || "資料"}`;
   if (name === "case_progress") return "算案件進度";
+  if (name === "propose_new_case") return "準備建案確認卡";
   return name;
 }
 
@@ -206,6 +271,7 @@ export async function runAskTool(
   supabase: SupabaseClient,
   name: string,
   rawInput: unknown,
+  ctx: AskToolContext = { hasAttachment: false, canCreateCase: false },
 ): Promise<ToolOutcome> {
   const fail = (message: string): ToolOutcome => ({
     content: JSON.stringify({ error: message }),
@@ -244,6 +310,24 @@ export async function runAskTool(
         isError: false,
         summary: `案件進度：${r.cases.length} 案`,
         rows: r.cases.length,
+      };
+    }
+    if (name === "propose_new_case") {
+      if (!ctx.canCreateCase) return fail("這個人沒有開新案的權限（只有辦公室助理與核定人能開案），請告訴他");
+      if (!ctx.hasAttachment) return fail("這一題沒有附標單；請使用者按輸入框旁的迴紋針上傳標單（.xlsx）再說一次");
+      const parsed = CaseProposalInput.safeParse(rawInput);
+      if (!parsed.success) return fail(`參數不對：${parsed.error.issues.map((i) => i.message).join("；")}`);
+      if (parsed.data.started_at && parsed.data.expected_end && parsed.data.expected_end < parsed.data.started_at) {
+        return fail("預計完工日早於開工日");
+      }
+      return {
+        content: JSON.stringify({
+          shown: true,
+          note: "確認卡已經顯示在畫面上，案件還沒建立。請告訴使用者看一下卡片、需要的話修改，按「建立案件」才會建立；不要說已經建好。",
+        }),
+        isError: false,
+        summary: `建案確認卡：${parsed.data.name}`,
+        proposal: parsed.data,
       };
     }
     return fail(`沒有這個工具：${name}`);
