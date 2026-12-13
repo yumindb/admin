@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { buildSystemBlocks, contextPreamble } from "@/lib/ask/prompt";
 import { askConfigured, runAsk, type AskEvent } from "@/lib/ask/run";
+import { TenderSummarySchema, attachmentMarker, tenderSummaryText } from "@/lib/ask/tender-attachment";
 import {
   AskTableMissingError,
   MAX_TURNS_PER_THREAD,
@@ -20,10 +21,12 @@ import {
 /**
  * AI 問答（/ask 頁面呼叫）。
  *
- * POST { question, threadId } → 回應是一行一個 JSON 的串流（NDJSON）：
+ * POST { question, threadId, attachment? } → 回應是一行一個 JSON 的串流（NDJSON）：
+ *   attachment = 瀏覽器解析好的標單摘要（lib/ask/tender-attachment.ts），附了才能用 propose_new_case
  *   {type:"turn", turnId}                      開始
  *   {type:"step_start"|"step_end", …}          正在查什麼、查到什麼（給人看的進度）
  *   {type:"text", delta}                       回答一段一段出來
+ *   {type:"proposal", proposal}                建案確認卡（AI 不建案，使用者按了才建）
  *   {type:"done", turnId, answer, status, costUsd}
  *   {type:"error", message}
  *
@@ -37,7 +40,11 @@ export const dynamic = "force-dynamic";
 const BodySchema = z.object({
   question: z.string().trim().min(1, "問題是空的").max(1000, "問題太長了（最多 1000 字）"),
   threadId: z.string().uuid(),
+  attachment: TenderSummarySchema.optional(),
 });
+
+/** 能開新案的角色（跟 createCaseAction 的 requireRole 一致） */
+const CASE_CREATOR_ROLES = new Set(["office_staff", "owner"]);
 
 function jsonError(status: number, message: string) {
   return Response.json({ error: message }, { status });
@@ -52,7 +59,11 @@ export async function POST(request: Request) {
   let body: z.infer<typeof BodySchema>;
   try {
     const parsed = BodySchema.safeParse(await request.json());
-    if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? "格式不對");
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      if (issue?.path[0] === "attachment") return jsonError(400, "標單內容太大或格式不對，請改用「開新案」頁匯入");
+      return jsonError(400, issue?.message ?? "格式不對");
+    }
     body = parsed.data;
   } catch {
     return jsonError(400, "格式不對");
@@ -75,7 +86,11 @@ export async function POST(request: Request) {
         `這個月的 AI 預算（US$${budget.monthlyUsd}）用完了，每月 ${budget.cycleDay} 號重新計算。急用請找 Evelyn 調整。`,
       );
     }
-    turnId = await insertTurn({ threadId: body.threadId, userId: actor.id, question: body.question });
+    turnId = await insertTurn({
+      threadId: body.threadId,
+      userId: actor.id,
+      question: body.attachment ? `${attachmentMarker(body.attachment.fileName)}${body.question}` : body.question,
+    });
   } catch (err) {
     if (err instanceof AskTableMissingError) return jsonError(503, err.message);
     console.error("[ask] 開始前檢查失敗", err);
@@ -109,6 +124,11 @@ export async function POST(request: Request) {
           history,
           preamble,
           question: body.question,
+          attachmentText: body.attachment ? tenderSummaryText(body.attachment) : undefined,
+          toolContext: {
+            hasAttachment: Boolean(body.attachment),
+            canCreateCase: CASE_CREATOR_ROLES.has(actor.role),
+          },
           onEvent: (e: AskEvent) => send(e),
           signal: request.signal,
         });

@@ -3,12 +3,29 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Check, Loader2, RotateCcw, Send, Sparkles, ThumbsDown, ThumbsUp, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  FileSpreadsheet,
+  Loader2,
+  Paperclip,
+  RotateCcw,
+  Send,
+  Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { parseAnswer, type Inline } from "@/lib/ask/markdown";
+import type { CaseProposal } from "@/lib/ask/tools";
+import { importableCount, summarizeTender, type ParsedTender } from "@/lib/ask/tender-attachment";
 import { setAskFeedbackAction } from "./actions";
+import { CaseProposalCard } from "./case-proposal-card";
 
 type Step = { id: string; label: string; summary?: string; isError?: boolean; done: boolean };
+/** 附在輸入框上的標單（瀏覽器端解析好的） */
+type Attachment = { id: string; tender: ParsedTender };
 type Turn = {
   key: string;
   question: string;
@@ -18,7 +35,14 @@ type Turn = {
   error?: string;
   turnId?: string;
   feedback?: 1 | -1 | null;
+  /** 這一題附的標單 */
+  attachment?: Attachment;
+  /** AI 放的建案確認卡（最新一張） */
+  proposal?: CaseProposal;
 };
+
+const MAX_TENDER_BYTES = 10 * 1024 * 1024;
+const DEFAULT_TENDER_QUESTION = "幫我用這份標單開新案";
 
 const MAX_TURNS = 8;
 
@@ -109,18 +133,26 @@ export function AskChat({
   suggestions,
   budgetUsd,
   spentUsd,
+  canCreateCase,
 }: {
   enabled: boolean;
   suggestions: string[];
   budgetUsd: number;
   spentUsd: number;
+  /** 能開新案（辦公室助理、核定人）才有迴紋針 */
+  canCreateCase: boolean;
 }) {
   const [threadId, setThreadId] = useState<string>(() => newThreadId());
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [spent, setSpent] = useState(spentUsd);
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [reading, setReading] = useState(false);
+  /** 標單 id → 用它建好的案件 id（同一份標單只能建一次，舊的確認卡也跟著變成「已建立」） */
+  const [created, setCreated] = useState<Record<string, string>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -129,22 +161,67 @@ export function AskChat({
   const patch = (key: string, fn: (t: Turn) => Turn) =>
     setTurns((prev) => prev.map((t) => (t.key === key ? fn(t) : t)));
 
+  async function onFile(file: File | null) {
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return;
+    if (!/\.xlsx?$/i.test(file.name)) {
+      toast.error("只能附 Excel 標單（.xlsx 或 .xls）");
+      return;
+    }
+    if (file.size > MAX_TENDER_BYTES) {
+      toast.error("檔案太大（超過 10MB），請改到「開新案」頁匯入");
+      return;
+    }
+    setReading(true);
+    try {
+      // parser 會把 xlsx 套件拉進來，要用到才載入，不拖慢 AI 問答頁
+      const { parseTenderArrayBuffer } = await import("@/lib/tender-parser");
+      const r = parseTenderArrayBuffer(await file.arrayBuffer());
+      const tender: ParsedTender = {
+        tree: r.tree,
+        header: r.header,
+        stats: r.stats,
+        warnings: r.warnings,
+        sheetName: r.sheetName,
+        format: r.format,
+        fileName: file.name,
+      };
+      if (importableCount(tender) === 0) {
+        toast.error("這份檔案讀不到任何工項，可能不是標單格式");
+        return;
+      }
+      setAttachment({ id: crypto.randomUUID(), tender });
+    } catch (err) {
+      toast.error(`讀不了這份檔案：${(err as Error).message}`);
+    } finally {
+      setReading(false);
+    }
+  }
+
   async function ask(question: string) {
-    const q = question.trim();
+    const att = attachment && !created[attachment.id] ? attachment : null;
+    const q = question.trim() || (att ? DEFAULT_TENDER_QUESTION : "");
     if (!q || busy || !enabled) return;
     if (turns.length >= MAX_TURNS) {
       toast.warning(`一串對話最多問 ${MAX_TURNS} 題，請按「新對話」`);
       return;
     }
     const key = `${Date.now()}`;
-    setTurns((prev) => [...prev, { key, question: q, answer: "", steps: [], status: "running" }]);
+    setTurns((prev) => [
+      ...prev,
+      { key, question: q, answer: "", steps: [], status: "running", attachment: att ?? undefined },
+    ]);
     setInput("");
     setBusy(true);
     try {
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, threadId }),
+        body: JSON.stringify({
+          question: q,
+          threadId,
+          ...(att ? { attachment: summarizeTender(att.tender) } : {}),
+        }),
       });
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -194,6 +271,9 @@ export function AskChat({
             case "text":
               patch(key, (t) => ({ ...t, answer: t.answer + (ev.delta as string) }));
               break;
+            case "proposal":
+              patch(key, (t) => (t.attachment ? { ...t, proposal: ev.proposal as CaseProposal } : t));
+              break;
             case "done":
               patch(key, (t) => ({
                 ...t,
@@ -232,7 +312,13 @@ export function AskChat({
   function resetThread() {
     if (busy) return;
     setTurns([]);
+    setAttachment(null);
     setThreadId(newThreadId());
+  }
+
+  function markCreated(attachmentId: string, caseId: string) {
+    setCreated((prev) => ({ ...prev, [attachmentId]: caseId }));
+    setAttachment((cur) => (cur?.id === attachmentId ? null : cur));
   }
 
   const budgetPct = budgetUsd > 0 ? Math.min(100, Math.round((spent / budgetUsd) * 100)) : 0;
@@ -264,6 +350,12 @@ export function AskChat({
           {turns.map((t) => (
             <div key={t.key} className="flex flex-col gap-2">
               <div className="self-end rounded-md bg-primary px-4 py-2.5 text-base text-primary-foreground md:max-w-[80%]">
+                {t.attachment && (
+                  <span className="mb-1 flex items-center gap-1.5 text-xs opacity-80">
+                    <FileSpreadsheet className="size-3.5" aria-hidden />
+                    {t.attachment.tender.fileName}
+                  </span>
+                )}
                 {t.question}
               </div>
               <div className="rounded-lg border border-border bg-card p-4">
@@ -291,6 +383,15 @@ export function AskChat({
                     {t.steps.length === 0 ? "想一下要查什麼…" : "整理答案中…"}
                   </p>
                 ) : null}
+                {t.proposal && t.attachment && (
+                  <CaseProposalCard
+                    key={JSON.stringify(t.proposal)}
+                    proposal={t.proposal}
+                    tender={t.attachment.tender}
+                    createdCaseId={created[t.attachment.id] ?? null}
+                    onCreated={(caseId) => markCreated(t.attachment!.id, caseId)}
+                  />
+                )}
                 {t.status === "error" && (
                   <p className="mt-2 flex items-start gap-2 text-sm text-danger-strong">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -337,6 +438,31 @@ export function AskChat({
         }}
         className="sticky bottom-20 z-10 flex flex-col gap-2 rounded-lg border border-border bg-card p-3 shadow-sm md:bottom-4"
       >
+        {(attachment || reading) && (
+          <div className="flex items-center gap-2 self-start rounded-md border border-border bg-surface px-3 py-1.5 text-sm">
+            {reading ? (
+              <>
+                <Loader2 className="size-4 animate-spin text-copper" aria-hidden />
+                讀取標單中…
+              </>
+            ) : attachment ? (
+              <>
+                <FileSpreadsheet className="size-4 shrink-0 text-copper" aria-hidden />
+                <span className="max-w-[16rem] truncate">{attachment.tender.fileName}</span>
+                <span className="text-xs text-muted-foreground">{importableCount(attachment.tender)} 項</span>
+                <button
+                  type="button"
+                  aria-label="拿掉這份標單"
+                  onClick={() => setAttachment(null)}
+                  disabled={busy}
+                  className="-mr-1 flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-background hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </>
+            ) : null}
+          </div>
+        )}
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -349,11 +475,40 @@ export function AskChat({
           rows={2}
           maxLength={1000}
           disabled={!enabled || busy}
-          placeholder={enabled ? "想問什麼？例如：許公館這禮拜做了什麼？" : "還不能用"}
+          placeholder={
+            !enabled
+              ? "還不能用"
+              : attachment
+                ? "要怎麼處理這份標單？直接按「問」＝幫我開新案"
+                : "想問什麼？例如：許公館這禮拜做了什麼？"
+          }
           className="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-base outline-none focus-visible:border-ring disabled:opacity-60"
         />
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreateCase && (
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  className="hidden"
+                  onChange={(e) => void onFile(e.target.files?.[0] ?? null)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={!enabled || busy || reading}
+                  className="min-h-11"
+                  title="附上標單（.xlsx），AI 幫你開新案"
+                >
+                  <Paperclip className="size-4" aria-hidden />
+                  標單
+                </Button>
+              </>
+            )}
             {turns.length > 0 && (
               <Button type="button" variant="outline" size="sm" onClick={resetThread} disabled={busy} className="min-h-11">
                 <RotateCcw className="size-4" aria-hidden />
@@ -364,7 +519,11 @@ export function AskChat({
               本月 US${spent.toFixed(2)} ／ {budgetUsd}（{budgetPct}%）
             </span>
           </div>
-          <Button type="submit" disabled={!enabled || busy || !input.trim()} className="min-h-11">
+          <Button
+            type="submit"
+            disabled={!enabled || busy || reading || (!input.trim() && !attachment)}
+            className="min-h-11"
+          >
             {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
             問
           </Button>

@@ -263,7 +263,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 - **誰能用**：功能清單 `ask`（`mod.ask`）— 核定人＋系統管理者（`systemAdmin: "also"`）。其他角色在「全部功能」頁看到上鎖的卡片，打網址 404。
 - **怎麼運作**：`/ask` 聊天畫面 → `POST /api/ask`（NDJSON 串流）→ `lib/ask/run.ts` 的工具迴圈（Anthropic Messages API，`claude-opus-5-5`，effort medium，最多 10 輪查詢）。
-  工具三個（`lib/ask/tools.ts`）：`query_rows`（查列）、`aggregate`（分組統計，最多掃 20,000 列）、`case_progress`（案件累計進度，用跟案件頁同一個 `computeCaseProgress`）。
+  查詢工具三個（`lib/ask/tools.ts`）：`query_rows`（查列）、`aggregate`（分組統計，最多掃 20,000 列）、`case_progress`（案件累計進度，用跟案件頁同一個 `computeCaseProgress`）。
 - **只查不改、看不到的就問不到**：工具一律用**提問者本人的 Supabase client** 跑，RLS 照常生效；
   白名單 `lib/ask/catalog.ts` 是第二道防線 — 只開放 11 張表、每張表列出可用欄位（薪資表、簽名圖、照片、GPS、請假原因、電話都不在裡面）。
   白名單同時是給 AI 看的資料目錄（`catalogText()`）；新增表或欄位時兩件事一起改。輸入一律 zod 驗證（`lib/ask/query.ts`）。
@@ -272,7 +272,13 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   同一個人同時只能跑一題；同一串最多 8 題（只帶前 6 題的文字當歷史）。花費照 Opus 5.5 定價估算（輸入 $4／輸出 $20／快取讀 $0.20 每百萬 token），
   畫面顯示「本月已用 / 預算」。Anthropic Console 另設同樣上限當第二道保險。
 - **要有金鑰才會動**：伺服器環境變數 `ANTHROPIC_API_KEY`（Vercel Preview＝測試站、Production＝正式站分開設）。沒設時頁面顯示提示、不呼叫 API。
-- **沒做的**（之後）：系統管理者看全部人的問答紀錄頁、LINE 上問、語音、AI 幫忙「做事」（A2 起）。
+- **附標單開新案**（2026-12-13 同日加，`lib/ask/tender-attachment.ts`）：輸入框左邊「標單」鈕（只有辦公室助理／核定人看得到）→
+  瀏覽器用開新案頁同一支 `lib/tender-parser` 解析（不花 AI 的錢）→ 只把**摘要**（表頭、最多 60 個章節、前 30 項、總價）送給 AI，
+  伺服器用 `TenderSummarySchema` 再驗一次大小與格式 → AI 先查有沒有同名舊案，再用第四個工具 `propose_new_case` 放一張「建立案件」確認卡。
+  **AI 不寫任何資料**：卡片是使用者自己看、自己改（公司一定要自己選）、自己按，按下去走開新案頁同一支 `createCaseAction`（同一套權限、自動編號、工項整份匯入），
+  工項來自瀏覽器手上的解析結果，不經過 AI。同一份標單建過一次後，所有確認卡都變成「已建立＋連結」，不會重複建。
+  `ask_turns.question` 前面會記 `［附檔：檔名］`。沒有新的 migration。
+- **沒做的**（之後）：系統管理者看全部人的問答紀錄頁、LINE 上問、語音、AI 幫忙做其他事（A2 起）；附檔目前只收 Excel 標單（PDF／照片沒做）。
 
 ## 通知有兩條路（兩條都送，互不影響）
 

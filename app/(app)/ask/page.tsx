@@ -10,6 +10,7 @@ import { AskChat } from "./ask-chat";
  * AI 問答（2026-12 第一版，docs/AI-ASSISTANT-DESIGN.md §11 A1）。
  * 只開給有 mod.ask 的人（核定人＋系統管理者）；其他人打網址是 404。
  * AI 只查不改，工具用提問者本人的權限查資料庫（lib/ask/）。
+ * 例外：附標單開新案 — AI 只放確認卡，使用者按了才走 createCaseAction 建案（lib/ask/tender-attachment.ts）。
  */
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ export default async function AskPage() {
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">AI 問答</h1>
         <p className="mt-1.5 text-base text-muted-foreground">
           直接用講的問系統裡的資料。AI 只會查、不會改任何東西；薪資與個資不提供給 AI。
+          附上標單，AI 會幫你把新案件的資料填好，你確認後按「建立案件」才會建。
         </p>
       </div>
 
@@ -67,6 +69,7 @@ export default async function AskPage() {
         suggestions={SUGGESTIONS}
         budgetUsd={budget.monthlyUsd}
         spentUsd={spent}
+        canCreateCase={actor.role === "office_staff" || actor.role === "owner"}
       />
     </div>
   );

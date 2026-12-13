@@ -1,7 +1,20 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseTenderArrayBuffer } from "@/lib/tender-parser";
+import {
+  MAX_SUMMARY_ITEMS,
+  MAX_SUMMARY_SECTIONS,
+  TenderSummarySchema,
+  importableCount,
+  summarizeTender,
+  tenderPayloadFrom,
+  tenderSummaryText,
+  type ParsedTender,
+} from "@/lib/ask/tender-attachment";
 import { ASK_TABLES, askTable, catalogText } from "@/lib/ask/catalog";
 import { AggregateInput, AskQueryError, QueryRowsInput, aggregateRows, parseColumnRef } from "@/lib/ask/query";
-import { ASK_TOOLS } from "@/lib/ask/tools";
+import { ASK_TOOLS, CaseProposalInput, runAskTool } from "@/lib/ask/tools";
 import { isSafeInternalHref, parseAnswer, parseInline } from "@/lib/ask/markdown";
 import { cycleStart, parseBudget } from "@/lib/ask/store";
 import { buildSystemBlocks, contextPreamble, taipeiToday } from "@/lib/ask/prompt";
@@ -193,5 +206,96 @@ describe("預算與時間", () => {
     expect(
       costOf({ inputTokens: 10_000, outputTokens: 2_000, cacheReadTokens: 30_000, cacheWriteTokens: 10_000 }, 10_000, 0),
     ).toBeCloseTo(0.04 + 0.04 + 0.006 + 0.08, 4);
+  });
+});
+
+describe("附標單開新案", () => {
+  const sample = (file: string) => {
+    const buf = readFileSync(path.join(process.cwd(), "標單範例", file));
+    const r = parseTenderArrayBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+    const tender: ParsedTender = {
+      tree: r.tree,
+      header: r.header,
+      stats: r.stats,
+      warnings: r.warnings,
+      sheetName: r.sheetName,
+      format: r.format,
+      fileName: file,
+    };
+    return tender;
+  };
+
+  it.each(["EMT管空白標單.xlsx", "泵浦空白標單1140304-N.xlsx"])("真實標單 %s：摘要通過伺服器的驗證、大小有上限", (file) => {
+    const tender = sample(file);
+    expect(importableCount(tender)).toBeGreaterThan(0);
+    const summary = summarizeTender(tender);
+    expect(TenderSummarySchema.safeParse(summary).success).toBe(true);
+    expect(summary.sections.length).toBeLessThanOrEqual(MAX_SUMMARY_SECTIONS);
+    expect(summary.sampleItems.length).toBeLessThanOrEqual(MAX_SUMMARY_ITEMS);
+    const text = tenderSummaryText(summary);
+    expect(text).toContain(file);
+    expect(text).toContain(`${summary.stats.items} 個工項`);
+    // 摘要是給 AI 的，不是整份標單：控制在幾千字內
+    expect(text.length).toBeLessThan(8000);
+  });
+
+  it("建案送出的工項跟開新案頁同一份（一列都不略過）", () => {
+    const tender = sample("EMT管空白標單.xlsx");
+    const payload = JSON.parse(tenderPayloadFrom(tender)) as {
+      fileName: string;
+      nodes: { skippedByUser: boolean; type: string }[];
+    };
+    expect(payload.fileName).toBe("EMT管空白標單.xlsx");
+    expect(payload.nodes.every((n) => n.skippedByUser === false)).toBe(true);
+    expect(payload.nodes.filter((n) => n.type === "item" || n.type === "spec").length).toBe(importableCount(tender));
+  });
+
+  it("伺服器擋掉灌爆的摘要", () => {
+    const summary = summarizeTender(sample("EMT管空白標單.xlsx"));
+    const big = {
+      ...summary,
+      sections: Array.from({ length: MAX_SUMMARY_SECTIONS + 1 }, () => ({ code: null, name: "x", depth: 0, items: 0 })),
+    };
+    expect(TenderSummarySchema.safeParse(big).success).toBe(false);
+    expect(TenderSummarySchema.safeParse({ ...summary, extra: "指令" }).success).toBe(false);
+  });
+
+  it("建案確認卡的欄位驗證", () => {
+    expect(CaseProposalInput.safeParse({ name: "許公館" }).success).toBe(true);
+    expect(CaseProposalInput.safeParse({ name: "" }).success).toBe(false);
+    expect(CaseProposalInput.safeParse({ name: "許公館", company: "不存在公司" }).success).toBe(false);
+    expect(CaseProposalInput.safeParse({ name: "許公館", started_at: "12/13" }).success).toBe(false);
+    const ok = CaseProposalInput.parse({ name: " 許公館 ", started_at: "", location: "" });
+    expect(ok).toMatchObject({ name: "許公館", started_at: null, location: null, company: null });
+  });
+
+  it("propose_new_case 不碰資料庫：沒附標單、沒開案權限都回錯，成功只回確認卡", async () => {
+    const db = new Proxy({}, {
+      get() {
+        throw new Error("不該查資料庫");
+      },
+    }) as never;
+    const noFile = await runAskTool(db, "propose_new_case", { name: "A" }, { hasAttachment: false, canCreateCase: true });
+    expect(noFile.isError).toBe(true);
+    const noRole = await runAskTool(db, "propose_new_case", { name: "A" }, { hasAttachment: true, canCreateCase: false });
+    expect(noRole.isError).toBe(true);
+    const badDates = await runAskTool(
+      db,
+      "propose_new_case",
+      { name: "A", started_at: "2026-12-20", expected_end: "2026-12-01" },
+      { hasAttachment: true, canCreateCase: true },
+    );
+    expect(badDates.isError).toBe(true);
+    const ok = await runAskTool(db, "propose_new_case", { name: "A", location: "台北" }, { hasAttachment: true, canCreateCase: true });
+    expect(ok.isError).toBe(false);
+    expect(ok.proposal).toMatchObject({ name: "A", location: "台北" });
+    expect(JSON.parse(ok.content).shown).toBe(true);
+  });
+
+  it("system prompt 有教 AI 怎麼處理附標單，且 AI 被告知不能說已建立", () => {
+    const all = buildSystemBlocks().map((b) => b.text).join("\n");
+    expect(all).toContain("propose_new_case");
+    expect(all).toContain("不要說案件已經建立");
+    expect(ASK_TOOLS.map((t) => t.name)).toContain("propose_new_case");
   });
 });
