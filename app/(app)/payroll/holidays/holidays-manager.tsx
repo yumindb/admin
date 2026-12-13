@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { isoWeekday, type Holiday } from "@/lib/payroll/holidays";
 import { WEEKDAY_LABEL } from "@/lib/payroll/settings";
 import { deleteHolidayAction, saveHolidayAction } from "../actions";
+import { links } from "@/lib/links";
 
 export function HolidaysManager({
   year,
@@ -67,7 +68,7 @@ export function HolidaysManager({
         {years.map((y) => (
           <Link
             key={y}
-            href={`/payroll/holidays?year=${y}`}
+            href={links.payrollHolidays(y)}
             className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
               y === year
                 ? "border-primary bg-primary text-primary-foreground"

@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { wrapDbError } from "@/lib/db/wrap-error";
 import { COMPANIES } from "@/lib/companies";
 import type { CaseFormState } from "@/components/case-form";
+import { links } from "@/lib/links";
 
 // 座標欄(migration-2.20):與 new-case 同規則
 const LatLngSchema = z
@@ -93,8 +94,8 @@ export async function updateCaseAction(
   }
 
   revalidatePath("/cases");
-  revalidatePath(`/cases/${caseId}`);
-  redirect(`/cases/${caseId}`);
+  revalidatePath(links.case(caseId));
+  redirect(links.case(caseId));
 }
 
 const DeleteCaseSchema = z.object({

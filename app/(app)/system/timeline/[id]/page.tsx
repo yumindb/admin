@@ -34,6 +34,7 @@ import {
   parseDays,
   roleText,
 } from "../../monitor-ui";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +85,7 @@ export default async function PersonTimelinePage({ params, searchParams }: { par
   const days = parseDays(sp);
   const showBackground = sp.bg === "1";
   const focus = typeof sp.at === "string" ? sp.at : null;
-  const basePath = `/system/timeline/${id}`;
+  const basePath = links.timeline(id);
 
   const notReady = (migration: "2.39" | "2.47") => (
     <div className="mx-auto max-w-4xl">

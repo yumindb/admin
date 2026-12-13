@@ -18,6 +18,7 @@ import {
   type ParseResult,
 } from "@/lib/tender-parser";
 import { createCaseAction, type NewCaseState } from "./actions";
+import { links } from "@/lib/links";
 
 type ParsedState = ParseResult & { sheetName: string; fileName: string };
 
@@ -244,7 +245,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
       const res = await createCaseAction(undefined, formData);
       if (!res) return; // server action redirected — this branch shouldn't run
       if (res.caseId) {
-        router.push(`/cases/${res.caseId}`);
+        router.push(links.case(res.caseId));
         return;
       }
       setSubmitState(res);

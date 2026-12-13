@@ -67,6 +67,7 @@ import type {
   FieldReportPhoto,
   LogPhoto,
 } from "@/lib/types";
+import { links } from "@/lib/links";
 import { BRAND } from "@/lib/brand-colors";
 
 /**
@@ -1075,7 +1076,7 @@ export function NewLogForm({
         localStorage.removeItem(draftKey);
       } catch {}
     }
-    router.push(logId ? `/logs/${logId}` : "/logs");
+    router.push(logId ? links.log(logId) : "/logs");
   }
 
   function markNoWork() {
@@ -1230,7 +1231,7 @@ export function NewLogForm({
               ? "修改已暫存 — 狀態還是「已退回」，要重新送審請按「送出核定」"
               : "草稿已儲存";
       toast.success(successMsg);
-      router.push(`/logs/${res.logId}`);
+      router.push(links.log(res.logId!));
     });
   }
 

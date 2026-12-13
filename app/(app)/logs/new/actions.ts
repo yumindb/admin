@@ -26,6 +26,7 @@ import type {
   LogPhoto,
   UserRole,
 } from "@/lib/types";
+import { links } from "@/lib/links";
 
 /** 隱式 GPS 戳記(migration-2.22)— 送出時 client 帶過來,僅在「首次送出」寫入 */
 export type SubmitLocationInput = {
@@ -311,7 +312,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
     });
 
     revalidatePath("/logs");
-    revalidatePath(`/logs/${logId}`);
+    revalidatePath(links.log(logId));
     revalidatePath("/approvals");
     return {
       ok: true,
@@ -621,7 +622,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
   }
 
   revalidatePath("/logs");
-  revalidatePath(`/logs/${logId}`);
+  revalidatePath(links.log(logId!));
   revalidatePath("/approvals");
 
   return { ok: true, logId };

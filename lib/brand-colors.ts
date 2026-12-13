@@ -12,7 +12,7 @@ export const BRAND = {
   surface: "#FAF9F7", // 卡片裡的淺底區塊
   border: "#DCE1E7",
   deepCopper: "#8B532F", // 深銅：淺底上的紅銅字
-  copper: "#CE8456", // 亮紅銅：可以當線條與邊框，淺底上不當字
+  copper: "#CE8456", // 亮紅銅：可以當線條與邊框，淺底上不當字（淺底上的線條、圖示、符號用它，深銅只給字）
   slate: "#4F6478", // 藍灰（深藍的淺一階，圖表次要色）
   info: "#2E5578",
   success: "#4A7C59",

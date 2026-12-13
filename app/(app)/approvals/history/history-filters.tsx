@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { ApprovalDecision, ApprovalStage } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export type HistoryRow = {
   id: string;
@@ -146,7 +147,7 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>簽核時間：{r.createdAtLabel}</span>
                 <Link
-                  href={`/logs/${r.logId}`}
+                  href={links.log(r.logId)}
                   className="text-accent hover:underline"
                 >
                   看日誌 →

@@ -9,6 +9,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import type { QuoteStatus } from "@/lib/types";
+import { links } from "@/lib/links";
 
 /**
  * 工項手動 CRUD — 解辦公室助理 P0 痛點 (audit E4)。
@@ -171,7 +172,7 @@ export async function createWorkItemAction(
     });
     if (error) throw wrapDbError(error, "新增工項失敗");
 
-    revalidatePath(`/cases/${data.case_id}`);
+    revalidatePath(links.case(data.case_id));
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "新增失敗" };
@@ -311,7 +312,7 @@ export async function updateWorkItemAction(
       .eq("id", data.work_item_id);
     if (error) throw wrapDbError(error, "更新工項失敗");
 
-    revalidatePath(`/cases/${row.case_id as string}`);
+    revalidatePath(links.case(row.case_id as string));
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "更新失敗" };
@@ -435,7 +436,7 @@ export async function createExtraOrUnsignedAction(
       return { ok: false, error: `新增工項失敗：${error.message}` };
     }
 
-    revalidatePath(`/cases/${data.case_id}`);
+    revalidatePath(links.case(data.case_id));
     return { ok: true, workItemId: inserted.id as string };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "新增失敗" };
@@ -496,7 +497,7 @@ export async function markUnsignedAsSignedAction(
       .eq("id", work_item_id);
     if (error) throw wrapDbError(error, "標記簽約失敗");
 
-    revalidatePath(`/cases/${row.case_id as string}`);
+    revalidatePath(links.case(row.case_id as string));
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "標記失敗" };
@@ -586,7 +587,7 @@ export async function deleteWorkItemAction(
       .eq("id", work_item_id);
     if (error) throw wrapDbError(error, "刪除工項失敗");
 
-    revalidatePath(`/cases/${caseId}`);
+    revalidatePath(links.case(caseId));
     if (danglingCount > 0) {
       return {
         ok: true,

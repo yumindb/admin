@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { evaluateGeofence } from "@/lib/geo";
 import { normalizePhotoPaths } from "@/lib/supabase/storage";
 import type { FieldReportPhoto, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 const PHOTO_BUCKET = "daily-photos";
 
@@ -144,7 +145,7 @@ export async function updateFieldReportAction(payload: ReportPayload & { reportI
   if (error) return { ok: false, error: "更新失敗：" + error.message };
 
   revalidatePath("/field-reports");
-  revalidatePath(`/field-reports/${payload.reportId}`);
+  revalidatePath(links.fieldReport(payload.reportId));
   revalidatePath("/logs/new");
   return { ok: true, reportId: payload.reportId };
 }
@@ -224,6 +225,6 @@ export async function archiveFieldReportAction(formData: FormData) {
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/field-reports");
-  revalidatePath(`/field-reports/${reportId}`);
+  revalidatePath(links.fieldReport(reportId));
   return { ok: true };
 }

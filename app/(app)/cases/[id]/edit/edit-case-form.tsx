@@ -2,6 +2,7 @@
 
 import { CaseForm, type CaseFormDefaults, type CaseFormState } from "@/components/case-form";
 import { updateCaseAction } from "./actions";
+import { links } from "@/lib/links";
 
 export function EditCaseForm({
   caseId,
@@ -21,7 +22,7 @@ export function EditCaseForm({
     <CaseForm
       action={wrapped}
       defaults={defaults}
-      cancelHref={`/cases/${caseId}`}
+      cancelHref={links.case(caseId)}
     />
   );
 }

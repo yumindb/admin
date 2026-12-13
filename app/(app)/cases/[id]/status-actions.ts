@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
+import { links } from "@/lib/links";
 
 /**
  * 結案 / 重新開啟。
@@ -112,7 +113,7 @@ export async function setCaseStatusAction(
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/cases");
-  revalidatePath(`/cases/${parsed.data.caseId}`);
+  revalidatePath(links.case(parsed.data.caseId));
   revalidatePath("/dashboard");
   return { ok: true };
 }

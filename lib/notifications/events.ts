@@ -8,6 +8,7 @@ import {
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import { formatDateWindow, formatProxyFiller, leaveDateRange } from "@/lib/leave-proxy";
 import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 /**
  * 各業務事件 → LINE 通知。由 server actions 在狀態變更成功後,
@@ -120,7 +121,7 @@ export async function notifyLogSubmitted(logId: string): Promise<void> {
       ],
       tone: "amber",
       buttonLabel: "去審核",
-      buttonPath: `/approvals/${logId}`,
+      buttonPath: links.approval(logId),
     }),
   });
 }
@@ -148,7 +149,7 @@ export async function notifyLogResubmitted(logId: string): Promise<void> {
       ],
       tone: "amber",
       buttonLabel: "去重新審核",
-      buttonPath: `/approvals/${logId}`,
+      buttonPath: links.approval(logId),
     }),
   });
 }
@@ -171,7 +172,7 @@ export async function notifyLogAwaitingApproval(logId: string): Promise<void> {
       ],
       tone: "amber",
       buttonLabel: "去核定",
-      buttonPath: `/approvals/${logId}`,
+      buttonPath: links.approval(logId),
     }),
   });
 }
@@ -203,7 +204,7 @@ export async function notifyLogApproved(
       ],
       tone: note ? "amber" : "green",
       buttonLabel: "查看日誌",
-      buttonPath: `/logs/${logId}`,
+      buttonPath: links.log(logId),
     }),
   });
 }
@@ -230,7 +231,7 @@ export async function notifyLogRejected(
       ],
       tone: "red",
       buttonLabel: "去修改重送",
-      buttonPath: `/logs/${logId}`,
+      buttonPath: links.log(logId),
     }),
   });
 }
@@ -254,7 +255,7 @@ const STAGE_ACTION_LABEL: Record<ApprovalStage, string> = {
 
 /** 日誌消息連到簽核歷程那一段(意見的正本在那裡) */
 function logTrailLink(logId: string): string {
-  return `/logs/${logId}#approval-trail`;
+  return links.log(logId, "approval-trail");
 }
 
 /**
@@ -387,7 +388,7 @@ export async function messageLogEdited(
       ? `${ctx.caseName} ${fmtDate(ctx.logDate)}｜退回的日誌已修正並重新送出`
       : `${ctx.caseName} ${fmtDate(ctx.logDate)}｜日誌被修改`,
     body: `${editorName}：${changedText}`,
-    link: `/logs/${logId}#edit-trail`,
+    link: links.log(logId, "edit-trail"),
   });
 }
 

@@ -29,6 +29,7 @@ import {
   writeRememberedSig,
 } from "@/lib/remembered-signature";
 import type { ApprovalStage, DailyLog, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 import { BRAND } from "@/lib/brand-colors";
 
 // 卡住日誌門檻(配 actions.ts FORCE_REJECT_MIN_DAYS / FORCE_DELETE_MIN_DAYS)
@@ -244,7 +245,7 @@ export function BatchApprovalsList({
                 />
               </label>
               <Link
-                href={`/approvals/${l.id}`}
+                href={links.approval(l.id)}
                 className="block p-5 pl-12 md:p-6 md:pl-14"
               >
                 <div className="mb-1 flex items-start justify-between gap-2">
@@ -321,7 +322,7 @@ export function BatchApprovalsList({
               {canForceAction && (
                 <div className="border-t border-border bg-surface px-5 py-2 md:px-6">
                   <Link
-                    href={`/logs/${l.id}/edit`}
+                    href={links.logEdit(l.id)}
                     className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent hover:underline"
                   >
                     ✎ 直接修改這份（不用退回，改動會留紀錄）
@@ -670,7 +671,7 @@ function BatchResultView({
                 className="flex flex-wrap items-center gap-x-2 text-destructive"
               >
                 <Link
-                  href={`/approvals/${f.logId}`}
+                  href={links.approval(f.logId)}
                   className="font-mono text-xs underline-offset-2 hover:underline"
                   title={f.logId}
                 >

@@ -23,6 +23,7 @@ import {
 import type { Holiday } from "@/lib/payroll/holidays";
 import { NextStepHint } from "@/components/next-step-hint";
 import { AttendanceBoard, type BoardPerson } from "./attendance-board";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -191,7 +192,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       {monthLocked && (
         <NextStepHint tone="muted" title={`${Number(month.slice(5))} 月的薪資已經結算鎖定`} className="mb-5">
           這個月的出勤只能看、不能改。發現記錯了，請有薪資權限的人到{" "}
-          <Link href={`/payroll/close?month=${month}`} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
+          <Link href={links.payrollClose(month)} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
           {" "}重新開啟，改完再結一次。
         </NextStepHint>
       )}

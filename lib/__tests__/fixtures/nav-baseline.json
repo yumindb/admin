@@ -1,0 +1,3662 @@
+{
+  "field_assistant|admin=false|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=false|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=false|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "代理日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=false|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "代理日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "代理日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "field_assistant|admin=true|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "代理日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "我的回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/my-cases",
+        "label": "案場",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "list"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=false|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "site_supervisor|admin=true|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          },
+          {
+            "href": "/my-cases",
+            "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/attendance",
+        "label": "打卡",
+        "icon": "clock"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "check",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=false|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "office_staff|admin=true|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待審核",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待審核",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/field-reports",
+        "label": "現場",
+        "icon": "camera"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=false|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "reviewer|admin=true|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/approvals",
+            "label": "加簽"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": [
+      {
+        "href": "/approvals",
+        "label": "加簽",
+        "icon": "check"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/leaves",
+        "label": "請假",
+        "icon": "clock",
+        "badge": 2
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=false|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定"
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假"
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check"
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "owner|admin=true|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "field",
+        "label": "現場",
+        "pages": [
+          {
+            "href": "/logs",
+            "label": "日誌"
+          },
+          {
+            "href": "/field-reports",
+            "label": "現場回報"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/dashboard",
+            "label": "儀表板"
+          },
+          {
+            "href": "/approvals",
+            "label": "待核定",
+            "badge": 3
+          },
+          {
+            "href": "/cases",
+            "label": "案件總覽"
+          },
+          {
+            "href": "/approvals/history",
+            "label": "我簽過的"
+          },
+          {
+            "href": "/reports",
+            "label": "報表"
+          }
+        ]
+      },
+      {
+        "key": "hr",
+        "label": "人事",
+        "pages": [
+          {
+            "href": "/leaves",
+            "label": "請假",
+            "badge": 2
+          },
+          {
+            "href": "/payroll/attendance",
+            "label": "出勤登記"
+          },
+          {
+            "href": "/payroll",
+            "label": "薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理"
+          },
+          {
+            "href": "/schedule",
+            "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": false,
+    "mobileTabs": [
+      {
+        "href": "/dashboard",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
+        "href": "/approvals",
+        "label": "待核定",
+        "icon": "check",
+        "badge": 3
+      },
+      {
+        "href": "/cases",
+        "label": "案件",
+        "icon": "folder"
+      },
+      {
+        "href": "/logs",
+        "label": "日誌",
+        "icon": "file"
+      },
+      {
+        "href": "/home",
+        "label": "全部",
+        "icon": "grid"
+      }
+    ]
+  },
+  "unknown_role|admin=false|proxy=false|badges=0,0": {
+    "zones": [],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=false|proxy=false|badges=3,2": {
+    "zones": [],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=false|proxy=true|badges=0,0": {
+    "zones": [],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=false|proxy=true|badges=3,2": {
+    "zones": [],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=false|badges=0,0": {
+    "zones": [
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=false|badges=3,2": {
+    "zones": [
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=true|badges=0,0": {
+    "zones": [
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": []
+  },
+  "unknown_role|admin=true|proxy=true|badges=3,2": {
+    "zones": [
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/system",
+            "label": "系統監控"
+          }
+        ]
+      }
+    ],
+    "flat": true,
+    "mobileTabs": []
+  }
+}

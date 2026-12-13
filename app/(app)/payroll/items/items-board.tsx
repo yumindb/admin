@@ -35,6 +35,7 @@ import { formatNTD, type EmploymentType } from "@/lib/payroll/pay-profiles";
 import type { InsuranceRules } from "@/lib/payroll/settings";
 import { Modal } from "@/components/payroll/modal";
 import { deletePayLineAction, saveInsuranceAction, savePayItemAction, savePayLineAction } from "./actions";
+import { links } from "@/lib/links";
 
 export type ItemsPerson = {
   id: string;
@@ -107,7 +108,7 @@ export function ItemsBoard({
   );
 
   function goMonth(delta: number) {
-    router.push(`/payroll/items?month=${shiftMonth(month, delta)}`);
+    router.push(links.payrollItems(shiftMonth(month, delta)));
   }
 
   return (

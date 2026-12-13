@@ -1,0 +1,228 @@
+import type { BottomTab, IconName } from "@/components/bottom-tab-nav";
+import type { NavPage, NavZone } from "@/lib/nav-locate";
+import {
+  ALL_MODULES_PATH,
+  MODULES,
+  modPerm,
+  pageByPath,
+  type ModuleZone,
+} from "@/lib/modules";
+import type { PermSet } from "@/lib/perms/effective";
+import type { UserRole } from "@/lib/types";
+
+/**
+ * 導覽列(桌機頂部 + 手機底部)的內容 — 由功能清單(lib/modules.ts)+ 這個人的有效權限產生。
+ *
+ * 2026-12-10 改版(Evelyn 從三個版本裡選定:電腦「兩層」、手機「常用 4 格＋全部」):
+ *
+ * 電腦 — 規則只有一條,每個角色都一樣:
+ *   - 上層(深藍那條)只放**分區**:現場、工務、人事(系統管理者多一個「系統」)。
+ *     分區與「全部功能」頁是同一套(功能清單的 zone),順序固定。
+ *   - 下層(白色那條)列出**目前這一區**的頁。每一區裡頁的順序也是固定的(ZONE_PAGES),
+ *     不分角色;這個人沒有權限的頁不出現,整區都沒有就整區不出現。
+ *   - 全部加起來不超過 FLAT_MAX 頁的人(現場人員、審閱人)不分層,直接攤成一排。
+ *   - 角色只影響「叫什麼」(待核定 / 待審核 / 加簽)與紅色數字掛不掛,不影響順序。
+ *   - 個人開通的功能會出現在它那一區;清單裡新加、還沒排位置的功能接在那一區最後面。
+ *
+ * 手機 — 底部固定「這個角色每天用的 4 格 ＋ 全部」(MOBILE_TABS)。「全部」是全部功能頁。
+ *   現場人員當請假代理人的期間多一格「日誌」(暫時的,代理結束就消失)。
+ *
+ * 改版前是「每個角色一套排法」(順序各自不同、放不下的收進「人事 ▾」「更多 ▾」)。
+ * lib/__tests__/fixtures/nav-baseline.json 釘住每個角色現在的輸出,
+ * lib/__tests__/nav.test.ts 另外寫明每個角色看得到哪些頁 — 改導覽列時兩邊都要看。
+ */
+export type NavInput = {
+  role: string | undefined;
+  /** 這個人的有效權限(lib/perms 的 effectivePerms / getPerms) */
+  perms: PermSet;
+  approvalsBadge: number;
+  leavesBadge: number;
+  /** 現場人員正在當請假代理人(要能進日誌) */
+  proxyActive: boolean;
+};
+
+export type NavResult = {
+  /** 桌機:分區 → 這一區的頁 */
+  zones: NavZone[];
+  /** true = 頁數少,桌機不分層、直接攤成一排 */
+  flat: boolean;
+  mobileTabs: BottomTab[];
+};
+
+/** 導覽列上的分區(「個人」不在導覽列:消息、我的帳號在右上角) */
+export const NAV_ZONE_ORDER = ["field", "office", "hr", "system"] as const satisfies
+  readonly ModuleZone[];
+export type NavZoneKey = (typeof NAV_ZONE_ORDER)[number];
+
+/** 導覽列上的分區名稱(兩個字;全部功能頁用 ZONE_LABEL 的全名) */
+export const ZONE_NAV_LABEL: Record<NavZoneKey, string> = {
+  field: "現場",
+  office: "工務",
+  hr: "人事",
+  system: "系統",
+};
+
+/** 全部的頁不超過這個數字 → 桌機不分層 */
+export const FLAT_MAX = 6;
+
+type BadgeSource = "approvals" | "leaves";
+
+type Slot = {
+  /** 清單裡某一頁的網址 */
+  path: string;
+  /** 某些角色看到的名稱不一樣;沒寫就用清單的名稱 */
+  labels?: Partial<Record<UserRole, string>>;
+  /**
+   * 不看權限、看當下的狀況才出現的格子:
+   *   "leave-proxy" = 現場人員被主任指定為請假代理人的期間(權限由假單而來,資料庫規則另外有擋)
+   */
+  via?: "leave-proxy";
+  /** 掛哪一個紅色待辦數字 */
+  badge?: BadgeSource;
+  /** 紅色數字只給這些角色;沒寫 = 都給 */
+  badgeRoles?: readonly UserRole[];
+};
+
+/**
+ * 每一區裡的頁與順序 — 每個角色都一樣。
+ * 一格 = 功能清單裡的一頁;沒有那一頁權限的人看不到那一格。
+ */
+export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
+  field: [
+    { path: "/attendance" },
+    // 現場人員平常沒有日誌入口;請假代理期間才出現,名稱寫「代理日誌」
+    { path: "/logs", via: "leave-proxy", labels: { field_assistant: "代理日誌" } },
+    // 現場人員只看得到自己送的
+    { path: "/field-reports", labels: { field_assistant: "我的回報" } },
+    { path: "/my-cases" },
+  ],
+  office: [
+    { path: "/dashboard" },
+    {
+      path: "/approvals",
+      labels: { owner: "待核定", office_staff: "待審核", reviewer: "加簽" },
+      badge: "approvals",
+      // 審閱人的加簽跟流程無關、簽不簽隨意 → 不掛紅色待辦數字
+      badgeRoles: ["owner", "office_staff"],
+    },
+    { path: "/cases" },
+    { path: "/approvals/history" },
+    { path: "/reports" },
+  ],
+  hr: [
+    // 請假歸人事(2026-12-10 Evelyn 定)
+    { path: "/leaves", badge: "leaves" },
+    { path: "/payroll/attendance" },
+    { path: "/payroll" },
+    { path: "/staff" },
+    { path: "/schedule" },
+  ],
+  // 只有系統管理者名單上的帳號看得到;監控的幾頁在頁面裡自己有分頁
+  system: [{ path: "/system" }],
+};
+
+type MobileSlot = Slot & { label: string; icon: IconName };
+
+/**
+ * 手機底部:每個角色每天用的 4 格(最後再接一格「全部」)。
+ * 現場人員的「日誌」只有請假代理期間才出現,那段時間是 5 格＋全部。
+ */
+export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
+  site_supervisor: [
+    { path: "/attendance", label: "打卡", icon: "clock" },
+    { path: "/logs", label: "日誌", icon: "file" },
+    { path: "/field-reports", label: "回報", icon: "camera" },
+    { path: "/leaves", label: "請假", icon: "check", badge: "leaves" },
+  ],
+  reviewer: [
+    { path: "/approvals", label: "加簽", icon: "check" },
+    { path: "/logs", label: "日誌", icon: "file" },
+    { path: "/cases", label: "案件", icon: "folder" },
+    { path: "/leaves", label: "請假", icon: "clock", badge: "leaves" },
+  ],
+  owner: [
+    { path: "/dashboard", label: "首頁", icon: "home" },
+    { path: "/approvals", label: "待核定", icon: "check", badge: "approvals" },
+    { path: "/cases", label: "案件", icon: "folder" },
+    { path: "/logs", label: "日誌", icon: "file" },
+  ],
+  field_assistant: [
+    { path: "/attendance", label: "打卡", icon: "clock" },
+    { path: "/logs", label: "日誌", icon: "file", via: "leave-proxy" },
+    { path: "/my-cases", label: "案場", icon: "folder" },
+    { path: "/field-reports", label: "回報", icon: "list" },
+    { path: "/leaves", label: "請假", icon: "clock" },
+  ],
+  office_staff: [
+    { path: "/dashboard", label: "首頁", icon: "home" },
+    { path: "/approvals", label: "待審核", icon: "check", badge: "approvals" },
+    { path: "/cases", label: "案件", icon: "folder" },
+    { path: "/field-reports", label: "現場", icon: "camera" },
+  ],
+};
+
+/** 手機底部最後一格 */
+export const MOBILE_ALL_LABEL = "全部";
+
+function slotVisible(slot: Slot, input: NavInput): boolean {
+  const page = pageByPath(slot.path);
+  if (!page) return false;
+  if (slot.via === "leave-proxy") {
+    // 代理只發生在現場人員身上;其他角色照權限
+    return (
+      (input.role === "field_assistant" && input.proxyActive) || input.perms.has(page.perm)
+    );
+  }
+  return input.perms.has(page.perm);
+}
+
+function badgeOf(slot: Slot, input: NavInput): number {
+  if (!slot.badge) return 0;
+  if (slot.badgeRoles && !(slot.badgeRoles as readonly string[]).includes(input.role ?? "")) {
+    return 0;
+  }
+  return slot.badge === "approvals" ? input.approvalsBadge : input.leavesBadge;
+}
+
+export function buildNav(input: NavInput): NavResult {
+  const role = input.role as UserRole | undefined;
+
+  const zones: NavZone[] = [];
+  for (const zone of NAV_ZONE_ORDER) {
+    const pages: NavPage[] = [];
+    const placed = new Set<string>();
+    for (const slot of ZONE_PAGES[zone]) {
+      placed.add(slot.path);
+      if (!slotVisible(slot, input)) continue;
+      const link: NavPage = {
+        href: slot.path,
+        label: (role && slot.labels?.[role]) ?? pageByPath(slot.path)!.navLabel,
+      };
+      const badge = badgeOf(slot, input);
+      if (badge > 0) link.badge = badge;
+      pages.push(link);
+    }
+    // 清單裡有、這裡還沒排位置的功能(新加的)→ 接在它那一區最後面,不會漏掉
+    for (const m of MODULES) {
+      if (m.nav === false || m.zone !== zone || placed.has(m.path)) continue;
+      if (!input.perms.has(modPerm(m.key))) continue;
+      pages.push({ href: m.path, label: m.short ?? m.title });
+    }
+    if (pages.length > 0) zones.push({ key: zone, label: ZONE_NAV_LABEL[zone], pages });
+  }
+  const total = zones.reduce((n, z) => n + z.pages.length, 0);
+
+  const mobileTabs: BottomTab[] = [];
+  const mobile = role ? (MOBILE_TABS as Record<string, readonly MobileSlot[] | undefined>)[role] : undefined;
+  for (const slot of mobile ?? []) {
+    if (!slotVisible(slot, input)) continue;
+    const tab: BottomTab = { href: slot.path, label: slot.label, icon: slot.icon };
+    const badge = badgeOf(slot, input);
+    if (badge > 0) tab.badge = badge;
+    mobileTabs.push(tab);
+  }
+  // 「全部」:認得的角色都有,不看權限(它是功能的目錄,不是一個功能)
+  if (mobile) mobileTabs.push({ href: ALL_MODULES_PATH, label: MOBILE_ALL_LABEL, icon: "grid" });
+
+  return { zones, flat: total <= FLAT_MAX, mobileTabs };
+}

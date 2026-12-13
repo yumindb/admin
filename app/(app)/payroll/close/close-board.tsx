@@ -20,6 +20,7 @@ import {
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import { formatNTD } from "@/lib/payroll/pay-profiles";
 import { closePayMonthAction, exportPayMonthXlsxAction, reopenPayMonthAction } from "./actions";
+import { links } from "@/lib/links";
 
 export type CloseState =
   /** 還沒結算過:畫面是即時試算 */
@@ -78,7 +79,7 @@ export function CloseBoard({
   const canClose = !closed && !readOnly && blockers.length === 0;
 
   function goMonth(delta: number) {
-    router.push(`/payroll/close?month=${shiftMonth(month, delta)}`);
+    router.push(links.payrollClose(shiftMonth(month, delta)));
   }
 
   function doClose() {
@@ -490,10 +491,10 @@ function SlipDetail({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {editable && (
             <span className="flex gap-4 text-xs">
-              <Link href={`/payroll/attendance?month=${month}&view=month`} className="text-primary underline-offset-4 hover:text-accent hover:underline">
+              <Link href={links.payrollAttendance(month, "month")} className="text-primary underline-offset-4 hover:text-accent hover:underline">
                 改出勤
               </Link>
-              <Link href={`/payroll/items?month=${month}`} className="text-primary underline-offset-4 hover:text-accent hover:underline">
+              <Link href={links.payrollItems(month)} className="text-primary underline-offset-4 hover:text-accent hover:underline">
                 改加減項
               </Link>
             </span>

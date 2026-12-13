@@ -14,6 +14,7 @@ import {
 } from "@/lib/leave";
 import { loadProfileNames } from "@/lib/logs/proxy";
 import type { LeaveRequest, LeaveStatus, UserRole } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
 
@@ -164,7 +165,7 @@ function RequestCard({
     : null;
   return (
     <Link
-      href={`/leaves/${r.id}`}
+      href={links.leave(r.id)}
       className={`block rounded-lg border bg-card p-4 transition-colors hover:border-accent active:bg-surface ${
         highlight ? "border-accent/60" : "border-border"
       }`}

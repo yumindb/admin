@@ -21,6 +21,7 @@ import {
   type ProxyDelegation,
 } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
+import { links } from "@/lib/links";
 
 export default async function NewLogPage({
   searchParams,
@@ -196,7 +197,7 @@ export default async function NewLogPage({
                   <span key={d.leaveId}>
                     {i > 0 && "、"}
                     <Link
-                      href={`/logs/new?leave=${d.leaveId}`}
+                      href={links.logNew({ leave: d.leaveId })}
                       className="font-medium underline underline-offset-2"
                     >
                       {d.supervisorName}（{formatDateWindow(d)}）

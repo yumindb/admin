@@ -17,6 +17,7 @@ import { emailToUsername } from "@/lib/auth/username";
 import { formatProxyFiller, type ProxyDelegation } from "@/lib/leave-proxy";
 import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
 import { isMeaningfulReason } from "@/lib/logs/rejected";
+import { links } from "@/lib/links";
 
 export default async function EditLogPage({
   params,
@@ -43,7 +44,7 @@ export default async function EditLogPage({
   //   4. 請假代理人(現場人員)本人 + draft/rejected + 代理還有效 → 「主流程編輯」
   //      (送出後的 silent 編輯不開放 — 要改請辦公室退回)
   // approved 一律不可編輯。
-  if (l.status === "approved") redirect(`/logs/${id}`);
+  if (l.status === "approved") redirect(links.log(id));
 
   const role = actor.role;
   const isSelf = l.supervisor_id === actor.id;
@@ -71,7 +72,7 @@ export default async function EditLogPage({
   ) {
     editMode = "post-submission";
   } else {
-    redirect(`/logs/${id}`);
+    redirect(links.log(id));
   }
 
   // 這份日誌的案件是固定的 → 只撈這一案的工項與累計(排除自己避免雙倍計算)。
@@ -203,7 +204,7 @@ export default async function EditLogPage({
           日誌
         </Link>
         <span className="mx-1.5">／</span>
-        <Link href={`/logs/${id}`} className="hover:text-accent">
+        <Link href={links.log(id)} className="hover:text-accent">
           {formatDateTW(l.log_date)}
         </Link>
         <span className="mx-1.5">／</span>

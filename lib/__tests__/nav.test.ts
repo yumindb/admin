@@ -1,0 +1,351 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { locate } from "../nav-locate";
+import {
+  buildNav,
+  FLAT_MAX,
+  MOBILE_ALL_LABEL,
+  MOBILE_TABS,
+  NAV_ZONE_ORDER,
+  ZONE_PAGES,
+} from "../nav";
+import { ZONE_ORDER } from "../module-cards";
+import { ALL_MODULES_PATH, MODULES, pageByPath, roleDefaultPerms } from "../modules";
+import { effectivePerms, type PermOverride } from "../perms/effective";
+
+/** 基準檔的一組輸入 */
+type BaselineInput = {
+  role: string;
+  systemAdmin: boolean;
+  proxyActive: boolean;
+  approvalsBadge: number;
+  leavesBadge: number;
+};
+
+/** 角色 + 系統管理者 →(加上個人開通 / 關閉的)有效權限 → 導覽列 */
+function navFor(input: BaselineInput, overrides: PermOverride[] = []) {
+  return buildNav({
+    role: input.role,
+    perms: effectivePerms({ role: input.role, systemAdmin: input.systemAdmin, overrides }),
+    approvalsBadge: input.approvalsBadge,
+    leavesBadge: input.leavesBadge,
+    proxyActive: input.proxyActive,
+  });
+}
+
+const plain = (role: string, extra: Partial<BaselineInput> = {}): BaselineInput => ({
+  role,
+  systemAdmin: false,
+  proxyActive: false,
+  approvalsBadge: 0,
+  leavesBadge: 0,
+  ...extra,
+});
+
+/** 分區 → 這一區的網址 */
+const hrefsByZone = (nav: ReturnType<typeof buildNav>) =>
+  Object.fromEntries(nav.zones.map((z) => [z.key, z.pages.map((p) => p.href)]));
+
+/**
+ * 導覽列基準測試。
+ *
+ * fixtures/nav-baseline.json 釘住每一種組合的完整輸出:
+ * 五個角色 + 不認得的角色 × 代理中 / 否 × 系統管理者 / 否 × 有 / 沒有待辦數字。
+ * 重構導覽列的程式時,這份輸出(分區、頁、順序、名稱、紅色數字)都要一模一樣。
+ *
+ * 2026-12-10 重產過一次:導覽列從「每個角色一套排法＋人事 ▾／更多 ▾」改成
+ * 「電腦兩層(分區 → 頁)、手機常用 4 格＋全部」。改版前後每個角色看得到的頁一樣,
+ * 只少了現場人員的「新增回報」那一格(回報頁上的「新回報」按鈕取代)。
+ *
+ * 真的要改導覽列時:先改程式、確認差異是你要的,再用
+ *   WRITE_NAV_BASELINE=1 npx vitest run lib/__tests__/nav.test.ts
+ * 重產基準檔,並在 commit 訊息寫清楚改了什麼。
+ */
+const FIXTURE = join(__dirname, "fixtures", "nav-baseline.json");
+
+const ROLES = [
+  "field_assistant",
+  "site_supervisor",
+  "office_staff",
+  "reviewer",
+  "owner",
+  "unknown_role",
+] as const;
+
+function cases(): { name: string; input: BaselineInput }[] {
+  const out: { name: string; input: BaselineInput }[] = [];
+  for (const role of ROLES) {
+    for (const systemAdmin of [false, true]) {
+      for (const proxyActive of [false, true]) {
+        for (const [approvalsBadge, leavesBadge] of [
+          [0, 0],
+          [3, 2],
+        ]) {
+          out.push({
+            name: `${role}|admin=${systemAdmin}|proxy=${proxyActive}|badges=${approvalsBadge},${leavesBadge}`,
+            input: { role, systemAdmin, proxyActive, approvalsBadge, leavesBadge },
+          });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+describe("導覽列:每個角色的輸出跟基準檔一模一樣", () => {
+  const all = cases();
+
+  if (process.env.WRITE_NAV_BASELINE === "1") {
+    it("重產基準檔", () => {
+      const data: Record<string, unknown> = {};
+      for (const c of all) data[c.name] = navFor(c.input);
+      writeFileSync(FIXTURE, JSON.stringify(data, null, 2) + "\n");
+    });
+    return;
+  }
+
+  it("基準檔存在,而且涵蓋所有組合", () => {
+    expect(existsSync(FIXTURE)).toBe(true);
+    const baseline = JSON.parse(readFileSync(FIXTURE, "utf8"));
+    expect(Object.keys(baseline).sort()).toEqual(all.map((c) => c.name).sort());
+  });
+
+  const baseline: Record<string, unknown> = existsSync(FIXTURE)
+    ? JSON.parse(readFileSync(FIXTURE, "utf8"))
+    : {};
+  for (const c of all) {
+    it(c.name, () => {
+      // 過一次 JSON:基準檔裡沒有 undefined 的欄位
+      expect(JSON.parse(JSON.stringify(navFor(c.input)))).toEqual(baseline[c.name]);
+    });
+  }
+});
+
+describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對照)", () => {
+  const MANAGER = {
+    field: ["/logs", "/field-reports"],
+    office: ["/dashboard", "/approvals", "/cases", "/approvals/history", "/reports"],
+    hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
+  };
+
+  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣", () => {
+    expect(hrefsByZone(navFor(plain("owner")))).toEqual(MANAGER);
+    expect(hrefsByZone(navFor(plain("office_staff")))).toEqual(MANAGER);
+    expect(navFor(plain("owner")).flat).toBe(false);
+  });
+
+  it("工地主任:三區 9 頁", () => {
+    const nav = navFor(plain("site_supervisor"));
+    expect(hrefsByZone(nav)).toEqual({
+      field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
+      office: ["/cases", "/approvals/history", "/reports"],
+      hr: ["/leaves", "/schedule"],
+    });
+    expect(nav.flat).toBe(false);
+  });
+
+  it("審閱人:5 頁,不分層", () => {
+    const nav = navFor(plain("reviewer"));
+    expect(hrefsByZone(nav)).toEqual({
+      field: ["/logs"],
+      office: ["/approvals", "/cases", "/approvals/history"],
+      hr: ["/leaves"],
+    });
+    expect(nav.flat).toBe(true);
+  });
+
+  it("現場人員:4 頁,不分層;當請假代理人的期間多一格「代理日誌」", () => {
+    const nav = navFor(plain("field_assistant"));
+    expect(hrefsByZone(nav)).toEqual({
+      field: ["/attendance", "/field-reports", "/my-cases"],
+      hr: ["/leaves"],
+    });
+    expect(nav.flat).toBe(true);
+
+    const proxy = navFor(plain("field_assistant", { proxyActive: true }));
+    expect(hrefsByZone(proxy).field).toEqual([
+      "/attendance",
+      "/logs",
+      "/field-reports",
+      "/my-cases",
+    ]);
+    expect(proxy.zones[0].pages[1].label).toBe("代理日誌");
+    expect(proxy.flat).toBe(true);
+  });
+
+  it("系統管理者多一個「系統」分區;不認得的角色什麼都沒有", () => {
+    const nav = navFor(plain("owner", { systemAdmin: true }));
+    expect(nav.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "系統"]);
+    expect(hrefsByZone(nav).system).toEqual(["/system"]);
+
+    const unknown = navFor(plain("unknown_role", { proxyActive: true }));
+    expect(unknown.zones).toEqual([]);
+    expect(unknown.mobileTabs).toEqual([]);
+  });
+
+  it(`不分層的門檻是 ${FLAT_MAX} 頁`, () => {
+    for (const role of ROLES) {
+      const nav = navFor(plain(role));
+      const total = nav.zones.reduce((n, z) => n + z.pages.length, 0);
+      expect(nav.flat, role).toBe(total <= FLAT_MAX);
+    }
+  });
+});
+
+describe("導覽列:名稱與紅色數字", () => {
+  const badges = { approvalsBadge: 3, leavesBadge: 2 };
+  const page = (nav: ReturnType<typeof buildNav>, href: string) =>
+    nav.zones.flatMap((z) => z.pages).find((p) => p.href === href);
+
+  it("同一頁、不同角色叫不同名字:待核定 / 待審核 / 加簽", () => {
+    expect(page(navFor(plain("owner")), "/approvals")?.label).toBe("待核定");
+    expect(page(navFor(plain("office_staff")), "/approvals")?.label).toBe("待審核");
+    expect(page(navFor(plain("reviewer")), "/approvals")?.label).toBe("加簽");
+    expect(page(navFor(plain("field_assistant")), "/field-reports")?.label).toBe("我的回報");
+    expect(page(navFor(plain("site_supervisor")), "/field-reports")?.label).toBe("現場回報");
+  });
+
+  it("待辦數字掛在要處理的那一頁上;沒有待辦就不帶這個欄位", () => {
+    const owner = navFor(plain("owner", badges));
+    expect(page(owner, "/approvals")?.badge).toBe(3);
+    expect(page(owner, "/leaves")?.badge).toBe(2);
+    expect(page(owner, "/cases")).not.toHaveProperty("badge");
+    expect(page(navFor(plain("owner")), "/approvals")).not.toHaveProperty("badge");
+  });
+
+  it("審閱人的加簽不算待辦,不掛數字", () => {
+    expect(page(navFor(plain("reviewer", badges)), "/approvals")).not.toHaveProperty("badge");
+  });
+});
+
+describe("導覽列:手機底部是常用 4 格＋全部", () => {
+  it("每個角色都是 4 格再加「全部」(全部功能頁)", () => {
+    for (const role of Object.keys(MOBILE_TABS)) {
+      const tabs = navFor(plain(role)).mobileTabs;
+      expect(tabs.length, role).toBe(5);
+      expect(tabs.at(-1), role).toEqual({
+        href: ALL_MODULES_PATH,
+        label: MOBILE_ALL_LABEL,
+        icon: "grid",
+      });
+    }
+  });
+
+  it("現場人員當請假代理人的期間多一格「日誌」", () => {
+    const tabs = navFor(plain("field_assistant", { proxyActive: true })).mobileTabs;
+    expect(tabs.map((t) => t.label)).toEqual(["打卡", "日誌", "案場", "回報", "請假", "全部"]);
+  });
+
+  it("核定人與辦公室助理前三格順序一樣;待辦數字跟電腦同一個", () => {
+    const owner = navFor(plain("owner", { approvalsBadge: 3, leavesBadge: 2 })).mobileTabs;
+    const office = navFor(plain("office_staff")).mobileTabs;
+    expect(owner.slice(0, 3).map((t) => t.href)).toEqual(["/dashboard", "/approvals", "/cases"]);
+    expect(office.slice(0, 3).map((t) => t.href)).toEqual(["/dashboard", "/approvals", "/cases"]);
+    expect(owner[1].badge).toBe(3);
+    expect(office[1]).not.toHaveProperty("badge");
+  });
+});
+
+describe("導覽列:排法與功能清單對得上", () => {
+  it("分區的順序跟「全部功能」頁一樣(少了不放導覽列的「個人」)", () => {
+    expect([...NAV_ZONE_ORDER]).toEqual(ZONE_ORDER.filter((z) => z !== "personal"));
+  });
+
+  it("每一格都指向清單裡的頁面,而且放在那個功能所屬的分區", () => {
+    for (const zone of NAV_ZONE_ORDER) {
+      for (const slot of ZONE_PAGES[zone]) {
+        const page = pageByPath(slot.path);
+        expect(page, `${slot.path} 不在功能清單裡`).toBeDefined();
+        expect(page!.module.zone, `${slot.path} 的分區`).toBe(zone);
+      }
+    }
+  });
+
+  it("清單裡要放進導覽列的功能,每一個都排了位置", () => {
+    const placed = new Set(NAV_ZONE_ORDER.flatMap((z) => ZONE_PAGES[z].map((s) => s.path)));
+    for (const m of MODULES) {
+      if (m.nav === false) continue;
+      expect(placed.has(m.path), `${m.title}(${m.path})還沒排進 ZONE_PAGES`).toBe(true);
+    }
+  });
+
+  it("手機每一格都指向清單裡的頁面,而且那個角色預設就有權限(代理格除外)", () => {
+    for (const [role, tabs] of Object.entries(MOBILE_TABS)) {
+      const defaults = new Set(roleDefaultPerms(role));
+      for (const slot of tabs) {
+        const page = pageByPath(slot.path);
+        expect(page, `${role} 的 ${slot.path} 不在功能清單裡`).toBeDefined();
+        if (slot.via) continue;
+        expect(defaults.has(page!.perm), `${role} 預設沒有 ${page!.perm}(${slot.path})`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("導覽列:個人開通 / 關閉", () => {
+  const base = plain("office_staff");
+
+  it("被關閉的功能從電腦與手機導覽列消失,其他不變", () => {
+    const before = navFor(plain("owner"));
+    const after = navFor(plain("owner"), [{ perm_key: "mod.cases", effect: "deny" }]);
+    expect(hrefsByZone(after)).toEqual({
+      ...hrefsByZone(before),
+      office: hrefsByZone(before).office.filter((h) => h !== "/cases"),
+    });
+    expect(after.mobileTabs).toEqual(before.mobileTabs.filter((t) => t.href !== "/cases"));
+  });
+
+  it("開通角色預設以外的功能:出現在它那一區、排在固定的位置", () => {
+    const after = navFor(plain("site_supervisor"), [
+      { perm_key: "mod.dashboard", effect: "grant" },
+    ]);
+    expect(hrefsByZone(after).office).toEqual([
+      "/dashboard",
+      "/cases",
+      "/approvals/history",
+      "/reports",
+    ]);
+    expect(after.mobileTabs).toEqual(navFor(plain("site_supervisor")).mobileTabs);
+  });
+
+  it("不放進導覽列的功能(預計時程)開通了也不會出現", () => {
+    const after = navFor(base, [{ perm_key: "mod.roadmap", effect: "grant" }]);
+    expect(after).toEqual(navFor(base));
+  });
+
+  it("薪資金額的開通不影響導覽列(薪資入口本來就看得到,金額在頁面裡擋)", () => {
+    expect(navFor(base, [{ perm_key: "payroll.money", effect: "grant" }])).toEqual(navFor(base));
+  });
+
+  it("系統監控只看系統管理者名單:資料庫裡的開通無效", () => {
+    const after = navFor(base, [{ perm_key: "mod.system", effect: "grant" }]);
+    expect(after.zones.some((z) => z.key === "system")).toBe(false);
+  });
+});
+
+describe("導覽列:現在在哪一區、哪一頁(locate)", () => {
+  const zones = navFor(plain("owner", { systemAdmin: true })).zones;
+
+  it("子頁算在它的上一層;兩個都符合時取最貼近的", () => {
+    expect(locate(zones, "/cases/abc/edit")).toEqual({ zone: "office", href: "/cases" });
+    expect(locate(zones, "/approvals/abc")).toEqual({ zone: "office", href: "/approvals" });
+    expect(locate(zones, "/approvals/history")).toEqual({
+      zone: "office",
+      href: "/approvals/history",
+    });
+    expect(locate(zones, "/payroll/attendance")).toEqual({
+      zone: "hr",
+      href: "/payroll/attendance",
+    });
+    expect(locate(zones, "/payroll/close")).toEqual({ zone: "hr", href: "/payroll" });
+    expect(locate(zones, "/logs/new")).toEqual({ zone: "field", href: "/logs" });
+    expect(locate(zones, "/system/timeline/abc")).toEqual({ zone: "system", href: "/system" });
+  });
+
+  it("不在任何一區的頁(全部功能、消息、我的帳號)→ 沒有第二層", () => {
+    for (const path of [ALL_MODULES_PATH, "/messages", "/account", "/roadmap", "/logsx"]) {
+      expect(locate(zones, path), path).toBeNull();
+    }
+  });
+});

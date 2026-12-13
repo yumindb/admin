@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { ImportPreview } from "@/components/import-preview";
 import type { Case } from "@/lib/types";
+import { links } from "@/lib/links";
 
 export default async function ImportPage({
   params,
@@ -15,7 +16,7 @@ export default async function ImportPage({
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") {
-    redirect(`/cases/${id}`);
+    redirect(links.case(id));
   }
 
   const supabase = await createClient();
@@ -38,7 +39,7 @@ export default async function ImportPage({
           案件總覽
         </Link>
         <span className="mx-1.5">／</span>
-        <Link href={`/cases/${id}`} className="hover:text-accent">
+        <Link href={links.case(id)} className="hover:text-accent">
           {c.name}
         </Link>
         <span className="mx-1.5">／</span>

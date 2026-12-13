@@ -5,6 +5,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { generatePdfForLog } from "@/lib/pdf/generate";
 import { todayLocalDate } from "@/lib/daily-log";
+import { links } from "@/lib/links";
 
 const PDF_VIEWERS = [
   "site_supervisor",
@@ -94,7 +95,7 @@ export async function regeneratePdfAction(
     .from("daily_logs")
     .update({ pdf_status: "done", pdf_error: null })
     .eq("id", logId);
-  revalidatePath(`/logs/${logId}`);
+  revalidatePath(links.log(logId));
   revalidatePath("/logs");
   return { ok: true };
 }

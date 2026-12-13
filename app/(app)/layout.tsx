@@ -3,9 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { BottomTabNav, type BottomTab } from "@/components/bottom-tab-nav";
-import { DesktopNav, type DesktopLink } from "@/components/desktop-nav";
+import { AllModulesButton } from "@/components/all-modules-button";
+import { BottomTabNav } from "@/components/bottom-tab-nav";
+import { DesktopNav, ZoneSubNav } from "@/components/desktop-nav";
 import { LogoutButton } from "@/components/logout-button";
+import { NavCountsProvider } from "@/components/nav-counts";
 import { RouteProgress } from "@/components/route-progress";
 import { RoleWelcomeCard } from "@/components/role-welcome-card";
 import { BlockedMessageReporter } from "@/components/blocked-message-reporter";
@@ -15,11 +17,13 @@ import { getCompanyShort } from "@/lib/companies";
 import { emailToUsername } from "@/lib/auth/username";
 import { countUnreadMessages } from "@/lib/notifications/messages";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
-import { isSystemAdmin } from "@/lib/monitor/access";
 import { feedbackEnabled } from "@/lib/monitor/feedback";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
+import { ALL_MODULES_PATH, ALL_MODULES_TITLE } from "@/lib/modules";
+import { buildNav } from "@/lib/nav";
+import { getPerms } from "@/lib/perms/server";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -78,7 +82,7 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leavesRes, unreadMessages, proxyActive] = await Promise.all([
+  const [approvalsRes, leavesRes, unreadMessages, proxyActive, perms] = await Promise.all([
     approvalsCountPromise,
     leavesCountPromise,
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
@@ -86,20 +90,22 @@ export default async function AppLayout({
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
     countUnreadMessages(supabase, actor.id),
     proxyActivePromise,
+    // 有效權限 = 角色預設 + 個人開通 / 關閉(一個主鍵查詢,跟上面幾個同時跑;
+    // migration-2.48 沒跑時退回角色預設)。頁面再呼叫 getPerms / hasPayrollAccess 是 cache 命中。
+    getPerms(actor),
   ]);
   const approvalsBadge = approvalsRes?.count ?? 0;
   const leavesBadge = leavesRes?.count ?? 0;
 
-  const { desktopNav, mobileTabs } = navByRole(
-    actor.role,
+  // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
+  // 電腦:上層分區 + 下層這一區的頁;手機:常用 4 格 + 全部
+  const { zones, flat, mobileTabs } = buildNav({
+    role: actor.role,
+    perms,
     approvalsBadge,
     leavesBadge,
     proxyActive,
-  );
-  // 系統監控只給 SYSTEM_ADMIN_USERNAMES 名單上的人(顧問),其他人完全看不到入口
-  if (isSystemAdmin(actor)) {
-    desktopNav.push({ href: "/system", label: "系統監控", tier: "secondary" });
-  }
+  });
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -124,10 +130,12 @@ export default async function AppLayout({
                 裕民工務<span className="hidden xl:inline"> 管理系統</span>
               </span>
             </Link>
-            {desktopNav.length > 0 && <DesktopNav links={desktopNav} />}
+            {zones.length > 0 && <DesktopNav zones={zones} flat={flat} />}
           </div>
 
           <div className="flex shrink-0 items-center gap-3 text-sm lg:gap-4">
+            {/* 全部功能 — 電腦 / 平板的入口(手機在底部最後一格「全部」) */}
+            <AllModulesButton href={ALL_MODULES_PATH} label={ALL_MODULES_TITLE} />
             {/* 消息 — 簽核意見 / 退回原因的站內通道(不需綁 LINE)。
                 全角色、手機桌機都放這顆:業主 2026-08「底下的人不會跳通知出來」
                 的解法就是這個紅點。有未讀時鈴鐺會閃。 */}
@@ -226,9 +234,16 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
+      {/* 第二層:目前這一區的頁(只有電腦;頁數少的角色與不在任何一區的頁面不出現) */}
+      <ZoneSubNav zones={zones} flat={flat} />
 
       <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:py-10 lg:px-12">
-        {children}
+        {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}
+        <NavCountsProvider
+          value={{ approvals: approvalsBadge, leaves: leavesBadge, messages: unreadMessages }}
+        >
+          {children}
+        </NavCountsProvider>
       </main>
 
       <BottomTabNav tabs={mobileTabs} />
@@ -242,148 +257,4 @@ export default async function AppLayout({
       {feedbackEnabled() && <FeedbackButton />}
     </div>
   );
-}
-
-function navByRole(
-  role: string | undefined,
-  approvalsBadge: number,
-  leavesBadge: number,
-  /** 現場人員正在當請假代理人(要能進日誌) */
-  proxyActive = false,
-): {
-  desktopNav: DesktopLink[];
-  mobileTabs: BottomTab[];
-} {
-  // 請假 desktop 連結 — 所有角色都看得到(label 帶 badge);field_assistant 沒有簽人,但要能送
-  const leavesLink: DesktopLink = {
-    href: "/leaves",
-    label: "請假",
-    badge: leavesBadge,
-  };
-
-  switch (role) {
-    case "site_supervisor":
-      return {
-        // 2026-09-09:「待複核」拿掉 — 主任複核關從沒啟用過,那一頁永遠是空的;
-        // 位置換成「請假」(主任要簽現場人員的假單,以前手機版沒有入口)。
-        // 2026-09-26:9 項一排放不下 → 每天用的直接放,其餘 secondary(寬螢幕直接放、窄的收「更多」)。
-        desktopNav: [
-          { href: "/logs", label: "日誌" },
-          { href: "/attendance", label: "打卡" },
-          { href: "/field-reports", label: "現場回報" },
-          { href: "/my-cases", label: "我的案場" },
-          leavesLink,
-          { href: "/approvals/history", label: "我簽過的", tier: "secondary" },
-          // 排班唯讀:主任要知道工班誰哪天在哪個工地(自己的班在打卡頁也看得到)
-          { href: "/schedule", label: "排班", tier: "secondary" },
-          { href: "/cases", label: "案件總覽", tier: "secondary" },
-          { href: "/reports", label: "報表", tier: "secondary" },
-        ],
-        // 手機:核心 4 個 tab。案件總覽在桌機 nav 可看,手機則透過日誌/打卡 → 案件 link 進入。
-        mobileTabs: [
-          { href: "/attendance", label: "打卡", icon: "clock" },
-          { href: "/logs", label: "日誌", icon: "file" },
-          { href: "/field-reports", label: "回報", icon: "camera" },
-          { href: "/leaves", label: "請假", icon: "check" },
-        ],
-      };
-    case "reviewer":
-      // 審閱人(2026-09-13):加簽跟流程無關、簽不簽隨意 → 不掛紅色待辦數字。
-      // 其餘唯讀,不給儀表板 / 人員 / 報表。
-      return {
-        desktopNav: [
-          { href: "/approvals", label: "加簽" },
-          { href: "/approvals/history", label: "我簽過的" },
-          { href: "/logs", label: "日誌" },
-          { href: "/cases", label: "案件總覽" },
-          leavesLink,
-        ],
-        mobileTabs: [
-          { href: "/approvals", label: "加簽", icon: "check" },
-          { href: "/logs", label: "日誌", icon: "file" },
-          { href: "/cases", label: "案件", icon: "folder" },
-          { href: "/leaves", label: "請假", icon: "clock" },
-        ],
-      };
-    case "owner":
-      return {
-        // 2026-09-26:12 項一排放不下 → 人員 / 排班 / 薪資收成「人事 ▾」;
-        // 我簽過的 / 現場回報 / 報表是 secondary(寬螢幕直接放、窄的收「更多 ▾」)。
-        desktopNav: [
-          { href: "/dashboard", label: "儀表板" },
-          { href: "/approvals", label: "待核定", badge: approvalsBadge },
-          { href: "/cases", label: "案件總覽" },
-          { href: "/logs", label: "日誌" },
-          leavesLink,
-          { href: "/payroll/attendance", label: "出勤登記", group: "人事" },
-          { href: "/payroll", label: "薪資", group: "人事" },
-          { href: "/staff", label: "人員管理", group: "人事" },
-          { href: "/schedule", label: "排班", group: "人事" },
-          { href: "/approvals/history", label: "我簽過的", tier: "secondary" },
-          { href: "/field-reports", label: "現場回報", tier: "secondary" },
-          { href: "/reports", label: "報表", tier: "secondary" },
-        ],
-        // 2026-07-07:老闆手機版原本沒有「回報」入口(桌機 nav 有、頁面權限也開,
-        // 只漏了 tab),Phil 在手機上等於看不到也不能建現場回報 — 補上,共 6 tab。
-        mobileTabs: [
-          { href: "/dashboard", label: "首頁", icon: "home" },
-          { href: "/approvals", label: "待核定", icon: "check" },
-          { href: "/cases", label: "案件", icon: "folder" },
-          { href: "/logs", label: "日誌", icon: "file" },
-          { href: "/field-reports", label: "回報", icon: "camera" },
-          { href: "/staff", label: "人員", icon: "users" },
-        ],
-      };
-    case "field_assistant":
-      // 2026-09:主任請假指定的代理人,代理期間多一個「代理日誌」(平常沒有日誌入口)
-      return {
-        desktopNav: [
-          { href: "/attendance", label: "打卡" },
-          ...(proxyActive ? [{ href: "/logs", label: "代理日誌" }] : []),
-          { href: "/my-cases", label: "我的案場" },
-          { href: "/field-reports", label: "我的回報" },
-          { href: "/field-reports/new", label: "新增回報" },
-          leavesLink,
-        ],
-        mobileTabs: [
-          { href: "/attendance", label: "打卡", icon: "clock" },
-          ...(proxyActive
-            ? [{ href: "/logs", label: "日誌", icon: "file" } as const]
-            : []),
-          { href: "/my-cases", label: "案場", icon: "folder" },
-          { href: "/field-reports", label: "回報", icon: "list" },
-          { href: "/field-reports/new", label: "新增", icon: "plus" },
-          { href: "/leaves", label: "請假", icon: "clock" },
-        ],
-      };
-    case "office_staff":
-      return {
-        // 2026-09-26:12 項一排放不下 → 人員 / 排班 / 薪資收成「人事 ▾」;
-        // 我簽過的 / 現場回報 / 報表是 secondary(寬螢幕直接放、窄的收「更多 ▾」)。
-        // 薪資(Phase A):規則與假日助理都能改;金額要老闆授權(頁內自己判斷)。手機不加 tab。
-        desktopNav: [
-          { href: "/dashboard", label: "儀表板" },
-          { href: "/cases", label: "案件總覽" },
-          { href: "/approvals", label: "待審核", badge: approvalsBadge },
-          { href: "/logs", label: "日誌" },
-          leavesLink,
-          { href: "/payroll/attendance", label: "出勤登記", group: "人事" },
-          { href: "/payroll", label: "薪資", group: "人事" },
-          { href: "/staff", label: "人員管理", group: "人事" },
-          { href: "/schedule", label: "排班", group: "人事" },
-          { href: "/approvals/history", label: "我簽過的", tier: "secondary" },
-          { href: "/field-reports", label: "現場回報", tier: "secondary" },
-          { href: "/reports", label: "報表", tier: "secondary" },
-        ],
-        mobileTabs: [
-          { href: "/dashboard", label: "首頁", icon: "home" },
-          { href: "/cases", label: "案件", icon: "folder" },
-          { href: "/approvals", label: "待審核", icon: "check" },
-          { href: "/field-reports", label: "現場", icon: "camera" },
-          { href: "/staff", label: "人員", icon: "users" },
-        ],
-      };
-    default:
-      return { desktopNav: [], mobileTabs: [] };
-  }
 }
