@@ -147,6 +147,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/system/timeline` `/system/timeline/[id]` `/system/feedback` | **使用足跡／問題回報**（2026-12，只有系統管理者）：誰用過、最後停在哪、被擋住幾次；點進去看某個人一步一步做了什麼；測試站「回報問題」送來的內容。見下方「系統監控」節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/home` | **全部功能**（2026-12-08，目前只在測試站）：功能清單畫成一張張卡片，依分區排；每個人只看到自己能用的，沒開通的收在最下面（鎖頭、不能點）。入口：桌機頂部列右邊的九宮格圖示、手機底部導覽列最後一格「全部」。**不是任何角色登入後的首頁**。見「功能清單、權限、站內連結」節 |
+| `/finance` | **財務系統**（2026-12-13，第 1 步，**只在測試站**）：Phil 自己做的財務系統原樣接進來 — 我們的頁面裡嵌他的畫面，資料存裕民的資料庫、用裕民的帳號與權限。核定人預設有，其他人個人開通；沒有權限的人是 404。**沒連測試站資料庫的環境整個功能不存在**（`lib/finance/enabled.ts`；正式站要開設 `FINANCE_ENABLED=1`）。見 [`docs/FINANCE.md`](FINANCE.md) |
+| `/api/finance/*` | 財務系統的後端：送出 Phil 的程式檔、讀寫資料、附件。每一支都先驗 `mod.finance`。不進使用足跡 |
 | `/api/cron/*` | Vercel cron 入口（見下方「排程」節） |
 | `/api/line/webhook` | LINE 官方帳號 webhook（綁定碼、解除綁定；詳見 [`docs/LINE.md`](LINE.md)） |
 
@@ -186,7 +188,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 先把 `/staff` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
 
 **誰可以開通什麼**（`lib/perms/rules.ts`，每次寫入都驗）：不能改自己的；只有清單上標 `wired` 且寫了 `grant` 規則的權限能個人設定
-（**目前只有 `payroll.money`：核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
+（**目前兩個：`payroll.money` 與 `mod.finance`〔財務系統，2026-12-13〕，都是核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
 系統監控（`mod.system`）只認 `SYSTEM_ADMIN_USERNAMES`，資料庫裡寫了也不算。
 
 ⚠ **`mod.*` 權限現在只決定「導覽列出不出現」**。頁面、server action、RLS 還是直接看角色（`requireRole`、`current_user_role()`）。
@@ -201,7 +203,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 **導覽列**（`lib/nav.ts`，2026-12-10 改版，目前只在測試站）：**全公司一套排法**，不再每個角色一份。
 - `ZONE_PAGES` 寫每一區有哪些頁、固定順序 — 現場（打卡、日誌、現場回報、我的案場）／工務（儀表板、簽核、案件總覽、我簽過的、報表）／
-  人事（請假、出勤登記、薪資、人員管理、排班）／系統（系統監控，只有系統管理者）。每一格指向清單裡的一頁，**沒有那一頁的權限就不出現**；
+  人事（請假、出勤登記、薪資、人員管理、排班）／財務（財務系統，2026-12-13 加，目前只有核定人）／系統（系統監控，只有系統管理者）。每一格指向清單裡的一頁，**沒有那一頁的權限就不出現**；
   一區一頁都沒有，那一區也不出現。角色只影響名稱（待核定／待審核／加簽、我的回報、代理日誌）與紅色數字給誰看。
   清單裡新增的功能就算沒排進 `ZONE_PAGES`，也會自動接在它那一區（清單的 `zone`）最後。
 - `buildNav()` 回 `{ zones, flat, mobileTabs }`。看得到的頁 ≤ `FLAT_MAX`（6）→ `flat`，桌機排成一排、區與區之間一條細線
@@ -222,8 +224,9 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - 卡片由 `lib/module-cards.ts` 的 `buildModuleCards()` 算（純函式，有測試）：一個功能一張，可以用的依清單的 `zone` 分組，
   沒開通的另外一組。卡片的名稱、說明、圖示、入口、子頁全部來自清單 — **在清單加一個功能，這一頁自動多一張卡片**。
 - 卡片上出現的連結一定點得進去：要有那一頁的權限，**而且**角色過得了頁面現在自己的檢查（`pageOpensFor`）；
-  只有 `wired` 的權限（目前只有薪資金額）單看權限。所以核定人的「請假」沒有「申請請假」、沒被勾薪資的助理看不到「月結」。
-- 沒有的功能：顯示鎖頭「未開通」。例外兩種**完全不顯示**：只給系統管理者的（`systemAdmin: "only"`）、選單上不公開的（`nav: false`，預計時程）。
+  只有 `wired` 的權限（薪資金額、財務系統）單看權限。所以核定人的「請假」沒有「申請請假」、沒被勾薪資的助理看不到「月結」。
+- 沒有的功能：顯示鎖頭「未開通」。例外三種**完全不顯示**：只給系統管理者的（`systemAdmin: "only"`）、選單上不公開的（`nav: false`，預計時程）、
+  要個人開通但不可能開給這個角色的（財務系統只開放開給辦公室助理 → 主任、現場人員、審閱人看不到，沒開通的助理看得到上鎖的卡片）。
 - 沒有某個功能、但有它底下的一頁（工地主任沒有「簽核」但有「我簽過的」）→ 卡片就是那一頁。
 - 現場人員當請假代理人的期間，「施工日誌」從上鎖變成可以用（跟導覽列的「代理日誌」同一個條件）。
 - **這一頁不多查資料庫**：權限與代理是 layout 同一個 request 的 cache；卡片上的待辦數字（待審核／待核定、請假待簽、未讀消息）
@@ -279,6 +282,8 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   attendance_days, pay_items, employee_pay_items, pay_month_items, employee_insurance,
   pay_runs, pay_slips（+ storage buckets:
   daily-photos, signatures, daily-log-pdfs — 全部 private + signed URL）
+- **只在測試站的**（migration-2.49，財務系統第 1 步）：finance_docs、finance_assets，bucket finance-assets、finance-app。
+  都沒有 RLS policy，只有伺服器碰得到；寫入只走 `finance_write()`（帶版本檢查）。見 [`docs/FINANCE.md`](FINANCE.md)
 - **資料庫層的防線（migration-2.38）**：一般使用者只能改自己 profiles 的姓名／電話；
   `current_user_role()` 對停用帳號回 null；`trg_daily_logs_guard` 只准 owner 把日誌變成 approved、
   主任不能改／刪已核定的日誌（2.43 起請假代理人〔現場人員〕同一套規則）。**改簽核流程時要一起看這個 trigger**，不然合法流程會被擋。
@@ -467,6 +472,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - [`docs/SECURITY.md`](SECURITY.md) — 資安 / 效能健檢紀錄（修了什麼、還要 Evelyn 處理什麼、第二批建議）
 - [`docs/BACKUP.md`](BACKUP.md) — 備份機制
 - [`docs/PAGE-SHELL.md`](PAGE-SHELL.md) — 共用頁面外框的現況盤點與提案（2026-12；還沒實作，等介面改版）
+- [`docs/FINANCE.md`](FINANCE.md) — **財務系統**（第 1 步，只在測試站）：Phil 的系統怎麼原樣接進來、轉接層對上他的介面、兩人同時改的保護、怎麼換版與灌資料、上正式站前要決定的事
 - [`docs/TEST-ENV.md`](TEST-ENV.md) — **測試站**（yumin-admin-test）：本機預設連它、色條怎麼看、migration 先套測試站再套正式站、怎麼複製正式站日誌過來
 - [`docs/SETUP.md`](SETUP.md) — 初始建置紀錄（歷史文件，內容為 POC 時期）
 - `docs/schema.sql` — 初始 schema（之後的變更都在 migration-2.X.sql）
@@ -629,6 +635,8 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   **都只在測試站**（`test` 分支），還沒進 `main`。
   接下來：2027-01 介面改版（把卡片頁變成登入後的首頁、申請開通、通知依功能分組）、共用頁面外框（`docs/PAGE-SHELL.md`）、
   把各功能的頁面／操作／RLS 逐一改成問權限（標 `wired`）、核定人專用的權限編輯畫面（還沒做，待決定）
+- **財務系統**：第 1 步（原樣接，模擬資料）2026-12-13 在測試站完成，migration-2.49 **只套測試站**。
+  接下來：畫面一頁一頁換成裕民的設計、跟案件／廠商／出勤對接（第 2 步）、真實資料匯入。上正式站前要決定的事列在 `docs/FINANCE.md` 最後一節
 - LINE 整合（Phase 5）：**通知推播已上線（2026-07，見 docs/LINE.md）**；LIFF 打卡未做
 - LINE 訊息額度觀察：免費方案 200 則/月，試用期後視用量決定是否升級中用量（NT$800/月）
 - 離線送出「日誌」（打卡與現場回報已有前景排隊；日誌還沒有）

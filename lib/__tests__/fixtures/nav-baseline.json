@@ -2806,6 +2806,16 @@
             "label": "排班"
           }
         ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
       }
     ],
     "flat": false,
@@ -2906,6 +2916,16 @@
             "label": "排班"
           }
         ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
       }
     ],
     "flat": false,
@@ -3003,6 +3023,16 @@
           {
             "href": "/schedule",
             "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       }
@@ -3105,6 +3135,16 @@
             "label": "排班"
           }
         ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
       }
     ],
     "flat": false,
@@ -3202,6 +3242,16 @@
           {
             "href": "/schedule",
             "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },
@@ -3316,6 +3366,16 @@
         ]
       },
       {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
+      },
+      {
         "key": "system",
         "label": "系統",
         "pages": [
@@ -3421,6 +3481,16 @@
           {
             "href": "/schedule",
             "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },
@@ -3531,6 +3601,16 @@
           {
             "href": "/schedule",
             "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },

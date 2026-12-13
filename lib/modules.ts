@@ -14,7 +14,7 @@ import type { UserRole } from "@/lib/types";
  *   roles      = 這個功能現在是給哪些角色用的(有入口、頁面也放行)
  *   alsoOpenTo = 沒有入口、但頁面本身沒擋,直接打網址進得來的角色(現況的寬鬆處,要不要收是待決定事項)
  *   改這裡的 roles **不會**改變誰進得了頁面 — 頁面、操作(server action)、資料庫規則(RLS)
- *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前只有 payroll.money)。
+ *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前是 payroll.money 與 mod.finance)。
  *
  * 這個檔是純資料,不 import 任何伺服器端的東西(client component、測試、腳本都能用)。
  */
@@ -34,12 +34,13 @@ const REVIEWER: UserRole = "reviewer";
 const OWNER: UserRole = "owner";
 
 /** 分區(之後首頁卡片 / 導覽分組用) */
-export type ModuleZone = "field" | "office" | "hr" | "personal" | "system";
+export type ModuleZone = "field" | "office" | "hr" | "finance" | "personal" | "system";
 
 export const ZONE_LABEL: Record<ModuleZone, string> = {
   field: "工地現場",
   office: "工務管理",
   hr: "人事",
+  finance: "財務",
   personal: "個人",
   system: "系統",
 };
@@ -110,6 +111,13 @@ export type ModuleDef = {
   systemAdmin?: "only" | "also";
   /** false = 不放進導覽列(例:右上角圖示進入的消息 / 我的帳號、不公開的預計時程) */
   nav?: false;
+  /**
+   * true = 這個功能的頁面、路由、資料三層都只看 `mod.<key>` 這個權限(不直接看角色),
+   * 所以可以放心對個人開通 / 關閉。沒寫 = `mod.<key>` 只決定導覽列出不出現(見檔頭說明)。
+   */
+  wired?: boolean;
+  /** 誰可以把這個功能開給別人、可以開給哪些角色(要先 wired)。沒寫 = 不開放個人開通。 */
+  grant?: ModuleAction["grant"];
   actions?: readonly ModuleAction[];
   /** 入口頁以外的子頁 */
   pages?: readonly ModulePage[];
@@ -430,6 +438,19 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "finance",
+    title: "財務系統",
+    icon: "Landmark",
+    path: "/finance",
+    desc: "廠商請款與計價單、付款與支票、零用金與代墊、業主請款與收款、發票與營業稅、月報表。目前是原樣接進來的第一版，先在測試系統試用。",
+    zone: "finance",
+    roles: [OWNER],
+    // 頁面、/api/finance/* 路由都只問 mod.finance;資料表只有伺服器(service role)碰得到
+    wired: true,
+    grant: { by: [OWNER], to: [OFFICE] },
+    note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
+  },
+  {
     key: "roadmap",
     title: "預計時程",
     icon: "Milestone",
@@ -526,7 +547,8 @@ export const PERMS: readonly PermDef[] = MODULES.flatMap((m) => [
     module: m.key,
     kind: "module" as const,
     roles: m.roles,
-    wired: false,
+    wired: m.wired === true,
+    grant: m.grant,
     envOnly: m.systemAdmin === "only",
   },
   ...(m.actions ?? []).map((a) => ({

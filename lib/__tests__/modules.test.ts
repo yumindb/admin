@@ -159,6 +159,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.cases",
       "mod.dashboard",
       "mod.field-reports",
+      "mod.finance",
       "mod.leaves",
       "mod.logs",
       "mod.messages",

@@ -129,10 +129,37 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
   };
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣", () => {
-    expect(hrefsByZone(navFor(plain("owner")))).toEqual(MANAGER);
+  it("核定人、辦公室助理:現場 / 工務 / 人事三區 12 頁,兩個人順序一模一樣;核定人多一區「財務」", () => {
+    expect(hrefsByZone(navFor(plain("owner")))).toEqual({ ...MANAGER, finance: ["/finance"] });
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual(MANAGER);
     expect(navFor(plain("owner")).flat).toBe(false);
+  });
+
+  it("財務系統個人開通給辦公室助理之後,他也多一區「財務」;個人關閉的核定人就沒有", () => {
+    const granted = buildNav({
+      role: "office_staff",
+      perms: effectivePerms({
+        role: "office_staff",
+        overrides: [{ perm_key: "mod.finance", effect: "grant" }],
+      }),
+      approvalsBadge: 0,
+      leavesBadge: 0,
+      proxyActive: false,
+    });
+    expect(hrefsByZone(granted).finance).toEqual(["/finance"]);
+    expect(granted.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "財務"]);
+
+    const denied = buildNav({
+      role: "owner",
+      perms: effectivePerms({
+        role: "owner",
+        overrides: [{ perm_key: "mod.finance", effect: "deny" }],
+      }),
+      approvalsBadge: 0,
+      leavesBadge: 0,
+      proxyActive: false,
+    });
+    expect(hrefsByZone(denied).finance).toBeUndefined();
   });
 
   it("工地主任:三區 9 頁", () => {
@@ -176,7 +203,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
 
   it("系統管理者多一個「系統」分區;不認得的角色什麼都沒有", () => {
     const nav = navFor(plain("owner", { systemAdmin: true }));
-    expect(nav.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "系統"]);
+    expect(nav.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "財務", "系統"]);
     expect(hrefsByZone(nav).system).toEqual(["/system"]);
 
     const unknown = navFor(plain("unknown_role", { proxyActive: true }));

@@ -40,7 +40,16 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      // 財務系統第 1 步:Phil 的畫面放在 /finance 頁面裡的 iframe(同一個網站)。
+      // 只有這一段路徑放寬成「本站的頁面可以嵌」,別的網站一樣嵌不了;其他路徑維持 DENY。
+      // 同一個標頭後面的規則會蓋掉前面的,所以要排在全站規則之後。
+      {
+        source: "/api/finance/app/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+    ];
   },
 };
 

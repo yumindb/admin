@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { authError, getActor, type Actor } from "@/lib/auth/require-role";
 import { ERROR_DIGEST } from "@/lib/auth/error-codes";
+import { FINANCE_PERM } from "@/lib/finance/config";
+import { financeEnabled } from "@/lib/finance/enabled";
 import { isSystemAdmin } from "@/lib/monitor/access";
 import { PERMS, permDef } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
@@ -86,7 +88,14 @@ const loadPerms = cache(async function loadPerms(
   systemAdmin: boolean,
 ): Promise<PermSet> {
   const overrides = await loadOverrides(actorId, role);
-  return effectivePerms({ role, overrides, systemAdmin });
+  const perms = effectivePerms({ role, overrides, systemAdmin });
+  // 財務系統目前只在測試站:沒開的環境,這個權限一律當作沒有(見 lib/finance/enabled.ts)
+  if (perms.has(FINANCE_PERM) && !financeEnabled()) {
+    const without = new Set(perms);
+    without.delete(FINANCE_PERM);
+    return without;
+  }
+  return perms;
 });
 
 /** 這個人的有效權限(同一個 request 只查一次) */

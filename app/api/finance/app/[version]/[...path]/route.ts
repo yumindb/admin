@@ -1,0 +1,69 @@
+import {
+  FINANCE_ADAPTER_PATH,
+  FINANCE_APP_STORAGE_FILE,
+  isFinanceVersion,
+  resolveFinanceAppFile,
+} from "@/lib/finance/config";
+import { financeGate, loadFinanceAppFile } from "@/lib/finance/server";
+
+/**
+ * Phil 的財務系統程式檔(index.html / style.css / app.js / lib/*)。
+ *
+ * 這些檔不在 repo 裡(repo 是公開的),放在測試站的 private bucket「finance-app/<版本>/」,
+ * 驗過登入與 mod.finance 之後才由這裡送出去,內容一個字不改。
+ * 唯一的例外是 storage.js:他的 index.html 會載入它,我們回的是自己寫的轉接層(public/finance-adapter.js)。
+ *
+ * 入口是沒有副檔名的 …/index(proxy 不處理 .html 結尾的網址,帶副檔名就驗不到登入)。
+ * 網址在 /api/ 底下:不進使用足跡。next.config.ts 只對這一段放寬成可以被本站的頁面嵌入。
+ */
+export const dynamic = "force-dynamic";
+
+function notFound(): Response {
+  return new Response("Not Found", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+export async function GET(
+  request: Request,
+  ctx: { params: Promise<{ version: string; path: string[] }> },
+) {
+  const gate = await financeGate();
+  if (!gate.ok) {
+    // 沒登入的人通常已經被 proxy 導去登入頁;走到這裡的一律當作沒有這個網址
+    return notFound();
+  }
+  const { version, path } = await ctx.params;
+  if (!isFinanceVersion(version)) return notFound();
+
+  if (path.length === 1 && path[0] === FINANCE_APP_STORAGE_FILE) {
+    // 轉接層是我們自己的程式,跟著網站一起部署;每次都重新確認有沒有新版
+    return new Response(null, {
+      status: 307,
+      headers: { Location: new URL(FINANCE_ADAPTER_PATH, request.url).pathname, "Cache-Control": "no-store" },
+    });
+  }
+
+  const target = resolveFinanceAppFile(path);
+  if (!target) return notFound();
+  const found = await loadFinanceAppFile(version, target.file);
+  if (!found) return notFound();
+
+  const isEntry = target.file === "index.html";
+  const headers: Record<string, string> = {
+    "Content-Type": target.contentType,
+    // 入口每次重新拿。其他檔瀏覽器可以留著,但每次用之前都要回來這裡問一聲(no-cache)—
+    // 會先驗過登入與權限才回「沒變」。不這樣做的話,同一台電腦上換一個沒有權限的人登入,
+    // 瀏覽器會直接把上一個人留下的檔案給他(2026-12-13 實測到)。
+    "Cache-Control": isEntry ? "no-store" : "private, no-cache",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (!isEntry) {
+    headers.ETag = found.etag;
+    if (request.headers.get("if-none-match") === found.etag) {
+      return new Response(null, { status: 304, headers });
+    }
+  }
+  return new Response(found.body, { status: 200, headers });
+}

@@ -16,7 +16,8 @@ import type { UserRole } from "@/lib/types";
  * 2026-12-10 改版(Evelyn 從三個版本裡選定:電腦「兩層」、手機「常用 4 格＋全部」):
  *
  * 電腦 — 規則只有一條,每個角色都一樣:
- *   - 上層(深藍那條)只放**分區**:現場、工務、人事(系統管理者多一個「系統」)。
+ *   - 上層(深藍那條)只放**分區**:現場、工務、人事、財務(系統管理者多一個「系統」)。
+ *     「財務」2026-12-13 加(財務系統第 1 步),只有開通財務系統的人看得到。
  *     分區與「全部功能」頁是同一套(功能清單的 zone),順序固定。
  *   - 下層(白色那條)列出**目前這一區**的頁。每一區裡頁的順序也是固定的(ZONE_PAGES),
  *     不分角色;這個人沒有權限的頁不出現,整區都沒有就整區不出現。
@@ -50,7 +51,7 @@ export type NavResult = {
 };
 
 /** 導覽列上的分區(「個人」不在導覽列:消息、我的帳號在右上角) */
-export const NAV_ZONE_ORDER = ["field", "office", "hr", "system"] as const satisfies
+export const NAV_ZONE_ORDER = ["field", "office", "hr", "finance", "system"] as const satisfies
   readonly ModuleZone[];
 export type NavZoneKey = (typeof NAV_ZONE_ORDER)[number];
 
@@ -59,6 +60,7 @@ export const ZONE_NAV_LABEL: Record<NavZoneKey, string> = {
   field: "現場",
   office: "工務",
   hr: "人事",
+  finance: "財務",
   system: "系統",
 };
 
@@ -117,6 +119,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/staff" },
     { path: "/schedule" },
   ],
+  // 財務系統第 1 步:Phil 的財務系統原樣接進來,整套在一頁裡(裡面有它自己的分頁)
+  finance: [{ path: "/finance" }],
   // 只有系統管理者名單上的帳號看得到;監控的幾頁在頁面裡自己有分頁
   system: [{ path: "/system" }],
 };

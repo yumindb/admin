@@ -20,8 +20,9 @@ import type { UserRole } from "@/lib/types";
  * 一個功能一張卡片,三種結果:
  *   - 可以用   → 依清單的分區排;整張卡片連到入口頁,底下列出這個人開得了的子頁
  *   - 未開通   → 收在最下面、不能點(之後的「申請開通」按鈕就加在這種卡片上)
- *   - 不出現   → 只有系統管理者能用的(系統監控),以及選單上本來就不公開的(預計時程),
- *                沒有的人連鎖頭都看不到
+ *   - 不出現   → 只有系統管理者能用的(系統監控)、選單上本來就不公開的(預計時程),
+ *                以及要個人開通、但不可能開給這個角色的(財務系統只開放開給辦公室助理,
+ *                主任與現場人員連鎖頭都看不到),沒有的人連鎖頭都看不到
  *
  * 另外一種:沒有這個功能、但有它底下某一頁(工地主任沒有「簽核」,但有「我簽過的」)
  *   → 卡片改用那一頁的名稱與說明,連到那一頁。
@@ -75,7 +76,14 @@ export type ModuleCardsInput = {
 };
 
 /** 分區的顯示順序 */
-export const ZONE_ORDER: readonly ModuleZone[] = ["field", "office", "hr", "personal", "system"];
+export const ZONE_ORDER: readonly ModuleZone[] = [
+  "field",
+  "office",
+  "hr",
+  "finance",
+  "personal",
+  "system",
+];
 
 /**
  * 卡片上最多列幾個子頁,其餘算進「＋N」(2026-12-09)。
@@ -147,6 +155,9 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
 
     // 只給系統管理者的、選單上不公開的:沒有的人不顯示
     if (m.systemAdmin === "only" || m.nav === false) continue;
+    // 要個人開通的功能:只有「開得給他」的角色才看得到上鎖的卡片(之後在這張卡片上申請開通)
+    const own = permDef(modPerm(m.key));
+    if (own?.wired && !(role !== null && own.grant?.to.includes(role))) continue;
     locked.push({
       key: m.key,
       title: m.title,
