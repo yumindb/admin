@@ -359,6 +359,17 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "ask",
+    title: "AI 問答",
+    icon: "Sparkles",
+    path: "/ask",
+    desc: "用講的問系統：今天有哪些日誌等我核定、哪個工地沒送日誌、這個月各案叫了幾個點工。AI 只查不改，薪資與個資不提供給 AI。",
+    zone: "office",
+    // 2026-12 第一版只開給核定人與系統管理者（docs/AI-ASSISTANT-DESIGN.md §11 A1）
+    roles: [OWNER],
+    systemAdmin: "also",
+  },
+  {
     key: "payroll-attendance",
     title: "出勤登記",
     icon: "ListChecks",

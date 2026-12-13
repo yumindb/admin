@@ -280,6 +280,16 @@
         ]
       },
       {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
+      {
         "key": "hr",
         "label": "人事",
         "pages": [
@@ -346,6 +356,16 @@
           {
             "href": "/my-cases",
             "label": "我的案場"
+          }
+        ]
+      },
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -425,6 +445,16 @@
         ]
       },
       {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
+      {
         "key": "hr",
         "label": "人事",
         "pages": [
@@ -445,7 +475,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -504,6 +534,16 @@
         ]
       },
       {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
+      {
         "key": "hr",
         "label": "人事",
         "pages": [
@@ -525,7 +565,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -946,6 +986,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -1042,6 +1086,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -1140,6 +1188,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -1236,6 +1288,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -1732,6 +1788,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -1841,6 +1901,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -1951,6 +2015,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2060,6 +2128,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2442,6 +2514,10 @@
           {
             "href": "/approvals/history",
             "label": "我簽過的"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2466,7 +2542,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2522,6 +2598,10 @@
           {
             "href": "/approvals/history",
             "label": "我簽過的"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2547,7 +2627,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2604,6 +2684,10 @@
           {
             "href": "/approvals/history",
             "label": "我簽過的"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2628,7 +2712,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2684,6 +2768,10 @@
           {
             "href": "/approvals/history",
             "label": "我簽過的"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2709,7 +2797,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2778,6 +2866,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2887,6 +2979,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -2997,6 +3093,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -3106,6 +3206,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -3216,6 +3320,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -3335,6 +3443,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -3455,6 +3567,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -3574,6 +3690,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/ask",
+            "label": "AI 問答"
           }
         ]
       },
@@ -3678,6 +3798,16 @@
   "unknown_role|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
+      {
         "key": "system",
         "label": "系統",
         "pages": [
@@ -3693,6 +3823,16 @@
   },
   "unknown_role|admin=true|proxy=false|badges=3,2": {
     "zones": [
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
       {
         "key": "system",
         "label": "系統",
@@ -3710,6 +3850,16 @@
   "unknown_role|admin=true|proxy=true|badges=0,0": {
     "zones": [
       {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
+      {
         "key": "system",
         "label": "系統",
         "pages": [
@@ -3725,6 +3875,16 @@
   },
   "unknown_role|admin=true|proxy=true|badges=3,2": {
     "zones": [
+      {
+        "key": "office",
+        "label": "工務",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ]
+      },
       {
         "key": "system",
         "label": "系統",

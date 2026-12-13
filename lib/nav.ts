@@ -110,6 +110,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/cases" },
     { path: "/approvals/history" },
     { path: "/reports" },
+    // AI 問答(2026-12-13):只有核定人與系統管理者
+    { path: "/ask" },
   ],
   hr: [
     // 請假歸人事(2026-12-10 Evelyn 定)

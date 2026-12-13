@@ -156,6 +156,7 @@ describe("角色預設權限(現況快照)", () => {
       "logs.write",
       "mod.account",
       "mod.approvals",
+      "mod.ask",
       "mod.cases",
       "mod.dashboard",
       "mod.field-reports",
@@ -187,8 +188,8 @@ describe("角色預設權限(現況快照)", () => {
     expect(roleDefaultPerms(undefined)).toEqual([]);
   });
 
-  it("系統管理者名單帶來的權限:系統監控 + 看預計時程", () => {
-    expect([...SYSTEM_ADMIN_PERMS].sort()).toEqual(["mod.roadmap", "mod.system"]);
+  it("系統管理者名單帶來的權限:系統監控 + 看預計時程 + AI 問答", () => {
+    expect([...SYSTEM_ADMIN_PERMS].sort()).toEqual(["mod.ask", "mod.roadmap", "mod.system"]);
   });
 });
 
@@ -256,6 +257,7 @@ describe("有效權限 = (角色預設 ∪ 個人開通) − 個人關閉", () =
     const perms = effectivePerms({ role: "office_staff", systemAdmin: true });
     expect(perms.has("payroll.money")).toBe(false);
     expect([...perms].filter((k) => !roleDefaultPerms("office_staff").includes(k)).sort()).toEqual([
+      "mod.ask",
       "mod.roadmap",
       "mod.system",
     ]);

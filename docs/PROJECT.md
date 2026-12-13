@@ -144,6 +144,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/payroll/close` | **月結**（D3，要薪資權限）：一個月每人實領多少 — 上面是合計與「本薪＋加班費＋加項−扣項−勞健保」，下面每人一列、點開看算式；確認鎖定後存成快照、出勤與當月單筆不能再改，可重新開啟；Excel 下載 |
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
 | `/roadmap` | **預計時程**（2026-12，給 Phil）：選單沒有連結、只有 owner 看得到（其他人 404）。地基時程、Phil 排功能先後並存檔（`app_settings` 的 `roadmap.ranking`，service role 寫入）、照排序推估預計月份、已完成的工作。內容在 `app/(app)/roadmap/content.ts`，**頁面不顯示時數**；repo 公開，不放金額與內部細節 |
+| `/ask` `/api/ask` | **AI 問答**（2026-12-13，只在測試站）：用講的問資料庫。只開給核定人與系統管理者，AI 只能查、不能改。見下方「AI 問答」節 |
 | `/system/timeline` `/system/timeline/[id]` `/system/feedback` | **使用足跡／問題回報**（2026-12，只有系統管理者）：誰用過、最後停在哪、被擋住幾次；點進去看某個人一步一步做了什麼；測試站「回報問題」送來的內容。見下方「系統監控」節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/home` | **全部功能**（2026-12-08；2026-12-13 起正式站也有）：功能清單畫成一張張卡片，依分區排；每個人只看到自己能用的，沒開通的收在最下面（鎖頭、不能點）。入口：桌機頂部列右邊的九宮格圖示、手機底部導覽列最後一格「全部」。**不是任何角色登入後的首頁**。見「功能清單、權限、站內連結」節 |
@@ -256,6 +257,23 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 `/logs?scope=…`、問題回報跳到使用足跡的那一條（`links.timeline()` 後面接查詢參數）、沒有參數的固定網址
 （`"/approvals"`、`"/logs"`、`"/leaves"` 這些直接寫字串，來源是功能清單的 `path`）。
 
+## AI 問答（2026-12-13 第一版，只在測試站，migration-2.51）
+
+> 設計全文在 `docs/AI-ASSISTANT-DESIGN.md`（本機草稿，未進 repo）的 A1。這裡只寫「現在的系統」。
+
+- **誰能用**：功能清單 `ask`（`mod.ask`）— 核定人＋系統管理者（`systemAdmin: "also"`）。其他角色在「全部功能」頁看到上鎖的卡片，打網址 404。
+- **怎麼運作**：`/ask` 聊天畫面 → `POST /api/ask`（NDJSON 串流）→ `lib/ask/run.ts` 的工具迴圈（Anthropic Messages API，`claude-opus-5-5`，effort medium，最多 10 輪查詢）。
+  工具三個（`lib/ask/tools.ts`）：`query_rows`（查列）、`aggregate`（分組統計，最多掃 20,000 列）、`case_progress`（案件累計進度，用跟案件頁同一個 `computeCaseProgress`）。
+- **只查不改、看不到的就問不到**：工具一律用**提問者本人的 Supabase client** 跑，RLS 照常生效；
+  白名單 `lib/ask/catalog.ts` 是第二道防線 — 只開放 11 張表、每張表列出可用欄位（薪資表、簽名圖、照片、GPS、請假原因、電話都不在裡面）。
+  白名單同時是給 AI 看的資料目錄（`catalogText()`）；新增表或欄位時兩件事一起改。輸入一律 zod 驗證（`lib/ask/query.ts`）。
+- **紀錄**：每一題寫一列 `ask_turns`（service role；本人可讀自己的），永不刪除。回答裡的連結只接受站內路徑（`lib/ask/markdown.ts`）。
+- **花費守門**（`lib/ask/store.ts`）：每月預算 `app_settings.ask.budget`（預設 US$30、每月 1 號重算），超過就暫停到下個週期；
+  同一個人同時只能跑一題；同一串最多 8 題（只帶前 6 題的文字當歷史）。花費照 Opus 5.5 定價估算（輸入 $4／輸出 $20／快取讀 $0.20 每百萬 token），
+  畫面顯示「本月已用 / 預算」。Anthropic Console 另設同樣上限當第二道保險。
+- **要有金鑰才會動**：伺服器環境變數 `ANTHROPIC_API_KEY`（Vercel Preview＝測試站、Production＝正式站分開設）。沒設時頁面顯示提示、不呼叫 API。
+- **沒做的**（之後）：系統管理者看全部人的問答紀錄頁、LINE 上問、語音、AI 幫忙「做事」（A2 起）。
+
 ## 通知有兩條路（兩條都送，互不影響）
 
 | | LINE 推播 | 站內消息 |
@@ -280,7 +298,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   blocked_messages, feedback_reports, role_perm_defaults, user_perm_overrides,
   employee_pay_profiles, holidays, shift_templates, schedule_entries, day_off_requests,
   attendance_days, pay_items, employee_pay_items, pay_month_items, employee_insurance,
-  pay_runs, pay_slips（+ storage buckets:
+  pay_runs, pay_slips, ask_turns（+ storage buckets:
   daily-photos, signatures, daily-log-pdfs — 全部 private + signed URL）
 - **只在測試站的**（migration-2.49，財務系統第 1 步）：finance_docs、finance_assets，bucket finance-assets、finance-app。
   都沒有 RLS policy，只有伺服器碰得到；寫入只走 `finance_write()`（帶版本檢查）。見 [`docs/FINANCE.md`](FINANCE.md)

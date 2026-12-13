@@ -43,6 +43,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "logs",
         "approvals",
         "reports",
+        "ask",
         "payroll-attendance",
         "payroll",
         "staff",
@@ -63,7 +64,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "messages",
         "account",
       ],
-      locked: ["dashboard", "payroll-attendance", "payroll", "staff"],
+      locked: ["dashboard", "ask", "payroll-attendance", "payroll", "staff"],
     },
     office_staff: {
       open: [
@@ -82,7 +83,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "account",
       ],
       // 財務系統:可以開給辦公室助理,所以沒開通的助理看得到上鎖的卡片(主任、現場人員、審閱人看不到)
-      locked: ["my-cases", "attendance", "finance"],
+      locked: ["my-cases", "attendance", "ask", "finance"],
     },
     reviewer: {
       open: ["logs", "cases", "approvals", "leaves", "messages", "account"],
@@ -92,6 +93,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "field-reports",
         "attendance",
         "reports",
+        "ask",
         "payroll-attendance",
         "payroll",
         "staff",
@@ -106,6 +108,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "cases",
         "approvals",
         "reports",
+        "ask",
         "leaves",
         "payroll-attendance",
         "payroll",
