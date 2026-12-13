@@ -38,7 +38,7 @@
 -- 還原:docs/migration-2.48-rollback.sql(has_payroll_access 改回舊定義、拿掉 trigger;兩張表保留)。
 -- 跑法:Supabase SQL Editor 貼上執行,或 MCP apply_migration。冪等。需先跑 2.40。
 --
--- 執行狀態:測試站(ref kpvszdxejuhtvmuifhdd)2026-12-07 已套;**正式站還沒跑**(等 Evelyn 同意)。
+-- 執行狀態:測試站(ref kpvszdxejuhtvmuifhdd)2026-12-07 已套;正式站(ref sgeuznnfasrgxlsqzxpc)2026-12-13 已套。
 --   沒跑的環境程式照舊運作:權限 = 角色預設 + can_manage_payroll 欄位。
 -- ==========================================================================
 
