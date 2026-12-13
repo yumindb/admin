@@ -1,0 +1,73 @@
+import { notFound } from "next/navigation";
+import { getActor } from "@/lib/auth/require-role";
+import { hasPerm } from "@/lib/perms/server";
+import { askConfigured } from "@/lib/ask/run";
+import { AskTableMissingError, loadBudget, spentThisCycle } from "@/lib/ask/store";
+import { NextStepHint } from "@/components/next-step-hint";
+import { AskChat } from "./ask-chat";
+
+/**
+ * AI 問答（2026-12 第一版，docs/AI-ASSISTANT-DESIGN.md §11 A1）。
+ * 只開給有 mod.ask 的人（核定人＋系統管理者）；其他人打網址是 404。
+ * AI 只查不改，工具用提問者本人的權限查資料庫（lib/ask/）。
+ */
+
+export const dynamic = "force-dynamic";
+
+/** 建議問題（docs/AI-ASSISTANT-DESIGN.md §13 的猜測清單裡「現在就能答」的那幾句） */
+const SUGGESTIONS = [
+  "今天有哪些日誌等我核定？",
+  "昨天哪幾個工地沒送日誌？",
+  "有沒有被退回還沒改好的日誌？卡在誰那裡？",
+  "現在進行中的案子各做到幾成？",
+  "這個月各工地叫了幾個點工？",
+  "還有哪些未簽約的臨時項目？",
+  "哪些案子一個月內要到期？",
+  "今天誰請假？",
+];
+
+export default async function AskPage() {
+  const actor = await getActor();
+  if (!(await hasPerm(actor, "mod.ask"))) notFound();
+
+  const configured = askConfigured();
+  let tableReady = true;
+  let budget = { monthlyUsd: 30, cycleDay: 1 };
+  let spent = 0;
+  try {
+    budget = await loadBudget();
+    spent = await spentThisCycle(budget);
+  } catch (err) {
+    if (err instanceof AskTableMissingError) tableReady = false;
+    else console.error("[ask] 讀預算失敗", err);
+  }
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col">
+      <div className="mb-4">
+        <h1 className="text-2xl font-semibold text-primary md:text-3xl">AI 問答</h1>
+        <p className="mt-1.5 text-base text-muted-foreground">
+          直接用講的問系統裡的資料。AI 只會查、不會改任何東西；薪資與個資不提供給 AI。
+        </p>
+      </div>
+
+      {!configured && (
+        <NextStepHint tone="warning" title="還不能用">
+          伺服器還沒設定 Claude API 金鑰（ANTHROPIC_API_KEY）。設定好、重新部署之後這裡就能問了。
+        </NextStepHint>
+      )}
+      {configured && !tableReady && (
+        <NextStepHint tone="warning" title="還不能用">
+          資料庫還沒建立 AI 問答的紀錄表（migration-2.51）。
+        </NextStepHint>
+      )}
+
+      <AskChat
+        enabled={configured && tableReady}
+        suggestions={SUGGESTIONS}
+        budgetUsd={budget.monthlyUsd}
+        spentUsd={spent}
+      />
+    </div>
+  );
+}

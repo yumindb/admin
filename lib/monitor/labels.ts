@@ -57,6 +57,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/items": "加減項與勞健保",
   "/payroll/close": "月結",
   "/roadmap": "預計時程",
+  "/ask": "AI 問答",
   "/schedule": "排班表",
   "/schedule/templates": "班別範本",
   "/reports/work-hours": "工時對帳",
@@ -71,6 +72,8 @@ export const ACTION_LABELS: Record<string, string> = {
   generateLineBindingCodeAction: "產生 LINE 綁定碼",
   setLineNotificationsAction: "設定自己的 LINE 通知",
   unbindLineAction: "解除 LINE 綁定",
+  // AI 問答
+  setAskFeedbackAction: "AI 問答 👍👎",
   // 施工日誌
   saveLogAction: "儲存／送出施工日誌",
   deleteLogAction: "刪除日誌",

@@ -43,6 +43,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "logs",
         "approvals",
         "reports",
+        "ask",
         "payroll-attendance",
         "payroll",
         "staff",
@@ -63,7 +64,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "messages",
         "account",
       ],
-      locked: ["dashboard", "payroll-attendance", "payroll", "staff"],
+      locked: ["dashboard", "ask", "payroll-attendance", "payroll", "staff"],
     },
     office_staff: {
       open: [
@@ -81,7 +82,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "messages",
         "account",
       ],
-      locked: ["my-cases", "attendance"],
+      locked: ["my-cases", "attendance", "ask"],
     },
     reviewer: {
       open: ["logs", "cases", "approvals", "leaves", "messages", "account"],
@@ -91,6 +92,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "field-reports",
         "attendance",
         "reports",
+        "ask",
         "payroll-attendance",
         "payroll",
         "staff",
@@ -105,6 +107,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "cases",
         "approvals",
         "reports",
+        "ask",
         "leaves",
         "payroll-attendance",
         "payroll",

@@ -129,8 +129,11 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
   };
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣", () => {
-    expect(hrefsByZone(navFor(plain("owner")))).toEqual(MANAGER);
+  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣(核定人多一頁 AI 問答)", () => {
+    expect(hrefsByZone(navFor(plain("owner")))).toEqual({
+      ...MANAGER,
+      office: [...MANAGER.office, "/ask"],
+    });
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual(MANAGER);
     expect(navFor(plain("owner")).flat).toBe(false);
   });
