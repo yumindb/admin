@@ -21,6 +21,8 @@ import {
 } from "@/components/work-items-picker";
 import type { CaseFormData } from "@/lib/logs/case-form-data";
 import { loadCaseFormDataAction } from "./case-data-actions";
+import { loadCrewDataAction, type CrewData } from "./crew-actions";
+import { CrewPicker } from "./crew-picker";
 import { ExtraItemsEditor, type ColumnDef } from "@/components/extra-items-editor";
 import {
   AddTempWorkItemDialog,
@@ -172,6 +174,8 @@ export function NewLogForm({
     /** 點工人數(臨時人力,只請款不簽約)*/
     manpowerDayLabor?: number;
     manpowerDayLaborNote?: string;
+    /** 今日上工名單(編輯既有日誌時從 manpower.crew 帶入) */
+    manpowerCrew?: string[];
     subcontractors: DailyLogSubcontractor[];
     machines: DailyLogMachine[];
     workItems: PickerValue[];
@@ -220,9 +224,26 @@ export function NewLogForm({
   const [noWorkReason, setNoWorkReason] = useState<string>(
     initial?.noWorkReason ?? "",
   );
-  const [todayTotal, setTodayTotal] = useState<string>(
+  const [todayTotalInput, setTodayTotalInput] = useState<string>(
     String(initial?.manpowerTodayTotal ?? "")
   );
+  // 今日上工名單(2026-12)。null = 主任還沒動過 → 用「今天在這個工地打過上班卡的人」;
+  // 動過(或編輯既有日誌、還原草稿)之後就是他勾的那一份。
+  const [crewPicked, setCrewPicked] = useState<string[] | null>(initial?.manpowerCrew ?? null);
+  const [crewDataMap, setCrewDataMap] = useState<Record<string, CrewData>>({});
+  const crewKey = caseId && logDate ? `${caseId}|${logDate}` : "";
+  const crewData = crewKey ? crewDataMap[crewKey] : undefined;
+  const crew = useMemo(
+    () => crewPicked ?? (crewData ? Object.keys(crewData.clocked) : []),
+    [crewPicked, crewData],
+  );
+  // 出工人數:主任沒自己填過就跟著上工名單的人數走;填過之後以他填的為準(下面會提示差幾人)
+  const [todayTotalAuto, setTodayTotalAuto] = useState<boolean>(!initial?.manpowerTodayTotal);
+  const todayTotal = todayTotalAuto && crew.length > 0 ? String(crew.length) : todayTotalInput;
+  const setTodayTotal = (v: string) => {
+    setTodayTotalAuto(false);
+    setTodayTotalInput(v);
+  };
   // 點工:臨時加的人力,只請款不簽約 → 與出工人數各自獨立(不併入 today_total)
   const [dayLabor, setDayLabor] = useState<string>(
     initial?.manpowerDayLabor ? String(initial.manpowerDayLabor) : ""
@@ -361,7 +382,9 @@ export function NewLogForm({
       if (draft.weather !== undefined) setWeather(draft.weather);
       if (draft.noWork !== undefined) setNoWork(draft.noWork);
       if (draft.noWorkReason !== undefined) setNoWorkReason(draft.noWorkReason);
-      if (draft.todayTotal !== undefined) setTodayTotal(draft.todayTotal);
+      if (draft.todayTotal !== undefined) setTodayTotalInput(draft.todayTotal);
+      if (draft.todayTotalAuto !== undefined) setTodayTotalAuto(draft.todayTotalAuto);
+      if (Array.isArray(draft.crew)) setCrewPicked(draft.crew);
       if (draft.dayLabor !== undefined) setDayLabor(draft.dayLabor);
       if (draft.dayLaborNote !== undefined) setDayLaborNote(draft.dayLaborNote);
       // 草稿裡有點工 → 展開,不然還原後看起來像沒填
@@ -458,7 +481,7 @@ export function NewLogForm({
           draftKey,
           JSON.stringify({
             caseId, logDate, weather, noWork, noWorkReason,
-            todayTotal, dayLabor, dayLaborNote,
+            todayTotal: todayTotalInput, todayTotalAuto, crew: crewPicked, dayLabor, dayLaborNote,
             subcontractors, machines, picked, pickedExtra, pickedUnsigned,
             extras, unsigned,
             photos, vendorNotices, notes,
@@ -474,7 +497,7 @@ export function NewLogForm({
     return () => clearTimeout(t);
   }, [
     draftKey, hydrated, caseId, logDate, weather, noWork, noWorkReason,
-    todayTotal, dayLabor, dayLaborNote,
+    todayTotalInput, todayTotalAuto, crewPicked, dayLabor, dayLaborNote,
     subcontractors, machines, picked, pickedExtra, pickedUnsigned,
     extras, unsigned, photos,
     vendorNotices, notes, mergedReportIds, mergedReportSnapshots,
@@ -509,6 +532,27 @@ export function NewLogForm({
       cancelled = true;
     };
   }, [caseId, caseDataMap, logId]);
+
+  // 今日上工:案件 + 日期換了就補抓人員名單與當天打卡(同一組只抓一次)
+  const crewInFlightRef = useRef<string | null>(null);
+  const [crewFailed, setCrewFailed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!crewKey || crewDataMap[crewKey] || crewInFlightRef.current === crewKey) return;
+    crewInFlightRef.current = crewKey;
+    const [cId, date] = crewKey.split("|");
+    let cancelled = false;
+    (async () => {
+      const res = await loadCrewDataAction(cId, date);
+      if (crewInFlightRef.current === crewKey) crewInFlightRef.current = null;
+      if (cancelled) return;
+      if (res.ok) setCrewDataMap((m) => ({ ...m, [crewKey]: res.data }));
+      else setCrewFailed(crewKey);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [crewKey, crewDataMap]);
+  const crewLoading = !!crewKey && !crewData && crewFailed !== crewKey;
 
   const items = cd?.workItems ?? [];
 
@@ -1195,6 +1239,7 @@ export function NewLogForm({
               day_labor: dayLabor ? Number(dayLabor) : undefined,
               day_labor_accumulated: dayLabor ? accumulatedDayLaborNum : undefined,
               day_labor_note: dayLaborNote.trim() || undefined,
+              crew: crew.length > 0 ? crew : undefined,
               subcontractors: subcontractorsToSave,
               machines: machinesToSave,
             },
@@ -1590,6 +1635,16 @@ export function NewLogForm({
       <Section title="出工人數" done={todayTotalNum > 0 || dayLaborNum > 0}>
         <div className="space-y-5">
           <div className="space-y-2">
+            <Label>今日上工</Label>
+            <CrewPicker
+              data={crewData}
+              loading={crewLoading}
+              value={crew}
+              onChange={(next) => setCrewPicked(next)}
+            />
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="today_total">本日出工人數</Label>
             <Input
               id="today_total"
@@ -1600,6 +1655,18 @@ export function NewLogForm({
               onChange={(e) => setTodayTotal(e.target.value)}
               placeholder="0"
             />
+            {!todayTotalAuto && crew.length > 0 && todayTotalNum !== crew.length && (
+              <p className="text-xs text-warning-strong">
+                上工名單勾了 {crew.length} 人（不含點工）。
+                <button
+                  type="button"
+                  onClick={() => setTodayTotal(String(crew.length))}
+                  className="ml-1 min-h-8 underline underline-offset-4 hover:text-accent"
+                >
+                  改成 {crew.length}
+                </button>
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               累計出工人次：
               <span className="ml-1 font-medium text-primary">{accumulatedTotalNum}</span>
@@ -2424,6 +2491,8 @@ type StoredDraft = {
   noWork?: boolean;
   noWorkReason?: string;
   todayTotal?: string;
+  todayTotalAuto?: boolean;
+  crew?: string[] | null;
   dayLabor?: string;
   dayLaborNote?: string;
   subcontractors?: DailyLogSubcontractor[];

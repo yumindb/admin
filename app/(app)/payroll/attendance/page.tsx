@@ -16,6 +16,7 @@ import {
   isOnRoster,
   parseSites,
   rosterGroupOf,
+  summarizeClocks,
   type AttendanceDay,
   type EvidenceSource,
   type LogCheck,
@@ -24,6 +25,7 @@ import type { Holiday } from "@/lib/payroll/holidays";
 import { NextStepHint } from "@/components/next-step-hint";
 import { AttendanceBoard, type BoardPerson } from "./attendance-board";
 import { links } from "@/lib/links";
+import { crewOf } from "@/lib/logs/crew";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +81,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .eq("status", "approved")
       .lt("start_at", toIsoEnd)
       .gt("end_at", fromIso),
-    // ↓ 系統裡已經有的出勤線索(只拿來提示,不自動記):送出的施工日誌、現場回報、GPS 上班打卡
+    // ↓ 系統裡已經有的出勤線索(只拿來提示,不自動記):送出的施工日誌(含上工名單)、現場回報、GPS 打卡
     supabase
       .from("daily_logs")
       .select("id, case_id, supervisor_id, log_date, manpower")
@@ -91,11 +93,12 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     supabase.from("field_reports").select("author_id, case_id, created_at").gte("created_at", fromIso).lt("created_at", toIsoEnd).limit(1000),
     supabase
       .from("attendance_events")
-      .select("user_id, case_id, created_at")
-      .eq("event_type", "clock_in")
+      .select("user_id, case_id, event_type, created_at")
+      .in("event_type", ["clock_in", "clock_out"])
       .gte("created_at", fromIso)
       .lt("created_at", toIsoEnd)
-      .limit(1000),
+      .order("created_at")
+      .limit(3000),
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
@@ -115,7 +118,16 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       date: tpeDate(r.created_at as string),
       kind: "report" as const,
     })),
-    ...(clocksRes.data ?? []).map((c) => ({
+    // 日誌「今日上工」名單上的每個人(主任本人上面已經算了)
+    ...(logsRes.data ?? []).flatMap((l) =>
+      crewOf(l.manpower).map((uid) => ({
+        user_id: uid,
+        case_id: (l.case_id as string | null) ?? null,
+        date: l.log_date as string,
+        kind: "crew" as const,
+      })),
+    ),
+    ...(clocksRes.data ?? []).filter((c) => c.event_type === "clock_in").map((c) => ({
       user_id: (c.user_id as string | null) ?? null,
       case_id: (c.case_id as string | null) ?? null,
       date: tpeDate(c.created_at as string),
@@ -123,6 +135,15 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     })),
   ];
   const evidence = buildEvidence(sources, (id) => caseLabelById.get(id));
+  // 打卡時間:上班卡 = 有來、下班卡 = 建議的加班小時(帶入時一起填,會計可改)
+  const clockDays = summarizeClocks(
+    (clocksRes.data ?? []).map((c) => ({
+      user_id: (c.user_id as string | null) ?? null,
+      event_type: c.event_type as string,
+      created_at: c.created_at as string,
+    })),
+    settings.work_rules,
+  );
 
   // 每天有哪些施工日誌(日誌上的出工人數 vs 點名在那個工地的人數)
   const logChecks: Record<string, LogCheck[]> = {};
@@ -211,6 +232,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
           .filter((c) => c.status === "active" || c.status === "paused")
           .map((c) => ({ id: c.id as string, label: c.name as string, code: (c.code as string | null) ?? null }))}
         evidence={evidence}
+        clockDays={clockDays}
         logChecks={logChecks}
         holidays={(holidaysRes.data ?? []) as Holiday[]}
         leaveMarks={leaveMarks}

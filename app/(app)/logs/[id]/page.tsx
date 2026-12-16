@@ -36,6 +36,7 @@ import { RevisionDiffRows } from "@/components/revision-diff";
 import { RevokeApprovalButton } from "./revoke-approval-button";
 import { formatProxyFiller } from "@/lib/leave-proxy";
 import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
+import { crewOf } from "@/lib/logs/crew";
 import {
   fetchWorkItemAncestry,
   groupWorkItemsByAncestor,
@@ -244,10 +245,13 @@ export default async function LogDetailPage({
     fetchWorkItemAncestry(supabase, workItemIds),
     // 編輯軌跡的編輯人:主任 / 代理人讀不到別人的 profile(RLS),embed 在他們那邊是空的
     // → 以前助理改過的地方,主任看到的編輯人是「已離職 / 未命名」
-    loadProfileNames(
-      ((revisionRows ?? []) as { editor_id: string | null }[]).map((r) => r.editor_id),
-    ),
+    loadProfileNames([
+      ...((revisionRows ?? []) as { editor_id: string | null }[]).map((r) => r.editor_id),
+      // 今日上工名單的姓名(同一個原因:主任讀不到別人的 profile)
+      ...crewOf(l.manpower),
+    ]),
   ]);
+  const crewNames = crewOf(l.manpower).map((uid) => editorNames.get(uid) ?? "已停用的帳號");
   const wiMap = new Map<string, WorkItemRow>();
   for (const [id, n] of ancestry) {
     wiMap.set(id, { id, name: n.name, unit: n.unit, tender_code: n.tender_code });
@@ -694,6 +698,13 @@ export default async function LogDetailPage({
 
       <Section title="二、外包人員及機具管理">
         <div className="space-y-5">
+          {/* 今日上工名單(2026-12):打卡自動勾 + 主任補,出勤登記頁拿來當線索 */}
+          {crewNames.length > 0 && (
+            <div className="rounded-md border border-border bg-surface px-4 py-3">
+              <p className="text-sm font-medium text-primary">今日上工 {crewNames.length} 人</p>
+              <p className="mt-1.5 text-sm text-muted-foreground">{crewNames.join("、")}</p>
+            </div>
+          )}
           {/* 點工:臨時人力,只請款不簽約 → 與出工人數分開列 */}
           {(!!l.manpower?.day_labor || !!l.manpower?.day_labor_note) && (
             <div className="rounded-md border border-border bg-surface px-4 py-3">

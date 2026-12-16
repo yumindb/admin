@@ -75,6 +75,7 @@ export const ACTION_LABELS: Record<string, string> = {
   saveLogAction: "儲存／送出施工日誌",
   deleteLogAction: "刪除日誌",
   loadCaseFormDataAction: "日誌表單切換案場",
+  loadCrewDataAction: "日誌表單載入上工名單",
   uploadPhotoAction: "上傳照片",
   deletePhotoAction: "刪除照片",
   refreshPhotoUrlsAction: "更新照片連結",
@@ -178,6 +179,7 @@ export const BACKGROUND_ACTIONS = new Set<string>([
   "getPendingCount",
   "nextPendingRedirect",
   "loadCaseFormDataAction",
+  "loadCrewDataAction",
   "listRegenTargetsAction",
   "redirectAfterImport",
 ]);

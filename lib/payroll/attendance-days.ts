@@ -158,14 +158,16 @@ export function formatDays(n: number): string {
  *   log    送出施工日誌的人(主任或代理人)→ 那天在那個案件
  *   report 送出現場回報的人 → 那天在那個案件
  *   clock  GPS 上班打卡 → 那天在那個案件
+ *   crew   施工日誌「今日上工」名單上的人(2026-12)→ 那天在那個案件
  * 點名頁把它變成一顆「＋ 許公館（日誌）」的按鈕,會計按了才算數 — 出勤是算薪水的依據,不替她決定。
  */
-export type EvidenceKind = "log" | "report" | "clock";
+export type EvidenceKind = "log" | "report" | "clock" | "crew";
 
 export const EVIDENCE_LABEL: Record<EvidenceKind, string> = {
   log: "日誌",
   report: "現場回報",
   clock: "打卡",
+  crew: "上工名單",
 };
 
 export type Evidence = { case_id: string; label: string; kinds: EvidenceKind[] };
@@ -208,4 +210,70 @@ export type LogCheck = {
 /** 這一天點名在某個案件的人數(半天也算 1 個人 — 日誌的出工是人頭數) */
 export function rollHeadcountAt(caseId: string, drafts: readonly DayDraft[]): number {
   return drafts.filter((d) => (d.days ?? 0) > 0 && d.sites.some((s) => s.case_id === caseId)).length;
+}
+
+/* ------------------------------------------------------------------ */
+/* 打卡時間 → 點名頁的預填(2026-12):上班卡 = 有來,下班卡 = 算加班         */
+/* ------------------------------------------------------------------ */
+
+export type ClockEventLite = { user_id: string | null; event_type: string; created_at: string };
+
+/** 某人某天的打卡:第一張上班卡、最後一張下班卡(台北時間 HH:MM),以及建議的加班小時 */
+export type ClockDay = {
+  in?: string;
+  out?: string;
+  /** 上下班卡都有才算;只有一張 = null(畫面標黃,讓會計自己判斷) */
+  otHours: number | null;
+};
+
+export type ClockRules = {
+  daily_hours: number;
+  /** 一天待超過幾小時才扣休息 */
+  auto_break_after_hours: number;
+  auto_break_minutes: number;
+};
+
+const tpeParts = (iso: string) => {
+  const d = new Date(iso);
+  return {
+    date: d.toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" }),
+    hm: d.toLocaleTimeString("en-GB", { timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hour12: false }),
+    ms: d.getTime(),
+  };
+};
+
+/**
+ * 建議的加班小時 = (最後下班 − 第一次上班 − 休息) − 每日正常工時,以 0.5 小時無條件捨去。
+ * 只是預填:會計看過、按儲存才算。跨午夜的晚班不在裕民的情境裡,下班卡算在它自己那天。
+ */
+export function suggestOtHours(inMs: number, outMs: number, rules: ClockRules): number {
+  if (!(outMs > inMs)) return 0;
+  let minutes = (outMs - inMs) / 60_000;
+  if (minutes / 60 > rules.auto_break_after_hours) minutes -= rules.auto_break_minutes;
+  const ot = minutes / 60 - rules.daily_hours;
+  return ot <= 0 ? 0 : normalizeOtHours(Math.floor(ot * 2) / 2);
+}
+
+/** 「人|日期」→ 那天的打卡摘要 */
+export function summarizeClocks(events: readonly ClockEventLite[], rules: ClockRules): Record<string, ClockDay> {
+  const acc: Record<string, { in?: { hm: string; ms: number }; out?: { hm: string; ms: number } }> = {};
+  for (const e of events) {
+    if (!e.user_id || (e.event_type !== "clock_in" && e.event_type !== "clock_out")) continue;
+    const p = tpeParts(e.created_at);
+    const slot = (acc[`${e.user_id}|${p.date}`] ??= {});
+    if (e.event_type === "clock_in") {
+      if (!slot.in || p.ms < slot.in.ms) slot.in = { hm: p.hm, ms: p.ms };
+    } else if (!slot.out || p.ms > slot.out.ms) {
+      slot.out = { hm: p.hm, ms: p.ms };
+    }
+  }
+  const out: Record<string, ClockDay> = {};
+  for (const [k, v] of Object.entries(acc)) {
+    out[k] = {
+      in: v.in?.hm,
+      out: v.out?.hm,
+      otHours: v.in && v.out && v.out.ms > v.in.ms ? suggestOtHours(v.in.ms, v.out.ms, rules) : null,
+    };
+  }
+  return out;
 }
