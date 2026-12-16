@@ -74,6 +74,11 @@ export type DailyLogManpower = {
   day_labor_accumulated?: number;
   /** 這些點工今天做什麼 — 請款時要有依據 */
   day_labor_note?: string;
+  /**
+   * 今日上工名單(2026-12):今天在這個工地上工的員工 id。打卡的人自動勾好、主任補漏;
+   * 出勤登記頁拿來當線索。點工沒有帳號,不在這裡。見 lib/logs/crew.ts
+   */
+  crew?: string[];
   subcontractors?: DailyLogSubcontractor[];
   machines?: DailyLogMachine[];
   /**

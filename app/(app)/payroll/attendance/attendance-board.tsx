@@ -20,6 +20,7 @@ import {
   toDraft,
   type AttendanceDay,
   type AttendanceSite,
+  type ClockDay,
   type DayDraft,
   type DayValue,
   type Evidence,
@@ -59,6 +60,7 @@ export function AttendanceBoard({
   holidays,
   leaveMarks,
   evidence = {},
+  clockDays = {},
   logChecks = {},
   roster,
   readOnly = false,
@@ -76,6 +78,8 @@ export function AttendanceBoard({
   leaveMarks: Record<string, string>;
   /** 「人|日期」→ 施工日誌 / 現場回報 / 打卡顯示他那天在哪個工地(只提示,按了才記) */
   evidence?: Record<string, Evidence[]>;
+  /** 「人|日期」→ 那天的打卡時間與建議加班(帶入時一起填) */
+  clockDays?: Record<string, ClockDay>;
   /** 日期 → 那天送出的施工日誌(對照出工人數) */
   logChecks?: Record<string, LogCheck[]>;
   roster: RosterRules;
@@ -245,7 +249,7 @@ export function AttendanceBoard({
     setEdits(next);
   }
 
-  /** 還沒點、但施工日誌 / 現場回報 / 打卡顯示有到工地的人 */
+  /** 還沒點、但施工日誌(含上工名單)/ 現場回報 / 打卡顯示有到工地的人 */
   const evidencePending = rosterPeople.filter(
     (p) => p.group === "site" && draftOf(p.id).days === null && (evidence[key(p.id, date)]?.length ?? 0) > 0,
   );
@@ -254,7 +258,14 @@ export function AttendanceBoard({
     const next = { ...edits };
     for (const p of evidencePending) {
       const ev = evidence[key(p.id, date)] ?? [];
-      next[p.id] = { ...draftOf(p.id), days: 1, sites: ev.map((e) => ({ case_id: e.case_id, label: e.label })) };
+      const clock = clockDays[key(p.id, date)];
+      next[p.id] = {
+        ...draftOf(p.id),
+        days: 1,
+        sites: ev.map((e) => ({ case_id: e.case_id, label: e.label })),
+        // 上下班卡都有 → 照打卡時間先填加班(會計可改);只有一張卡就不猜
+        otHours: clock?.otHours ?? 0,
+      };
     }
     setEdits(next);
   }
@@ -391,7 +402,7 @@ export function AttendanceBoard({
                   onClick={applyEvidence}
                   className="inline-flex h-9 items-center gap-1.5 rounded-md border border-accent/50 bg-accent/[0.06] px-3 text-sm text-accent transition-colors hover:bg-accent/10"
                 >
-                  <FileText className="size-4" /> 照日誌帶入 {evidencePending.length} 人
+                  <FileText className="size-4" /> 照日誌・打卡帶入 {evidencePending.length} 人
                 </button>
               )}
               {!readOnly && recorded < rosterPeople.length && (
@@ -433,6 +444,7 @@ export function AttendanceBoard({
                           dirty={dirtyIds.includes(p.id)}
                           leaveMark={leaveMarks[key(p.id, date)]}
                           evidence={evidence[key(p.id, date)]}
+                          clock={clockDays[key(p.id, date)]}
                           lastSites={lastSites.get(p.id)}
                           cases={siteOptions.cases}
                           readOnly={readOnly}
@@ -583,6 +595,7 @@ function PersonRow({
   dirty,
   leaveMark,
   evidence,
+  clock,
   lastSites,
   cases,
   readOnly,
@@ -593,6 +606,7 @@ function PersonRow({
   dirty: boolean;
   leaveMark?: string;
   evidence?: Evidence[];
+  clock?: ClockDay;
   lastSites?: AttendanceSite[];
   cases: CaseOpt[];
   readOnly: boolean;
@@ -628,6 +642,14 @@ function PersonRow({
             <span>{ROLE_SHORT[person.role] ?? person.role}</span>
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
           </div>
+          {clock && (
+            <div
+              className={`mt-0.5 whitespace-nowrap text-xs ${clock.otHours === null ? "text-warning-strong" : "text-muted-foreground"}`}
+              title={clock.otHours === null ? "只有一張卡：全天或半天、有沒有加班，請自己判斷" : "GPS 打卡時間"}
+            >
+              打卡 {clock.in ?? "？"}–{clock.out ?? "？"}
+            </div>
+          )}
         </div>
       </div>
 
@@ -668,7 +690,15 @@ function PersonRow({
           sites={draft.sites}
           cases={cases}
           hint={readOnly ? undefined : hint}
-          onAcceptHint={() => hint && onChange({ days: draft.days ?? 1, sites: hint.sites })}
+          onAcceptHint={() =>
+            hint &&
+            onChange({
+              days: draft.days ?? 1,
+              sites: hint.sites,
+              // 有完整的上下班卡、加班還沒填 → 一起帶入建議的加班時數
+              ...(draft.otHours === 0 && clock?.otHours ? { otHours: clock.otHours } : {}),
+            })
+          }
           onChange={(sites) => onChange({ sites })}
         />
       )}

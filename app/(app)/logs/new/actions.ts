@@ -1,5 +1,6 @@
 "use server";
 
+import { normalizeCrew } from "@/lib/logs/crew";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -118,6 +119,12 @@ export async function saveLogAction(payload: SaveLogPayload) {
   // 「本日無施工」(2026-09 業主要求):沒施工的日子也要送日誌走簽核,
   // 所以放行零工項;但反過來「標了無施工卻還帶工項」是矛盾資料,擋掉。
   const noWork = payload.manpower?.no_work === true;
+  // 今日上工名單:只留 uuid、去重(client 傳什麼都不直接信);沒勾人就不存這個鍵
+  {
+    const { crew: rawCrew, ...rest } = payload.manpower ?? {};
+    const crew = noWork ? [] : normalizeCrew(rawCrew);
+    payload = { ...payload, manpower: crew.length > 0 ? { ...rest, crew } : rest };
+  }
   if (noWork && hasContent) {
     return {
       ok: false,
