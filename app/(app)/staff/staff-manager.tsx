@@ -612,7 +612,8 @@ function StaffTable({
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        {/* 整張表不換行：欄位寬度不夠時整張表橫向捲動，不要把「啟用中」「改密碼」拆成兩行 */}
+        <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">姓名</th>
