@@ -101,13 +101,13 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
     },
     owner: {
       open: [
+        "ask",
         "logs",
         "field-reports",
         "dashboard",
         "cases",
         "approvals",
         "reports",
-        "ask",
         "leaves",
         "payroll-attendance",
         "payroll",

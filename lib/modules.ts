@@ -34,9 +34,11 @@ const REVIEWER: UserRole = "reviewer";
 const OWNER: UserRole = "owner";
 
 /** 分區(之後首頁卡片 / 導覽分組用) */
-export type ModuleZone = "field" | "office" | "hr" | "personal" | "system";
+/** ai = AI 助理(2026-12-16 Evelyn:Phil 會常用,獨立一區,不放在工務裡) */
+export type ModuleZone = "ai" | "field" | "office" | "hr" | "personal" | "system";
 
 export const ZONE_LABEL: Record<ModuleZone, string> = {
+  ai: "AI 助理",
   field: "工地現場",
   office: "工務管理",
   hr: "人事",
@@ -356,7 +358,7 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Sparkles",
     path: "/ask",
     desc: "用講的問系統：今天有哪些日誌等我核定、哪個工地沒送日誌、這個月各案叫了幾個點工。AI 只查不改，薪資與個資不提供給 AI。",
-    zone: "office",
+    zone: "ai",
     // 2026-12 第一版只開給核定人與系統管理者（docs/AI-ASSISTANT-DESIGN.md §11 A1）
     roles: [OWNER],
     systemAdmin: "also",

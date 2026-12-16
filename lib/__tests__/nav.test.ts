@@ -129,11 +129,13 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
   };
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣(核定人多一頁 AI 問答)", () => {
-    expect(hrefsByZone(navFor(plain("owner")))).toEqual({
-      ...MANAGER,
-      office: [...MANAGER.office, "/ask"],
-    });
+  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣(核定人最前面多一格獨立的 AI 問答)", () => {
+    const owner = navFor(plain("owner"));
+    expect(hrefsByZone(owner)).toEqual({ ai: ["/ask"], ...MANAGER });
+    expect(owner.zones.map((z) => z.key)).toEqual(["ai", "field", "office", "hr"]);
+    // 獨立一格:桌機上層直接連到 /ask,不是分區
+    expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });
+    expect(owner.zones.slice(1).every((z) => !z.standalone)).toBe(true);
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual(MANAGER);
     expect(navFor(plain("owner")).flat).toBe(false);
   });
@@ -179,7 +181,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
 
   it("系統管理者多一個「系統」分區;不認得的角色什麼都沒有", () => {
     const nav = navFor(plain("owner", { systemAdmin: true }));
-    expect(nav.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "系統"]);
+    expect(nav.zones.map((z) => z.label)).toEqual(["AI 問答", "現場", "工務", "人事", "系統"]);
     expect(hrefsByZone(nav).system).toEqual(["/system"]);
 
     const unknown = navFor(plain("unknown_role", { proxyActive: true }));
@@ -223,10 +225,10 @@ describe("導覽列:名稱與紅色數字", () => {
 });
 
 describe("導覽列:手機底部是常用 4 格＋全部", () => {
-  it("每個角色都是 4 格再加「全部」(全部功能頁)", () => {
+  it("每個角色都是 4 格再加「全部」(全部功能頁);核定人有 AI 問答,多一格", () => {
     for (const role of Object.keys(MOBILE_TABS)) {
       const tabs = navFor(plain(role)).mobileTabs;
-      expect(tabs.length, role).toBe(5);
+      expect(tabs.length, role).toBe(role === "owner" ? 6 : 5);
       expect(tabs.at(-1), role).toEqual({
         href: ALL_MODULES_PATH,
         label: MOBILE_ALL_LABEL,
@@ -243,9 +245,20 @@ describe("導覽列:手機底部是常用 4 格＋全部", () => {
   it("核定人與辦公室助理前三格順序一樣;待辦數字跟電腦同一個", () => {
     const owner = navFor(plain("owner", { approvalsBadge: 3, leavesBadge: 2 })).mobileTabs;
     const office = navFor(plain("office_staff")).mobileTabs;
-    expect(owner.slice(0, 3).map((t) => t.href)).toEqual(["/dashboard", "/approvals", "/cases"]);
+    expect(owner.map((t) => t.href)).toEqual([
+      "/dashboard",
+      "/approvals",
+      "/ask",
+      "/cases",
+      "/logs",
+      ALL_MODULES_PATH,
+    ]);
+    expect(owner[2]).toMatchObject({ label: "AI 問答", icon: "sparkles" });
     expect(office.slice(0, 3).map((t) => t.href)).toEqual(["/dashboard", "/approvals", "/cases"]);
     expect(owner[1].badge).toBe(3);
+    // AI 問答的權限被關掉 → 那一格就不在
+    const noAsk = navFor(plain("owner"), [{ perm_key: "mod.ask", effect: "deny" }]).mobileTabs;
+    expect(noAsk.map((t) => t.href)).not.toContain("/ask");
     expect(office[1]).not.toHaveProperty("badge");
   });
 });

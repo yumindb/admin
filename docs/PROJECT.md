@@ -214,6 +214,9 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - **手機底部**（`MOBILE_TABS`）：每個角色最常用的 4 格（現場人員代理期間多一格「日誌」）＋最後一格「全部」→ `/home`。
   其餘的頁都從「全部」進去。格子上可以帶紅色數字（待核定／待審核、請假待簽）。
 - 「請假」在清單上的 `zone` 從「個人」改成「人事」（Evelyn 2026-12-10），所以「全部功能」頁的請假卡片也排在人事那一組。
+- **AI 問答獨立一格**（Evelyn 2026-12-16：「以後 Phil 會很常用」，不收在工務底下）：清單上自己一個分區 `ai`（全名「AI 助理」），
+  排在所有分區最前面。`STANDALONE_ZONES` 裡的分區桌機上層直接是那一頁的連結（帶亮紅銅星星圖示、後面一條細線），沒有第二排；
+  手機底部核定人在「待核定」後面多一格「AI 問答」（有 `mod.ask` 才出現，那時是 5 格＋全部）。「全部功能」頁也是第一組。
 - 還沒收進來的：薪資、報表頁面裡自己的那一排分頁（等於第三層）維持原樣。
 
 `lib/__tests__/fixtures/nav-baseline.json` 是 48 種組合（角色 × 代理 × 薪資權限 × 系統管理者…）的基準，`nav.test.ts` 逐一比對 —
@@ -259,6 +262,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 > 設計全文在 `docs/AI-ASSISTANT-DESIGN.md`（本機草稿，未進 repo）的 A1。這裡只寫「現在的系統」。
 
 - **誰能用**：功能清單 `ask`（`mod.ask`）— 核定人＋系統管理者（`systemAdmin: "also"`）。其他角色在「全部功能」頁看到上鎖的卡片，打網址 404。
+- **入口**：導覽列最前面獨立一格「AI 問答」（2026-12-16 從「工務」拉出來，見上方「導覽列」）；手機底部核定人第三格。
 - **怎麼運作**：`/ask` 聊天畫面 → `POST /api/ask`（NDJSON 串流）→ `lib/ask/run.ts` 的工具迴圈（Anthropic Messages API，`claude-opus-5-5`，effort medium，最多 10 輪查詢）。
   查詢工具三個（`lib/ask/tools.ts`）：`query_rows`（查列）、`aggregate`（分組統計，最多掃 20,000 列）、`case_progress`（案件累計進度，用跟案件頁同一個 `computeCaseProgress`）。
 - **只查不改、看不到的就問不到**：工具一律用**提問者本人的 Supabase client** 跑，RLS 照常生效；

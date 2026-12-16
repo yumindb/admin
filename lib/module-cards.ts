@@ -75,7 +75,7 @@ export type ModuleCardsInput = {
 };
 
 /** 分區的顯示順序 */
-export const ZONE_ORDER: readonly ModuleZone[] = ["field", "office", "hr", "personal", "system"];
+export const ZONE_ORDER: readonly ModuleZone[] = ["ai", "field", "office", "hr", "personal", "system"];
 
 /**
  * 卡片上最多列幾個子頁,其餘算進「＋N」(2026-12-09)。
