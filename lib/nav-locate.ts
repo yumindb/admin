@@ -15,6 +15,8 @@ export type NavZone = {
   /** 導覽列上的分區名稱(現場 / 工務 / 人事 / 系統) */
   label: string;
   pages: NavPage[];
+  /** 自己就是一格(只有一頁):桌機上層直接連到那一頁、帶圖示,沒有第二排 */
+  standalone?: true;
 };
 
 /**

@@ -77,6 +77,7 @@ export type ModuleCardsInput = {
 
 /** 分區的顯示順序 */
 export const ZONE_ORDER: readonly ModuleZone[] = [
+  "ai",
   "field",
   "office",
   "hr",

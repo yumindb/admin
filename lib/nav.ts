@@ -51,18 +51,25 @@ export type NavResult = {
 };
 
 /** 導覽列上的分區(「個人」不在導覽列:消息、我的帳號在右上角) */
-export const NAV_ZONE_ORDER = ["field", "office", "hr", "finance", "system"] as const satisfies
+export const NAV_ZONE_ORDER = ["ai", "field", "office", "hr", "finance", "system"] as const satisfies
   readonly ModuleZone[];
 export type NavZoneKey = (typeof NAV_ZONE_ORDER)[number];
 
 /** 導覽列上的分區名稱(兩個字;全部功能頁用 ZONE_LABEL 的全名) */
 export const ZONE_NAV_LABEL: Record<NavZoneKey, string> = {
+  ai: "AI 問答",
   field: "現場",
   office: "工務",
   hr: "人事",
   finance: "財務",
   system: "系統",
 };
+
+/**
+ * 只有一頁、自己就是一格的分區(2026-12-16):桌機上層直接是那一頁的連結(帶圖示),
+ * 點了不會出現第二排。AI 問答 Phil 會常用,不收在「工務」底下。
+ */
+export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["ai"]);
 
 /** 全部的頁不超過這個數字 → 桌機不分層 */
 export const FLAT_MAX = 6;
@@ -90,6 +97,8 @@ type Slot = {
  * 一格 = 功能清單裡的一頁;沒有那一頁權限的人看不到那一格。
  */
 export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
+  // AI 問答(2026-12-13 上線,12-16 獨立成一區):只有核定人與系統管理者
+  ai: [{ path: "/ask" }],
   field: [
     { path: "/attendance" },
     // 現場人員平常沒有日誌入口;請假代理期間才出現,名稱寫「代理日誌」
@@ -110,8 +119,6 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/cases" },
     { path: "/approvals/history" },
     { path: "/reports" },
-    // AI 問答(2026-12-13):只有核定人與系統管理者
-    { path: "/ask" },
   ],
   hr: [
     // 請假歸人事(2026-12-10 Evelyn 定)
@@ -149,6 +156,8 @@ export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
   owner: [
     { path: "/dashboard", label: "首頁", icon: "home" },
     { path: "/approvals", label: "待核定", icon: "check", badge: "approvals" },
+    // 有 AI 問答權限才出現(那時核定人是 5 格＋全部)
+    { path: "/ask", label: "AI 問答", icon: "sparkles" },
     { path: "/cases", label: "案件", icon: "folder" },
     { path: "/logs", label: "日誌", icon: "file" },
   ],
@@ -214,7 +223,10 @@ export function buildNav(input: NavInput): NavResult {
       if (!input.perms.has(modPerm(m.key))) continue;
       pages.push({ href: m.path, label: m.short ?? m.title });
     }
-    if (pages.length > 0) zones.push({ key: zone, label: ZONE_NAV_LABEL[zone], pages });
+    if (pages.length === 0) continue;
+    const navZone: NavZone = { key: zone, label: ZONE_NAV_LABEL[zone], pages };
+    if (STANDALONE_ZONES.has(zone)) navZone.standalone = true;
+    zones.push(navZone);
   }
   const total = zones.reduce((n, z) => n + z.pages.length, 0);
 
