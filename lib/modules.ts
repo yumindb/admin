@@ -378,11 +378,10 @@ export const MODULES: readonly ModuleDef[] = [
     title: "AI 問答",
     icon: "Sparkles",
     path: "/ask",
-    desc: "用講的問系統：今天有哪些日誌等我核定、哪個工地沒送日誌、這個月各案叫了幾個點工。AI 只查不改，薪資與個資不提供給 AI。",
+    desc: "用講的問系統、叫它準備要做的事：哪些日誌等我核定、把這份退回、下載月報。都要你按確認才執行，薪資與個資不提供給 AI。",
     zone: "ai",
-    // 2026-12 第一版只開給核定人與系統管理者（docs/AI-ASSISTANT-DESIGN.md §11 A1）
+    // 只開給核定人（2026-12-18 Evelyn：「目前只能讓老闆身分用」；原本系統管理者也可以）。頁面另外在 lib/ask/access.ts 擋角色
     roles: [OWNER],
-    systemAdmin: "also",
   },
   {
     key: "payroll-attendance",

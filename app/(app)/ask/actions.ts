@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { hasPerm } from "@/lib/perms/server";
+import { canUseAsk } from "@/lib/ask/access";
 import { setFeedback } from "@/lib/ask/store";
 
 /**
@@ -17,7 +17,7 @@ const Input = z.object({
 export async function setAskFeedbackAction(turnId: string, feedback: 1 | -1 | null) {
   const actor = await tryGetActor();
   if (!actor) return { ok: false as const, error: "請先登入" };
-  if (!(await hasPerm(actor, "mod.ask"))) return { ok: false as const, error: "沒有使用 AI 問答的權限" };
+  if (!(await canUseAsk(actor))) return { ok: false as const, error: "沒有使用 AI 問答的權限" };
   const parsed = Input.safeParse({ turnId, feedback });
   if (!parsed.success) return { ok: false as const, error: "格式不對" };
   const ok = await setFeedback(parsed.data.turnId, actor.id, parsed.data.feedback);

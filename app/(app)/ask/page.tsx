@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getActor } from "@/lib/auth/require-role";
-import { hasPerm } from "@/lib/perms/server";
+import { canUseAsk } from "@/lib/ask/access";
 import { askConfigured } from "@/lib/ask/run";
 import { AskTableMissingError, loadBudget, spentThisCycle } from "@/lib/ask/store";
 import { NextStepHint } from "@/components/next-step-hint";
@@ -8,7 +8,7 @@ import { AskChat } from "./ask-chat";
 
 /**
  * AI 問答（2026-12 第一版，docs/AI-ASSISTANT-DESIGN.md §11 A1）。
- * 只開給有 mod.ask 的人（核定人＋系統管理者）；其他人打網址是 404。
+ * 只開給核定人（2026-12-18 起系統管理者不再額外開放，lib/ask/access.ts）；其他人打網址是 404。
  * AI 不改資料，工具用提問者本人的權限查資料庫（lib/ask/）。
  * 要做事時 AI 只放確認卡（附標單開新案 tender-attachment.ts；其他 action-cards.ts），使用者按了才走原本的 server action。
  */
@@ -31,7 +31,7 @@ const SUGGESTIONS = [
 
 export default async function AskPage() {
   const actor = await getActor();
-  if (!(await hasPerm(actor, "mod.ask"))) notFound();
+  if (!(await canUseAsk(actor))) notFound();
 
   const configured = askConfigured();
   let tableReady = true;

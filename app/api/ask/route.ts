@@ -1,7 +1,7 @@
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { hasPerm } from "@/lib/perms/server";
+import { canUseAsk } from "@/lib/ask/access";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { buildSystemBlocks, contextPreamble } from "@/lib/ask/prompt";
@@ -31,7 +31,7 @@ import {
  *   {type:"done", turnId, answer, status, costUsd}
  *   {type:"error", message}
  *
- * 守門順序：登入 → 有 mod.ask → 伺服器設好金鑰 → 這個人沒有別題在跑 → 這串沒超過題數 → 這個月沒超過預算。
+ * 守門順序：登入 → 核定人且有 mod.ask（lib/ask/access.ts）→ 伺服器設好金鑰 → 這個人沒有別題在跑 → 這串沒超過題數 → 這個月沒超過預算。
  * 工具用提問者本人的 Supabase client（RLS 照常），紀錄用 service role 寫 ask_turns。
  */
 
@@ -54,7 +54,7 @@ function jsonError(status: number, message: string) {
 export async function POST(request: Request) {
   const actor = await tryGetActor();
   if (!actor) return jsonError(401, "請先登入");
-  if (!(await hasPerm(actor, "mod.ask"))) return jsonError(403, "沒有使用 AI 問答的權限");
+  if (!(await canUseAsk(actor))) return jsonError(403, "沒有使用 AI 問答的權限");
   if (!askConfigured()) return jsonError(503, "AI 問答還沒設定好（伺服器少了 Claude API 金鑰）");
 
   let body: z.infer<typeof BodySchema>;

@@ -278,17 +278,6 @@
   "field_assistant|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -331,7 +320,7 @@
         ]
       }
     ],
-    "flat": false,
+    "flat": true,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -362,17 +351,6 @@
   },
   "field_assistant|admin=true|proxy=false|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -417,7 +395,7 @@
         ]
       }
     ],
-    "flat": false,
+    "flat": true,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -448,17 +426,6 @@
   },
   "field_assistant|admin=true|proxy=true|badges=0,0": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -542,17 +509,6 @@
   },
   "field_assistant|admin=true|proxy=true|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -1002,17 +958,6 @@
   "site_supervisor|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -1112,17 +1057,6 @@
   },
   "site_supervisor|admin=true|proxy=false|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -1226,17 +1160,6 @@
   "site_supervisor|admin=true|proxy=true|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -1336,17 +1259,6 @@
   },
   "site_supervisor|admin=true|proxy=true|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -1864,17 +1776,6 @@
   "office_staff|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -1986,17 +1887,6 @@
   },
   "office_staff|admin=true|proxy=false|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -2113,17 +2003,6 @@
   "office_staff|admin=true|proxy=true|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -2235,17 +2114,6 @@
   },
   "office_staff|admin=true|proxy=true|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -2646,17 +2514,6 @@
   "reviewer|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -2705,7 +2562,7 @@
         ]
       }
     ],
-    "flat": false,
+    "flat": true,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2736,17 +2593,6 @@
   },
   "reviewer|admin=true|proxy=false|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -2797,7 +2643,7 @@
         ]
       }
     ],
-    "flat": false,
+    "flat": true,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2830,17 +2676,6 @@
   "reviewer|admin=true|proxy=true|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -2889,7 +2724,7 @@
         ]
       }
     ],
-    "flat": false,
+    "flat": true,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2920,17 +2755,6 @@
   },
   "reviewer|admin=true|proxy=true|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "field",
         "label": "現場",
@@ -2981,7 +2805,7 @@
         ]
       }
     ],
-    "flat": false,
+    "flat": true,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -4078,17 +3902,6 @@
   "unknown_role|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "system",
         "label": "系統",
         "pages": [
@@ -4104,17 +3917,6 @@
   },
   "unknown_role|admin=true|proxy=false|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "system",
         "label": "系統",
@@ -4132,17 +3934,6 @@
   "unknown_role|admin=true|proxy=true|badges=0,0": {
     "zones": [
       {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
-      {
         "key": "system",
         "label": "系統",
         "pages": [
@@ -4158,17 +3949,6 @@
   },
   "unknown_role|admin=true|proxy=true|badges=3,2": {
     "zones": [
-      {
-        "key": "ai",
-        "label": "AI 問答",
-        "pages": [
-          {
-            "href": "/ask",
-            "label": "AI 問答"
-          }
-        ],
-        "standalone": true
-      },
       {
         "key": "system",
         "label": "系統",
