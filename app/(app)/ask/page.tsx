@@ -9,8 +9,8 @@ import { AskChat } from "./ask-chat";
 /**
  * AI 問答（2026-12 第一版，docs/AI-ASSISTANT-DESIGN.md §11 A1）。
  * 只開給有 mod.ask 的人（核定人＋系統管理者）；其他人打網址是 404。
- * AI 只查不改，工具用提問者本人的權限查資料庫（lib/ask/）。
- * 例外：附標單開新案 — AI 只放確認卡，使用者按了才走 createCaseAction 建案（lib/ask/tender-attachment.ts）。
+ * AI 不改資料，工具用提問者本人的權限查資料庫（lib/ask/）。
+ * 要做事時 AI 只放確認卡（附標單開新案 tender-attachment.ts；其他 action-cards.ts），使用者按了才走原本的 server action。
  */
 
 export const dynamic = "force-dynamic";
@@ -25,6 +25,8 @@ const SUGGESTIONS = [
   "還有哪些未簽約的臨時項目？",
   "哪些案子一個月內要到期？",
   "今天誰請假？",
+  "把等我核定的日誌整理一下，沒問題的我一次簽",
+  "有哪些假單等我簽？",
 ];
 
 export default async function AskPage() {
@@ -48,8 +50,8 @@ export default async function AskPage() {
       <div className="mb-4">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">AI 問答</h1>
         <p className="mt-1.5 text-base text-muted-foreground">
-          直接用講的問系統裡的資料。AI 只會查、不會改任何東西；薪資與個資不提供給 AI。
-          附上標單，AI 會幫你把新案件的資料填好，你確認後按「建立案件」才會建。
+          直接用講的問系統裡的資料，也可以叫它做事：退回日誌、簽假單、改案件、記合約外項目、追加合約、下載報表。
+          AI 只會把要做的事整理成一張確認卡，你看過按下去才會執行；施工日誌的簽名還是你自己簽。薪資與個資不提供給 AI。
         </p>
       </div>
 

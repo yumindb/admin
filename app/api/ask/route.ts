@@ -27,6 +27,7 @@ import {
  *   {type:"step_start"|"step_end", …}          正在查什麼、查到什麼（給人看的進度）
  *   {type:"text", delta}                       回答一段一段出來
  *   {type:"proposal", proposal}                建案確認卡（AI 不建案，使用者按了才建）
+ *   {type:"card", card}                        其他確認卡（退回日誌、假單、改案件…；lib/ask/action-cards.ts）
  *   {type:"done", turnId, answer, status, costUsd}
  *   {type:"error", message}
  *
@@ -128,6 +129,7 @@ export async function POST(request: Request) {
           toolContext: {
             hasAttachment: Boolean(body.attachment),
             canCreateCase: CASE_CREATOR_ROLES.has(actor.role),
+            actor: { id: actor.id, role: actor.role },
           },
           onEvent: (e: AskEvent) => send(e),
           signal: request.signal,

@@ -59,6 +59,7 @@ export function BatchApprovalsList({
   role,
   stampUrl,
   officeEditedIds,
+  initialSelected,
 }: {
   logs: LogRow[];
   stage: ApprovalStage;
@@ -67,13 +68,15 @@ export function BatchApprovalsList({
   stampUrl?: string | null;
   /** 送出後被辦公室助理改過的日誌 id — 列表掛「經助理修改」標籤 */
   officeEditedIds?: string[];
+  /** 一進來就勾好的日誌(AI 問答整理的批簽,?select=) */
+  initialSelected?: string[];
 }) {
   const officeEdited = useMemo(
     () => new Set(officeEditedIds ?? []),
     [officeEditedIds],
   );
   const router = useRouter();
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(initialSelected ?? []));
   const [showModal, setShowModal] = useState(false);
   // 強制處理 modal:點到哪份日誌就跳出
   const [forceTarget, setForceTarget] = useState<LogRow | null>(null);

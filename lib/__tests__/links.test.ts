@@ -25,6 +25,7 @@ describe("links", () => {
     expect(links.logsOfCase(id)).toBe(`/logs?case=${id}`);
 
     expect(links.approval(id)).toBe(`/approvals/${id}`);
+    expect(links.approvalsPreselect([id, id])).toBe(`/approvals?select=${id},${id}`);
 
     expect(links.fieldReport(id)).toBe(`/field-reports/${id}`);
     expect(links.fieldReportEdit(id)).toBe(`/field-reports/${id}?edit=1`);

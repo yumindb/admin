@@ -16,10 +16,13 @@ import {
   runAggregate,
   runQueryRows,
 } from "./query";
+import { CARD_TOOLS, CARD_TOOL_LABEL, prepareCard, type ActionCard, type CardActor } from "./action-cards";
 
 /**
  * AI 問答的工具清單（全部用提問者本人的 Supabase client 跑）。
  * 查詢類全部唯讀；propose_new_case 也不寫資料 — 只在畫面上放一張建案確認卡，建不建由使用者按（tender-attachment.ts）。
+ * 2026-12-16 起多了一批確認卡工具（action-cards.ts）：退回日誌、假單、改案件、合約外與追加合約、批簽整理、下載。
+ * 一樣只放卡片，按下去走原本的 server action。
  *
  * ⚠ 順序與內容要固定：工具定義是 prompt 快取前綴的一部分，順序一變快取就失效。
  */
@@ -147,6 +150,7 @@ export const ASK_TOOLS: Anthropic.Beta.BetaTool[] = [
       additionalProperties: false,
     },
   },
+  ...CARD_TOOLS,
 ];
 
 const optText = (max: number) =>
@@ -179,8 +183,8 @@ export const CaseProposalInput = z
 
 export type CaseProposal = z.infer<typeof CaseProposalInput>;
 
-/** 工具執行時的情境（這一題有沒有附標單、這個人能不能開案） */
-export type AskToolContext = { hasAttachment: boolean; canCreateCase: boolean };
+/** 工具執行時的情境（這一題有沒有附標單、這個人能不能開案、提問者是誰 — 確認卡要先檢查他能不能做） */
+export type AskToolContext = { hasAttachment: boolean; canCreateCase: boolean; actor?: CardActor };
 
 const CaseProgressInput = z
   .object({ case_ids: z.array(z.string().uuid()).max(30).nullish() })
@@ -195,6 +199,8 @@ export type ToolOutcome = {
   rows?: number;
   /** propose_new_case 成功時：要畫在畫面上的建案確認卡 */
   proposal?: CaseProposal;
+  /** 其他確認卡工具成功時：要畫在畫面上的卡片 */
+  card?: ActionCard;
 };
 
 const TABLE_LABEL: Record<string, string> = {
@@ -219,7 +225,7 @@ export function toolStartLabel(name: string, input: unknown): string {
   if (name === "aggregate") return `統計${what || "資料"}`;
   if (name === "case_progress") return "算案件進度";
   if (name === "propose_new_case") return "準備建案確認卡";
-  return name;
+  return CARD_TOOL_LABEL[name] ?? name;
 }
 
 async function caseProgress(
@@ -329,6 +335,12 @@ export async function runAskTool(
         summary: `建案確認卡：${parsed.data.name}`,
         proposal: parsed.data,
       };
+    }
+    if (name in CARD_TOOL_LABEL) {
+      if (!ctx.actor) return fail("沒有提問者資訊，不能準備確認卡");
+      const r = await prepareCard(supabase, ctx.actor, name, rawInput);
+      if (!r.ok) return fail(r.error);
+      return { content: JSON.stringify(r.aiNote), isError: false, summary: r.summary, card: r.card };
     }
     return fail(`沒有這個工具：${name}`);
   } catch (err) {

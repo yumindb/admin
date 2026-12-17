@@ -98,6 +98,67 @@ export async function updateCaseAction(
   redirect(links.case(caseId));
 }
 
+const PatchCaseSchema = z
+  .object({
+    caseId: z.string().uuid(),
+    name: z.string().trim().min(1, "案件名稱必填").max(200).optional(),
+    code: z.string().trim().max(60).optional(),
+    company: z.enum(COMPANIES, { message: "請選擇承接公司" }).optional(),
+    location: z.string().trim().max(200).optional(),
+    client: z.string().trim().max(120).optional(),
+    started_at: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式錯誤"), z.literal("")]).optional(),
+    expected_end: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式錯誤"), z.literal("")]).optional(),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+
+export type PatchCaseInput = z.input<typeof PatchCaseSchema>;
+
+/**
+ * 只改幾個欄位、不跳頁（AI 問答的「修改案件」確認卡用，2026-12-16）。
+ * 跟 updateCaseAction 同一套角色與欄位規則；差別是只更新有帶的欄位（座標不在這裡改），成功回 ok 而不是 redirect。
+ */
+export async function patchCaseAction(
+  input: PatchCaseInput,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await requireRole(["office_staff", "owner"]);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
+  }
+  const parsed = PatchCaseSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式錯誤" };
+  const { caseId, ...fields } = parsed.data;
+
+  const update: Record<string, string | null> = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if (v === undefined) continue;
+    // 可清空的欄位空字串存 null(跟 updateCaseAction 一致);name / company 不會是空的(schema 擋)
+    update[k] = v === "" ? null : v;
+  }
+  if (Object.keys(update).length === 0) return { ok: false, error: "沒有要改的欄位" };
+
+  const supabase = await createClient();
+  if ("started_at" in update || "expected_end" in update) {
+    const { data: cur } = await supabase
+      .from("cases")
+      .select("started_at, expected_end")
+      .eq("id", caseId)
+      .maybeSingle();
+    const start = "started_at" in update ? update.started_at : (cur?.started_at as string | null);
+    const end = "expected_end" in update ? update.expected_end : (cur?.expected_end as string | null);
+    if (start && end && end < start) return { ok: false, error: "預計完工日早於開工日" };
+  }
+
+  const { data: rows, error } = await supabase.from("cases").update(update).eq("id", caseId).select("id");
+  if (error) return { ok: false, error: wrapDbError(error, "儲存失敗").message };
+  if (!rows || rows.length === 0) return { ok: false, error: "找不到這個案件，或沒有權限修改" };
+
+  revalidatePath("/cases");
+  revalidatePath(links.case(caseId));
+  return { ok: true };
+}
+
 const DeleteCaseSchema = z.object({
   caseId: z.string().uuid(),
 });

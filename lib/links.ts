@@ -40,6 +40,8 @@ export const links = {
   /* ---------- 簽核 ---------- */
   /** 某份日誌的簽核頁(審核 / 核定 / 加簽共用) */
   approval: (logId: string) => `/approvals/${logId}`,
+  /** 待簽清單，先勾好這幾份(AI 問答整理好的批簽;id 以逗號分隔) */
+  approvalsPreselect: (logIds: string[]) => `/approvals?select=${logIds.join(",")}`,
 
   /* ---------- 現場回報 ---------- */
   fieldReport: (reportId: string) => `/field-reports/${reportId}`,

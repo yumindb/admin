@@ -117,6 +117,7 @@ export const ACTION_LABELS: Record<string, string> = {
   // 案件 / 工項 / 合約
   createCaseAction: "新增案件",
   updateCaseAction: "修改案件資料",
+  patchCaseAction: "修改案件資料（AI 確認卡）",
   deleteCaseAction: "刪除案件",
   setCaseStatusAction: "變更案件狀態",
   getCloseChecklistAction: "結案前檢查",

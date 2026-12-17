@@ -43,7 +43,13 @@ const PAGE_COPY: Record<
   },
 };
 
-export default async function ApprovalsPage() {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function ApprovalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ select?: string }>;
+}) {
   const supabase = await createClient();
   // layout 已載過(cache 命中),不重打 auth server
   const actor = await tryGetActor();
@@ -74,6 +80,14 @@ export default async function ApprovalsPage() {
 
   const stage = STAGE_FOR_ROLE[role];
   if (!stage) redirect("/logs");
+
+  // ?select=id,id… — AI 問答整理好要批簽的那幾份,進來先勾好(links.approvalsPreselect)
+  const { select } = await searchParams;
+  const preselect = (select ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => UUID_RE.test(s))
+    .slice(0, 100);
 
   const query = supabase
     .from("daily_logs")
@@ -163,6 +177,7 @@ export default async function ApprovalsPage() {
           role={role!}
           stampUrl={stampUrl}
           officeEditedIds={officeEditedIds}
+          initialSelected={preselect.filter((id) => list.some((l) => l.id === id))}
         />
       )}
     </div>

@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SystemBlock } from "./prompt";
 import { ASK_TOOLS, runAskTool, toolStartLabel, type AskToolContext, type CaseProposal } from "./tools";
+import type { ActionCard } from "./action-cards";
 
 /**
  * AI 問答的工具迴圈（Messages API ＋ 自己的工具）。
@@ -49,7 +50,8 @@ export type AskEvent =
   | { type: "step_start"; id: string; label: string }
   | { type: "step_end"; id: string; summary: string; isError: boolean }
   | { type: "text"; delta: string }
-  | { type: "proposal"; proposal: CaseProposal };
+  | { type: "proposal"; proposal: CaseProposal }
+  | { type: "card"; card: ActionCard };
 
 export type AskRunResult = {
   answer: string;
@@ -199,6 +201,7 @@ export async function runAsk(opts: {
         const outcome = await runAskTool(opts.supabase, tu.name, tu.input, toolContext);
         opts.onEvent({ type: "step_end", id, summary: outcome.summary, isError: outcome.isError });
         if (outcome.proposal) opts.onEvent({ type: "proposal", proposal: outcome.proposal });
+        if (outcome.card) opts.onEvent({ type: "card", card: outcome.card });
         steps.push({
           tool: tu.name,
           label,

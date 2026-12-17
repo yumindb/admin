@@ -19,9 +19,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { parseAnswer, type Inline } from "@/lib/ask/markdown";
 import type { CaseProposal } from "@/lib/ask/tools";
+import type { ActionCard } from "@/lib/ask/action-card-types";
 import { importableCount, summarizeTender, type ParsedTender } from "@/lib/ask/tender-attachment";
 import { setAskFeedbackAction } from "./actions";
 import { CaseProposalCard } from "./case-proposal-card";
+import { ActionCardView } from "./action-cards";
 
 type Step = { id: string; label: string; summary?: string; isError?: boolean; done: boolean };
 /** 附在輸入框上的標單（瀏覽器端解析好的） */
@@ -39,6 +41,8 @@ type Turn = {
   attachment?: Attachment;
   /** AI 放的建案確認卡（最新一張） */
   proposal?: CaseProposal;
+  /** AI 放的其他確認卡（退回日誌、假單、改案件…），照順序 */
+  cards?: ActionCard[];
 };
 
 const MAX_TENDER_BYTES = 10 * 1024 * 1024;
@@ -274,6 +278,9 @@ export function AskChat({
             case "proposal":
               patch(key, (t) => (t.attachment ? { ...t, proposal: ev.proposal as CaseProposal } : t));
               break;
+            case "card":
+              patch(key, (t) => ({ ...t, cards: [...(t.cards ?? []), ev.card as ActionCard] }));
+              break;
             case "done":
               patch(key, (t) => ({
                 ...t,
@@ -392,6 +399,7 @@ export function AskChat({
                     onCreated={(caseId) => markCreated(t.attachment!.id, caseId)}
                   />
                 )}
+                {t.cards?.map((c) => <ActionCardView key={c.id} card={c} />)}
                 {t.status === "error" && (
                   <p className="mt-2 flex items-start gap-2 text-sm text-danger-strong">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
