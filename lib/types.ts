@@ -410,7 +410,8 @@ export type AppMessageEvent =
   | "log_revoked" // 撤回核定
   | "log_edited" // 送出後被修改(含退回改完重送)
   | "leave_proxy_assigned" // 被指定為請假代理人(migration-2.43)
-  | "leave_proxy_ended"; // 請假代理取消(假單取消 / 退回、換人)
+  | "leave_proxy_ended" // 請假代理取消(假單取消 / 退回、換人)
+  | "payslip_ready"; // 月結鎖定 → 薪資單可以看了(migration-2.50)
 
 export type AppMessage = {
   id: string;

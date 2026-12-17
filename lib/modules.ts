@@ -305,6 +305,19 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "payslip",
+    title: "我的薪資單",
+    short: "薪資單",
+    icon: "ReceiptText",
+    path: "/payslip",
+    desc: "看自己每個月的薪資明細：出勤天數、加班費、加減項、勞健保、實領。會計結算鎖定後才會出現。",
+    // 2026-12-17 D4。核定人、審閱人通常不在點名名單上(沒有薪資單),所以不放入口;頁面不擋任何登入者
+    zone: "hr",
+    roles: [FIELD, SUP, OFFICE],
+    alsoOpenTo: [REVIEWER, OWNER],
+    note: "只看得到自己的、而且是已結算鎖定的月份（資料庫規則 pay_slips_self_read）。",
+  },
+  {
     key: "messages",
     title: "消息",
     icon: "Bell",

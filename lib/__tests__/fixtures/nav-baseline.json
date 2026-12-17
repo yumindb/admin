@@ -26,6 +26,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       }
@@ -87,6 +91,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       }
@@ -151,6 +159,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       }
@@ -221,6 +233,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       }
@@ -297,6 +313,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       },
@@ -311,7 +331,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -379,6 +399,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       },
@@ -393,7 +417,7 @@
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -464,6 +488,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       },
@@ -555,6 +583,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           }
         ]
       },
@@ -654,6 +686,10 @@
             "label": "請假"
           },
           {
+            "href": "/payslip",
+            "label": "薪資單"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           }
@@ -739,6 +775,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/schedule",
@@ -828,6 +868,10 @@
             "label": "請假"
           },
           {
+            "href": "/payslip",
+            "label": "薪資單"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           }
@@ -913,6 +957,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/schedule",
@@ -1011,6 +1059,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/schedule",
@@ -1121,6 +1173,10 @@
             "badge": 2
           },
           {
+            "href": "/payslip",
+            "label": "薪資單"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           }
@@ -1227,6 +1283,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/schedule",
@@ -1337,6 +1397,10 @@
             "badge": 2
           },
           {
+            "href": "/payslip",
+            "label": "薪資單"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           }
@@ -1432,6 +1496,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/payroll/attendance",
@@ -1534,6 +1602,10 @@
             "badge": 2
           },
           {
+            "href": "/payslip",
+            "label": "薪資單"
+          },
+          {
             "href": "/payroll/attendance",
             "label": "出勤登記"
           },
@@ -1631,6 +1703,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/payroll/attendance",
@@ -1731,6 +1807,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/payroll/attendance",
@@ -1841,6 +1921,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/payroll/attendance",
@@ -1964,6 +2048,10 @@
             "badge": 2
           },
           {
+            "href": "/payslip",
+            "label": "薪資單"
+          },
+          {
             "href": "/payroll/attendance",
             "label": "出勤登記"
           },
@@ -2082,6 +2170,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/payroll/attendance",
@@ -2203,6 +2295,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/payslip",
+            "label": "薪資單"
           },
           {
             "href": "/payroll/attendance",

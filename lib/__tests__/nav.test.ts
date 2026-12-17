@@ -136,7 +136,11 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     // 獨立一格:桌機上層直接連到 /ask,不是分區
     expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });
     expect(owner.zones.slice(1).every((z) => !z.standalone)).toBe(true);
-    expect(hrefsByZone(navFor(plain("office_staff")))).toEqual(MANAGER);
+    // 助理多一格「薪資單」(D4;核定人通常不在點名名單上,沒有薪資單)
+    expect(hrefsByZone(navFor(plain("office_staff")))).toEqual({
+      ...MANAGER,
+      hr: ["/leaves", "/payslip", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
+    });
     expect(navFor(plain("owner")).flat).toBe(false);
   });
 
@@ -167,12 +171,12 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(denied).finance).toBeUndefined();
   });
 
-  it("工地主任:三區 9 頁", () => {
+  it("工地主任:三區 10 頁", () => {
     const nav = navFor(plain("site_supervisor"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
       office: ["/cases", "/approvals/history", "/reports"],
-      hr: ["/leaves", "/schedule"],
+      hr: ["/leaves", "/payslip", "/schedule"],
     });
     expect(nav.flat).toBe(false);
   });
@@ -187,11 +191,11 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(nav.flat).toBe(true);
   });
 
-  it("現場人員:4 頁,不分層;當請假代理人的期間多一格「代理日誌」", () => {
+  it("現場人員:5 頁,不分層;當請假代理人的期間多一格「代理日誌」", () => {
     const nav = navFor(plain("field_assistant"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/field-reports", "/my-cases"],
-      hr: ["/leaves"],
+      hr: ["/leaves", "/payslip"],
     });
     expect(nav.flat).toBe(true);
 

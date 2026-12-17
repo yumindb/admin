@@ -69,6 +69,8 @@ create policy ask_turns_self_read on public.ask_turns
 -- 2. role_perm_defaults：補上現在功能清單的列（多了 owner 的 mod.ask）
 --    只補不刪：財務分支（2.49）已在測試站寫了 ('owner','mod.finance')，這支若先清空整張表會把它刪掉。
 --    這次功能清單沒有拿掉任何權限，所以不需要刪舊列；之後真的要拿掉權限的那一支再寫 delete。
+--    2026-12-17 合併 D4 薪資單（main 上的 migration-2.50）進 test 時補了三列 mod.payslip：
+--    測試只比對「編號最大」那一支的種子，test 分支上最大的是這支。2.50 已在測試站套過，重跑這支也只是 on conflict 略過。
 -- --------------------------------------------------------------------------
 
 -- 種子(由 lib/modules.ts 的 rolePermPairs() 產生;測試會比對這一段)
@@ -83,6 +85,7 @@ select v.role::public.user_role, v.perm_key
     ('field_assistant', 'mod.leaves'),
     ('field_assistant', 'mod.messages'),
     ('field_assistant', 'mod.my-cases'),
+    ('field_assistant', 'mod.payslip'),
     ('office_staff', 'approvals.history'),
     ('office_staff', 'cases.manage'),
     ('office_staff', 'mod.account'),
@@ -95,6 +98,7 @@ select v.role::public.user_role, v.perm_key
     ('office_staff', 'mod.messages'),
     ('office_staff', 'mod.payroll'),
     ('office_staff', 'mod.payroll-attendance'),
+    ('office_staff', 'mod.payslip'),
     ('office_staff', 'mod.reports'),
     ('office_staff', 'mod.schedule'),
     ('office_staff', 'mod.staff'),
@@ -142,6 +146,7 @@ select v.role::public.user_role, v.perm_key
     ('site_supervisor', 'mod.logs'),
     ('site_supervisor', 'mod.messages'),
     ('site_supervisor', 'mod.my-cases'),
+    ('site_supervisor', 'mod.payslip'),
     ('site_supervisor', 'mod.reports'),
     ('site_supervisor', 'mod.schedule')
   ) as v(role, perm_key)
