@@ -36,7 +36,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
   // 改 lib/modules.ts 的 roles 時這裡會失敗 — 提醒:這是不是你要每個人在首頁看到的樣子
   const expected: Record<UserRole, { open: string[]; locked: string[] }> = {
     field_assistant: {
-      open: ["my-cases", "field-reports", "attendance", "leaves", "messages", "account"],
+      open: ["my-cases", "field-reports", "attendance", "leaves", "payslip", "messages", "account"],
       locked: [
         "dashboard",
         "cases",
@@ -59,6 +59,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "approvals", // 沒有「簽核」,但有底下的「我簽過的」
         "reports",
         "leaves",
+        "payslip",
         "schedule",
         "messages",
         "account",
@@ -74,6 +75,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "approvals",
         "reports",
         "leaves",
+        "payslip",
         "payroll-attendance",
         "payroll",
         "staff",
@@ -90,6 +92,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "my-cases",
         "field-reports",
         "attendance",
+        "payslip", // 核定人、審閱人通常不在點名名單上 → 沒有入口(頁面本身不擋)
         "reports",
         "payroll-attendance",
         "payroll",
@@ -114,7 +117,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "account",
         "roadmap",
       ],
-      locked: ["my-cases", "attendance"],
+      locked: ["my-cases", "attendance", "payslip"],
     },
   };
 

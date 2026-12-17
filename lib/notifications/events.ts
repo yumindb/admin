@@ -741,3 +741,31 @@ export async function notifyFieldReportCreated(reportId: string): Promise<void> 
     }),
   });
 }
+
+/**
+ * 月結鎖定 → 站內消息給這個月有薪資單的每個人(D4,2026-12-17)。
+ * 只發站內消息、不發 LINE:不吃官方帳號額度,也不把薪資的事推到手機通知上。
+ * 內文不放金額(消息列表、鈴鐺預覽都看得到內文)。
+ * 重新開啟後再鎖一次 → 標題寫「已更新」,讓看過的人知道數字可能變了。
+ */
+export async function messagePayslipReady(input: {
+  runId: string;
+  month: string;
+  userIds: string[];
+  actorId: string;
+  updated: boolean;
+}): Promise<void> {
+  const m = Number(input.month.slice(5));
+  await createAppMessages({
+    eventType: "payslip_ready",
+    profileIds: input.userIds,
+    actorId: input.actorId,
+    relatedId: input.runId,
+    dedupe: false,
+    title: input.updated ? `${m} 月薪資單已更新` : `${m} 月薪資單可以看了`,
+    body: input.updated
+      ? `會計重新結算了 ${m} 月的薪水，點進來看最新的明細。`
+      : `會計已經結算 ${m} 月的薪水，點進來看你的明細。`,
+    link: links.payslip(input.month),
+  });
+}

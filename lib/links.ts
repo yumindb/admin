@@ -62,6 +62,8 @@ export const links = {
   payrollAttendance: (month: string, view?: "month") =>
     view ? `/payroll/attendance?month=${month}&view=${view}` : `/payroll/attendance?month=${month}`,
   payrollHolidays: (year: number | string) => `/payroll/holidays?year=${year}`,
+  /** 員工自己的薪資單;不帶月份 = 最新一張 */
+  payslip: (month?: string) => (month ? `/payslip?month=${month}` : "/payslip"),
 
   /* ---------- 報表 ---------- */
   /** 出勤報表:某個案件,或某個人的一段日期 */

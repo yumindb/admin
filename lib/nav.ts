@@ -112,6 +112,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
   hr: [
     // 請假歸人事(2026-12-10 Evelyn 定)
     { path: "/leaves", badge: "leaves" },
+    // 員工自己的薪資單(D4,2026-12-17)
+    { path: "/payslip" },
     { path: "/payroll/attendance" },
     { path: "/payroll" },
     { path: "/staff" },

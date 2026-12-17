@@ -105,6 +105,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.leaves",
       "mod.messages",
       "mod.my-cases",
+      "mod.payslip",
     ],
     site_supervisor: [
       "approvals.history",
@@ -118,6 +119,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.logs",
       "mod.messages",
       "mod.my-cases",
+      "mod.payslip",
       "mod.reports",
       "mod.schedule",
     ],
@@ -134,6 +136,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.messages",
       "mod.payroll",
       "mod.payroll-attendance",
+      "mod.payslip",
       "mod.reports",
       "mod.schedule",
       "mod.staff",
