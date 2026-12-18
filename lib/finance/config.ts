@@ -13,7 +13,7 @@ export const FINANCE_PERM = "mod.finance";
  * 程式檔放在 finance-app bucket 的同名資料夾(scripts/finance-upload-app.mjs 上傳)。
  * 換版 = 先把新版上傳到新的資料夾,再改這一行;舊資料夾留著,隨時可以改回來。
  */
-export const FINANCE_APP_VERSION = "phil-2026-12-07";
+export const FINANCE_APP_VERSION = "phil-2026-12-17";
 
 export const FINANCE_APP_BUCKET = "finance-app";
 export const FINANCE_ASSET_BUCKET = "finance-assets";
@@ -22,7 +22,7 @@ export const FINANCE_ASSET_BUCKET = "finance-assets";
 export const FINANCE_API_BASE = "/api/finance";
 
 /**
- * 他的程式會讀寫的集合(app.js 2026-12-07 版用到的全部)。
+ * 他的程式會讀寫的集合(app.js 2026-12-07 版用到的全部;2026-12-17 版沒有新增)。
  * 清單以外的一律拒絕:寫錯字不會默默多出一個集合;他哪天加了新的集合,
  * scripts/finance-upload-app.mjs 上傳新版時會先列出來。
  */

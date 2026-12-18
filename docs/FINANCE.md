@@ -19,7 +19,7 @@ Phil 自己做了一套財務系統（純前端：`index.html`、`style.css`、`
 
 | 東西 | 位置 | 進不進 repo |
 |---|---|---|
-| Phil 的程式檔 | 測試站 private bucket `finance-app/<版本>/`（目前 `phil-2026-12-07/`） | **不進**（repo 是公開的；他的 `app.js` 裡寫死了真實案場名稱、公司統編、聯絡人） |
+| Phil 的程式檔 | 測試站 private bucket `finance-app/<版本>/`（目前 `phil-2026-12-17/`；`phil-2026-12-07/` 留著可以改回去） | **不進**（repo 是公開的；他的 `app.js` 裡寫死了真實案場名稱、公司統編、聯絡人） |
 | Phil 的原始交接包 | Evelyn 本機 `D:\Evelyn\yumin\裕民現有資料\財務系統_交接包\`（自己是一個 git repo，標籤 = 版本） | 不進；**不要改裡面的檔** |
 | 轉接層（取代他的 `storage.js`） | `public/finance-adapter.js` | 進（我們寫的，裡面沒有資料） |
 | 伺服器端 | `lib/finance/`、`app/api/finance/*`、`app/(app)/finance/page.tsx` | 進 |
@@ -60,7 +60,7 @@ Phil 自己做了一套財務系統（純前端：`index.html`、`style.css`、`
 | `use("downloads")`：`save(name, blob)` | 瀏覽器直接下載 | ✅ |
 | `use("user")`：`id()`、`profiles(ids)` | 裕民登入的那個人；姓名來自 `profiles.full_name` | ✅ |
 | `use("sample")`（拍照辨識單據） | **沒接**，回 `null` — 他的程式遇到 `null` 會跳過辨識，照片照樣存成附件，欄位自己填 | ❌ 之後再說 |
-| `fetch("data/ar.json")` | 沒有這個檔。2026-12-07 版沒有任何按鈕會走到這一行 | — |
+| `fetch("data/ar.json")` | 沒有這個檔。2026-12-07、12-17 版都沒有任何按鈕會走到這一行 | — |
 
 對不對得上有測試釘住：`lib/__tests__/finance-adapter.test.ts` 把轉接層丟進假的瀏覽器環境，後面接一個規則跟資料庫函式一樣的假伺服器。
 
