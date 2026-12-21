@@ -33,7 +33,7 @@ export function AdminHeader({ active, systemAdmin }: { active: AdminTab; systemA
     <div className="mb-5">
       <h1 className="text-2xl font-semibold text-primary md:text-3xl">管理員後台</h1>
       <nav
-        className="mt-3 flex gap-x-6 overflow-x-auto border-b border-border [scrollbar-width:none]"
+        className="mt-3 flex gap-x-4 overflow-x-auto md:gap-x-6 border-b border-border [scrollbar-width:none]"
         aria-label="管理員後台"
       >
         {TABS.filter((t) => !t.systemAdminOnly || systemAdmin).map((t) => (

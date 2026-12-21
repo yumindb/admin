@@ -412,7 +412,7 @@ export const MODULES: readonly ModuleDef[] = [
       {
         key: "payroll.money",
         label: "薪資金額",
-        desc: "看與改薪資金額：每個人的薪制、加減項、勞健保，做月結與重新開啟。核定人預設就有；辦公室助理要核定人在人員管理勾「可處理薪資」。",
+        desc: "看與改薪資金額：每個人的薪制、加減項、勞健保，做月結與重新開啟。核定人預設就有，也可以開給辦公室助理。",
         roles: [OWNER],
         wired: true,
         grant: { by: [OWNER], to: [OFFICE] },

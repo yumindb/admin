@@ -121,6 +121,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "finance",
         "messages",
         "account",
+        "admin",
         "roadmap",
       ],
       locked: ["my-cases", "attendance", "payslip"],

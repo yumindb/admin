@@ -64,6 +64,9 @@ export type LoginRow = { id: number | string; attempted_at: string; success: boo
 /** 按了但不算「做了一件事」:背景動作、看版次紀錄;登入另外由 login_attempts 提供 */
 const SKIP_ACTIONS = new Set<string>([...BACKGROUND_ACTIONS, "loadChangelogAction", "loginAction"]);
 
+/** detail 已經把事情講完的操作:底下的欄位變化不用再列一次 */
+const SELF_DESCRIBED = new Set(["setPersonPermAction"]);
+
 /** 一次操作最多列幾行內容(整批匯入會一次改上千筆) */
 export const MAX_LINES = 40;
 
@@ -160,7 +163,10 @@ export function buildEvents(input: {
       action: actionText(r.action_name),
       target: parseTarget(target) ? target : null,
       targetText: null,
-      lines: [...(r.detail ? [r.detail] : []), ...changeLines(mine, input.personName)],
+      lines: [
+        ...(r.detail ? [r.detail] : []),
+        ...(r.detail && SELF_DESCRIBED.has(r.action_name ?? "") ? [] : changeLines(mine, input.personName)),
+      ],
       problem:
         (r.request_id && blockedBy.get(r.request_id)) || (r.status === "error" ? "系統發生錯誤" : null),
     });

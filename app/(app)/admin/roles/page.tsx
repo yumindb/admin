@@ -52,7 +52,7 @@ export default async function AdminRolesPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <AdminHeader active="roles" systemAdmin={systemAdmin} />
-      <div className="overflow-x-auto rounded-md border border-border bg-card">
+      <div className="relative overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[600px] table-fixed border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-muted-foreground">
@@ -80,7 +80,7 @@ export default async function AdminRolesPage() {
                       colSpan={roles.length + 1}
                       className="border-b border-divider bg-background px-4 py-1.5 text-left text-xs font-medium text-accent"
                     >
-                      {ZONE_LABEL[zone]}
+                      <span className="sticky left-4">{ZONE_LABEL[zone]}</span>
                     </th>
                   </tr>
                   {modules.flatMap((m) => PERMS.filter((p) => p.module === m.key).map(row))}

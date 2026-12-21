@@ -314,13 +314,17 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -389,13 +393,17 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/attendance",
@@ -466,6 +474,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -550,6 +562,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1020,6 +1036,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -1120,6 +1140,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1222,6 +1246,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -1322,6 +1350,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1850,6 +1882,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -1964,6 +2000,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -2076,6 +2116,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -2190,6 +2234,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -2556,13 +2604,17 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2637,13 +2689,17 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2718,13 +2774,17 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2799,13 +2859,17 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2925,6 +2989,16 @@
           {
             "href": "/finance",
             "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
           }
         ]
       }
@@ -3057,6 +3131,16 @@
             "label": "財務系統"
           }
         ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          }
+        ]
       }
     ],
     "flat": false,
@@ -3184,6 +3268,16 @@
           {
             "href": "/finance",
             "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
           }
         ]
       }
@@ -3314,6 +3408,16 @@
           {
             "href": "/finance",
             "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
           }
         ]
       }
@@ -3450,6 +3554,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3591,6 +3699,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -3729,6 +3841,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3870,6 +3986,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -3938,6 +4058,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -3953,6 +4077,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3970,6 +4098,10 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -3985,6 +4117,10 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/admin",
+            "label": "管理員後台"
+          },
           {
             "href": "/system",
             "label": "系統監控"

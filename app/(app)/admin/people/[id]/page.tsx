@@ -25,11 +25,9 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
     systemAdmin: person.systemAdmin,
   });
   const roleLabel = ROLE_LABEL[person.role] ?? person.role;
-  // 整頁都是同一個原因不能改(自己的、不是核定人…)→ 講一次就好
+  // 整頁都不能改(自己的、不是核定人)→ 講一次就好,不要每列重複
   const pageLock =
-    adjustable.length > 0 && adjustable.every((r) => r.locked !== null && r.locked === adjustable[0].locked)
-      ? adjustable[0].locked
-      : null;
+    actor.id === person.id ? "不能調整自己的權限。" : actor.role !== "owner" ? "只有核定人可以調整，這裡只能看。" : null;
 
   return (
     <div className="mx-auto max-w-6xl">

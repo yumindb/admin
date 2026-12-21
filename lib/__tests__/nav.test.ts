@@ -129,15 +129,16 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
   };
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多一區「財務」", () => {
+  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」「系統」兩區", () => {
     const owner = navFor(plain("owner"));
     expect(hrefsByZone(owner)).toEqual({
       ai: ["/ask"],
       ...MANAGER,
       office: [...MANAGER.office, "/bid"],
       finance: ["/finance"],
+      system: ["/admin"],
     });
-    expect(owner.zones.map((z) => z.key)).toEqual(["ai", "field", "office", "hr", "finance"]);
+    expect(owner.zones.map((z) => z.key)).toEqual(["ai", "field", "office", "hr", "finance", "system"]);
     // 獨立一格:桌機上層直接連到 /ask,不是分區
     expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });
     expect(owner.zones.slice(1).every((z) => !z.standalone)).toBe(true);
@@ -215,10 +216,12 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(proxy.flat).toBe(true);
   });
 
-  it("系統管理者多一個「系統」分區;不認得的角色什麼都沒有", () => {
+  it("系統管理者的「系統」分區多一頁系統監控;不認得的角色什麼都沒有", () => {
     const nav = navFor(plain("owner", { systemAdmin: true }));
     expect(nav.zones.map((z) => z.label)).toEqual(["AI 問答", "現場", "工務", "人事", "財務", "系統"]);
-    expect(hrefsByZone(nav).system).toEqual(["/system"]);
+    expect(hrefsByZone(nav).system).toEqual(["/admin", "/system"]);
+    // 不是核定人的系統管理者也有這一區
+    expect(hrefsByZone(navFor(plain("office_staff", { systemAdmin: true }))).system).toEqual(["/admin", "/system"]);
 
     const unknown = navFor(plain("unknown_role", { proxyActive: true }));
     expect(unknown.zones).toEqual([]);
@@ -393,6 +396,7 @@ describe("導覽列:現在在哪一區、哪一頁(locate)", () => {
     expect(locate(zones, "/payroll/close")).toEqual({ zone: "hr", href: "/payroll" });
     expect(locate(zones, "/logs/new")).toEqual({ zone: "field", href: "/logs" });
     expect(locate(zones, "/system/timeline/abc")).toEqual({ zone: "system", href: "/system" });
+    expect(locate(zones, "/admin/people/abc")).toEqual({ zone: "system", href: "/admin" });
   });
 
   it("不在任何一區的頁(全部功能、消息、我的帳號)→ 沒有第二層", () => {
