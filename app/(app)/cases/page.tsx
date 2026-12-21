@@ -35,7 +35,7 @@ const PHOTO_PREVIEW_MAX = 4;
 // 但網頁不會直接掛 — 顯示 banner 提醒管理員「該升級分頁了」。
 const CASE_HARD_LIMIT = 200;
 
-type Search = Promise<{ all?: string; q?: string }>;
+type Search = Promise<{ status?: string; q?: string }>;
 
 export default async function CasesOverviewPage({
   searchParams,
@@ -43,7 +43,8 @@ export default async function CasesOverviewPage({
   searchParams: Search;
 }) {
   const params = await searchParams;
-  const showAll = params.all === "1";
+  // 狀態只有清單上那一排在選。預設「進行中」,這時不撈結案的(省下它們的日誌與工項)
+  const withClosed = params.status === "closed" || params.status === "all";
   const q = (params.q ?? "").trim();
   const isSearching = q.length > 0;
 
@@ -58,7 +59,7 @@ export default async function CasesOverviewPage({
     actor?.role === "office_staff" || actor?.role === "owner";
 
   // 1) 案件:
-  //    - 預設只 active + paused(進行中),showAll=1 才撈 closed
+  //    - 預設只撈 active + paused,選「結案」「全部」才撈 closed
   //    - 有 q 關鍵字時:跨「全部狀態」搜尋(連結案都查得到),仍 hard-limit 200 筆
   //    - closed 案件通常 90% 的列表時間都不需要看,排除掉就大幅減少後續日誌與工項的撈取量
   let caseQuery = supabase
@@ -73,12 +74,20 @@ export default async function CasesOverviewPage({
     caseQuery = caseQuery.or(
       `name.ilike.${pattern},code.ilike.${pattern},location.ilike.${pattern},client.ilike.${pattern}`,
     );
-  } else if (!showAll) {
+  } else if (!withClosed) {
     caseQuery = caseQuery.in("status", ["active", "paused"]);
   }
-  const [{ data: cases, error }, limits] = await Promise.all([
+  const [{ data: cases, error }, limits, { data: tallyRows }] = await Promise.all([
     caseQuery,
     loadAlertThresholds(supabase),
+    // 每個狀態、每間公司各幾件:沒撈進來的結案案件也要數得到,不然「結案」永遠是 0
+    fetchAllRows((from, to) =>
+      supabase
+        .from("cases")
+        .select("id, status, company")
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
   ]);
   const caseIds = (cases ?? []).map((c) => c.id as string);
   const hitLimit = (cases ?? []).length >= CASE_HARD_LIMIT;
@@ -166,6 +175,8 @@ export default async function CasesOverviewPage({
   const weekAgo = new Date(now);
   weekAgo.setDate(weekAgo.getDate() - 7);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  // 上面的數字卡只算沒結案的,切換狀態時數字才不會跟著跳
+  const closedIds = new Set(allCases.filter((c) => c.status === "closed").map((c) => c.id));
   let weekLogCount = 0;
   let monthOvertimeCount = 0;
 
@@ -174,6 +185,7 @@ export default async function CasesOverviewPage({
     const s = statsByCase.get(log.case_id);
     if (!s) continue;
     s.logCount += 1;
+    const inKpi = !closedIds.has(log.case_id);
     // 舊資料相容:legacy jsonb 內的 free-form 合約外/未簽約 也計入(避免雙重計算的話可省略)
     s.extraCount += ((log.extra_items ?? []) as DailyLogExtraItem[]).length;
     const unsigned = (log.unsigned_items ?? []) as DailyLogUnsignedItem[];
@@ -181,7 +193,7 @@ export default async function CasesOverviewPage({
 
     // log_date 是 YYYY-MM-DD 字串;轉成 Date 比對
     const logDate = log.log_date ? new Date(log.log_date) : null;
-    if (logDate && !Number.isNaN(logDate.getTime())) {
+    if (inKpi && logDate && !Number.isNaN(logDate.getTime())) {
       if (logDate >= weekAgo) weekLogCount += 1;
       if (logDate >= monthStart) {
         for (const u of unsigned) {
@@ -279,32 +291,6 @@ export default async function CasesOverviewPage({
         </div>
       )}
 
-      {!isSearching && (
-        <div className="mb-4 flex items-center justify-end gap-3 text-sm">
-          {showAll ? (
-            <>
-              <span className="text-muted-foreground">顯示全部（含已結案）</span>
-              <Link
-                href="/cases"
-                className="text-accent underline-offset-2 hover:underline"
-              >
-                只看進行中
-              </Link>
-            </>
-          ) : (
-            <>
-              <span className="text-muted-foreground">只看進行中</span>
-              <Link
-                href="/cases?all=1"
-                className="text-accent underline-offset-2 hover:underline"
-              >
-                顯示全部（含已結案）
-              </Link>
-            </>
-          )}
-        </div>
-      )}
-
       {error && (
         <p className="mb-4 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
           載入失敗：{error.message}
@@ -314,6 +300,11 @@ export default async function CasesOverviewPage({
       <CasesOverviewList
         cases={allCases}
         statsMap={statsRecord}
+        tally={
+          isSearching
+            ? allCases
+            : ((tallyRows ?? []) as Pick<Case, "id" | "status" | "company">[])
+        }
         behindGapPp={limits.behind_gap_pp}
         searching={isSearching}
       />

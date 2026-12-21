@@ -39,10 +39,10 @@ const STATUS_LABEL: Record<CaseStatus, { label: string; cls: string }> = {
 };
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
-  { key: "all", label: "全部" },
   { key: "active", label: "進行中" },
   { key: "paused", label: "暫停" },
   { key: "closed", label: "結案" },
+  { key: "all", label: "全部" },
 ];
 
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
@@ -54,11 +54,14 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 
 export function CasesOverviewList({
   cases,
+  tally,
   statsMap,
   behindGapPp,
   searching,
 }: {
   cases: Case[];
+  /** 所有案件的狀態與公司,只用來算標籤上的數字(cases 平常不含結案的) */
+  tally: Pick<Case, "id" | "status" | "company">[];
   statsMap: Record<string, CaseStats>;
   /** 落後幾個百分點算「落後」(提醒設定) */
   behindGapPp: number;
@@ -73,7 +76,9 @@ export function CasesOverviewList({
     const v = sp.get("status");
     return v === "active" || v === "paused" || v === "closed" || v === "all"
       ? v
-      : "all";
+      : searching
+        ? "all"
+        : "active";
   })();
   const sortKey: SortKey = (() => {
     const v = sp.get("sort");
@@ -122,7 +127,7 @@ export function CasesOverviewList({
   const companies = useMemo(() => {
     const seen = new Set<string>();
     const out: string[] = [];
-    for (const c of cases) {
+    for (const c of tally) {
       const v = (c.company ?? "").trim();
       if (!v) continue;
       if (seen.has(v)) continue;
@@ -130,7 +135,7 @@ export function CasesOverviewList({
       out.push(v);
     }
     return out;
-  }, [cases]);
+  }, [tally]);
 
   function buildHref(params: {
     status?: StatusFilter;
@@ -141,7 +146,8 @@ export function CasesOverviewList({
     const status = params.status ?? statusFilter;
     const sort = params.sort ?? sortKey;
     const filter = params.filter !== undefined ? params.filter : extraFilter;
-    if (status === "all") next.delete("status");
+    // 沒寫 = 進行中;有搜尋字的網址,沒寫 = 全部(伺服器會連結案的一起找),所以要寫明
+    if (status === "active" && !next.get("q")) next.delete("status");
     else next.set("status", status);
     if (sort === "recent") next.delete("sort");
     else next.set("sort", sort);
@@ -213,13 +219,20 @@ export function CasesOverviewList({
     }
   });
 
-  // status tab 數字依 byCompany 計算(在當前公司 tab 內的)
+  // 狀態標籤的數字:現在這間公司裡各幾件
+  const tallyInCompany = tally.filter(
+    (c) => companyFilter === "all" || (c.company ?? "") === companyFilter,
+  );
   const statusCounts: Record<StatusFilter, number> = {
-    all: byCompany.length,
-    active: byCompany.filter((c) => c.status === "active").length,
-    paused: byCompany.filter((c) => c.status === "paused").length,
-    closed: byCompany.filter((c) => c.status === "closed").length,
+    all: tallyInCompany.length,
+    active: tallyInCompany.filter((c) => c.status === "active").length,
+    paused: tallyInCompany.filter((c) => c.status === "paused").length,
+    closed: tallyInCompany.filter((c) => c.status === "closed").length,
   };
+  // 公司標籤的數字依現在選的狀態
+  const tallyInStatus = tally.filter(
+    (c) => statusFilter === "all" || c.status === statusFilter,
+  );
 
   return (
     <>
@@ -232,12 +245,12 @@ export function CasesOverviewList({
           <div className="flex flex-wrap items-center gap-2">
             <CompanyPill
               label="全部"
-              count={cases.length}
+              count={tallyInStatus.length}
               active={companyFilter === "all"}
               onClick={() => setCompanyInUrl("all")}
             />
             {companies.map((co) => {
-              const count = cases.filter((c) => (c.company ?? "") === co).length;
+              const count = tallyInStatus.filter((c) => (c.company ?? "") === co).length;
               return (
                 <CompanyPill
                   key={co}
@@ -357,7 +370,7 @@ export function CasesOverviewList({
       )}
 
       {!sorted.length ? (
-        cases.length === 0 && !q ? (
+        tally.length === 0 && !q ? (
           <EmptyState />
         ) : (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
