@@ -127,6 +127,7 @@ describe("角色預設權限(現況快照)", () => {
       "approvals.history",
       "cases.manage",
       "mod.account",
+      "mod.accounts",
       "mod.approvals",
       "mod.cases",
       "mod.dashboard",
@@ -158,6 +159,7 @@ describe("角色預設權限(現況快照)", () => {
       "field-reports.create",
       "logs.write",
       "mod.account",
+      "mod.accounts",
       "mod.admin",
       "mod.approvals",
       "mod.ask",
@@ -193,8 +195,8 @@ describe("角色預設權限(現況快照)", () => {
     expect(roleDefaultPerms(undefined)).toEqual([]);
   });
 
-  it("系統管理者名單帶來的權限:系統監控 + 看預計時程 + 管理員後台", () => {
-    expect([...SYSTEM_ADMIN_PERMS].sort()).toEqual(["mod.admin", "mod.roadmap", "mod.system"]);
+  it("系統管理者名單帶來的權限:系統監控 + 看預計時程 + 管理員後台 + 帳號管理", () => {
+    expect([...SYSTEM_ADMIN_PERMS].sort()).toEqual(["mod.accounts", "mod.admin", "mod.roadmap", "mod.system"]);
   });
 });
 

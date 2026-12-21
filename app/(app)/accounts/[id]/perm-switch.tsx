@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { PermChoice } from "@/lib/admin/perm-view";
-import { setPersonPermAction } from "../../actions";
+import { setPersonPermAction } from "@/app/(app)/admin/actions";
 
 const TEXT = (c: PermChoice) => (c === "grant" ? "開通" : c === "deny" ? "關閉" : "照角色");
 

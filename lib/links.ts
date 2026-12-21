@@ -87,9 +87,9 @@ export const links = {
   /** 某一版投標估價的畫面(放在 iframe 裡;version 例 yumin-2026-12-20) */
   bidApp: (version: string) => `/api/bid/app/${version}/index`,
 
-  /* ---------- 管理員後台 ---------- */
+  /* ---------- 帳號管理 ---------- */
   /** 某個人的權限 */
-  adminPerson: (userId: string) => `/admin/people/${userId}`,
+  adminPerson: (userId: string) => `/accounts/${userId}`,
 
   /* ---------- 系統監控 ---------- */
   /** 某個人的使用足跡 */

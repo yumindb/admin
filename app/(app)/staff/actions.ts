@@ -1,360 +1,229 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { links } from "@/lib/links";
-import { noteActivity } from "@/lib/monitor/server";
-import { after } from "next/server";
 import { z } from "zod";
-import { createServiceClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
-import { usernameSchema, usernameToEmail } from "@/lib/auth/username";
-import { CATEGORY_KEYS } from "@/lib/notifications/prefs";
+import { requireRole, type Actor } from "@/lib/auth/require-role";
+import { noteActivity } from "@/lib/monitor/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
-import {
-  STAFF_RULE_MESSAGE,
-  canAssignRole,
-  canChangeRole,
-  canResetPassword,
-  canToggleActive,
-  type StaffTarget,
-} from "@/lib/staff/manage-rules";
-import type { StaffActionResult } from "./types";
+import { setAccountActive } from "@/lib/staff/account-active";
+import { JOB_ROLES, LINK_BLOCK_MESSAGE, linkBlock } from "@/lib/staff/employees";
+import { createServiceClient } from "@/lib/supabase/server";
 
 /**
- * 共用 tryGetActor:本機驗 JWT、而且會擋「已停用」的帳號 —
- * 以前這裡自己 getUser() + 撈 profile,沒看 is_active,停用的助理在 token 過期前
- * (最長 1 小時)還能新增 / 重設別人的帳號。
+ * 人員管理(人事)— 員工資料。登入帳號的事在 app/(app)/accounts/actions.ts。
+ * employees 沒有寫入 policy,一律在這裡驗過角色再用 service role 寫。
  */
-async function requireManager() {
-  const actor = await tryGetActor();
-  if (!actor) return { ok: false as const, error: "未登入" };
-  if (actor.role !== "office_staff" && actor.role !== "owner") {
-    return { ok: false as const, error: "只有辦公室助理或核定人可以管理人員" };
-  }
-  return { ok: true as const, currentUserId: actor.id, role: actor.role };
-}
+export type EmployeeActionResult = { ok: true; id: string } | { ok: false; error: string };
 
-/**
- * 要動的那個人現在的角色與薪資旗標(service role 讀)。
- * can_manage_payroll 是 migration-2.40 的欄位;欄位不存在的環境退回只讀角色、旗標當 false。
- */
-async function loadTarget(
-  admin: ReturnType<typeof createServiceClient>,
-  userId: string,
-): Promise<StaffTarget | null> {
-  const full = await admin
-    .from("profiles")
-    .select("role, can_manage_payroll")
-    .eq("id", userId)
-    .maybeSingle();
-  if (!full.error) {
-    if (!full.data) return null;
-    const row = full.data as { role: string; can_manage_payroll?: boolean | null };
-    return { role: row.role, canManagePayroll: row.can_manage_payroll === true };
-  }
-  const basic = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (basic.error || !basic.data) return null;
-  return { role: (basic.data as { role: string }).role, canManagePayroll: false };
-}
+type Admin = ReturnType<typeof createServiceClient>;
 
-const CreateSchema = z.object({
-  username: usernameSchema,
-  password: z.string().min(6, "密碼至少 6 碼").max(72),
-  full_name: z.string().trim().min(1, "姓名必填").max(60),
-  role: z.enum([
-    "owner",
-    "office_staff",
-    "reviewer",
-    "site_supervisor",
-    "field_assistant",
-  ]),
-  phone: z.string().trim().max(40).optional().or(z.literal("")),
+const DateText = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式不對")
+  .nullable();
+
+const Fields = z.object({
+  fullName: z.string().trim().min(1, "姓名必填").max(60, "姓名太長"),
+  /** null = 維持原本的職務(原本是「負責人」這種不給新選的) */
+  role: z.enum(JOB_ROLES).nullable(),
+  company: z.string().trim().max(60).nullable(),
+  phone: z.string().trim().max(40, "電話太長"),
+  hiredOn: DateText,
+  note: z.string().trim().max(500, "備註太長"),
+  /** 連到哪個登入帳號;null = 沒有帳號 */
+  accountId: z.string().uuid().nullable(),
+});
+const Update = Fields.extend({
+  id: z.string().uuid(),
+  isActive: z.boolean(),
+  leftOn: DateText,
+  /** 在職狀況有改時,帳號要不要一起停用 / 啟用 */
+  alsoAccount: z.boolean(),
 });
 
-export async function createStaffAction(
-  _prev: StaffActionResult | undefined,
-  formData: FormData,
-): Promise<StaffActionResult> {
-  const auth = await requireManager();
-  if (!auth.ok) return { ok: false, error: auth.error };
+const PATHS = ["/staff", "/accounts", "/payroll", "/payroll/attendance", "/payroll/items", "/payroll/close", "/schedule"];
 
-  const parsed = CreateSchema.safeParse({
-    username: formData.get("username"),
-    password: formData.get("password"),
-    full_name: formData.get("full_name"),
-    role: formData.get("role"),
-    phone: formData.get("phone") ?? "",
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
-    };
-  }
-  const data = parsed.data;
-  // 助理不能自己生出一個核定人帳號(lib/staff/manage-rules.ts)
-  if (!canAssignRole(auth.role, data.role)) {
-    return { ok: false, error: STAFF_RULE_MESSAGE.assignOwner };
-  }
-
-  const admin = createServiceClient();
-  const created = await admin.auth.admin.createUser({
-    email: usernameToEmail(data.username),
-    password: data.password,
-    email_confirm: true,
-    user_metadata: { full_name: data.full_name, role: data.role },
-  });
-  if (created.error || !created.data.user) {
-    const msg = created.error?.message ?? "建立失敗";
-    if (/already.*registered|exists/i.test(msg)) {
-      return { ok: false, fieldErrors: { username: ["此帳號已建立過"] } };
-    }
-    return { ok: false, error: msg };
-  }
-
-  void noteActivity({ target: links.adminPerson(created.data.user.id) });
-  // handle_new_user trigger 已寫入 profiles。再覆寫一次以確保 role/full_name/phone 落地。
-  const upd = await admin
-    .from("profiles")
-    .update({
-      full_name: data.full_name,
-      role: data.role,
-      phone: data.phone || null,
-      is_active: true,
-    })
-    .eq("id", created.data.user.id);
-  if (upd.error) {
-    return { ok: false, error: "帳號已建立但 profile 寫入失敗：" + upd.error.message };
-  }
-
-  revalidatePath("/staff");
-  return { ok: true };
+function refresh() {
+  for (const p of PATHS) revalidatePath(p);
 }
 
-const UpdateSchema = z.object({
-  user_id: z.string().uuid(),
-  full_name: z.string().trim().min(1, "姓名必填").max(60),
-  role: z.enum([
-    "owner",
-    "office_staff",
-    "reviewer",
-    "site_supervisor",
-    "field_assistant",
-  ]),
-  phone: z.string().trim().max(40).optional().or(z.literal("")),
-  /**
-   * 「可處理薪資」旗標(migration-2.40)。表單只在老闆編輯助理時才送這個欄位;
-   * 沒送就完全不碰(migration 沒跑時欄位不存在,碰了會整筆失敗)。
-   */
-  can_manage_payroll: z.enum(["true", "false"]).optional(),
-});
-
-export async function updateStaffAction(
-  _prev: StaffActionResult | undefined,
-  formData: FormData,
-): Promise<StaffActionResult> {
-  const auth = await requireManager();
-  if (!auth.ok) return { ok: false, error: auth.error };
-
-  const parsed = UpdateSchema.safeParse({
-    user_id: formData.get("user_id"),
-    full_name: formData.get("full_name"),
-    role: formData.get("role"),
-    phone: formData.get("phone") ?? "",
-    can_manage_payroll: formData.get("can_manage_payroll") ?? undefined,
-  });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>,
-    };
-  }
-  const data = parsed.data;
-
-  const admin = createServiceClient();
-  const target = await loadTarget(admin, data.user_id);
-  if (!target) return { ok: false, error: "找不到這位人員" };
-  // 改成核定人、或把核定人改掉,只有核定人能做(助理改自己也一樣)。姓名 / 電話不受限。
-  if (!canChangeRole(auth.role, target.role, data.role)) {
-    return {
-      ok: false,
-      error:
-        data.role === "owner"
-          ? STAFF_RULE_MESSAGE.assignOwner
-          : STAFF_RULE_MESSAGE.changeOwner,
-    };
-  }
-
-  const patch: Record<string, unknown> = {
-    full_name: data.full_name,
-    role: data.role,
-    phone: data.phone || null,
-  };
-  if (data.can_manage_payroll !== undefined) {
-    // 只有老闆能授權;而且只有助理需要這個旗標(改成別的角色一律歸零)
-    if (auth.role !== "owner") {
-      return { ok: false, error: "只有核定人可以設定「可處理薪資」" };
-    }
-    patch.can_manage_payroll =
-      data.role === "office_staff" && data.can_manage_payroll === "true";
-  } else if (target.canManagePayroll && data.role !== target.role) {
-    // 角色換了、而且這次沒有核定人明確設定 → 「可處理薪資」一律收回。
-    // 以前助理改別人角色時旗標會留著,之後角色改回助理,薪資權限就自己回來,沒有人重新勾過。
-    patch.can_manage_payroll = false;
-  }
-
-  const upd = await admin.from("profiles").update(patch).eq("id", data.user_id);
-  if (upd.error) return { ok: false, error: upd.error.message };
-
-  // 角色可能變了 → 已綁定 LINE 的人把 Rich Menu 換成新角色的(失敗只 log)
-  after(async () => {
-    try {
-      const { data: binding } = await admin
-        .from("line_bindings")
-        .select("line_user_id")
-        .eq("profile_id", data.user_id)
-        .maybeSingle();
-      if (binding?.line_user_id) {
-        const { linkRoleRichMenu } = await import("@/lib/line/richmenu");
-        await linkRoleRichMenu(binding.line_user_id as string, data.role);
-        if (data.role === "owner") {
-          const { syncOwnerApprovalMenus } = await import(
-            "@/lib/line/pending-menu"
-          );
-          await syncOwnerApprovalMenus();
-        }
-      }
-    } catch (e) {
-      console.error("[staff] rich menu 重掛失敗:", e);
-    }
-  });
-
-  revalidatePath("/staff");
-  return { ok: true };
+function fail(error: string): { ok: false; error: string } {
+  return { ok: false, error };
 }
 
-export async function resetPasswordAction(
-  _prev: StaffActionResult | undefined,
-  formData: FormData,
-): Promise<StaffActionResult> {
-  const auth = await requireManager();
-  if (!auth.ok) return { ok: false, error: auth.error };
-
-  const userId = String(formData.get("user_id") ?? "");
-  const password = String(formData.get("password") ?? "");
-  if (!userId) return { ok: false, error: "缺少使用者 ID" };
-  void noteActivity({ target: links.adminPerson(userId) });
-  if (password.length < 6) {
-    return { ok: false, fieldErrors: { password: ["密碼至少 6 碼"] } };
-  }
-
-  const admin = createServiceClient();
-  // 重設別人的密碼 = 可以用那個人的身分登入 → 不能重設權限比自己大的人
-  // (核定人;或有薪資權限的助理,而自己沒有)。改自己的不受限。
-  const isSelf = userId === auth.currentUserId;
-  if (!isSelf && auth.role !== "owner") {
-    const target = await loadTarget(admin, userId);
-    if (!target) return { ok: false, error: "找不到這位人員" };
-    const manager = {
-      role: auth.role,
-      hasPayroll: await hasPayrollAccess({ id: auth.currentUserId, role: auth.role }),
-    };
-    if (!canResetPassword(manager, target, isSelf)) {
-      return {
-        ok: false,
-        error:
-          target.role === "owner"
-            ? STAFF_RULE_MESSAGE.resetOwner
-            : STAFF_RULE_MESSAGE.resetPayroll,
-      };
-    }
-  }
-  const upd = await admin.auth.admin.updateUserById(userId, { password });
-  if (upd.error) return { ok: false, error: upd.error.message };
-
-  return { ok: true };
+async function manager() {
+  return requireRole(["office_staff", "owner"]);
 }
 
-/**
- * 設定某人的 LINE 通知分類開關(migration-2.28)。
- * 只有老闆 / 辦公室助理可操作;寫入走 service-role(line_bindings RLS 只准
- * 本人動自己那列,管理端統一從這裡過 requireManager 後代寫)。
- * 對方還沒綁定 LINE 也能先設定(建一列 line_user_id 為 null 的 row),
- * 綁定完成後設定直接生效。
- */
-export async function setNotificationPrefsAction(input: {
-  userId: string;
-  prefs: Record<string, boolean>;
-}): Promise<StaffActionResult> {
-  const auth = await requireManager();
-  if (!auth.ok) return { ok: false, error: auth.error };
+function dbMessage(e: { code?: string; message: string }): string {
+  if (e.code === "42P01" || e.code === "PGRST205") return "員工名冊的資料表還沒建立，請先跟系統管理員說";
+  if (e.code === "23505" || e.code === "YM012") return "這個帳號已經連到別的員工";
+  if (e.code === "23514") return "離職日不能早於到職日";
+  if (e.code === "YM010") return "找不到這位員工，請重新整理頁面";
+  if (e.code === "YM011") return "找不到這個帳號，請重新整理頁面";
+  return "儲存失敗：" + e.message;
+}
 
-  const parsed = z
-    .object({
-      userId: z.string().uuid(),
-      prefs: z.record(z.string(), z.boolean()),
-    })
-    .safeParse(input);
-  if (!parsed.success) return { ok: false, error: "輸入格式錯誤" };
-
-  // 只收合法分類 key,其他丟掉(防手殘或惡意欄位塞進 jsonb)
-  const cleaned: Record<string, boolean> = {};
-  for (const key of CATEGORY_KEYS) {
-    const v = parsed.data.prefs[key];
-    if (typeof v === "boolean") cleaned[key] = v;
-  }
-
-  const admin = createServiceClient();
-  const { error } = await admin.from("line_bindings").upsert(
-    {
-      profile_id: parsed.data.userId,
-      notification_prefs: cleaned,
-    },
-    { onConflict: "profile_id" },
+/** 名下有沒有薪資資料(薪制、加減項、勞健保、薪資單) */
+async function hasPayData(admin: Admin, employeeId: string): Promise<boolean> {
+  const tables = ["employee_pay_profiles", "employee_pay_items", "pay_month_items", "employee_insurance", "pay_slips"];
+  const counts = await Promise.all(
+    tables.map((t) => admin.from(t).select("id", { count: "exact", head: true }).eq("user_id", employeeId)),
   );
-  if (error) return { ok: false, error: "儲存失敗：" + error.message };
-
-  revalidatePath("/staff");
-  revalidatePath("/account");
-  return { ok: true };
+  // 讀不到就當作有(寧可擋下來)
+  return counts.some((c) => c.error || (c.count ?? 0) > 0);
 }
 
-export async function toggleActiveAction(formData: FormData): Promise<StaffActionResult> {
-  const auth = await requireManager();
-  if (!auth.ok) return { ok: false, error: auth.error };
-
-  const userId = String(formData.get("user_id") ?? "");
-  const next = formData.get("next") === "true";
-  if (!userId) return { ok: false, error: "缺少使用者 ID" };
-  if (userId === auth.currentUserId) {
-    return { ok: false, error: "無法停用你自己的帳號" };
+/** 換連結;回傳員工現在的 id */
+async function relink(
+  admin: Admin,
+  actor: Pick<Actor, "id" | "role">,
+  employeeId: string,
+  accountId: string | null,
+): Promise<EmployeeActionResult> {
+  if (accountId === employeeId) return { ok: true, id: employeeId };
+  if (accountId !== null) {
+    const blocked = linkBlock({
+      hasPayData: await hasPayData(admin, employeeId),
+      managerHasPayroll: await hasPayrollAccess(actor),
+    });
+    if (blocked) return fail(LINK_BLOCK_MESSAGE[blocked]);
   }
+  const { data, error } = await admin.rpc("relink_employee", { p_employee: employeeId, p_account: accountId });
+  if (error) return fail(dbMessage(error));
+  return { ok: true, id: data as string };
+}
+
+export async function createEmployeeAction(input: z.input<typeof Fields>): Promise<EmployeeActionResult> {
+  try {
+    await manager();
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "權限不足");
+  }
+  const parsed = Fields.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
+  const d = parsed.data;
+  if (!d.role) return fail("請選職務");
+
+  void noteActivity({ target: "/staff", detail: d.fullName });
+  const admin = createServiceClient();
+  if (d.accountId) {
+    const acc = await admin.from("profiles").select("id").eq("id", d.accountId).maybeSingle();
+    if (acc.error || !acc.data) return fail("找不到這個帳號，請重新整理頁面");
+  }
+  const { data, error } = await admin
+    .from("employees")
+    .insert({
+      // 連到帳號 = 用同一個 id(lib/staff/employees.ts)
+      ...(d.accountId ? { id: d.accountId } : {}),
+      full_name: d.fullName,
+      role: d.role,
+      company: d.company,
+      phone: d.phone || null,
+      hired_on: d.hiredOn,
+      note: d.note || null,
+    })
+    .select("id")
+    .single();
+  if (error) return fail(dbMessage(error));
+  refresh();
+  return { ok: true, id: data.id as string };
+}
+
+export async function updateEmployeeAction(input: z.input<typeof Update>): Promise<EmployeeActionResult> {
+  let actor;
+  try {
+    actor = await manager();
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "權限不足");
+  }
+  const parsed = Update.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
+  const d = parsed.data;
+  if (d.hiredOn && d.leftOn && d.leftOn < d.hiredOn) return fail("離職日不能早於到職日");
 
   const admin = createServiceClient();
-  // 核定人的帳號只有核定人能停用 / 啟用(助理不能把核定人鎖在外面,
-  // 也不能把一個已停用的核定人帳號重新打開)
-  if (auth.role !== "owner") {
-    const target = await loadTarget(admin, userId);
-    if (!target) return { ok: false, error: "找不到這位人員" };
-    if (!canToggleActive(auth.role, target.role)) {
-      return { ok: false, error: STAFF_RULE_MESSAGE.toggleOwner };
+  const cur = await admin.from("employees").select("id, is_active").eq("id", d.id).maybeSingle();
+  if (cur.error) return fail(dbMessage(cur.error));
+  if (!cur.data) return fail("找不到這位員工，請重新整理頁面");
+  const account = await admin.from("profiles").select("id").eq("id", d.id).maybeSingle();
+  if (account.error) return fail("讀取帳號失敗：" + account.error.message);
+
+  void noteActivity({ target: "/staff", detail: d.fullName });
+  // 先換連結:這一步可能被擋,擋下來時其他欄位都還沒動
+  let id = d.id;
+  if ((account.data ? d.id : null) !== d.accountId) {
+    const linked = await relink(admin, actor, d.id, d.accountId);
+    if (!linked.ok) return linked;
+    id = linked.id;
+  }
+
+  const { error } = await admin
+    .from("employees")
+    .update({
+      full_name: d.fullName,
+      ...(d.role ? { role: d.role } : {}),
+      company: d.company,
+      phone: d.phone || null,
+      hired_on: d.hiredOn,
+      left_on: d.isActive ? null : d.leftOn,
+      note: d.note || null,
+      is_active: d.isActive,
+    })
+    .eq("id", id);
+  if (error) return fail(dbMessage(error));
+
+  if (d.accountId && d.alsoAccount && cur.data.is_active !== d.isActive) {
+    const res = await setAccountActive(admin, actor, d.accountId, d.isActive);
+    if (!res.ok) {
+      refresh();
+      return fail(`員工資料已儲存，但帳號沒有${d.isActive ? "啟用" : "停用"}：${res.error}`);
     }
   }
-  const upd = await admin
-    .from("profiles")
-    .update({ is_active: next })
-    .eq("id", userId);
-  if (upd.error) return { ok: false, error: upd.error.message };
-
-  // 真正擋登入：用 ban_duration（停用 = 100 年；啟用 = 'none'）
-  const ban = await admin.auth.admin.updateUserById(userId, {
-    ban_duration: next ? "none" : "876000h",
-  });
-  if (ban.error) return { ok: false, error: ban.error.message };
-
-  revalidatePath("/staff");
-  return { ok: true };
+  refresh();
+  return { ok: true, id };
 }
 
-// (2026-09-13)人員管理頁原本的簽核規則開關(雙簽 → 審閱關)都已拿掉:
-// 審閱人的加簽跟流程無關,沒有需要開關的規則。app_settings 表留著給之後的設定用。
+/** 帳號管理那邊的連結 / 解除 */
+export async function linkEmployeeAction(input: {
+  employeeId: string;
+  accountId: string | null;
+}): Promise<EmployeeActionResult> {
+  let actor;
+  try {
+    actor = await manager();
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "權限不足");
+  }
+  const parsed = z.object({ employeeId: z.string().uuid(), accountId: z.string().uuid().nullable() }).safeParse(input);
+  if (!parsed.success) return fail("資料格式不對，請重新整理再試");
+  void noteActivity({ target: "/staff", detail: parsed.data.accountId ? "連結員工與帳號" : "解除員工與帳號的連結" });
+  const res = await relink(createServiceClient(), actor, parsed.data.employeeId, parsed.data.accountId);
+  if (res.ok) refresh();
+  return res;
+}
+
+/** 建錯的才刪;有出勤、班表或薪資資料的只能標成離職 */
+export async function deleteEmployeeAction(id: string): Promise<EmployeeActionResult> {
+  try {
+    await manager();
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "權限不足");
+  }
+  if (!z.string().uuid().safeParse(id).success) return fail("資料格式不對，請重新整理再試");
+  const admin = createServiceClient();
+  const [pay, days, shifts, crew] = await Promise.all([
+    hasPayData(admin, id),
+    admin.from("attendance_days").select("id", { count: "exact", head: true }).eq("user_id", id),
+    admin.from("schedule_entries").select("id", { count: "exact", head: true }).eq("user_id", id),
+    admin.from("daily_logs").select("id", { count: "exact", head: true }).contains("manpower", { crew: [id] }),
+  ]);
+  if (pay || [days, shifts, crew].some((r) => r.error || (r.count ?? 0) > 0)) {
+    return fail("這位員工已經有出勤、排班或薪資資料，不能刪除；離開公司請改成離職");
+  }
+  void noteActivity({ target: "/staff" });
+  const { error } = await admin.from("employees").delete().eq("id", id);
+  if (error) return fail(dbMessage(error));
+  refresh();
+  return { ok: true, id };
+}

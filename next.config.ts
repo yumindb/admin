@@ -39,6 +39,13 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4mb",
     },
   },
+  // 2026-12-21 後台分頁搬到導覽列、人員權限改成帳號管理;舊網址(書籤、網站動態的舊紀錄)照樣到得了
+  async redirects() {
+    return [
+      { source: "/admin", destination: "/accounts", permanent: false },
+      { source: "/admin/people/:id", destination: "/accounts/:id", permanent: false },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

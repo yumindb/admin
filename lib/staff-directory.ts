@@ -2,10 +2,10 @@ import { createServiceClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/lib/types";
 
 /**
- * 員工名冊(service role)。
+ * 帳號名冊(service role)— 員工名冊(人事、排班、薪資用的)在 lib/employees.ts。
  *
  * profiles 的 RLS(profiles_self_read)只讓工地主任 / 現場人員讀**自己那一列** —
- * 他們看得到、又要列出別人的頁面(主任的唯讀排班表、出勤報表的人員篩選),
+ * 他們看得到、又要列出別人的頁面(出勤報表的人員篩選:打卡的人一定有帳號),
  * 用一般 client 撈只會拿到自己一個人(2026-09-27:主任打開排班表只剩自己一列)。
  *
  * 不放寬 RLS:policy 是整列放行,profiles 還有電話、薪資權限旗標。
@@ -24,7 +24,7 @@ export type StaffDirectoryEntry = {
 
 export async function loadStaffDirectory(opts: {
   roles: readonly UserRole[];
-  /** true = 只列在職的(排班);false = 停用的也列(報表要查得到離職的人) */
+  /** true = 只列啟用中的;false = 停用的也列(報表要查得到離職的人) */
   activeOnly: boolean;
 }): Promise<StaffDirectoryEntry[]> {
   let supabase;

@@ -40,10 +40,10 @@
 | `reviewer` 審閱人（2026-09） | 桌機+手機 | /approvals | **加簽**辦公室審核通過的日誌（跟流程無關、簽名不進 PDF）；日誌／案件唯讀；請假直接給 owner 簽 |
 | `owner` 老闆 Phil | 手機+桌機 | /dashboard | 核定簽名、dashboard、報表、帳號管理 |
 
-- 「系統管理員」角色**沒有做**：帳號管理放在 `/staff`，office_staff / owner 皆可操作。
-  - **不能透過人員管理拿到比自己大的權限**（2026-12-07，`lib/staff/manage-rules.ts`）：新增核定人帳號、把人改成核定人或把核定人改掉、
+- 「系統管理員」角色**沒有做**：帳號管理放在 `/accounts`（2026-12-21 從 `/staff` 拆出來），office_staff / owner 皆可操作。
+  - **不能透過帳號管理拿到比自己大的權限**（2026-12-07，`lib/staff/manage-rules.ts`）：新增核定人帳號、把人改成核定人或把核定人改掉、
     重設核定人的密碼、停用／啟用核定人 → 只有核定人能做；「可處理薪資」助理的密碼只有核定人或同樣有薪資權限的人能重設。
-    助理改別人角色時「可處理薪資」會一併收回。畫面上對應的按鈕會收起來，真正的防線在 `app/(app)/staff/actions.ts`。
+    助理改別人角色時「可處理薪資」會一併收回。畫面上對應的按鈕會收起來，真正的防線在 `app/(app)/accounts/actions.ts` 與 `lib/staff/account-active.ts`。
 - 「監工」角色（提案 #14/#22）**沒有做**，若業主重提再議。
 - **主任跨案件是設計不是漏洞**：裕民 2026-05 拍板主任可看所有案件、對任何案件建日誌
   （daily_logs / cases read-all）。但 signatures bucket 仍隔離（只能讀自己 folder）。
@@ -137,7 +137,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/dashboard/reminders` | **提醒天數**（2026-12，只有 owner，從儀表板最下面進）：待核定／退回／停滯／到期／先不理的天數、落後門檻、強制退回與刪除的天數。存 `app_settings` 的 `alerts.thresholds`，schema 與預設在 `lib/alerts/settings.ts`；**新的提醒天數加在那裡，不要寫死** |
 | `/my-cases` | field_assistant / supervisor 的個人案件視角 |
 | `/reports/*` | 出勤、簽核延遲、未簽約、工項、案件總覽等報表 + xlsx 匯出 |
-| `/staff` | 帳號管理（office_staff / owner）；有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），跟薪資首頁「人員薪制」表的「設定／調整」是同一個視窗（`components/payroll/pay-modal.tsx`），老闆編輯助理時可勾「可處理薪資」 |
+| `/accounts` `/accounts/[id]` | **帳號管理**（系統，office_staff / owner，系統管理者唯讀）：新增帳號、角色、改密碼、LINE 通知、停用、連到哪位員工；「權限」進到某個人的權限（核定人＋系統管理者）。老闆編輯助理時可勾「可處理薪資」。舊網址 `/admin`、`/admin/people/[id]` 轉到這裡（`next.config.ts`） |
+| `/staff` | **人員管理**（人事，office_staff / owner）：全部員工，**不管有沒有登入帳號**；職務、公司、到職／離職、連到哪個帳號。見下方「員工與帳號」節。有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），跟薪資首頁「人員薪制」表的「設定／調整」是同一個視窗（`components/payroll/pay-modal.tsx`） |
 | `/payroll` `/payroll/settings` `/payroll/holidays` | 薪資（2026-09 Phase A，office_staff / owner）：規則設定、假日行事曆、人員薪制總覽。見下方「人事／薪資」節 |
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
 | `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索一鍵帶入 |
@@ -147,7 +148,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
 | `/roadmap` | **預計時程**（2026-12，給 Phil）：選單沒有連結、只有 owner 看得到（其他人 404）。地基時程、Phil 排功能先後並存檔（`app_settings` 的 `roadmap.ranking`，service role 寫入）、照排序推估預計月份、已完成的工作。內容在 `app/(app)/roadmap/content.ts`，**頁面不顯示時數**；repo 公開，不放金額與內部細節 |
 | `/ask` `/api/ask` | **AI 問答**（2026-12-13，只在測試站）：用講的問資料庫，也能叫它準備確認卡（按了才執行）。只開給核定人。見下方「AI 問答」節 |
-| `/admin` `/admin/people/[id]` `/admin/roles` `/admin/activity` `/admin/settings` `/admin/records` | **管理員後台**（2026-12-21，核定人＋系統管理者）：人員權限、角色權限、網站動態、設定、紀錄。見下方「管理員後台」節 |
+| `/admin/roles` `/admin/activity` `/admin/settings` `/admin/records` | **管理員後台**（2026-12-21，核定人＋系統管理者）：角色權限、網站動態、設定、紀錄，直接排在選單「系統」的第二排。見下方「管理員後台」節 |
 | `/system/timeline` `/system/timeline/[id]` `/system/feedback` | **使用足跡／問題回報**（2026-12，只有系統管理者）：誰用過、最後停在哪、被擋住幾次；點進去看某個人一步一步做了什麼；測試站「回報問題」送來的內容。見下方「系統監控」節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/home` | **全部功能**（2026-12-08；2026-12-13 起正式站也有）：功能清單畫成一張張卡片，依分區排；每個人只看到自己能用的，沒開通的收在最下面（鎖頭、不能點）。入口：桌機頂部列右邊的九宮格圖示、手機底部導覽列最後一格「全部」。**不是任何角色登入後的首頁**。見「功能清單、權限、站內連結」節 |
@@ -189,9 +190,9 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 `user_perm_overrides`（個人開通／關閉，一人一個 key 最多一列）。兩張都開 RLS、沒有寫入 policy，
 只有 `lib/perms/admin.ts` 的 `setPermOverride()` 用 service role 寫；讀取只開放本人與核定人。
 
-**「可處理薪資」怎麼併進來的**：`profiles.can_manage_payroll` 欄位**留著**，`/staff` 的勾選框照舊寫它；
+**「可處理薪資」怎麼併進來的**：`profiles.can_manage_payroll` 欄位**留著**，`/accounts` 的勾選框照舊寫它；
 資料庫 trigger（`trg_profiles_payroll_perm`）把它同步成一列 `payroll.money` 的開通。之後要拿掉欄位，
-先把 `/staff` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
+先把 `/accounts` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
 
 **誰可以開通什麼**（`lib/perms/rules.ts`，每次寫入都驗）：不能改自己的；只有清單上標 `wired` 且寫了 `grant` 規則的權限能個人設定
 （**目前三個：`payroll.money`、`mod.finance`〔財務系統，2026-12-13〕、`mod.bid`〔投標估價，2026-12-21〕，都是核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
@@ -209,7 +210,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 **導覽列**（`lib/nav.ts`，2026-12-10 改版；2026-12-13 起正式站也是這一套）：**全公司一套排法**，不再每個角色一份。
 - `ZONE_PAGES` 寫每一區有哪些頁、固定順序 — 現場（打卡、日誌、現場回報、我的案場）／工務（儀表板、簽核、案件總覽、我簽過的、報表）／
-  人事（請假、出勤登記、薪資、人員管理、排班）／財務（財務系統，2026-12-13 加，目前只有核定人）／系統（系統監控，只有系統管理者）。每一格指向清單裡的一頁，**沒有那一頁的權限就不出現**；
+  人事（請假、出勤登記、薪資、人員管理、排班）／財務（財務系統，2026-12-13 加，目前只有核定人）／系統（帳號管理：核定人與助理；角色權限、網站動態、設定、紀錄：核定人與系統管理者；系統監控：只有系統管理者）。每一格指向清單裡的一頁，**沒有那一頁的權限就不出現**；
   一區一頁都沒有，那一區也不出現。角色只影響名稱（待核定／待審核／加簽、我的回報、代理日誌）與紅色數字給誰看。
   清單裡新增的功能就算沒排進 `ZONE_PAGES`，也會自動接在它那一區（清單的 `zone`）最後。
 - `buildNav()` 回 `{ zones, flat, mobileTabs }`。看得到的頁 ≤ `FLAT_MAX`（6）→ `flat`，桌機排成一排、區與區之間一條細線
@@ -334,14 +335,14 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - **資料庫層的防線（migration-2.38）**：一般使用者只能改自己 profiles 的姓名／電話；
   `current_user_role()` 對停用帳號回 null；`trg_daily_logs_guard` 只准 owner 把日誌變成 approved、
   主任不能改／刪已核定的日誌（2.43 起請假代理人〔現場人員〕同一套規則）。**改簽核流程時要一起看這個 trigger**，不然合法流程會被擋。
-  新帳號的 profile 由 trigger 建成「停用的現場人員」，/staff 再用 service role 設角色並啟用。
+  新帳號的 profile 由 trigger 建成「停用的現場人員」，`/accounts` 再用 service role 設角色並啟用。
   健檢結果與還沒擋的項目見 [`docs/SECURITY.md`](SECURITY.md)。
 - **RLS 是正式 role-based**（migration-2.10 起），不是 POC 全開版。改 policy 前先讀
   MIGRATIONS.md 2.10 / 2.14 / 2.15 / 2.18 的收緊歷史。
 - **profiles 的 RLS 只讓主任 / 現場人員讀自己那一列**（`profiles_self_read`：本人 + office_staff / owner / reviewer）。
   他們開得到的頁面要顯示別人時，embed `profiles!…(full_name)` 會是 null、`from("profiles")` 只撈得到自己：
-  名字用 `lib/logs/proxy.ts` 的 `loadProfileNames()`，要列名冊（排班表人員列、出勤報表人員篩選）用
-  `lib/staff-directory.ts` 的 `loadStaffDirectory()`。兩個都是 service role、只回最少欄位，**頁面先做完角色檢查再呼叫**；
+  名字用 `lib/logs/proxy.ts` 的 `loadProfileNames()`，要列帳號（出勤報表人員篩選）用
+  `lib/staff-directory.ts` 的 `loadStaffDirectory()`，要列員工（排班、今日上工）用 `lib/employees.ts` 的 `loadEmployeeDirectory()`。都是 service role、只回最少欄位，**頁面先做完角色檢查再呼叫**；
   embed 留著當備援。**不要放寬 policy** — RLS 整列放行，profiles 還有電話、薪資權限旗標。
   2026-09-27 全站掃過一輪（decisions.md 同日「別人的名字是空的」節）。
 - **`daily_logs.manpower` 是 jsonb**：出工（`today_total`）、點工（`day_labor` +
@@ -412,8 +413,8 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 ### 管理員後台（2026-12-21，migration-2.53）
 
-`/admin`，選單「系統」區的第一頁。把散在各處的人員權限、設定、紀錄集中起來；**原本的頁面與網址都沒動**。
-- **人員權限**：一人一列；點進去最上面是「可以單獨調整」— 只列標了 `wired` 且有 `grant` 規則的權限（薪資金額、財務系統、投標估價），
+選單「系統」區。把散在各處的權限、設定、紀錄集中起來。各頁直接排在導覽列第二排；手機沒有第二排，頁面最上面另有一列分頁（`AdminTabsMobile`）。
+- **某個人的權限**（`/accounts/[id]`，從帳號管理按「權限」）：最上面是「可以單獨調整」— 只列標了 `wired` 且有 `grant` 規則的權限（薪資金額、財務系統、投標估價），
   選「照角色／開通／關閉」、確認後立刻生效。選項由 `lib/admin/perm-view.ts` 問 `checkOverrideChange()` 算出來，寫入走 `setPermOverride()`，
   兩邊同一條規則：不能改自己的、只有核定人能改（系統管理者不是核定人時唯讀）。下面是照角色能用的功能，唯讀。
 - **角色權限**：功能 × 角色，由 `lib/modules.ts` 畫出來，**唯讀**（多數頁面仍直接看角色，畫面上改了不會生效）。
@@ -428,6 +429,16 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 **誰改的**：`lib/supabase/server.ts` 對資料庫的寫入會帶 `x-ym-uid`／`x-ym-rid`，留底 trigger 讀來填 `changed_by`／`request_id`。
 只用在紀錄，不做授權；2.53 以前、由伺服器代寫的紀錄沒有這兩項，畫面寫「沒記到是誰」。
+
+### 員工與帳號（2026-12-21，migration-2.54）
+
+兩份名單，互相連結：`profiles` ＝登入帳號（系統 → 帳號管理），`employees` ＝員工（人事 → 人員管理）。員工不一定有帳號，帳號也不一定是員工（核定人、審閱人通常不在員工名冊裡）。
+- **`employees.id = profiles.id` ＝同一個人**，只有這一條規則，沒有另外的對照欄位。出勤、班表、薪制、加減項、勞健保、薪資單的 `user_id` 都是**員工 id**。
+- 幫已經有的員工開帳號：帳號直接用員工的 id 建。連到既有帳號、解除連結：`relink_employee()` 換 id，名下資料一起跟過去。
+  員工名下已經有薪資資料時，只有看得到薪資的人可以連（連了對方就看得到薪資單，`linkBlock()`）。
+- **停用帳號 ≠ 離職**：能不能登入看 `profiles.is_active`；點名、排班、薪資、今日上工的名單看 `employees.is_active`。標離職時可以順便停用帳號。
+- 角色分開：`profiles.role` 決定能用什麼功能；`employees.role` 是職務，決定點名表排在哪一組。姓名、電話、公司兩邊用 trigger 同步。
+- **寫新的人事功能時，名單一律從 `employees` 撈**，不要用 `profiles`；打卡與請假要登入才能做，維持看 `profiles`。
 
 ### 使用足跡與問題回報（2026-12-07，migration-2.47）
 
@@ -665,7 +676,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 **權限分兩層**（`lib/payroll/access.ts`）：
 - 規則設定、假日行事曆 → `office_staff` / `owner`（`requireRole`）
-- 薪資金額、月結、薪資單 → `owner`，或老闆在 `/staff` 勾了「可處理薪資」的助理
+- 薪資金額、月結、薪資單 → `owner`，或老闆在 `/accounts` 勾了「可處理薪資」的助理
   （`profiles.can_manage_payroll`；DB 端 `has_payroll_access()`）。
   2026-12 起 `hasPayrollAccess()` = `hasPerm(actor, "payroll.money")`（見「功能清單、權限、站內連結」節）：
   勾選框還是寫 `can_manage_payroll`，trigger 同步成個人開通；migration-2.48 沒套的環境直接讀那個欄位。

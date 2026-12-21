@@ -4,22 +4,17 @@ import { useState } from "react";
 import { Banknote } from "lucide-react";
 import { PayModal, PaySummary, todayTaipei } from "@/components/payroll/pay-modal";
 import { getCompanyShort } from "@/lib/companies";
+import { JOB_LABEL } from "@/lib/staff/employees";
+import type { UserRole } from "@/lib/types";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 
 export type PayOverviewRow = {
   id: string;
   full_name: string;
-  role: string;
+  /** 職務 */
+  role: UserRole;
   company: string | null;
   history: PayProfile[];
-};
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "核定人",
-  reviewer: "審閱人",
-  office_staff: "辦公室助理",
-  site_supervisor: "工地主任",
-  field_assistant: "現場人員",
 };
 
 /** 人員薪制:看每個人目前的薪制,按「設定 / 調整」直接在這裡改(不用繞去人員管理) */
@@ -37,7 +32,7 @@ export function PayOverview({ rows }: { rows: PayOverviewRow[] }) {
           人員薪制
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          啟用中的帳號 {rows.length} 位
+          在職員工 {rows.length} 位
           {unsetCount > 0 ? `，還有 ${unsetCount} 位沒設定` : "，全部都設定好了"}。
         </p>
       </div>
@@ -47,7 +42,7 @@ export function PayOverview({ rows }: { rows: PayOverviewRow[] }) {
           <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">姓名</th>
-              <th className="hidden px-4 py-2.5 font-medium md:table-cell">角色</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">職務</th>
               <th className="hidden px-4 py-2.5 font-medium md:table-cell">公司</th>
               <th className="px-4 py-2.5 font-medium">目前薪制</th>
               <th className="hidden px-4 py-2.5 font-medium md:table-cell">生效日</th>
@@ -64,11 +59,11 @@ export function PayOverview({ rows }: { rows: PayOverviewRow[] }) {
                   <td className="whitespace-nowrap px-4 py-2 font-medium text-primary">
                     {r.full_name}
                     <span className="block text-xs font-normal text-muted-foreground md:hidden">
-                      {ROLE_LABEL[r.role] ?? r.role}
+                      {JOB_LABEL[r.role] ?? r.role}
                     </span>
                   </td>
                   <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
-                    {ROLE_LABEL[r.role] ?? r.role}
+                    {JOB_LABEL[r.role] ?? r.role}
                   </td>
                   <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
                     {getCompanyShort(r.company) || "—"}

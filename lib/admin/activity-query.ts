@@ -1,6 +1,7 @@
 import { formatDateTW } from "@/lib/datetime";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { emailToUsername } from "@/lib/auth/username";
+import { loadEmployeeNames } from "@/lib/employees";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import type { LeaveType } from "@/lib/types";
 import { loadPeople, sinceIso, type Person } from "@/lib/monitor/queries";
@@ -151,8 +152,10 @@ export async function loadActivity(
 ): Promise<ActivityData> {
   const db = createServiceClient();
   const since = sinceIso(input.days);
-  const [people, requests, audits, blocked, logins] = await Promise.all([
+  const [people, employees, requests, audits, blocked, logins] = await Promise.all([
     loadPeople(),
+    // 出勤、排班、薪資的對象是員工,不一定有帳號
+    loadEmployeeNames(),
     loadRequests(db, since, input.user, input.show === "all"),
     loadAudits(db, since, input.seesMoney),
     fetchAllRows<BlockedRow>((from, to) =>
@@ -191,7 +194,7 @@ export async function loadActivity(
     audits: audits.rows,
     blocked: blocked.data,
     logins: loginRows,
-    personName: (id) => people.get(id)?.name ?? null,
+    personName: (id) => people.get(id)?.name ?? employees.get(id) ?? null,
   });
   const names = await loadTargetNames(db, all, people);
   const nameOf = (e: ActivityEvent) => (e.target && names.get(e.target)) || e.targetText || "";

@@ -445,7 +445,7 @@ export const MODULES: readonly ModuleDef[] = [
     title: "人員管理",
     icon: "Users",
     path: "/staff",
-    desc: "員工帳號：新增、改角色、重設密碼、停用、LINE 通知設定；有薪資金額權限的人可以在這裡設每個人的薪制。",
+    desc: "全部員工的名冊，沒有登入帳號的也在：職務、公司、到職與離職、連到哪個帳號；有薪資金額權限的人可以在這裡設每個人的薪制。",
     zone: "hr",
     roles: MANAGERS,
   },
@@ -497,19 +497,38 @@ export const MODULES: readonly ModuleDef[] = [
     note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
   },
   {
+    key: "accounts",
+    title: "帳號管理",
+    icon: "KeyRound",
+    path: "/accounts",
+    desc: "登入用的帳號：新增、改角色、重設密碼、停用、LINE 通知設定。員工資料在人事的人員管理，兩邊可以互相連結。",
+    zone: "system",
+    roles: MANAGERS,
+    // 系統管理者不是核定人 / 助理時看得到,但不能改(app/(app)/accounts/actions.ts)
+    systemAdmin: "also",
+    pages: [
+      {
+        path: "/accounts/[id]",
+        title: "某個人的權限",
+        roles: [OWNER],
+        note: "放行條件跟管理員後台一樣（mod.admin），辦公室助理打網址是 404。",
+      },
+    ],
+  },
+  {
     key: "admin",
     title: "管理員後台",
+    // 沒有自己的首頁:每一頁都直接排在導覽列的「系統」底下,入口就是最常看的網站動態
+    short: "網站動態",
     icon: "ShieldCheck",
-    path: "/admin",
-    desc: "人員權限、系統設定與各種紀錄集中在這裡：看每個人能用哪些功能、單獨開通或關閉。",
+    path: "/admin/activity",
+    desc: "網站動態、每個角色能用什麼、系統設定與各種紀錄集中在這裡。",
     zone: "system",
     roles: [OWNER],
     // 系統管理者不是核定人時看得到,但不能改權限(lib/perms/rules.ts)
     systemAdmin: "also",
     pages: [
-      { path: "/admin/people/[id]", title: "某個人的權限" },
       { path: "/admin/roles", title: "角色權限" },
-      { path: "/admin/activity", title: "網站動態" },
       { path: "/admin/settings", title: "設定" },
       { path: "/admin/records", title: "紀錄" },
     ],

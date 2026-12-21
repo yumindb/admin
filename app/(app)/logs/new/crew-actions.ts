@@ -2,13 +2,13 @@
 
 import { getActor } from "@/lib/auth/require-role";
 import { createServiceClient } from "@/lib/supabase/server";
-import { loadStaffDirectory } from "@/lib/staff-directory";
+import { loadEmployeeDirectory } from "@/lib/employees";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { crewOf } from "@/lib/logs/crew";
 import { isIsoDate, addDays } from "@/lib/payroll/schedule";
 
 export type CrewData = {
-  /** 可以勾的人:在職的工地主任與現場人員 */
+  /** 可以勾的人:在職的工地主任與現場人員(沒有登入帳號的員工也在) */
   people: { id: string; name: string; role: string }[];
   /** 這一天在這個案件打過上班卡的人 → 第一張上班卡的時間(台北 HH:MM) */
   clocked: Record<string, string>;
@@ -21,7 +21,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /**
  * 施工日誌「今日上工」要的資料。
  *
- * 用 service role:主任 / 代理人讀不到別人的 profiles(RLS),打卡紀錄也只讀得到自己的。
+ * 用 service role:主任 / 代理人讀不到員工名冊(RLS),打卡紀錄也只讀得到自己的。
  * 所以先驗角色 — 會寫日誌的人才能叫:工地主任、辦公室助理、核定人,以及正在當請假代理人的現場人員。
  * 只回姓名、角色、打卡時間,不回位置與裝置。
  */
@@ -52,7 +52,7 @@ export async function loadCrewDataAction(
   }
 
   const [people, clocksRes, logsRes] = await Promise.all([
-    loadStaffDirectory({ roles: ["site_supervisor", "field_assistant"], activeOnly: true }),
+    loadEmployeeDirectory({ roles: ["site_supervisor", "field_assistant"], activeOnly: true }),
     admin
       .from("attendance_events")
       .select("user_id, created_at")

@@ -314,8 +314,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -393,8 +409,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -475,8 +507,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -563,8 +611,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -1036,8 +1100,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -1141,8 +1221,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -1246,8 +1342,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -1351,8 +1463,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -1462,6 +1590,16 @@
             "label": "排班"
           }
         ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          }
+        ]
       }
     ],
     "flat": false,
@@ -1564,6 +1702,16 @@
           {
             "href": "/schedule",
             "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
           }
         ]
       }
@@ -1669,6 +1817,16 @@
             "label": "排班"
           }
         ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          }
+        ]
       }
     ],
     "flat": false,
@@ -1771,6 +1929,16 @@
           {
             "href": "/schedule",
             "label": "排班"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
           }
         ]
       }
@@ -1882,8 +2050,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2000,8 +2184,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2117,8 +2317,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2235,8 +2451,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2604,8 +2836,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2689,8 +2937,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2774,8 +3038,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2859,8 +3139,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -2997,8 +3293,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -3137,8 +3449,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -3276,8 +3604,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -3416,8 +3760,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -3555,8 +3915,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -3699,8 +4075,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -3842,8 +4234,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -3986,8 +4394,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -4058,8 +4482,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -4078,8 +4518,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -4098,8 +4554,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",
@@ -4118,8 +4590,24 @@
         "label": "系統",
         "pages": [
           {
-            "href": "/admin",
-            "label": "管理員後台"
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           },
           {
             "href": "/system",

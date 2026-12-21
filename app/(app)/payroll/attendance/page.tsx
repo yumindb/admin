@@ -57,10 +57,12 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const supabase = await createClient();
   const fromIso = `${from}T00:00:00+08:00`;
   const toIsoEnd = `${addDays(to, 1)}T00:00:00+08:00`;
-  const [settings, monthLocked, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
+  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
-    supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
+    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
+    // 寫日誌、送回報的人不一定在員工名冊裡(例:核定人),名字另外查
+    supabase.from("profiles").select("id, full_name"),
     fetchAllRows<{ user_id: string; work_date: string; days: number; ot_hours: number; sites: unknown; note: string | null; source: string }>(
       (lo, hi) =>
         supabase
@@ -102,7 +104,9 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
-  const nameById = new Map((profilesRes.data ?? []).map((p) => [p.id as string, p.full_name as string]));
+  const nameById = new Map(
+    [...(profilesRes.data ?? []), ...(employeesRes.data ?? [])].map((p) => [p.id as string, p.full_name as string]),
+  );
   const tpeDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
 
   const sources: EvidenceSource[] = [
@@ -163,11 +167,11 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     });
   }
 
-  const tableMissing = !!rowsRes.error;
+  const tableMissing = !!(rowsRes.error || employeesRes.error);
 
-  // 停用的帳號:這個月點過名才列(月中離職的人,前面的出勤要看得到、改得到)
+  // 離職的員工:這個月點過名才列(月中離職的人,前面的出勤要看得到、改得到)
   const recordedIds = new Set(rowsRes.data.map((r) => r.user_id));
-  const people: BoardPerson[] = (profilesRes.data ?? [])
+  const people: BoardPerson[] = (employeesRes.data ?? [])
     .filter((p) => p.is_active !== false || recordedIds.has(p.id as string))
     .map((p) => {
       const isActive = p.is_active !== false;

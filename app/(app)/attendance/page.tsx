@@ -127,7 +127,7 @@ export default async function AttendancePage({
   );
 }
 
-/** 打卡功能關掉時(管理員後台 → 設定),這一頁只剩班表、排休與請假代理的任務 */
+/** 打卡功能關掉時(系統 → 設定),這一頁只剩班表、排休與請假代理的任務 */
 async function ScheduleOnly({ userId, role }: { userId: string; role: string }) {
   const today = todayLocalDate();
   const proxyDuty =

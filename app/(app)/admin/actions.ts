@@ -38,7 +38,7 @@ export async function setPersonPermAction(input: z.input<typeof Input>): Promise
   void noteActivity({ target: links.adminPerson(userId), detail: `${def.label}：${text}` });
   const res = await setPermOverride({ targetUserId: userId, permKey, effect, note: "管理員後台" });
   if (!res.ok) return res;
-  revalidatePath("/admin");
+  revalidatePath("/accounts");
   revalidatePath(links.adminPerson(userId));
   return { ok: true };
 }

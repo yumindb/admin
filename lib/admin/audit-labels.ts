@@ -16,7 +16,8 @@ type TableInfo = {
 };
 
 export const AUDIT_TABLES: Record<string, TableInfo> = {
-  profiles: { label: "人員資料", module: "staff" },
+  profiles: { label: "帳號資料", module: "accounts" },
+  employees: { label: "員工資料", module: "staff" },
   user_perm_overrides: { label: "個人權限", module: "admin" },
   app_settings: { label: "系統設定", module: "admin" },
   case_work_items: { label: "工項", module: "cases" },
@@ -44,6 +45,8 @@ const FIELD_LABEL: Record<string, string> = {
   phone: "電話",
   company: "公司",
   can_manage_payroll: "可處理薪資",
+  hired_on: "到職日",
+  left_on: "離職日",
   unit_price: "單價",
   total_price: "複價",
   quantity: "數量",
@@ -83,6 +86,8 @@ const FIELD_LABEL: Record<string, string> = {
 /** 看了也不知道是什麼的欄位(系統自己填的)— 不列 */
 const HIDDEN_FIELDS = new Set([
   "id",
+  // 員工連到帳號時整批換 id,不是內容有改
+  "user_id",
   "created_at",
   "updated_at",
   "created_by",

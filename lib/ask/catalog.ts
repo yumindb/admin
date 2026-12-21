@@ -187,7 +187,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
     defaultOrder: "work_date",
     columns: [
       { name: "id", desc: "uuid" },
-      { name: "user_id", desc: "→ profiles.id" },
+      { name: "user_id", desc: "→ employees.id（員工，不是 profiles）" },
       { name: "work_date", desc: "日期 date" },
       { name: "days", desc: "1 全天／0.5 半天／0 沒來" },
       { name: "ot_hours", desc: "加班小時" },
@@ -212,9 +212,25 @@ export const ASK_TABLES: readonly CatalogTable[] = [
     ],
   },
   {
+    name: "employees",
+    desc:
+      "員工名冊（有沒有登入帳號都在）。id 跟 profiles.id 一樣 = 有登入帳號。role 是職務：field_assistant 現場人員、site_supervisor 工地主任、office_staff 辦公室。" +
+      "問「有幾個員工」「誰離職」「出勤」用這張，不要用 profiles。",
+    defaultOrder: "full_name",
+    columns: [
+      { name: "id", desc: "uuid" },
+      { name: "full_name", desc: "姓名" },
+      { name: "role", desc: "職務（見上）" },
+      { name: "company", desc: "所屬公司" },
+      { name: "hired_on", desc: "到職日 date，沒填是空的" },
+      { name: "left_on", desc: "離職日 date" },
+      { name: "is_active", desc: "true = 在職、false = 已離職" },
+    ],
+  },
+  {
     name: "profiles",
     desc:
-      "員工。role：field_assistant 現場人員、site_supervisor 工地主任、office_staff 辦公室助理、reviewer 審閱人、owner 核定人。" +
+      "登入帳號。role：field_assistant 現場人員、site_supervisor 工地主任、office_staff 辦公室助理、reviewer 審閱人、owner 核定人。" +
       "名字請一律用這張表把 id 換成 full_name 再回答。",
     defaultOrder: "full_name",
     columns: [
@@ -222,7 +238,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
       { name: "full_name", desc: "姓名" },
       { name: "role", desc: "角色（見上）" },
       { name: "company", desc: "所屬公司" },
-      { name: "is_active", desc: "false = 已停用" },
+      { name: "is_active", desc: "false = 帳號已停用（不等於離職）" },
     ],
   },
   {

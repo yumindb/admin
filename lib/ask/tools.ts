@@ -213,7 +213,8 @@ const TABLE_LABEL: Record<string, string> = {
   leave_requests: "請假單",
   attendance_days: "出勤登記",
   attendance_events: "打卡紀錄",
-  profiles: "員工名單",
+  profiles: "帳號名單",
+  employees: "員工名冊",
   tender_imports: "標單匯入紀錄",
 };
 

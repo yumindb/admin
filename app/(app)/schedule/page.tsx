@@ -13,7 +13,7 @@ import {
   type ShiftTemplate,
 } from "@/lib/payroll/schedule";
 import type { Holiday } from "@/lib/payroll/holidays";
-import { loadStaffDirectory } from "@/lib/staff-directory";
+import { loadEmployeeDirectory } from "@/lib/employees";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ScheduleGrid, type CaseOpt } from "./schedule-grid";
 
@@ -39,12 +39,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 
   const supabase = await createClient();
   const [staff, tplRes, entryRes, caseRes, holidayRes, dayOffRes] = await Promise.all([
-    // 人員列走 service role(上面已擋掉其他角色):主任讀不到別人的 profile(RLS),
-    // 用一般 client 撈,主任的唯讀班表只剩自己一列。班表 / 排休本身主任讀得到全部。
-    loadStaffDirectory({
-      roles: ["site_supervisor", "field_assistant", "office_staff", "owner"],
-      activeOnly: true,
-    }),
+    // 在職員工,沒有登入帳號的也列。走 service role(上面已擋掉其他角色):主任讀不到員工名冊(RLS)。
+    // 班表 / 排休本身主任讀得到全部。
+    loadEmployeeDirectory({ activeOnly: true }),
     supabase
       .from("shift_templates")
       .select("id, name, short_name, start_time, end_time, break_minutes, company, sort_order, is_active")

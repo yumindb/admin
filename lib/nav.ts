@@ -136,8 +136,16 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
   ],
   // 財務系統第 1 步:Phil 的財務系統原樣接進來,整套在一頁裡(裡面有它自己的分頁)
   finance: [{ path: "/finance" }],
-  // 管理員後台:核定人與系統管理者;系統監控:只有系統管理者名單。兩個都在頁面裡自己有分頁
-  system: [{ path: "/admin" }, { path: "/system" }],
+  // 帳號管理:核定人與辦公室助理;後台各頁:核定人與系統管理者(2026-12-21 Evelyn:分頁直接放上排);
+  // 系統監控:只有系統管理者名單,裡面自己有分頁
+  system: [
+    { path: "/accounts" },
+    { path: "/admin/roles" },
+    { path: "/admin/activity" },
+    { path: "/admin/settings" },
+    { path: "/admin/records" },
+    { path: "/system" },
+  ],
 };
 
 type MobileSlot = Slot & { label: string; icon: IconName };

@@ -93,13 +93,13 @@ export function LineBindingCard({
           ))}
         </div>
         <div className="mt-1.5 text-xs text-muted-foreground">
-          要調整項目請找辦公室助理或核定人（人員管理 → 通知）。
+          要調整項目請找辦公室助理或核定人（帳號管理 → 通知）。
         </div>
       </div>
     ) : (
       <NextStepHint tone="warning">
         目前沒有開啟任何通知項目，{bound ? "" : "就算完成綁定"}
-        也不會收到通知。請找辦公室助理或核定人在「人員管理 → 通知」幫你開啟。
+        也不會收到通知。請找辦公室助理或核定人在「帳號管理 → 通知」幫你開啟。
       </NextStepHint>
     );
 

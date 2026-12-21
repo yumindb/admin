@@ -147,7 +147,7 @@ export default async function LoginRecordsPage({
               ))}
             </ul>
             <p className="mt-1 text-destructive">
-              同一台裝置（同一個 IP）連續錯 3 次會暫停 15 分鐘；不同地方累計錯 20 次會鎖住整個帳號 15 分鐘。若確認是本人忘記密碼，可到「人員管理」重設。
+              同一台裝置（同一個 IP）連續錯 3 次會暫停 15 分鐘；不同地方累計錯 20 次會鎖住整個帳號 15 分鐘。若確認是本人忘記密碼，可到「帳號管理」重設。
             </p>
           </div>
         </div>

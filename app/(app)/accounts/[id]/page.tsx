@@ -1,22 +1,27 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Check } from "lucide-react";
 import { loadAdminPeople } from "@/lib/admin/people-query";
 import { overrideSummary, personAccess } from "@/lib/admin/perm-view";
+import { loadEmployeeNames } from "@/lib/employees";
 import { links } from "@/lib/links";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { Button } from "@/components/ui/button";
-import { AdminHeader, requireAdminConsole } from "../../admin-ui";
+import { requireAdminConsole } from "@/app/(app)/admin/admin-ui";
 import { PermSwitch } from "./perm-switch";
 
 export const dynamic = "force-dynamic";
 
-/** /admin/people/[id] — 某個人能用哪些功能;可以單獨調整的放最上面 */
+/** /accounts/[id] — 某個人能用哪些功能;可以單獨調整的放最上面 */
 export default async function AdminPersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { actor, systemAdmin } = await requireAdminConsole();
   const { id } = await params;
   const person = (await loadAdminPeople()).find((p) => p.id === id);
-  if (!person) notFound();
+  if (!person) {
+    // 網站動態會連到這裡;那個人可能是沒有帳號的員工(排班、點名的對象)
+    if ((await loadEmployeeNames([id])).has(id)) redirect("/staff");
+    notFound();
+  }
 
   const { adjustable, zones } = personAccess({
     actor: { id: actor.id, role: actor.role },
@@ -31,16 +36,15 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-7xl">
-      <AdminHeader active="people" />
       <nav className="mb-3 text-sm text-muted-foreground" aria-label="目前位置">
-        <Link href="/admin" className="hover:text-accent">
-          人員權限
+        <Link href="/accounts" className="hover:text-accent">
+          帳號管理
         </Link>
         <span className="mx-1.5">／</span>
         <span>{person.name}</span>
       </nav>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-xl font-semibold text-primary">{person.name}</h2>
+        <h1 className="text-2xl font-semibold text-primary md:text-3xl">{person.name}的權限</h1>
         <span className="text-sm text-muted-foreground">
           {roleLabel}
           {person.username && `・${person.username}`}
@@ -57,7 +61,7 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
       </div>
 
       <section className="mb-8">
-        <h3 className="mb-2 font-semibold text-primary">可以單獨調整</h3>
+        <h2 className="mb-2 font-semibold text-primary">可以單獨調整</h2>
         {pageLock && <p className="mb-2 text-sm text-muted-foreground">{pageLock}</p>}
         <ul className="divide-y divide-divider rounded-md border border-border bg-card">
           {adjustable.map((r) => (
@@ -92,7 +96,7 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
       </section>
 
       <section>
-        <h3 className="mb-2 font-semibold text-primary">照「{roleLabel}」的功能</h3>
+        <h2 className="mb-2 font-semibold text-primary">照「{roleLabel}」的功能</h2>
         <div className="divide-y divide-divider rounded-md border border-border bg-card">
           {zones.map((z) => (
             <div key={z.zone} className="grid gap-x-4 gap-y-2 px-4 py-3.5 md:grid-cols-[7rem_1fr]">
@@ -122,7 +126,7 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
             </div>
           ))}
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">打勾＝可以用，虛線＝不能用。要換角色請到人員管理。</p>
+        <p className="mt-2 text-sm text-muted-foreground">打勾＝可以用，虛線＝不能用。要換角色請到帳號管理。</p>
       </section>
     </div>
   );

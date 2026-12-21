@@ -60,7 +60,7 @@ export function rosterGroupOf(role: string): RosterGroup {
 export type RosterRules = { included: string[]; excluded: string[] };
 
 /**
- * 這個帳號要不要出現在點名表。
+ * 這位員工要不要出現在點名表。
  * 明確列入 / 排除優先;沒指定的:核定人、審閱人不列,其餘都列。
  */
 export function isOnRoster(
@@ -73,9 +73,9 @@ export function isOnRoster(
 }
 
 /**
- * 這個帳號要不要出現在「某個月」的薪資 / 出勤名單。
- * 停用的帳號:那個月有出勤或當月加減項才列 — 月中離職的人,最後一個月的薪水還是要算。
- * (沒有資料的離職帳號不列,不然名單會越來越長。)
+ * 這位員工要不要出現在「某個月」的薪資 / 出勤名單。
+ * 離職的:那個月有出勤或當月加減項才列 — 月中離職的人,最後一個月的薪水還是要算。
+ * (沒有資料的離職員工不列,不然名單會越來越長。)
  */
 export function isOnMonthRoster(
   person: { id: string; role: string; isActive: boolean },

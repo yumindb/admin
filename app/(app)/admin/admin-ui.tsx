@@ -7,7 +7,10 @@ import { ALL_ROLES, modPerm, pageByPath, pageOpensFor } from "@/lib/modules";
 import type { UserRole } from "@/lib/types";
 import { hasPerm } from "@/lib/perms/server";
 
-/** 管理員後台各頁共用:進門檢查、最上面的分頁列、連結清單 */
+/**
+ * 後台各頁共用:進門檢查、標題、連結清單。
+ * 分頁在導覽列的「系統」底下(lib/nav.ts);手機沒有那一排,所以頁面裡再放一列,只有手機看得到。
+ */
 
 export const ADMIN_PERM = modPerm("admin");
 
@@ -18,10 +21,10 @@ export async function requireAdminConsole(): Promise<{ actor: Actor; systemAdmin
   return { actor, systemAdmin: isSystemAdmin(actor) };
 }
 
-export type AdminTab = "people" | "roles" | "activity" | "settings" | "records";
+export type AdminTab = "accounts" | "roles" | "activity" | "settings" | "records";
 
 const TABS: { key: AdminTab; href: string; label: string }[] = [
-  { key: "people", href: "/admin", label: "人員權限" },
+  { key: "accounts", href: "/accounts", label: "帳號管理" },
   { key: "roles", href: "/admin/roles", label: "角色權限" },
   { key: "activity", href: "/admin/activity", label: "網站動態" },
   { key: "settings", href: "/admin/settings", label: "設定" },
@@ -31,27 +34,36 @@ const TABS: { key: AdminTab; href: string; label: string }[] = [
 export function AdminHeader({ active }: { active: AdminTab }) {
   return (
     <div className="mb-5">
-      <h1 className="text-2xl font-semibold text-primary md:text-3xl">管理員後台</h1>
-      <nav
-        className="mt-3 flex gap-x-4 overflow-x-auto md:gap-x-6 border-b border-border [scrollbar-width:none]"
-        aria-label="管理員後台"
-      >
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={t.href}
-            aria-current={t.key === active ? "page" : undefined}
-            className={`shrink-0 border-b-2 px-0.5 pb-2.5 text-base ${
-              t.key === active
-                ? "border-primary font-semibold text-primary"
-                : "border-transparent text-muted-foreground hover:text-primary"
-            }`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <AdminTabsMobile active={active} />
+      <h1 className="text-2xl font-semibold text-primary md:text-3xl">
+        {TABS.find((t) => t.key === active)?.label}
+      </h1>
     </div>
+  );
+}
+
+/** 手機用的分頁列(電腦在導覽列第二排) */
+export function AdminTabsMobile({ active }: { active: AdminTab }) {
+  return (
+    <nav
+      className="-mx-1 mb-4 flex gap-x-4 overflow-x-auto border-b border-border px-1 [scrollbar-width:none] md:hidden"
+      aria-label="系統的頁面"
+    >
+      {TABS.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          aria-current={t.key === active ? "page" : undefined}
+          className={`inline-flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-base ${
+            t.key === active
+              ? "border-primary font-semibold text-primary"
+              : "border-transparent text-muted-foreground hover:text-primary"
+          }`}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

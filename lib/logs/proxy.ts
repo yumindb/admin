@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { loadEmployeeNames } from "@/lib/employees";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   PROXY_ACTIVE_STATUSES,
@@ -41,7 +42,10 @@ function admin() {
   }
 }
 
-/** 一批 profile id → 姓名(只給名字,給 RLS 讀不到別人 profile 的角色用) */
+/**
+ * 一批 id → 姓名(只給名字,給 RLS 讀不到別人 profile 的角色用)。
+ * 帳號查不到的再查員工名冊 — 日誌的今日上工名單裡有沒帳號的員工。
+ */
 export async function loadProfileNames(
   ids: (string | null | undefined)[],
 ): Promise<Map<string, string>> {
@@ -60,6 +64,10 @@ export async function loadProfileNames(
   }
   for (const p of data ?? []) {
     names.set(p.id as string, (p.full_name as string | null) ?? "未命名");
+  }
+  const rest = unique.filter((id) => !names.has(id));
+  if (rest.length > 0) {
+    for (const [id, name] of await loadEmployeeNames(rest)) names.set(id, name);
   }
   return names;
 }

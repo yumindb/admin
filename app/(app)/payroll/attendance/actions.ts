@@ -54,12 +54,12 @@ export async function saveDayAttendanceAction(
 
   const admin = createServiceClient();
 
-  // 只收真的存在的帳號(防止寫進不存在的 user_id)
+  // 只收員工名冊裡的人(防止寫進不存在的 user_id)
   const ids = Array.from(new Set(entries.map((e) => e.userId)));
-  const { data: known, error: knownErr } = await admin.from("profiles").select("id").in("id", ids);
+  const { data: known, error: knownErr } = await admin.from("employees").select("id").in("id", ids);
   if (knownErr) return { ok: false, error: "讀取人員失敗：" + knownErr.message };
   const knownIds = new Set((known ?? []).map((p) => p.id as string));
-  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的帳號，請重新整理頁面" };
+  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的員工，請重新整理頁面" };
 
   const upserts = entries
     .filter((e) => e.days !== null)

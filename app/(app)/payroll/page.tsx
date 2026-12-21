@@ -6,6 +6,7 @@ import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { createClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import type { PayProfile } from "@/lib/payroll/pay-profiles";
+import type { UserRole } from "@/lib/types";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PayOverview, type PayOverviewRow } from "./pay-overview";
 
@@ -30,29 +31,28 @@ export default async function PayrollHomePage() {
   let tableMissing = false;
 
   if (payrollAccess) {
-    const [{ data: profiles }, payRes] = await Promise.all([
+    const [employeesRes, payRes] = await Promise.all([
       supabase
-        .from("profiles")
+        .from("employees")
         .select("id, full_name, role, company")
         .eq("is_active", true)
-        .neq("role", "reviewer")
         .order("role")
         .order("full_name"),
       supabase
         .from("employee_pay_profiles")
         .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
     ]);
-    if (payRes.error) {
+    if (payRes.error || employeesRes.error) {
       tableMissing = true;
     }
     const byUser = new Map<string, PayProfile[]>();
     for (const p of (payRes.data ?? []) as PayProfile[]) {
       (byUser.get(p.user_id) ?? byUser.set(p.user_id, []).get(p.user_id)!).push(p);
     }
-    rows = (profiles ?? []).map((p) => ({
+    rows = (employeesRes.data ?? []).map((p) => ({
       id: p.id as string,
       full_name: p.full_name as string,
-      role: p.role as string,
+      role: p.role as UserRole,
       company: p.company as string | null,
       history: byUser.get(p.id as string) ?? [],
     }));
@@ -150,7 +150,7 @@ export default async function PayrollHomePage() {
 
       {!payrollAccess && (
         <NextStepHint tone="muted" className="mt-8">
-          規則與假日你可以改；薪資金額、月結要由核定人在人員管理頁把你的帳號勾成「可處理薪資」才看得到。
+          規則與假日你可以改；薪資金額、月結要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
         </NextStepHint>
       )}
     </div>

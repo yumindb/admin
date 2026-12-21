@@ -7,7 +7,7 @@ import { hasPerm } from "@/lib/perms/server";
  *
  *   規則設定(倍率、天數、開關、假日行事曆) → office_staff / owner:用 requireRole 就好
  *   薪資金額、月結、薪資單                → 有 `payroll.money` 權限的人:
- *                                            核定人(角色預設),或核定人在 /staff 勾了「可處理薪資」的辦公室助理
+ *                                            核定人(角色預設),或核定人在 /accounts 勾了「可處理薪資」的辦公室助理
  *
  * 2026-12 起 `payroll.money` 是功能清單(lib/modules.ts)裡的一個權限,這裡只是它的別名:
  *   - migration-2.48 套了:讀 user_perm_overrides(勾選寫的還是 profiles.can_manage_payroll,

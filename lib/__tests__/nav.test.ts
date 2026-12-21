@@ -129,14 +129,17 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
   };
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」「系統」兩區", () => {
+  /** 「系統」分區(2026-12-21):帳號管理助理也有;後台各頁直接排在上排,只有核定人與系統管理者 */
+  const CONSOLE = ["/accounts", "/admin/roles", "/admin/activity", "/admin/settings", "/admin/records"];
+
+  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣,「系統」都有帳號管理;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」與後台各頁", () => {
     const owner = navFor(plain("owner"));
     expect(hrefsByZone(owner)).toEqual({
       ai: ["/ask"],
       ...MANAGER,
       office: [...MANAGER.office, "/bid"],
       finance: ["/finance"],
-      system: ["/admin"],
+      system: CONSOLE,
     });
     expect(owner.zones.map((z) => z.key)).toEqual(["ai", "field", "office", "hr", "finance", "system"]);
     // 獨立一格:桌機上層直接連到 /ask,不是分區
@@ -146,6 +149,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual({
       ...MANAGER,
       hr: ["/leaves", "/payslip", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
+      system: ["/accounts"],
     });
     expect(navFor(plain("owner")).flat).toBe(false);
   });
@@ -162,7 +166,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       proxyActive: false,
     });
     expect(hrefsByZone(granted).finance).toEqual(["/finance"]);
-    expect(granted.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "財務"]);
+    expect(granted.zones.map((z) => z.label)).toEqual(["現場", "工務", "人事", "財務", "系統"]);
 
     const denied = buildNav({
       role: "owner",
@@ -219,9 +223,12 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
   it("系統管理者的「系統」分區多一頁系統監控;不認得的角色什麼都沒有", () => {
     const nav = navFor(plain("owner", { systemAdmin: true }));
     expect(nav.zones.map((z) => z.label)).toEqual(["AI 問答", "現場", "工務", "人事", "財務", "系統"]);
-    expect(hrefsByZone(nav).system).toEqual(["/admin", "/system"]);
+    expect(hrefsByZone(nav).system).toEqual([...CONSOLE, "/system"]);
     // 不是核定人的系統管理者也有這一區
-    expect(hrefsByZone(navFor(plain("office_staff", { systemAdmin: true }))).system).toEqual(["/admin", "/system"]);
+    expect(hrefsByZone(navFor(plain("office_staff", { systemAdmin: true }))).system).toEqual([
+      ...CONSOLE,
+      "/system",
+    ]);
 
     const unknown = navFor(plain("unknown_role", { proxyActive: true }));
     expect(unknown.zones).toEqual([]);
@@ -375,7 +382,7 @@ describe("導覽列:個人開通 / 關閉", () => {
 
   it("系統監控只看系統管理者名單:資料庫裡的開通無效", () => {
     const after = navFor(base, [{ perm_key: "mod.system", effect: "grant" }]);
-    expect(after.zones.some((z) => z.key === "system")).toBe(false);
+    expect(after.zones.flatMap((z) => z.pages.map((p) => p.href))).not.toContain("/system");
   });
 });
 
@@ -396,7 +403,8 @@ describe("導覽列:現在在哪一區、哪一頁(locate)", () => {
     expect(locate(zones, "/payroll/close")).toEqual({ zone: "hr", href: "/payroll" });
     expect(locate(zones, "/logs/new")).toEqual({ zone: "field", href: "/logs" });
     expect(locate(zones, "/system/timeline/abc")).toEqual({ zone: "system", href: "/system" });
-    expect(locate(zones, "/admin/people/abc")).toEqual({ zone: "system", href: "/admin" });
+    expect(locate(zones, "/accounts/abc")).toEqual({ zone: "system", href: "/accounts" });
+    expect(locate(zones, "/admin/roles")).toEqual({ zone: "system", href: "/admin/roles" });
   });
 
   it("不在任何一區的頁(全部功能、消息、我的帳號)→ 沒有第二層", () => {

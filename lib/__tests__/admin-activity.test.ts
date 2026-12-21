@@ -109,6 +109,8 @@ describe("合在一起", () => {
 
   it("網址 → 是哪一種東西", () => {
     expect(parseTarget(`/approvals/${CASE}`)).toEqual({ kind: "log", id: CASE });
+    expect(parseTarget(`/accounts/${A}`)).toEqual({ kind: "person", id: A });
+    // 2026-12-21 以前的網址,舊紀錄還在
     expect(parseTarget(`/admin/people/${A}`)).toEqual({ kind: "person", id: A });
     expect(parseTarget("/cases/new")).toBeNull();
     expect(parseTarget(null)).toBeNull();
@@ -149,7 +151,7 @@ describe("併成一列", () => {
 
   it("對象是人的,一律連到他的權限頁(使用足跡核定人打不開)", () => {
     const [g] = groupEvents([ev(0, { kind: "view", target: `/system/timeline/${B}` })]);
-    expect(summarizeGroup(g, () => "乙").targets).toEqual([{ path: `/admin/people/${B}`, text: "乙" }]);
+    expect(summarizeGroup(g, () => "乙").targets).toEqual([{ path: `/accounts/${B}`, text: "乙" }]);
   });
 
   it("隔太久、成功與沒成功、不知道是誰的都不併", () => {

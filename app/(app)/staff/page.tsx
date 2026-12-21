@@ -1,127 +1,86 @@
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { emailToUsername } from "@/lib/auth/username";
-import type { NotificationPrefs } from "@/lib/notifications/prefs";
-import type { Profile, UserRole } from "@/lib/types";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import type { PayProfile } from "@/lib/payroll/pay-profiles";
-import { StaffManager } from "./staff-manager";
+import { ROLE_LABEL } from "@/lib/monitor/labels";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import type { UserRole } from "@/lib/types";
+import { EmployeeList, type AccountOption, type EmployeeRow } from "./employee-list";
 
-export type StaffRow = Profile & {
-  email: string | null;
-  username: string | null;
-  last_sign_in_at: string | null;
-  /** LINE 綁定狀態(migration-2.27;表不存在時皆為未綁定) */
-  line_bound: boolean;
-  /** 通知分類開關(migration-2.28;null = 從未設定 → 角色預設) */
-  notification_prefs: NotificationPrefs | null;
-  /** 老闆授權可處理薪資(migration-2.40;欄位不存在時 false) */
-  can_manage_payroll: boolean;
-  /** 薪制歷史(migration-2.40)。只有看得到薪資金額的人會拿到,其他人一律空陣列 */
-  pay_history: PayProfile[];
-};
+export const dynamic = "force-dynamic";
 
-const ROLE_ORDER: UserRole[] = [
-  "owner",
-  "office_staff",
-  "reviewer",
-  "site_supervisor",
-  "field_assistant",
-];
-
+/**
+ * /staff 人員管理(人事)— 全部員工,有沒有登入帳號都在。職務、公司、到職離職、薪制、連到哪個帳號。
+ * 登入帳號的角色、密碼、權限在系統的 /accounts(2026-12-21 拆開)。
+ */
 export default async function StaffPage() {
-  const supabase = await createClient();
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
-  const user = { id: actor.id };
-  if (actor.role !== "office_staff" && actor.role !== "owner") {
-    redirect("/");
-  }
+  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
 
-  // 抓所有 profile + 用 service role 拿對應 email
+  const supabase = await createClient();
   const admin = createServiceClient();
   const payrollAccess = await hasPayrollAccess(actor);
-  const [{ data: profiles }, { data: usersList }, { data: bindings }, payRes] =
-    await Promise.all([
-      admin
-        .from("profiles")
-        .select("*")
-        .order("role", { ascending: true })
-        .order("full_name", { ascending: true }),
-      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-      // migration-2.27 沒跑時 query 會錯,data 為 null → 全視為未綁定
-      admin
-        .from("line_bindings")
-        .select("profile_id, line_user_id, notification_prefs"),
-      // 薪制(migration-2.40):用 RLS 生效的 client 讀,看不到金額的人自然拿到空的;
-      // 表不存在時 data 為 null → 全視為未設定
-      payrollAccess
-        ? supabase
-            .from("employee_pay_profiles")
-            .select(
-              "id, user_id, employment_type, amount, effective_from, note, created_by, created_at",
-            )
-        : Promise.resolve({ data: null }),
-    ]);
-
+  const [employeesRes, profilesRes, usersRes, payRes] = await Promise.all([
+    supabase
+      .from("employees")
+      .select("id, full_name, role, company, phone, hired_on, left_on, note, is_active")
+      .order("full_name"),
+    admin.from("profiles").select("id, full_name, role, phone, company, is_active").order("full_name"),
+    admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    // 用 RLS 生效的 client 讀,看不到金額的人自然拿到空的
+    payrollAccess
+      ? supabase
+          .from("employee_pay_profiles")
+          .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at")
+      : Promise.resolve({ data: [] }),
+  ]);
   const payByUser = new Map<string, PayProfile[]>();
-  for (const p of ((payRes as { data: PayProfile[] | null }).data ?? [])) {
-    const list = payByUser.get(p.user_id);
-    if (list) list.push(p);
-    else payByUser.set(p.user_id, [p]);
+  for (const p of (payRes.data ?? []) as PayProfile[]) {
+    (payByUser.get(p.user_id) ?? payByUser.set(p.user_id, []).get(p.user_id)!).push(p);
   }
+  const usernameById = new Map((usersRes.data?.users ?? []).map((u) => [u.id, emailToUsername(u.email) ?? u.email ?? ""]));
+  const accountById = new Map(
+    (profilesRes.data ?? []).map((p) => [
+      p.id as string,
+      { username: usernameById.get(p.id as string) ?? "", isActive: p.is_active !== false },
+    ]),
+  );
 
-  const emailById = new Map<string, string | null>();
-  const lastSignInById = new Map<string, string | null>();
-  for (const u of usersList?.users ?? []) {
-    emailById.set(u.id, u.email ?? null);
-    lastSignInById.set(u.id, u.last_sign_in_at ?? null);
-  }
+  const rows: EmployeeRow[] = (employeesRes.data ?? []).map((e) => ({
+    id: e.id as string,
+    name: e.full_name as string,
+    role: e.role as UserRole,
+    company: (e.company as string | null) ?? null,
+    phone: (e.phone as string | null) ?? null,
+    hiredOn: (e.hired_on as string | null) ?? null,
+    leftOn: (e.left_on as string | null) ?? null,
+    note: (e.note as string | null) ?? null,
+    isActive: e.is_active !== false,
+    account: accountById.get(e.id as string) ?? null,
+    payHistory: payByUser.get(e.id as string) ?? [],
+  }));
 
-  const bindingById = new Map<
-    string,
-    { bound: boolean; prefs: NotificationPrefs | null }
-  >();
-  for (const b of bindings ?? []) {
-    bindingById.set(b.profile_id as string, {
-      bound: Boolean(b.line_user_id),
-      prefs: (b.notification_prefs as NotificationPrefs | null) ?? null,
-    });
-  }
-
-  // is_active 容錯：migration-2.6 跑之前欄位不存在 → 視為啟用中，避免整排顯示「已停用」
-  const staff: StaffRow[] = ((profiles ?? []) as Profile[]).map((p) => {
-    const email = emailById.get(p.id) ?? null;
-    const binding = bindingById.get(p.id);
-    return {
-      ...p,
-      is_active: p.is_active ?? true,
-      email,
-      username: emailToUsername(email),
-      last_sign_in_at: lastSignInById.get(p.id) ?? null,
-      line_bound: binding?.bound ?? false,
-      notification_prefs: binding?.prefs ?? null,
-      can_manage_payroll: p.can_manage_payroll === true,
-      pay_history: payByUser.get(p.id) ?? [],
-    };
-  });
-
-  // 依角色分組 + 依角色階層排序
-  const byRole = new Map<UserRole, StaffRow[]>();
-  for (const r of ROLE_ORDER) byRole.set(r, []);
-  for (const s of staff) {
-    const list = byRole.get(s.role as UserRole);
-    if (list) list.push(s);
-    else byRole.set(s.role as UserRole, [s]);
-  }
+  // 還沒連到員工的啟用中帳號(核定人、審閱人通常不在員工名冊裡)
+  const employeeIds = new Set(rows.map((r) => r.id));
+  const freeAccounts: AccountOption[] = (profilesRes.data ?? [])
+    .filter((p) => p.is_active !== false && !employeeIds.has(p.id as string))
+    .map((p) => ({
+      id: p.id as string,
+      name: (p.full_name as string | null) ?? "未命名",
+      role: p.role as UserRole,
+      phone: (p.phone as string | null) ?? null,
+      company: (p.company as string | null) ?? null,
+      hint: `${usernameById.get(p.id as string) ?? ""}・${ROLE_LABEL[p.role as string] ?? p.role}`,
+    }));
 
   return (
-    <StaffManager
-      currentUserId={user.id}
-      currentUserRole={actor.role}
-      staffByRole={Object.fromEntries(byRole) as Record<UserRole, StaffRow[]>}
+    <EmployeeList
+      rows={rows}
+      freeAccounts={freeAccounts}
       payrollAccess={payrollAccess}
+      loadError={employeesRes.error ? "員工名冊的資料表還沒建立，請先跟系統管理員說。" : null}
     />
   );
 }

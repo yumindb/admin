@@ -425,7 +425,7 @@
         <li><a href="#o-review">審核日誌</a></li>
         <li><a href="#o-money">未簽約 → 報價 → 追加合約</a></li>
         <li><a href="#o-close">結案</a></li>
-        <li><a href="#o-staff">人員管理</a></li>
+        <li><a href="#o-staff">人員與帳號</a></li>
         <li><a href="#o-backfill">補登打卡</a></li>
         <li><a href="#o-reports">報表</a></li>
       </ul>
@@ -698,15 +698,17 @@
     <li>都處理完（或確認可以放掉）→ 按確認。<span class="then">結案後主任就不能再對這案子填日誌、打卡；案件可以隨時「重新開啟」。</span></li>
   </ol>
 
-  <h3 id="o-staff"><span class="role-dot"></span>人員管理<button class="speak" type="button">🔈 朗讀</button></h3>
-  <p>上方「人事」→「人員管理」：<b>新增帳號</b>（設帳號、姓名、角色、初始密碼）、<b>重設密碼</b>（有人忘記時）、<b>停用</b>（離職時 — 帳號停用後立刻不能登入，但他過去的紀錄都留著）。每個人的「最後登入」時間也在這頁。</p>
+  <h3 id="o-staff"><span class="role-dot"></span>人員與帳號<button class="speak" type="button">🔈 朗讀</button></h3>
+  <p>員工和登入帳號分兩個地方管，互相連結；員工不一定要有帳號。</p>
+  <p>上方「人事」→「人員管理」：<b>全部員工的名冊</b>，沒有登入帳號的也在。新增員工、改職務和公司、記到職日；有人離職就在這裡改成<b>離職</b>，可以順便停用他的帳號。點名、排班、薪資、日誌的今日上工都用這份名冊。</p>
+  <p>上方「系統」→「帳號管理」：<b>新增帳號</b>（設帳號、姓名、角色、初始密碼）、<b>重設密碼</b>（有人忘記時）、<b>停用</b>（立刻不能登入，過去的紀錄、出勤與薪資都不受影響）。每個人的「最後登入」時間也在這頁。</p>
   <h3 id="reviewer"><span class="role-dot" style="background:#2E5578;"></span>審閱人（加簽，跟流程無關）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>「審閱人」是一種帳號角色：日誌<b>通過辦公室審核之後</b>（不管核定人簽了沒），他隨時可以在系統上<b>加簽</b>。加簽<b>不影響流程</b> —— 不擋核定、簽不簽都可以；<b>他的簽名和意見只留在系統裡</b>（簽核歷程、「我簽過的」看得到），<b>不會印在 PDF 上</b>。</p>
   <ol class="bigsteps">
     <li>上方「<b>加簽</b>」→ 列出辦公室審核通過、你還沒簽過的日誌。</li>
     <li>點開看內容 → 手指<b>簽名</b>（想交代一句話就填「意見」）→「加簽」。<span class="then">完成，日誌狀態不變。</span></li>
   </ol>
-  <p>審閱人也看得到「日誌」和「案件總覽」（只能看、不能改），自己請假直接送給核定人簽。要啟用這個角色：在「人員管理」新增帳號（或編輯現有帳號）時角色選「審閱人」就好，沒有其他設定。</p>
+  <p>審閱人也看得到「日誌」和「案件總覽」（只能看、不能改），自己請假直接送給核定人簽。要啟用這個角色：在「帳號管理」新增帳號（或編輯現有帳號）時角色選「審閱人」就好，沒有其他設定。</p>
 
   <h3 id="o-backfill"><span class="role-dot"></span>補登打卡（有人忘記打卡時）<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
@@ -844,7 +846,7 @@
     <li>到 LINE 裡裕民工務的對話，<b>把六位數字傳過去</b>。<span class="then">收到「綁定成功」就完成了，下方選單也會換成你的常用功能。</span></li>
   </ol>
   <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
-  <div class="tip"><b>之後想調整：</b><span>暫停或解除 → 「我的帳號」的 LINE 通知區塊，或直接傳「<b>解除綁定</b>」給官方帳號。收到哪幾類通知（日誌待簽核、請假結果…）由辦公室在「人員管理 → 通知」幫每個人設定。</span></div>
+  <div class="tip"><b>之後想調整：</b><span>暫停或解除 → 「我的帳號」的 LINE 通知區塊，或直接傳「<b>解除綁定</b>」給官方帳號。收到哪幾類通知（日誌待簽核、請假結果…）由辦公室在「帳號管理 → 通知」幫每個人設定。</span></div>
 
   <h3 id="c-messages"><span class="role-dot"></span>消息（右上角的鈴鐺）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>畫面右上角有一顆<b>鈴鐺</b>。有人在你的日誌上<b>留了意見</b>、把日誌<b>退回</b>、<b>改了你送出的日誌</b>、或把已核定的日誌<b>撤回來改</b>時，鈴鐺會亮紅點。點鈴鐺 → 看到那句話 → 再點一下就跳到那份日誌。</p>
@@ -902,7 +904,7 @@
   <div class="chap-head"><span class="cnum">第 9 章</span><h2>常見問題</h2><button class="speak" type="button">🔈 朗讀</button></div>
 
   <details><summary>要不要下載 App？</summary><div class="a">不用。它是網頁，Safari 或 Chrome 打開就能用。照第 1 章把它加到主畫面，用起來跟 App 一樣。</div></details>
-  <details><summary>忘記密碼怎麼辦？</summary><div class="a">請辦公室助理（或核定人）到「人員管理」幫你重設一組，再用新密碼登入。自己記得密碼想換的話：右上角人像 → 修改密碼。</div></details>
+  <details><summary>忘記密碼怎麼辦？</summary><div class="a">請辦公室助理（或核定人）到「帳號管理」幫你重設一組，再用新密碼登入。自己記得密碼想換的話：右上角人像 → 修改密碼。</div></details>
   <details><summary>打卡會不會被追蹤行蹤？</summary><div class="a">不會。只有你「按下打卡那一刻」會記位置，其他時間系統完全不知道你在哪。</div></details>
   <details><summary>我在工地打卡卻顯示「超出範圍」？</summary><div class="a">工地座標可能標得不準，或 GPS 飄移。照常打卡沒關係（只是黃色標註），然後請辦公室在案件編輯頁把工地位置校正一下。</div></details>
   <details><summary>日誌送出後發現填錯了？</summary><div class="a">還在「簽核中」的話，請下一關（辦公室或核定人）把它退回，你就能修改重送。已「核定」的日誌原則上不再改 — 有重大錯誤請找辦公室處理，所有修改都會留紀錄。</div></details>

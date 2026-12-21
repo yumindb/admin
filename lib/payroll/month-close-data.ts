@@ -81,10 +81,10 @@ export type LiveMonth = {
 export async function loadLiveSlips(supabase: SupabaseClient, month: string, today: string): Promise<LiveMonth> {
   const { from, to } = monthRange(month);
 
-  const [settings, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes] = await Promise.all([
+  const [settings, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes] = await Promise.all([
     loadPayrollSettings(supabase),
-    // 停用的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
-    supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
+    // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
+    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -111,6 +111,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   ]);
 
   const missingTables = !!(
+    employeesRes.error ||
     payRes.error ||
     itemsRes.error ||
     recurringRes.error ||
@@ -172,7 +173,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const inactiveNames: string[] = [];
   const monthItemUsers = new Set(monthItems.map((i) => i.user_id));
 
-  for (const p of profilesRes.data ?? []) {
+  for (const p of employeesRes.data ?? []) {
     const id = p.id as string;
     const isActive = p.is_active !== false;
     const attendance = attendanceByUser.get(id) ?? [];

@@ -118,12 +118,12 @@ export async function savePayProfileAction(
 
   const admin = createServiceClient();
   const { data: target, error: targetErr } = await admin
-    .from("profiles")
-    .select("id, role")
+    .from("employees")
+    .select("id")
     .eq("id", data.userId)
     .maybeSingle();
   if (targetErr) return fail("讀取人員失敗：" + targetErr.message);
-  if (!target) return fail("找不到這位人員");
+  if (!target) return fail("找不到這位員工，請重新整理頁面");
 
   const { error } = await admin.from("employee_pay_profiles").insert({
     user_id: data.userId,

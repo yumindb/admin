@@ -43,7 +43,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
         {crumbs}
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">加減項與勞健保</h1>
         <NextStepHint tone="muted" className="mt-5">
-          這一頁都是薪資金額。要由核定人在人員管理頁把你的帳號勾成「可處理薪資」才看得到。
+          這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
         </NextStepHint>
       </div>
     );
@@ -55,10 +55,10 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   const { from, to } = monthRange(month);
 
   const supabase = await createClient();
-  const [settings, monthLocked, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([
+  const [settings, monthLocked, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
-    supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
+    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -71,18 +71,18 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       .order("created_at")
       .limit(2000),
     supabase.from("employee_insurance").select("user_id, mode, insured_salary, dependents, fixed_amount, note").limit(2000),
-    // 停用的帳號這個月有出勤才列(月中離職);只看停用的人,資料量很小
+    // 離職的員工這個月有出勤才列(月中離職);只看離職的人,資料量很小
     supabase
       .from("attendance_days")
-      .select("user_id, profiles!attendance_days_user_id_fkey!inner(is_active)")
-      .eq("profiles.is_active", false)
+      .select("user_id, employees!attendance_days_user_id_fkey!inner(is_active)")
+      .eq("employees.is_active", false)
       .gte("work_date", from)
       .lte("work_date", to)
       .or("days.gt.0,ot_hours.gt.0")
       .limit(1000),
   ]);
 
-  const tableMissing = !!(itemsRes.error || recurringRes.error || monthRes.error || insuranceRes.error);
+  const tableMissing = !!(employeesRes.error || itemsRes.error || recurringRes.error || monthRes.error || insuranceRes.error);
 
   const payByUser = new Map<string, PayProfile[]>();
   for (const p of (payRes.data ?? []) as PayProfile[]) {
@@ -92,7 +92,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   const monthDataIds = new Set([...(workedRes.data ?? []), ...(monthRes.data ?? [])].map((r) => r.user_id as string));
 
   // 那個月最後一天生效的薪制(月中調薪的話,顯示調過的)
-  const people: ItemsPerson[] = (profilesRes.data ?? [])
+  const people: ItemsPerson[] = (employeesRes.data ?? [])
     .filter((p) =>
       isOnMonthRoster(
         { id: p.id as string, role: p.role as string, isActive: p.is_active !== false },
@@ -104,7 +104,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       const pay = payProfileOn(payByUser.get(p.id as string) ?? [], to);
       return {
         id: p.id as string,
-        name: p.is_active === false ? `${p.full_name as string}（已停用）` : (p.full_name as string),
+        name: p.is_active === false ? `${p.full_name as string}（已離職）` : (p.full_name as string),
         group: rosterGroupOf(p.role as string),
         pay: pay ? { type: pay.employment_type, amount: pay.amount } : null,
       };

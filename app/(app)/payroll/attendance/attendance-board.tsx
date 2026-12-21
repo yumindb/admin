@@ -32,7 +32,7 @@ import { savePayrollSettingAction } from "../actions";
 import { saveDayAttendanceAction } from "./actions";
 import { links } from "@/lib/links";
 
-export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean; /** 帳號已停用（這個月有出勤才會在名單上）*/ inactive?: boolean };
+export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean; /** 已離職（這個月有出勤才會在名單上）*/ inactive?: boolean };
 type CaseOpt = { id: string; label: string; code: string | null };
 type View = "day" | "month";
 
@@ -642,7 +642,7 @@ function PersonRow({
           <div className="truncate text-base font-medium text-primary">{person.name}</div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{ROLE_SHORT[person.role] ?? person.role}</span>
-            {person.inactive && <span className="rounded-full bg-muted px-1.5">已停用</span>}
+            {person.inactive && <span className="rounded-full bg-muted px-1.5">已離職</span>}
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
           </div>
           {clock && (

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * 打卡功能的開關(app_settings 的 `attendance.punch`)。
  *
- * 核定人在「管理員後台 → 設定」切換。關掉之後:
+ * 核定人在「系統 → 設定」切換。關掉之後:
  *   - 打卡頁只剩班表與排休,導覽列改叫「我的班表」,手機底部不佔一格
  *   - 儀表板的「今日未打卡主任」、報表的「今日打卡儀表板」「工時對帳」、補登打卡都收起來
  *   - 以前的打卡紀錄留著,「現場出勤」照樣查得到
@@ -15,7 +15,7 @@ import { createClient } from "@/lib/supabase/server";
  */
 export const PUNCH_SETTING_KEY = "attendance.punch";
 
-export const PUNCH_OFF_MESSAGE = "打卡功能目前關閉，要用請核定人到「管理員後台 → 設定」打開";
+export const PUNCH_OFF_MESSAGE = "打卡功能目前關閉，要用請核定人到「系統 → 設定」打開";
 
 const PunchSettingSchema = z.object({ enabled: z.boolean() });
 

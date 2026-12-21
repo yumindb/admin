@@ -41,7 +41,7 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
         {crumbs}
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">月結</h1>
         <NextStepHint tone="muted" className="mt-5">
-          這一頁都是薪資金額。要由核定人在人員管理頁把你的帳號勾成「可處理薪資」才看得到。
+          這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
         </NextStepHint>
       </div>
     );

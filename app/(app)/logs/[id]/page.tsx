@@ -244,7 +244,7 @@ export default async function LogDetailPage({
       ...crewOf(l.manpower),
     ]),
   ]);
-  const crewNames = crewOf(l.manpower).map((uid) => editorNames.get(uid) ?? "已停用的帳號");
+  const crewNames = crewOf(l.manpower).map((uid) => editorNames.get(uid) ?? "已刪除的員工");
   const wiMap = new Map<string, WorkItemRow>();
   for (const [id, n] of ancestry) {
     wiMap.set(id, { id, name: n.name, unit: n.unit, tender_code: n.tender_code });

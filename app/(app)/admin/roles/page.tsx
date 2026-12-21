@@ -91,7 +91,7 @@ export default async function AdminRolesPage() {
         </table>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        這一頁只能看。角色的預設要改請告訴系統管理者；單一個人的調整在「人員權限」。
+        這一頁只能看。角色的預設要改請告訴系統管理者；單一個人的調整在「帳號管理」。
       </p>
     </div>
   );

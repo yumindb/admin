@@ -44,8 +44,8 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/reports/logins": "登入紀錄",
   "/reports/audit": "操作紀錄（資料異動）",
   "/reports/regen-pdfs": "PDF 批次重產",
-  "/admin": "管理員後台",
-  "/admin/people/[id]": "某個人的權限",
+  "/accounts": "帳號管理",
+  "/accounts/[id]": "某個人的權限",
   "/admin/roles": "角色權限",
   "/admin/activity": "網站動態",
   "/admin/settings": "後台設定",
@@ -71,6 +71,12 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/schedule": "排班表",
   "/schedule/templates": "班別範本",
   "/reports/work-hours": "工時對帳",
+};
+
+/** 已經搬走的網址(next.config.ts 有轉址):舊紀錄還會出現,名稱留著 */
+const MOVED_ROUTE_LABELS: Record<string, string> = {
+  "/admin": "管理員後台",
+  "/admin/people/[id]": "某個人的權限",
 };
 
 /** server action export 名稱 → 中文。名稱來自 Next 的 server-reference manifest(exportedName)。 */
@@ -150,11 +156,16 @@ export const ACTION_LABELS: Record<string, string> = {
   markMessageReadAction: "消息標為已讀",
   markAllMessagesReadAction: "消息全部標為已讀",
   // 人員 / 維運
-  createStaffAction: "新增人員帳號",
-  updateStaffAction: "修改人員資料",
-  resetPasswordAction: "重設人員密碼",
+  createStaffAction: "新增帳號",
+  updateStaffAction: "修改帳號資料",
+  resetPasswordAction: "重設密碼",
   toggleActiveAction: "停用／啟用帳號",
-  setNotificationPrefsAction: "設定人員通知",
+  setNotificationPrefsAction: "設定帳號的通知",
+  createEmployeeAction: "新增員工",
+  updateEmployeeAction: "修改員工資料",
+  setEmployeeActiveAction: "標成離職／復職",
+  linkEmployeeAction: "員工連結帳號",
+  deleteEmployeeAction: "刪除員工資料",
   listRegenTargetsAction: "列出待重產的 PDF",
   regenerateOnePdfAction: "重產單份 PDF",
   // 人事 / 薪資(Phase A)
@@ -206,7 +217,7 @@ export const BACKGROUND_ACTIONS = new Set<string>([
 
 export function routeLabel(route: string | null | undefined): string {
   if (!route) return "（未知頁面）";
-  return ROUTE_LABELS[route] ?? route;
+  return ROUTE_LABELS[route] ?? MOVED_ROUTE_LABELS[route] ?? route;
 }
 
 export function actionLabel(name: string | null | undefined): string {

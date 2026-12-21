@@ -1,4 +1,4 @@
-import { ACTION_LABELS, BACKGROUND_ACTIONS, ROUTE_LABELS } from "@/lib/monitor/labels";
+import { ACTION_LABELS, BACKGROUND_ACTIONS, routeLabel } from "@/lib/monitor/labels";
 import { links } from "@/lib/links";
 import { moduleByKey, pageByPath } from "@/lib/modules";
 import { AUDIT_TABLES, auditLines, auditSubject, type AuditInput } from "./audit-labels";
@@ -66,13 +66,13 @@ export type LoginRow = { id: number | string; attempted_at: string; success: boo
 const SKIP_ACTIONS = new Set<string>([...BACKGROUND_ACTIONS, "loadChangelogAction", "loginAction"]);
 
 /** detail 已經把事情講完的操作:底下的欄位變化不用再列一次 */
-const SELF_DESCRIBED = new Set(["setPersonPermAction", "setPunchEnabledAction"]);
+const SELF_DESCRIBED = new Set(["setPersonPermAction", "setPunchEnabledAction", "linkEmployeeAction", "toggleActiveAction"]);
 
 /** 一次操作最多列幾行內容(整批匯入會一次改上千筆) */
 export const MAX_LINES = 40;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const TARGET_RE = new RegExp(`^/(cases|logs|approvals|leaves|field-reports|admin/people|system/timeline)/(${UUID})`, "i");
+const TARGET_RE = new RegExp(`^/(cases|logs|approvals|leaves|field-reports|accounts|admin/people|system/timeline)/(${UUID})`, "i");
 
 /** 畫面上點下去要到哪:人一律到他的權限頁(使用足跡只有系統管理者打得開) */
 function linkOf(target: string | null): string | null {
@@ -146,7 +146,7 @@ export function buildEvents(input: {
         userId: r.user_id,
         kind: "view",
         module: moduleOfRoute(r.route),
-        action: `看「${(r.route && ROUTE_LABELS[r.route]) || r.route || "未知頁面"}」`,
+        action: `看「${r.route ? routeLabel(r.route) : "未知頁面"}」`,
         target: parseTarget(r.path) ? r.path : null,
         targetText: null,
         lines: [],
