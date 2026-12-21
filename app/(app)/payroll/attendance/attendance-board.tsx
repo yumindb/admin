@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, FileText, Minus, Plus, Users, X } from "lucide-react";
@@ -628,6 +629,9 @@ function PersonRow({
   onChange: (c: Partial<DayDraft>) => void;
 }) {
   const working = draft.days === 1 || draft.days === 0.5;
+  // 開過就不收回,免得把字刪光時欄位在手上消失;換日期會重來(key 帶日期)
+  const [noteOpen, setNoteOpen] = useState(false);
+  const noteRef = useRef<HTMLInputElement>(null);
   // 一鍵帶入:優先用施工日誌 / 現場回報 / 打卡的線索(還沒點名也給),其次才是「同上次」
   const hint: SiteHint | undefined =
     draft.sites.length > 0 || draft.days === 0
@@ -710,18 +714,36 @@ function PersonRow({
       {/* 加班 */}
       <OtStepper disabled={readOnly || !working} value={draft.otHours} onChange={(otHours) => onChange({ otHours })} />
 
-      {/* 備註 */}
-      <input
-        type="text"
-        list="attendance-note-options"
-        value={draft.note}
-        disabled={readOnly || draft.days === null}
-        onChange={(e) => onChange({ note: e.target.value })}
-        maxLength={60}
-        placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
-        aria-label={`${person.name} 備註`}
-        className="h-10 w-full min-w-[9rem] rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50 sm:w-auto sm:flex-1"
-      />
+      {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示 */}
+      {draft.days !== null &&
+        (noteOpen || draft.note || draft.days === 0 ? (
+          <input
+            ref={noteRef}
+            type="text"
+            list="attendance-note-options"
+            value={draft.note}
+            disabled={readOnly}
+            onFocus={() => setNoteOpen(true)}
+            onChange={(e) => onChange({ note: e.target.value })}
+            maxLength={60}
+            placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
+            aria-label={`${person.name} 備註`}
+            className="h-10 w-full min-w-[9rem] rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50 sm:w-auto sm:flex-1"
+          />
+        ) : !readOnly ? (
+          <button
+            type="button"
+            onClick={() => {
+              flushSync(() => setNoteOpen(true));
+              noteRef.current?.focus();
+            }}
+            aria-label={`${person.name} 加備註`}
+            className="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+            備註
+          </button>
+        ) : null)}
 
       {/* 日誌、打卡有線索(或上次去的地方):一鍵帶入 */}
       {hint && !readOnly && (
