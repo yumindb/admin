@@ -173,6 +173,7 @@ export const ACTION_LABELS: Record<string, string> = {
   exportPayMonthXlsxAction: "下載薪資 Excel",
   // 測試站回報 / 系統監控
   submitFeedbackAction: "送出問題回報",
+  loadChangelogAction: "看版次紀錄",
   setFeedbackStatusAction: "問題回報改狀態",
 };
 
