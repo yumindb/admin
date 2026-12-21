@@ -714,9 +714,10 @@ function PersonRow({
       {/* 加班 */}
       <OtStepper disabled={readOnly || !working} value={draft.otHours} onChange={(otHours) => onChange({ otHours })} />
 
-      {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示 */}
-      {draft.days !== null &&
-        (noteOpen || draft.note || draft.days === 0 ? (
+      {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示。
+          開不開都留同樣的寬度,上下列的案場、加班才對得齊(手機一欄一列,沒東西就不佔位) */}
+      <div className={`w-full min-w-[9rem] sm:w-auto sm:flex-1 ${draft.days === null || (readOnly && !draft.note) ? "hidden sm:block" : ""}`}>
+        {draft.days === null ? null : noteOpen || draft.note || draft.days === 0 ? (
           <input
             ref={noteRef}
             type="text"
@@ -728,7 +729,7 @@ function PersonRow({
             maxLength={60}
             placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
             aria-label={`${person.name} 備註`}
-            className="h-10 w-full min-w-[9rem] rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50 sm:w-auto sm:flex-1"
+            className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
           />
         ) : !readOnly ? (
           <button
@@ -743,7 +744,8 @@ function PersonRow({
             <Plus className="h-3.5 w-3.5" aria-hidden />
             備註
           </button>
-        ) : null)}
+        ) : null}
+      </div>
 
       {/* 日誌、打卡有線索(或上次去的地方):一鍵帶入 */}
       {hint && !readOnly && (
