@@ -253,7 +253,7 @@ export default async function AppLayout({
       <footer className="px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-4 lg:px-12 print:hidden">
         <ChangelogButton
           version={CURRENT_VERSION}
-          mark={changelogMark(changelogFor(actor.role, { trial: feedbackEnabled() }))}
+          mark={changelogMark(changelogFor(actor.role, { testSite: feedbackEnabled() }))}
           accountId={actor.id}
         />
       </footer>

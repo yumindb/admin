@@ -7,8 +7,20 @@ import type { ChangelogView, SectionView } from "@/lib/changelog/view";
 import { useBodyScrollLock, useEscToClose } from "@/lib/use-modal-behavior";
 
 const SEEN_EVENT = "yumin-changelog-seen";
-/** 一開始列幾版,其餘按「看更早的」 */
+/** 一開始列幾版(幾天),其餘按「看更早的」 */
 const FIRST_COUNT = 5;
+
+type Tab = "test" | "live";
+const TABS: { key: Tab; label: string }[] = [
+  { key: "test", label: "測試站" },
+  { key: "live", label: "正式站" },
+];
+
+/** 2026-12-21 → 2026/12/21（一） */
+function dayLabel(date: string): string {
+  const weekday = "日一二三四五六"[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  return `${date.replaceAll("-", "/")}（${weekday}）`;
+}
 
 function subscribe(onChange: () => void) {
   window.addEventListener(SEEN_EVENT, onChange);
@@ -21,6 +33,9 @@ function subscribe(onChange: () => void) {
  * 用視窗不用獨立頁面:填表填到一半點開來看,關掉還在原地。
  * mark = 這個人看得到的最新內容(changelogMark);跟這台瀏覽器記住的不同就顯示「有更新」。
  * 記號依帳號分開存,共用手機時不會互相蓋掉。
+ *
+ * 測試站分兩個分頁:「測試站」照日期列每天多了什麼、「正式站」照版次。
+ * 正式站沒有測試站的內容,就不出現分頁。
  */
 export function ChangelogButton({
   version,
@@ -36,6 +51,7 @@ export function ChangelogButton({
   const [view, setView] = useState<ChangelogView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [tab, setTab] = useState<Tab>("test");
 
   const isNew = useSyncExternalStore(
     subscribe,
@@ -73,8 +89,11 @@ export function ChangelogButton({
     }
   };
 
-  const shown = view ? (showAll ? view.versions : view.versions.slice(0, FIRST_COUNT)) : [];
-  const hiddenCount = view ? view.versions.length - shown.length : 0;
+  const hasTabs = !!view && view.testDays.length > 0;
+  const onTest = hasTabs && tab === "test";
+  const total = !view ? 0 : onTest ? view.testDays.length : view.versions.length;
+  const count = showAll ? total : Math.min(total, FIRST_COUNT);
+  const hiddenCount = total - count;
 
   return (
     <>
@@ -83,6 +102,7 @@ export function ChangelogButton({
         onClick={() => {
           setOpen(true);
           setShowAll(false);
+          setTab("test");
           if (!view) void load();
         }}
         aria-haspopup="dialog"
@@ -110,12 +130,47 @@ export function ChangelogButton({
           >
             <h2
               id="changelog-title"
-              className="border-b border-border px-5 py-4 text-lg font-semibold text-primary"
+              className={`px-5 pt-4 text-lg font-semibold text-primary ${
+                hasTabs ? "pb-1" : "border-b border-border pb-4"
+              }`}
             >
               版次紀錄
             </h2>
+            {hasTabs && (
+              <div role="tablist" aria-label="版次紀錄" className="flex border-b border-border px-5">
+                {TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    role="tab"
+                    id={`changelog-tab-${t.key}`}
+                    aria-selected={tab === t.key}
+                    aria-controls="changelog-panel"
+                    onClick={() => {
+                      setTab(t.key);
+                      setShowAll(false);
+                    }}
+                    className={`-mb-px min-h-11 flex-1 border-b-2 px-4 text-base ${
+                      tab === t.key
+                        ? "border-copper font-semibold text-primary"
+                        : "border-transparent text-muted-foreground hover:text-primary"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5" aria-live="polite">
+            <div
+              // 換分頁時重新掛上 → 捲動位置回到最上面
+              key={onTest ? "test" : "live"}
+              id="changelog-panel"
+              {...(hasTabs
+                ? { role: "tabpanel", "aria-labelledby": `changelog-tab-${tab}` }
+                : { "aria-live": "polite" as const })}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5"
+            >
               {error ? (
                 <div className="py-8 text-center">
                   <p className="text-base text-foreground">{error}</p>
@@ -127,14 +182,16 @@ export function ChangelogButton({
                 <p className="py-8 text-center text-base text-muted-foreground">載入中…</p>
               ) : (
                 <>
-                  {view.trial.length > 0 && (
-                    <section className="border-b border-border py-5">
-                      <h3 className="text-base font-semibold text-primary">測試站試用中</h3>
-                      <p className="mt-0.5 text-sm text-muted-foreground">正式站還沒有這些。</p>
-                      <Sections sections={view.trial} />
-                    </section>
-                  )}
-                  {shown.map((v) => (
+                  {onTest &&
+                    view.testDays.slice(0, count).map((d) => (
+                      <section key={d.date} className="border-b border-border py-5 last:border-b-0">
+                        <h3 className="text-base font-semibold tabular-nums text-primary">
+                          {dayLabel(d.date)}
+                        </h3>
+                        <Sections sections={d.sections} />
+                      </section>
+                    ))}
+                  {!onTest && view.versions.slice(0, count).map((v) => (
                     <section key={v.version} className="border-b border-border py-5 last:border-b-0">
                       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                         <h3 className="text-base font-semibold tabular-nums text-primary">{v.version}</h3>
@@ -159,7 +216,7 @@ export function ChangelogButton({
                   {hiddenCount > 0 && (
                     <div className="pb-5 text-center">
                       <Button type="button" variant="outline" className="h-11" onClick={() => setShowAll(true)}>
-                        看更早的 {hiddenCount} 版
+                        看更早的 {hiddenCount} {onTest ? "天" : "版"}
                       </Button>
                     </div>
                   )}
@@ -184,7 +241,14 @@ function Sections({ sections }: { sections: SectionView[] }) {
     <div className="mt-3 space-y-3">
       {sections.map((s) => (
         <div key={s.title}>
-          <h4 className="text-base font-medium text-foreground">{s.title}</h4>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <h4 className="text-base font-medium text-foreground">{s.title}</h4>
+            {s.live && (
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-primary">
+                已上正式站
+              </span>
+            )}
+          </div>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-base leading-relaxed text-foreground marker:text-copper">
             {s.items.map((item) => (
               <li key={item}>{item}</li>

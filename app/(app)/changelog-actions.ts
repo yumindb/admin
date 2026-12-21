@@ -10,6 +10,6 @@ export type LoadChangelogResult = { ok: true; view: ChangelogView } | { ok: fals
 export async function loadChangelogAction(): Promise<LoadChangelogResult> {
   const actor = await tryGetActor();
   if (!actor) return { ok: false, error: "登入已過期，請重新登入" };
-  // feedbackEnabled() = 連的是測試站資料庫;試用中的段落只在那裡出現
-  return { ok: true, view: changelogFor(actor.role, { trial: feedbackEnabled() }) };
+  // feedbackEnabled() = 連的是測試站資料庫;「測試站」分頁只在那裡出現
+  return { ok: true, view: changelogFor(actor.role, { testSite: feedbackEnabled() }) };
 }
