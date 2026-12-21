@@ -446,13 +446,13 @@ export default async function ApprovalDetailPage({
             <table className="min-w-full text-base">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     項次
                   </th>
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     工項
                   </th>
-                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     完成
                   </th>
                 </tr>
@@ -637,12 +637,12 @@ export default async function ApprovalDetailPage({
       <div className="mb-4">
         <NextStepHint tone="info">
           {endorseMode
-            ? `看完上方內容後在下方簽名按「加簽」。加簽跟流程無關 —— 不擋核定、簽不簽都可以；簽名與意見只留在系統裡（簽核歷程、我簽過的），不會印在 PDF 上。${
+            ? `看完內容後簽名，按「加簽」。加簽跟流程無關 —— 不擋核定、簽不簽都可以；簽名與意見只留在系統裡（簽核歷程、我簽過的），不會印在 PDF 上。${
                 l.status === "approved" ? "這份已經核定完成，加簽只是補一筆紀錄。" : ""
               }`
             : allowedStage === "approve"
               ? "你簽完這份就完成核定並自動產生 PDF。"
-              : `確認上方內容後在下方簽名按「${stageCopy.verb}」，系統會把日誌推到下一關。小地方不用退回 —— 點右上「直接修改這份」就能改，改了誰改的、改了哪裡都會留紀錄；要主任自己重做才切到「退回」分頁。`}
+              : `確認內容後簽名，按「${stageCopy.verb}」，系統會把日誌推到下一關。小地方不用退回 —— 點右上「直接修改這份」就能改，改了誰改的、改了哪裡都會留紀錄；要主任自己重做才切到「退回」分頁。`}
         </NextStepHint>
       </div>
       <ApprovalActions
@@ -774,10 +774,10 @@ function ApprovalExtraUnsignedTable({
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">工項</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">單位</th>
-            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">完成</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">備註</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">工項</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">單位</th>
+            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">完成</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">備註</th>
           </tr>
         </thead>
         <tbody>

@@ -549,7 +549,7 @@ export default async function LogDetailPage({
               ))}
             </div>
             <p className="mt-2 text-xs opacity-80">
-              完整簽核紀錄在下方
+              完整紀錄見
               <a href="#approval-trail" className="underline underline-offset-2">
                 「簽核歷程」
               </a>
@@ -623,15 +623,15 @@ export default async function LogDetailPage({
         <div className="mb-6">
           <NextStepHint tone="warning" title="已被退回">
             {isOwnerOfLog
-              ? "請查看下方「簽核歷程」的退回原因，點右上「編輯」修正後，在表單底按「送出核定」重新送審。"
-              : "請查看下方「簽核歷程」的退回原因，點右上「編輯」修正後按「存檔並重新送出」，日誌會回到你這關重新審核。"}
+              ? "請看「簽核歷程」的退回原因，點右上「編輯」修正後，在表單底按「送出核定」重新送審。"
+              : "請看「簽核歷程」的退回原因，點右上「編輯」修正後按「存檔並重新送出」，日誌會回到你這關重新審核。"}
           </NextStepHint>
         </div>
       )}
       {l.status === "approved" && (
         <div className="mb-6">
           <NextStepHint tone="success" title="已核定">
-            這份已完成核定，簽名與時間記錄在下方「簽核歷程」。對應工項的「累計完成」也已更新。
+            這份已完成核定，簽名與時間記錄在「簽核歷程」。對應工項的「累計完成」也已更新。
           </NextStepHint>
         </div>
       )}
@@ -665,16 +665,16 @@ export default async function LogDetailPage({
             <table className="min-w-full text-base">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     項次
                   </th>
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     工項
                   </th>
-                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     當日完成
                   </th>
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     備註
                   </th>
                 </tr>
@@ -1040,10 +1040,10 @@ function NewExtraUnsignedTable({
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">工項</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">單位</th>
-            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">當日完成</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">備註</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">工項</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">單位</th>
+            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">當日完成</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">備註</th>
           </tr>
         </thead>
         <tbody>
