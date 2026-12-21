@@ -148,8 +148,9 @@
 
   /* 存檔衝突時,伺服器把現在的內容一起回來:不管版本新舊都照它的(它就是資料庫現在的樣子) */
   function adopt(p, r) {
-    if (r.x || !r.v) delete mem[p];
-    else mem[p] = { d: r.d, v: r.v };
+    /* 版本號 0 但有內容 = 資料庫裡還沒存過、內容來自站內資料(員工名單、出勤) */
+    if (r.x || (!r.v && !r.d)) delete mem[p];
+    else mem[p] = { d: r.d, v: r.v || 0 };
     fire(p);
   }
 
@@ -208,7 +209,8 @@
       needLoaded();
       var cur = mem[p];
       var r = await post("set", p, data, cur ? cur.v : 0);
-      if (!r.conflict) { mem[p] = { d: data, v: r.v }; fire(p); return; }
+      /* r.d:這份文件有併進站內資料(員工名單、出勤)時,伺服器回的是併完之後的樣子 */
+      if (!r.conflict) { mem[p] = { d: r.d || data, v: r.v }; fire(p); return; }
       adopt(p, r);
       /* 資料庫裡已經是我要存的內容(上一次其實有存進去,只是回應沒收到)→ 當作成功 */
       if (mem[p] && stable(mem[p].d) === stable(data)) return;
@@ -225,7 +227,7 @@
         if (cur === undefined) throw { code: "invalid_argument", message: "document does not exist" };
         var next = merge(clone(cur.d), clone(patch));
         var r = await post("set", p, next, cur.v);
-        if (!r.conflict) { mem[p] = { d: next, v: r.v }; fire(p); return; }
+        if (!r.conflict) { mem[p] = { d: r.d || next, v: r.v }; fire(p); return; }
         var before = cur.d;
         adopt(p, r);
         var now = mem[p];

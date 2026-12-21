@@ -83,6 +83,10 @@ function inspectLook(indexHtml, styleCss, appJs) {
   const hard = new Set([...(indexHtml + styleCss.replace(/:root[^{]*\{[^}]*\}/g, "")).matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])/g)].map((m) => m[0].toLowerCase()));
   // 匯出 PDF 的白底與備用色不算
   for (const ok of ["#fff", "#ffffff"]) hard.delete(ok);
+  // 案場清單:送出 app.js 時會把開頭那兩行換成案件總覽的案件(lib/finance/site-link.ts 的 applySiteCases)
+  if (!/^const SITE0="[^"\r\n]*";/m.test(appJs) || !/^const SITES=\[SITE0[,\]]/m.test(appJs)) {
+    notes.push("app.js 開頭找不到 const SITE0=… / const SITES=[SITE0,…] 那兩行:案場清單換不成案件總覽的案件,會是他寫死的那一份(要改 lib/finance/site-link.ts)");
+  }
   if (hard.size) notes.push(`index.html / style.css 有寫死的顏色(不經過變數,不會跟著換):${[...hard].join("、")}`);
   return { tabs, notes };
 }
@@ -126,7 +130,7 @@ async function main() {
   );
   console.log(`  分頁(${look.tabs.length} 個):${look.tabs.join("、")}`);
   for (const n of look.notes) console.log(`  ⚠ 外觀:${n}`);
-  if (look.notes.length === 0) console.log("  ✓ 外觀接得上(顏色變數都換了、分頁列讀得到)");
+  if (look.notes.length === 0) console.log("  ✓ 外觀接得上(顏色變數都換了、分頁列讀得到、案場清單換得掉)");
   if (checkOnly) return;
   if (problems.length && !force) {
     throw new Error("有還沒接的介面,先不上傳(確定要傳就加 --force)");
