@@ -11,8 +11,10 @@ import { NavCountsProvider } from "@/components/nav-counts";
 import { RouteProgress } from "@/components/route-progress";
 import { RoleWelcomeCard } from "@/components/role-welcome-card";
 import { BlockedMessageReporter } from "@/components/blocked-message-reporter";
+import { ChangelogButton } from "@/components/changelog-button";
 import { FeedbackButton } from "@/components/feedback-button";
 import { logoutAction } from "../login/actions";
+import { CURRENT_VERSION, changelogFor, changelogMark } from "@/lib/changelog/view";
 import { getCompanyShort } from "@/lib/companies";
 import { emailToUsername } from "@/lib/auth/username";
 import { countUnreadMessages } from "@/lib/notifications/messages";
@@ -237,7 +239,7 @@ export default async function AppLayout({
       {/* 第二層:目前這一區的頁(只有電腦;頁數少的角色與不在任何一區的頁面不出現) */}
       <ZoneSubNav zones={zones} flat={flat} />
 
-      <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:py-10 lg:px-12">
+      <main className="flex-1 px-4 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">
         {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}
         <NavCountsProvider
           value={{ approvals: approvalsBadge, leaves: leavesBadge, messages: unreadMessages }}
@@ -245,6 +247,16 @@ export default async function AppLayout({
           {children}
         </NavCountsProvider>
       </main>
+
+      {/* 版次紀錄 — 每一頁最下面的版號,點開看每次調整了什麼(內容 lib/changelog/notes.ts)。
+          靠左:右下角是「新增日誌 / 新增回報」的圓鈕;手機往上讓出底部分頁列的高度 */}
+      <footer className="px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-4 lg:px-12 print:hidden">
+        <ChangelogButton
+          version={CURRENT_VERSION}
+          mark={changelogMark(changelogFor(actor.role, { trial: feedbackEnabled() }))}
+          accountId={actor.id}
+        />
+      </footer>
 
       <BottomTabNav tabs={mobileTabs} />
 
