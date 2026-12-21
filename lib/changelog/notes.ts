@@ -49,6 +49,14 @@ const MANAGERS = [OFFICE, OWNER] as const;
 /** 還在測試站試用、正式站沒有的 */
 export const TRIAL: readonly NoteSection[] = [
   {
+    title: "薪資：直接設定薪制",
+    who: MANAGERS,
+    items: [
+      "薪資頁的「人員薪制」表，每個人右邊多了「設定」「調整」，月薪或日薪直接在這頁填。",
+      "看得到薪資金額的人才有這張表；人員管理的「薪制」照舊可以用。",
+    ],
+  },
+  {
     title: "施工日誌、現場回報：草稿",
     who: EVERYONE,
     items: ["沒送出的草稿改成跟著帳號。共用手機或平板時，只會看到自己寫到一半的內容。"],
