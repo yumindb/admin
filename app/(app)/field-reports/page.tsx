@@ -213,7 +213,7 @@ export default async function FieldReportsPage({
       )}
 
       {/* 離線佇列:列表頁也要能補送 + 看得到排隊中/失敗的回報 */}
-      {canCreate && <PendingReportsCard />}
+      {canCreate && <PendingReportsCard accountId={user.id} />}
 
       {error && (
         <p className="mb-4 rounded-lg border border-border border-l-4 border-l-destructive bg-card px-4 py-3 text-base text-destructive">

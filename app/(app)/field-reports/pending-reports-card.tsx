@@ -14,7 +14,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { OfflineOthersNote } from "@/components/offline-others-note";
 import {
+  claimPendingReports,
   flushPendingReports,
   listPendingReports,
   removeReport,
@@ -24,9 +26,12 @@ import {
 import { createFieldReportAction } from "./actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-export function PendingReportsCard() {
+export function PendingReportsCard({ accountId }: { accountId: string }) {
   const router = useRouter();
   const [pending, setPending] = useState<PendingReport[]>([]);
+  // 同一台裝置上不是我的:更新前存下、沒記是誰的 id,以及其他帳號的筆數
+  const [unclaimedIds, setUnclaimedIds] = useState<string[]>([]);
+  const [othersCount, setOthersCount] = useState(0);
   const [flushing, setFlushing] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<PendingReport | null>(null);
   // 防重入用 ref 而非 state:online 事件 handler 是 mount 時的舊 closure,
@@ -35,19 +40,23 @@ export function PendingReportsCard() {
 
   const refresh = useCallback(async () => {
     try {
-      setPending(await listPendingReports());
+      const { mine, unclaimed, others } = await listPendingReports(accountId);
+      setPending(mine);
+      setUnclaimedIds(unclaimed.map((r) => r.id));
+      setOthersCount(others.length);
     } catch {
       // IndexedDB 不可用(隱私模式)就整張卡不顯示
     }
-  }, []);
+  }, [accountId]);
 
   const flush = useCallback(async () => {
     if (flushingRef.current) return;
     flushingRef.current = true;
     setFlushing(true);
     try {
-      const { sent } = await flushPendingReports((item) =>
+      const { sent } = await flushPendingReports(accountId, (item) =>
         createFieldReportAction({
+          accountId,
           caseId: item.case_id,
           note: item.note,
           photos: item.photos,
@@ -70,7 +79,7 @@ export function PendingReportsCard() {
       flushingRef.current = false;
       setFlushing(false);
     }
-  }, [refresh, router]);
+  }, [refresh, router, accountId]);
 
   useEffect(() => {
     void refresh();
@@ -81,11 +90,26 @@ export function PendingReportsCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (pending.length === 0) return null;
+  const othersNote = (
+    <OfflineOthersNote
+      what="現場回報"
+      className="mb-4"
+      unclaimedCount={unclaimedIds.length}
+      othersCount={othersCount}
+      onClaim={async () => {
+        await claimPendingReports(accountId, unclaimedIds);
+        await refresh();
+        await flush();
+      }}
+    />
+  );
+  if (pending.length === 0) return othersNote;
 
   const failed = pending.filter((p) => p.attempts >= MAX_REPORT_ATTEMPTS);
 
   return (
+    <>
+    {othersNote}
     <div className="mb-4 rounded-lg border border-border border-l-4 border-l-warning bg-card px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-foreground">
@@ -144,5 +168,6 @@ export function PendingReportsCard() {
         onCancel={() => setRemoveTarget(null)}
       />
     </div>
+    </>
   );
 }

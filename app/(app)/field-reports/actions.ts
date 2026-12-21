@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { evaluateGeofence } from "@/lib/geo";
+import { accountMismatch } from "@/lib/offline-account";
 import { normalizePhotoPaths } from "@/lib/supabase/storage";
 import type { FieldReportPhoto, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
@@ -42,12 +43,16 @@ type ReportPayload = {
   note: string;
   photos: FieldReportPhoto[];
   submitLocation?: SubmitLocationInput | null;  // 隱式 GPS 戳記
+  /** 寫這筆回報的帳號 — 跟現在登入的人不同就不收(共用裝置、頁面開著時換人登入) */
+  accountId?: string;
 };
 
 export async function createFieldReportAction(payload: ReportPayload) {
   const ctx = await requireReporter();
   if (!ctx.ok) return { ok: false, error: ctx.error };
   const { supabase, userId } = ctx;
+  const mismatch = accountMismatch(payload.accountId, userId);
+  if (mismatch) return mismatch;
 
   if (!payload.caseId) return { ok: false, error: "請選案場" };
   const trimmedNote = payload.note.trim();

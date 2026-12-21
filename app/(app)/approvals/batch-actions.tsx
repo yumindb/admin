@@ -60,6 +60,7 @@ export function BatchApprovalsList({
   stampUrl,
   officeEditedIds,
   initialSelected,
+  accountId,
 }: {
   logs: LogRow[];
   stage: ApprovalStage;
@@ -70,6 +71,8 @@ export function BatchApprovalsList({
   officeEditedIds?: string[];
   /** 一進來就勾好的日誌(AI 問答整理的批簽,?select=) */
   initialSelected?: string[];
+  /** 登入中的帳號 — 記住的簽名依帳號分開存 */
+  accountId: string;
 }) {
   const officeEdited = useMemo(
     () => new Set(officeEditedIds ?? []),
@@ -373,6 +376,7 @@ export function BatchApprovalsList({
           logIds={Array.from(selected)}
           stage={stage}
           stampUrl={stampUrl}
+          accountId={accountId}
           onClose={() => setShowModal(false)}
           onDone={(result) => {
             // 成功的清掉勾選,並 refresh server data
@@ -395,12 +399,14 @@ function BatchApprovalModal({
   logIds,
   stage,
   stampUrl,
+  accountId,
   onClose,
   onDone,
 }: {
   logIds: string[];
   stage: ApprovalStage;
   stampUrl?: string | null;
+  accountId: string;
   onClose: () => void;
   onDone: (result: {
     ok: string[];
@@ -427,7 +433,7 @@ function BatchApprovalModal({
   // signMethod 進 deps:預設蓋章時 canvas 沒 mount,切到手寫才套
   useEffect(() => {
     if (signMethod !== "draw") return;
-    const stored = readRememberedSig();
+    const stored = readRememberedSig(accountId);
     if (stored && sigRef.current) {
       // SignatureCanvas 提供 fromDataURL
       try {
@@ -437,7 +443,7 @@ function BatchApprovalModal({
         // ignore
       }
     }
-  }, [signMethod]);
+  }, [signMethod, accountId]);
 
   function clearSig() {
     sigRef.current?.clear();
@@ -474,8 +480,8 @@ function BatchApprovalModal({
           return;
         }
         // 記住或清除暫存(只有手寫需要)
-        if (remember) writeRememberedSig(dataUrl!);
-        else clearRememberedSig();
+        if (remember) writeRememberedSig(accountId, dataUrl!);
+        else clearRememberedSig(accountId);
         signatureUrl = upload.path;
       }
 

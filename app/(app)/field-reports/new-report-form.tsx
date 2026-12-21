@@ -143,12 +143,12 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
 
   const refreshPending = useCallback(async () => {
     try {
-      const list = await listPendingReports();
-      setPending(list);
+      const { mine } = await listPendingReports(accountId);
+      setPending(mine);
     } catch {
       // IndexedDB 不可用 → 靜默,離線排隊不可用
     }
-  }, []);
+  }, [accountId]);
 
   // 補送語意(離線守門、重試上限、網路錯誤不 bump)統一在
   // lib/offline-report-queue.flushPendingReports — 與列表頁的待送卡片共用
@@ -158,8 +158,9 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
     flushingRef.current = true;
     setFlushing(true);
     try {
-      const { sent } = await flushPendingReports((item) =>
+      const { sent } = await flushPendingReports(accountId, (item) =>
         createFieldReportAction({
+          accountId,
           caseId: item.case_id,
           note: item.note,
           photos: item.photos,
@@ -181,7 +182,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       flushingRef.current = false;
       setFlushing(false);
     }
-  }, [refreshPending, router]);
+  }, [refreshPending, router, accountId]);
 
   useEffect(() => {
     void refreshPending();
@@ -352,7 +353,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
 
   async function queueOffline(reason: string) {
     try {
-      await enqueueReport({
+      await enqueueReport(accountId, {
         case_id: caseId,
         note,
         photos,
@@ -402,7 +403,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       try {
         const res = reportId
           ? await updateFieldReportAction({ ...payload, reportId })
-          : await createFieldReportAction({ ...payload, submitLocation });
+          : await createFieldReportAction({ ...payload, submitLocation, accountId });
         if (!res.ok) {
           toast.error(res.error ?? "送出失敗");
           return;

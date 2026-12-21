@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { evaluateGeofence } from "@/lib/geo";
+import { accountMismatch } from "@/lib/offline-account";
 
 const ClockSchema = z.object({
   event_type: z.enum(["clock_in", "clock_out"]),
@@ -22,7 +23,7 @@ const ClockSchema = z.object({
 
 export type ClockResult =
   | { ok: true; eventId: string; within_geofence: boolean | null; distance_m: number | null }
-  | { ok: false; error: string };
+  | { ok: false; error: string; accountMismatch?: boolean };
 
 /**
  * 寫一筆打卡事件。允許 site_supervisor / field_assistant / office_staff / owner 都打,
@@ -39,6 +40,9 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
     "office_staff",
     "owner",
   ]);
+
+  const mismatch = accountMismatch(formData.get("account_id"), actor.id);
+  if (mismatch) return mismatch;
 
   const raw = {
     event_type: formData.get("event_type") ?? "",

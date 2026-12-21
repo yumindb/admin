@@ -176,6 +176,7 @@ export default async function ApprovalsPage({
           stage={stage}
           role={role!}
           stampUrl={stampUrl}
+          accountId={actor.id}
           officeEditedIds={officeEditedIds}
           initialSelected={preselect.filter((id) => list.some((l) => l.id === id))}
         />

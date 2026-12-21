@@ -357,7 +357,7 @@ export function NewLogForm({
 
   // mount 後嘗試還原 60min 內的快取簽名(canvas ref 還要等下一個 tick)
   useEffect(() => {
-    const stored = readRememberedSig();
+    const stored = readRememberedSig(accountId);
     if (!stored) return;
     // 等 SignatureCanvas 渲染後再 setData
     const t = setTimeout(() => {
@@ -1171,8 +1171,8 @@ export function NewLogForm({
         return;
       }
       // 記住簽名 60 分鐘:工地主任退回後修還能套用、複核也共用
-      if (rememberSig) writeRememberedSig(dataUrl);
-      else clearRememberedSig();
+      if (rememberSig) writeRememberedSig(accountId, dataUrl);
+      else clearRememberedSig(accountId);
       signaturePromise = (async () => {
         const fd = new FormData();
         fd.set("dataUrl", dataUrl);

@@ -112,6 +112,7 @@ export default async function AttendancePage({
         initialToday={todayEvents}
         role={actor.role}
         initialCaseId={sp.case}
+        accountId={actor.id}
       />
 
       {/* 本週班表(排班 Phase B):工人 / 主任手機沒有第六個 tab,班表放在打卡頁。

@@ -32,12 +32,15 @@ export function ApprovalActions({
   logId,
   stage,
   stampUrl,
+  accountId,
   mode: panelMode = "stage",
 }: {
   logId: string;
   stage: ApprovalStage;
   /** 簽名圖章預覽 URL(已上傳的人才有;2026-07 Phil 先試用)。有值時預設用蓋章。 */
   stampUrl?: string | null;
+  /** 登入中的帳號 — 記住的簽名依帳號分開存 */
+  accountId: string;
   /**
    * "stage" = 關卡簽核(通過 / 退回,推進流程);
    * "endorse" = 審閱人加簽(2026-09-13):只簽名 + 選填意見,不能退回、不動流程
@@ -64,7 +67,7 @@ export function ApprovalActions({
   // (signMethod 進 deps:從「蓋章」切回「手寫」時 canvas 才剛 mount,要重套)
   useEffect(() => {
     if (mode !== "approve" || signMethod !== "draw") return;
-    const stored = readRememberedSig();
+    const stored = readRememberedSig(accountId);
     if (stored && sigRef.current) {
       try {
         sigRef.current.fromDataURL(stored.dataUrl);
@@ -74,7 +77,7 @@ export function ApprovalActions({
         // canvas 還沒 mount 完成 — 略過
       }
     }
-  }, [mode, signMethod]);
+  }, [mode, signMethod, accountId]);
 
   function toggleChip(chip: string) {
     setSelectedChips((prev) =>
@@ -118,8 +121,8 @@ export function ApprovalActions({
         return;
       }
       // 套用 remember 設定 — 勾選保留 60min,取消勾就清掉 cache
-      if (remember) writeRememberedSig(dataUrl);
-      else clearRememberedSig();
+      if (remember) writeRememberedSig(accountId, dataUrl);
+      else clearRememberedSig(accountId);
 
       signaturePromise = (async () => {
         const fd = new FormData();

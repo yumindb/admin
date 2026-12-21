@@ -14,6 +14,7 @@ import {
   haversineMeters,
 } from "@/lib/geo";
 import {
+  claimPending,
   enqueue,
   listPending,
   remove,
@@ -22,6 +23,7 @@ import {
   isOfflineErrorMessage,
   type PendingClock,
 } from "@/lib/offline-clock-queue";
+import { OfflineOthersNote } from "@/components/offline-others-note";
 import { clockAction } from "./actions";
 import { links } from "@/lib/links";
 
@@ -64,6 +66,7 @@ export function AttendanceClient({
   initialToday,
   role,
   initialCaseId,
+  accountId,
 }: {
   cases: CaseOption[];
   initialToday: AttendanceItem[];
@@ -71,6 +74,8 @@ export function AttendanceClient({
   role?: string | null;
   /** 從案場卡「打卡」按鈕帶進來的預選案件(?case=)— 免去再選一次 */
   initialCaseId?: string;
+  /** 登入中的帳號 — 離線打卡依帳號分開存、分開補送 */
+  accountId: string;
 }) {
   const router = useRouter();
   const canWriteLog = role === "site_supervisor" || role === "owner";
@@ -86,23 +91,28 @@ export function AttendanceClient({
 
   // 離線佇列(Phase 2.24)— mount + online 事件時 flush
   const [pending, setPending] = useState<PendingClock[]>([]);
+  // 同一台裝置上不是我的:更新前存下、沒記是誰的 id,以及其他帳號的筆數
+  const [unclaimedIds, setUnclaimedIds] = useState<string[]>([]);
+  const [othersCount, setOthersCount] = useState(0);
   const [flushing, setFlushing] = useState(false);
 
   const refreshPending = useCallback(async () => {
     try {
-      const list = await listPending();
-      setPending(list);
+      const { mine, unclaimed, others } = await listPending(accountId);
+      setPending(mine);
+      setUnclaimedIds(unclaimed.map((r) => r.id));
+      setOthersCount(others.length);
     } catch {
       // IndexedDB 不可用(隱私瀏覽 / 舊瀏覽器)→ 靜默,離線排隊不可用
     }
-  }, []);
+  }, [accountId]);
 
   const flushQueue = useCallback(async () => {
     if (flushing) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     setFlushing(true);
     try {
-      const list = await listPending();
+      const { mine: list } = await listPending(accountId);
       let sent = 0;
       for (const item of list) {
         if (item.attempts >= MAX_ATTEMPTS) continue;
@@ -113,11 +123,14 @@ export function AttendanceClient({
         fd.set("lng", String(item.lng));
         fd.set("accuracy_m", item.accuracy_m === null ? "" : String(item.accuracy_m));
         fd.set("note", item.note ?? "");
+        fd.set("account_id", accountId);
         try {
           const res = await clockAction(fd);
           if (res.ok) {
             await remove(item.id);
             sent += 1;
+          } else if (res.accountMismatch) {
+            break; // 頁面開著時換人登入了:留在佇列,等本人回來
           } else {
             // server 端 validation 拒絕 → 不會再成功,記下並停止重試
             await bumpAttempts(item.id, res.error);
@@ -133,7 +146,7 @@ export function AttendanceClient({
     } finally {
       setFlushing(false);
     }
-  }, [flushing, refreshPending, router]);
+  }, [flushing, refreshPending, router, accountId]);
 
   // Mount + online event 時 flush
   useEffect(() => {
@@ -202,7 +215,7 @@ export function AttendanceClient({
   async function queueOffline(eventType: "clock_in" | "clock_out", reason: string) {
     if (geo.status !== "ok") return;
     try {
-      await enqueue({
+      await enqueue(accountId, {
         event_type: eventType,
         case_id: noCase ? null : effectiveCaseId,
         lat: geo.fix.lat,
@@ -243,6 +256,7 @@ export function AttendanceClient({
     fd.set("lng", String(geo.fix.lng));
     fd.set("accuracy_m", String(geo.fix.accuracy_m));
     fd.set("note", note);
+    fd.set("account_id", accountId);
 
     startTransition(async () => {
       try {
@@ -428,6 +442,17 @@ export function AttendanceClient({
           await remove(id);
           await refreshPending();
           toast.success("已移除");
+        }}
+      />
+
+      <OfflineOthersNote
+        what="打卡"
+        unclaimedCount={unclaimedIds.length}
+        othersCount={othersCount}
+        onClaim={async () => {
+          await claimPending(accountId, unclaimedIds);
+          await refreshPending();
+          await flushQueue();
         }}
       />
 

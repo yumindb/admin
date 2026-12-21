@@ -643,6 +643,7 @@ export default async function ApprovalDetailPage({
         logId={id}
         stage={panelStage}
         stampUrl={stampUrl}
+        accountId={actor.id}
         mode={endorseMode ? "endorse" : "stage"}
       />
     </div>
