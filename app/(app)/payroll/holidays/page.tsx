@@ -38,7 +38,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Sea
     <div className="mx-auto max-w-7xl">
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">假日行事曆</h1>
       <p className="mb-5 text-sm text-muted-foreground">
-        國定假日、補假、補班日。這天出勤照「例假日 / 國定假日」倍率算，也不列入季獎金的應到天數。
+        點名和排班會標出這些日子；月結目前不會因為假日自動加倍。只填落在平日的假，和週末要上班的補班日，週六、週日不用填。
       </p>
 
       {error ? (
@@ -46,13 +46,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Sea
           資料庫還沒更新，先跟系統管理員說一聲。
         </NextStepHint>
       ) : (
-        <>
-          <NextStepHint tone="muted" className="mb-5">
-            2026 年的假日已依人事行政總處行事曆先填好，請對一次。每年年底把下一年的加進來；
-            週六、週日不用填（它們本來就是休息日 / 例假日），只填落在平日的假，或週末要上班的補班日。
-          </NextStepHint>
-          <HolidaysManager year={year} thisYear={thisYear} rows={rows} />
-        </>
+        <HolidaysManager year={year} thisYear={thisYear} rows={rows} />
       )}
     </div>
   );

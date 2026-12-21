@@ -11,6 +11,7 @@ import {
   type ModuleZone,
   type ResolvedPage,
 } from "@/lib/modules";
+import { ZONE_PAGES, type NavZoneKey } from "@/lib/nav";
 import type { PermSet } from "@/lib/perms/effective";
 import type { UserRole } from "@/lib/types";
 
@@ -24,6 +25,9 @@ import type { UserRole } from "@/lib/types";
  *                以及要個人開通、但不可能開給這個角色的(財務系統只開放開給辦公室助理,
  *                主任與現場人員連鎖頭都看不到),沒有的人連鎖頭都看不到
  *
+ * 分區裡有分組的(目前是人事)照左側選單的分組與順序排(lib/nav.ts 的 ZONE_PAGES),兩邊同一份。
+ * 入口只負責轉址的功能(薪資,清單標 cardPerPage)不畫成一張,底下每一頁各一張。
+ *
  * 另外一種:沒有這個功能、但有它底下某一頁(工地主任沒有「簽核」,但有「我簽過的」)
  *   → 卡片改用那一頁的名稱與說明,連到那一頁。
  *
@@ -36,8 +40,10 @@ export type CardBadgeSource = "approvals" | "leaves" | "messages";
 export type ModuleCardLink = { href: string; title: string };
 
 export type ModuleCardModel = {
-  /** 功能清單的 key */
+  /** 功能清單的 key;一頁一張的是 `<功能 key>:<網址>` */
   key: string;
+  /** 分區裡的哪一組(跟左側選單同一組);沒有 = 這一區不分組,或不屬於任何一組 */
+  group?: string;
   title: string;
   desc: string;
   /** lucide-react 的圖示名稱 */
@@ -119,6 +125,27 @@ function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
   return undefined;
 }
 
+/** 這一頁在導覽列上的那一格 */
+function slotOf(path: string) {
+  return Object.values(ZONE_PAGES)
+    .flat()
+    .find((s) => s.path === path);
+}
+
+/** 導覽列有分組的分區:照那邊的順序排、帶上組名;不到兩組就不分(跟左側選單同一條規則) */
+function arrange(zone: ModuleZone, cards: ModuleCardModel[]): ModuleCardModel[] {
+  const slots = ZONE_PAGES[zone as NavZoneKey] ?? [];
+  if (!slots.some((s) => s.group)) return cards;
+  const at = (c: ModuleCardModel) => {
+    const i = slots.findIndex((s) => s.path === c.href);
+    return i < 0 ? slots.length : i;
+  };
+  const sorted = [...cards].sort((a, b) => at(a) - at(b));
+  const groupOf = (c: ModuleCardModel) => slots[at(c)]?.group;
+  if (new Set(sorted.map(groupOf).filter(Boolean)).size < 2) return sorted;
+  return sorted.map((c) => (groupOf(c) ? { ...c, group: groupOf(c) } : c));
+}
+
 export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const role = asRole(input.role);
 
@@ -140,6 +167,24 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
     const subs = pages.filter((p) => p !== entry && !p.dynamic && opens(p));
     const viaProxy =
       input.proxyActive && role === "field_assistant" && m.key === LEAVE_PROXY_MODULE;
+
+    if (m.cardPerPage && opens(entry)) {
+      for (const p of subs) {
+        const def = m.pages?.find((x) => x.path === p.path);
+        open.push({
+          key: `${m.key}:${p.path}`,
+          title: slotOf(p.path)?.label ?? p.title,
+          desc: def?.desc ?? m.desc,
+          icon: def?.icon ?? m.icon,
+          zone: m.zone,
+          locked: false,
+          href: p.path,
+          links: [],
+          moreLinks: 0,
+        });
+      }
+      continue;
+    }
 
     if (opens(entry) || viaProxy) {
       const text =
@@ -187,7 +232,7 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const groups: ModuleCardGroup[] = [];
   for (const zone of ZONE_ORDER) {
     const cards = open.filter((c) => c.zone === zone);
-    if (cards.length > 0) groups.push({ zone, label: ZONE_LABEL[zone], cards });
+    if (cards.length > 0) groups.push({ zone, label: ZONE_LABEL[zone], cards: arrange(zone, cards) });
   }
   return { groups, locked, openCount: open.length };
 }

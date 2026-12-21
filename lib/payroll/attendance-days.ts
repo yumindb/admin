@@ -290,3 +290,38 @@ export function summarizeClocks(events: readonly ClockEventLite[], rules: ClockR
   }
   return out;
 }
+
+/** 點名列「案場」選單的一個選項;tag = 為什麼排在前面(日誌、打卡、上次) */
+export type SiteOption = AttendanceSite & { tag?: string };
+
+/**
+ * 某個人那天的案場選單。
+ * likely = 最可能的,排最上面:日誌 / 回報 / 打卡有線索的 → 他上次去的 → 今天有寫日誌的案場。
+ * others = 其餘的:進行中的案件,再來是這個月填過、不是案件的地方。兩邊不重複。
+ */
+export function buildSiteOptions(input: {
+  evidence: readonly Evidence[];
+  last: readonly AttendanceSite[];
+  todayLogs: readonly AttendanceSite[];
+  cases: readonly AttendanceSite[];
+  /** 這個月點名填過的工地 */
+  used: readonly AttendanceSite[];
+}): { likely: SiteOption[]; others: SiteOption[] } {
+  const seen = new Set<string>();
+  const take = (list: readonly SiteOption[]) =>
+    list.filter((s) => {
+      if (seen.has(s.label)) return false;
+      seen.add(s.label);
+      return true;
+    });
+  const likely = take([
+    ...input.evidence.map((e) => ({
+      case_id: e.case_id,
+      label: e.label,
+      tag: [...new Set(e.kinds)].map((k) => EVIDENCE_LABEL[k]).join("・"),
+    })),
+    ...input.last.map((s) => ({ ...s, tag: "上次" })),
+    ...input.todayLogs.map((s) => ({ ...s, tag: "今天有日誌" })),
+  ]);
+  return { likely, others: take([...input.cases, ...input.used]) };
+}

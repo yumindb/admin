@@ -9,14 +9,15 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { PageTabLinks, setPageTabs, type PageTabItem, type PageTabs } from "@/components/page-tabs";
+import { setPageTabs, type PageTabs } from "@/components/page-tabs";
+import { groupFinanceNav } from "@/lib/finance/nav-groups";
 import { groupLabel, type FinanceNavItem } from "@/lib/finance/theme";
 
 /**
  * 財務系統的畫面(Phil 的程式,放在同一個網站的 iframe 裡)＋它的分頁。
  *
- * 分頁原本在他的畫面裡面;現在收掉(lib/finance/theme.ts 的樣式),改畫在網站的導覽列第二排
- * (電腦)與這一頁最上面可以左右滑的那一條(手機)。這裡負責兩邊對起來:
+ * 分頁原本在他的畫面裡面;現在收掉(lib/finance/theme.ts 的樣式),分組放進網站的左側選單
+ * (手機是「換頁」選單;分組在 lib/finance/nav-groups.ts)。這裡負責兩邊對起來:
  *
  *   - 有哪些分頁、哪一個亮著:看他實際畫出來的 <nav id="nav">(同一個網站,讀得到)。
  *     他換版多了分頁、或哪天依權限收掉幾個,這裡自動跟著變。
@@ -174,14 +175,15 @@ export function FinanceFrame({
     () => ({
       href,
       onSelect: select,
-      items: nav.map<PageTabItem>((i) =>
-        i.kind === "tab" ? { ...i, active: i.key === activeKey } : i,
-      ),
+      groups: groupFinanceNav(nav).map((g) => ({
+        label: g.label,
+        tabs: g.tabs.map((t) => ({ key: t.key, label: t.label, active: t.key === activeKey })),
+      })),
     }),
     [href, nav, activeKey, select],
   );
 
-  // 登記到導覽列第二排(畫出來之前就登記,從別頁點過來不會先閃一下舊的)
+  // 登記到左側選單(畫出來之前就登記,從別頁點過來不會先閃一下舊的)
   useLayoutEffect(() => {
     setPageTabs(tabs);
   }, [tabs]);
@@ -190,9 +192,10 @@ export function FinanceFrame({
   useLayoutEffect(() => {
     measure();
     window.addEventListener("resize", measure);
-    // 上面那一排分頁折成兩行、頁首換行時,畫面的位置會變
+    // 頁首換行、左側選單收起或展開時,畫面的位置與寬度會變
     const ro = new ResizeObserver(measure);
     ro.observe(document.body);
+    if (rulerRef.current) ro.observe(rulerRef.current);
     return () => {
       window.removeEventListener("resize", measure);
       ro.disconnect();
@@ -201,21 +204,6 @@ export function FinanceFrame({
 
   return (
     <>
-      {/* 手機:導覽列沒有第二排,分頁放在這裡,左右滑 */}
-      <nav
-        aria-label={`${title}的分頁`}
-        className="-mx-4 mb-3 flex items-stretch gap-4 overflow-x-auto border-y border-border bg-card px-4 text-sm text-muted-foreground md:hidden"
-      >
-        <PageTabLinks
-          tabs={tabs}
-          itemClass="inline-flex h-11 shrink-0 items-center whitespace-nowrap border-y-2 border-t-transparent"
-          activeClass="border-b-copper font-medium text-primary"
-          idleClass="border-b-transparent"
-          groupClass="my-auto shrink-0 text-xs tracking-[0.1em]"
-          dividerClass="my-auto h-4 w-px shrink-0 bg-border"
-          segmentClass="inline-flex shrink-0 items-stretch gap-4"
-        />
-      </nav>
       <div ref={rulerRef} aria-hidden className="mx-auto h-0 max-w-[1500px]" />
       {/* 左右貼齊視窗(裡面自己留白,跟上面的標題對齊),捲軸在視窗最右邊,看起來是同一頁 */}
       <iframe

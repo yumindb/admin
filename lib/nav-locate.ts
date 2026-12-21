@@ -8,10 +8,8 @@ export type NavPage = {
   label: string;
   /** 紅色待辦數字;0 就不帶這個欄位 */
   badge?: number;
-  /** 屬於哪一組(頁多的分區才有,目前是人事);相鄰、同名的是同一組,空字串 = 自己就是第二排的一格 */
+  /** 左側選單裡的哪一組(頁多的分區才有,目前是人事);相鄰、同名的是同一組,空字串 = 不屬於任何一組 */
   group?: string;
-  /** 這一組有先後順序的第幾步(每月薪資:加減項 → 月結 → 薪資單) */
-  step?: number;
 };
 
 export type NavZone = {
@@ -43,3 +41,17 @@ export function locate(
   }
   return best;
 }
+
+/** 自己有一排分頁、要放進左側選單的頁(分頁由頁面用 components/page-tabs.tsx 登記) */
+const PAGES_WITH_TABS: readonly string[] = ["/finance"];
+
+/**
+ * 這一區(人在 href 這一頁時)用左側選單,還是導覽列第二排。
+ * 只看導覽列的資料、不等頁面登記分頁:伺服器畫的時候就把選單的位置留好,畫面不會先滿版再縮。
+ */
+export function hasSideMenu(zone: NavZone, href: string): boolean {
+  return zone.pages.some((p) => p.group !== undefined) || PAGES_WITH_TABS.includes(href);
+}
+
+/** 左側選單收起來了沒(記在這台裝置) */
+export const SIDE_MENU_COOKIE = "ym-side-menu";

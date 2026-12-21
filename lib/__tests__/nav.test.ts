@@ -168,18 +168,18 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(navFor(plain("owner")).flat).toBe(false);
   });
 
-  it("人事分組:出勤 → 每月薪資(三步)→ 人員與設定;頁少的人不分組", () => {
+  it("人事分組:出勤 → 每月薪資→ 人員與設定;頁少的人不分組", () => {
     const hr = (role: string) => navFor(plain(role)).zones.find((z) => z.key === "hr")!.pages;
-    expect(hr("owner").map((p) => [p.group, p.step ?? 0, p.label])).toEqual([
-      ["出勤", 0, "出勤登記"],
-      ["出勤", 0, "請假"],
-      ["出勤", 0, "排班"],
-      ["每月薪資", 1, "加減項與勞健保"],
-      ["每月薪資", 2, "月結"],
-      ["每月薪資", 3, "薪資單"],
-      ["人員與設定", 0, "人員管理"],
-      ["人員與設定", 0, "薪資規則"],
-      ["人員與設定", 0, "假日行事曆"],
+    expect(hr("owner").map((p) => [p.group, p.label])).toEqual([
+      ["出勤", "出勤登記"],
+      ["出勤", "請假"],
+      ["出勤", "排班"],
+      ["每月薪資", "加減項與勞健保"],
+      ["每月薪資", "月結"],
+      ["每月薪資", "薪資單"],
+      ["人員與設定", "人員管理"],
+      ["人員與設定", "薪資規則"],
+      ["人員與設定", "假日行事曆"],
     ]);
     expect(hr("office_staff").at(-1)).toEqual({ href: "/payslip", label: "我的薪資單", group: "" });
     for (const role of ["site_supervisor", "field_assistant", "reviewer"]) {

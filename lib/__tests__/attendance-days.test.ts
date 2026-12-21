@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEvidence,
+  buildSiteOptions,
   rollHeadcountAt,
   formatDays,
   indexAttendance,
@@ -119,5 +120,31 @@ describe("出勤登記", () => {
     expect(m.get("u1")?.get("2026-10-01")?.days).toBe(1);
     expect(m.get("u2")?.get("2026-10-01")?.days).toBe(0.5);
     expect(m.get("u2")?.get("2026-10-02")).toBeUndefined();
+  });
+});
+
+describe("點名列的案場選單", () => {
+  const s = (label: string, case_id?: string) => (case_id ? { case_id, label } : { label });
+
+  it("有線索的、上次去的、今天有日誌的排最上面並寫原因;其餘在下面,不重複", () => {
+    const got = buildSiteOptions({
+      evidence: [{ case_id: "c1", label: "許公館", kinds: ["log", "clock"] }],
+      last: [s("大園", "c2"), s("許公館", "c1")],
+      todayLogs: [s("天母", "c3")],
+      cases: [s("新案", "c5"), s("北投", "c4"), s("天母", "c3")],
+      used: [s("20號倉庫"), s("北投", "c4"), s("20號倉庫")],
+    });
+    expect(got.likely.map((x) => [x.label, x.tag])).toEqual([
+      ["許公館", "日誌・打卡"],
+      ["大園", "上次"],
+      ["天母", "今天有日誌"],
+    ]);
+    expect(got.likely[0].case_id).toBe("c1");
+    expect(got.others).toEqual([s("新案", "c5"), s("北投", "c4"), s("20號倉庫")]);
+  });
+
+  it("沒有線索時就是案件清單", () => {
+    const cases = [s("A", "1"), s("B", "2")];
+    expect(buildSiteOptions({ evidence: [], last: [], todayLogs: [], cases, used: [] })).toEqual({ likely: [], others: cases });
   });
 });

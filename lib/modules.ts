@@ -76,6 +76,8 @@ export type ModulePage = {
   path: string;
   title: string;
   desc?: string;
+  /** 「全部功能」頁的圖示(只有 cardPerPage 的功能用得到;沒寫 = 跟功能一樣) */
+  icon?: string;
   /** 這一頁現在放行的角色;沒寫 = 跟模組的 roles 一樣 */
   roles?: readonly UserRole[];
   /** 這一頁對應的細項權限(ModuleAction.key);導覽列用它判斷要不要顯示 */
@@ -123,6 +125,11 @@ export type ModuleDef = {
   actions?: readonly ModuleAction[];
   /** 入口頁以外的子頁 */
   pages?: readonly ModulePage[];
+  /**
+   * true = 入口只負責轉址,沒有自己的畫面 → 「全部功能」頁不畫這個功能,
+   * 改成底下每一頁各一張卡片,跟左側選單一致(目前只有薪資)。
+   */
+  cardPerPage?: boolean;
   /** 補充:入口頁的放行條件裡,角色以外的部分 */
   note?: string;
 };
@@ -416,6 +423,7 @@ export const MODULES: readonly ModuleDef[] = [
     desc: "每個月三步：加減項與勞健保、月結、薪資單。薪資規則和假日行事曆也在這裡。金額的部分要另外授權才看得到。",
     zone: "hr",
     roles: MANAGERS,
+    cardPerPage: true,
     actions: [
       {
         key: "payroll.money",
@@ -428,11 +436,23 @@ export const MODULES: readonly ModuleDef[] = [
       },
     ],
     pages: [
-      { path: "/payroll/settings", title: "薪資規則設定" },
-      { path: "/payroll/holidays", title: "假日行事曆" },
+      {
+        path: "/payroll/settings",
+        title: "薪資規則設定",
+        desc: "工時、加班費怎麼算、勞健保費率與投保級距、發薪日。",
+        icon: "SlidersHorizontal",
+      },
+      {
+        path: "/payroll/holidays",
+        title: "假日行事曆",
+        desc: "國定假日、補假、補班日。點名和排班會標出這些日子。",
+        icon: "CalendarHeart",
+      },
       {
         path: "/payroll/items",
         title: "加減項與勞健保",
+        desc: "每個人的津貼、獎金、代墊、扣款，還有勞健保自付額。",
+        icon: "ListPlus",
         perm: "payroll.money",
         roles: [OWNER],
         alsoOpenTo: [OFFICE],
@@ -441,6 +461,8 @@ export const MODULES: readonly ModuleDef[] = [
       {
         path: "/payroll/close",
         title: "月結",
+        desc: "看這個月每個人實領多少、怎麼算出來的，確認後鎖定，可以下載 Excel。",
+        icon: "Calculator",
         perm: "payroll.money",
         roles: [OWNER],
         alsoOpenTo: [OFFICE],
@@ -449,6 +471,8 @@ export const MODULES: readonly ModuleDef[] = [
       {
         path: "/payroll/slips",
         title: "薪資單",
+        desc: "已經結算的月份，每個人一張薪資單。",
+        icon: "ReceiptText",
         perm: "payroll.money",
         roles: [OWNER],
         alsoOpenTo: [OFFICE],
@@ -495,7 +519,7 @@ export const MODULES: readonly ModuleDef[] = [
     title: "財務系統",
     icon: "Landmark",
     path: "/finance",
-    desc: "廠商請款與計價單、付款與支票、零用金與代墊、業主請款與收款、發票與營業稅、月報表。目前是原樣接進來的第一版，先在測試系統試用。",
+    desc: "付款給廠商、日常支出、收款與發票、報表與主檔。目前是原樣接進來的第一版，先在測試系統試用。",
     zone: "finance",
     roles: [OWNER],
     // 頁面、/api/finance/* 路由都只問 mod.finance;資料表只有伺服器(service role)碰得到

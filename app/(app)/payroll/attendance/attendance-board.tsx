@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, FileText, Minus, Plus, Users, X } from "lucide-react";
@@ -9,6 +9,7 @@ import { isoWeekday, type Holiday } from "@/lib/payroll/holidays";
 import { addDays } from "@/lib/payroll/schedule";
 import {
   DAY_VALUE_LABEL,
+  buildSiteOptions,
   EVIDENCE_LABEL,
   NOTE_PRESETS,
   ROSTER_GROUP_LABEL,
@@ -27,6 +28,7 @@ import {
   type LogCheck,
   type RosterGroup,
   type RosterRules,
+  type SiteOption,
 } from "@/lib/payroll/attendance-days";
 import { savePayrollSettingAction } from "../actions";
 import { saveDayAttendanceAction } from "./actions";
@@ -35,6 +37,7 @@ import { links } from "@/lib/links";
 export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean; /** 已離職（這個月有出勤才會在名單上）*/ inactive?: boolean };
 type CaseOpt = { id: string; label: string; code: string | null };
 type View = "day" | "month";
+type SiteOptions = { likely: SiteOption[]; others: SiteOption[] };
 
 const WEEKDAY_CHAR = ["", "一", "二", "三", "四", "五", "六", "日"];
 const ROLE_SHORT: Record<string, string> = {
@@ -45,6 +48,7 @@ const ROLE_SHORT: Record<string, string> = {
   reviewer: "審閱",
 };
 const GROUPS: RosterGroup[] = ["site", "office"];
+const NO_SITES: SiteOptions = { likely: [], others: [] };
 const key = (userId: string, date: string) => `${userId}|${date}`;
 
 export function AttendanceBoard({
@@ -152,20 +156,9 @@ export function AttendanceBoard({
     return m;
   }, [rosterPeople, cells, date, from]);
 
-  /** 工地建議:進行中的案件 + 這個月填過、不是案件的地方 */
-  const siteOptions = useMemo(() => {
-    const seen = new Set(cases.map((c) => c.label));
-    const extra: string[] = [];
-    for (const r of cells.values()) {
-      for (const s of r.sites) {
-        if (!s.case_id && !seen.has(s.label)) {
-          seen.add(s.label);
-          extra.push(s.label);
-        }
-      }
-    }
-    return { cases, extra };
-  }, [cases, cells]);
+  /** 案場選單的來源:這個月點過的工地、進行中的案件(每個人的排法在 buildSiteOptions) */
+  const usedSites = useMemo(() => [...cells.values()].flatMap((r) => r.sites), [cells]);
+  const caseSites = useMemo<AttendanceSite[]>(() => cases.map((c) => ({ case_id: c.id, label: c.label })), [cases]);
 
   function save(after?: () => void) {
     if (dirtyIds.length === 0) {
@@ -226,6 +219,21 @@ export function AttendanceBoard({
     leaveDay(() => router.push(links.payrollAttendance(target, view === "month" ? "month" : undefined)));
   }
 
+  // 畫面窄、日期列要左右捲的時候,選到的那天捲到中間(月底不用自己往右找)
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const center = () => {
+      const day = strip.querySelector<HTMLElement>("[aria-current=date]");
+      if (day) strip.scrollLeft = day.offsetLeft - strip.offsetLeft - (strip.clientWidth - day.offsetWidth) / 2;
+    };
+    // 第一次開頁時這一塊可能還沒顯示(寬度 0)→ 有寬度了、或畫面改變大小時再捲一次
+    const observer = new ResizeObserver(center);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [date, view]);
+
   // 還有沒存的修改就關分頁 → 瀏覽器先問一次
   useEffect(() => {
     if (dirtyIds.length === 0) return;
@@ -273,6 +281,7 @@ export function AttendanceBoard({
   }
 
   const dayLogs = logChecks[date] ?? [];
+  const dayLogSites: AttendanceSite[] = dayLogs.filter((l) => !l.noWork).map((l) => ({ case_id: l.case_id, label: l.label }));
 
   /** 每一天的點名進度(日期列上的小橫條) */
   const progress = useMemo(() => {
@@ -345,7 +354,7 @@ export function AttendanceBoard({
       {view === "day" ? (
         <>
           {/* 日期列 */}
-          <div className="mb-5 overflow-x-auto rounded-md border border-border bg-card px-2 py-2">
+          <div ref={stripRef} className="mb-5 overflow-x-auto rounded-md border border-border bg-card px-2 py-2">
             <div className="flex min-w-[46rem] gap-0.5">
               {dates.map((d) => {
                 const selected = d === date;
@@ -358,6 +367,7 @@ export function AttendanceBoard({
                     type="button"
                     disabled={future}
                     onClick={() => pickDate(d)}
+                    aria-current={selected ? "date" : undefined}
                     title={holidayByDate.get(d)?.name}
                     className={`relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-md text-xs transition-colors disabled:opacity-35 ${
                       selected
@@ -440,7 +450,7 @@ export function AttendanceBoard({
                     <ul className="divide-y divide-divider">
                       {list.map((p) => (
                         <PersonRow
-                          key={p.id}
+                          key={`${p.id}|${date}`}
                           person={p}
                           draft={draftOf(p.id)}
                           dirty={dirtyIds.includes(p.id)}
@@ -448,7 +458,17 @@ export function AttendanceBoard({
                           evidence={evidence[key(p.id, date)]}
                           clock={clockDays[key(p.id, date)]}
                           lastSites={lastSites.get(p.id)}
-                          cases={siteOptions.cases}
+                          siteOptions={
+                            p.group === "site"
+                              ? buildSiteOptions({
+                                  evidence: evidence[key(p.id, date)] ?? [],
+                                  last: lastSites.get(p.id) ?? [],
+                                  todayLogs: dayLogSites,
+                                  cases: caseSites,
+                                  used: usedSites,
+                                })
+                              : NO_SITES
+                          }
                           readOnly={readOnly}
                           onChange={(c) => patch(p.id, c)}
                         />
@@ -460,17 +480,6 @@ export function AttendanceBoard({
             </div>
           )}
 
-          {/* 工地建議(全頁共用一份) */}
-          <datalist id="attendance-site-options">
-            {siteOptions.cases.map((c) => (
-              <option key={c.id} value={c.label}>
-                {c.code ?? ""}
-              </option>
-            ))}
-            {siteOptions.extra.map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
           <datalist id="attendance-note-options">
             {NOTE_PRESETS.map((n) => (
               <option key={n} value={n} />
@@ -599,7 +608,7 @@ function PersonRow({
   evidence,
   clock,
   lastSites,
-  cases,
+  siteOptions,
   readOnly,
   onChange,
 }: {
@@ -610,7 +619,8 @@ function PersonRow({
   evidence?: Evidence[];
   clock?: ClockDay;
   lastSites?: AttendanceSite[];
-  cases: CaseOpt[];
+  /** 這個人的案場選單,最可能的排前面 */
+  siteOptions: SiteOptions;
   readOnly: boolean;
   onChange: (c: Partial<DayDraft>) => void;
 }) {
@@ -631,12 +641,10 @@ function PersonRow({
           : undefined;
   return (
     <li
-      className={`grid grid-cols-1 items-center gap-x-5 gap-y-3 px-5 py-3.5 transition-colors ${
-        isSite ? "lg:grid-cols-[10rem_auto_minmax(0,1fr)_auto_11rem]" : "lg:grid-cols-[10rem_auto_auto_minmax(0,1fr)]"
-      } ${dirty ? "bg-surface" : ""}`}
+      className={`grid gap-x-4 gap-y-3 px-5 py-3.5 transition-colors sm:grid-cols-[8.5rem_minmax(0,1fr)] ${dirty ? "bg-surface" : ""}`}
     >
       {/* 姓名 */}
-      <div className="flex items-center gap-2">
+      <div className="flex h-10 items-center gap-2 self-start">
         <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : draft.days === null ? "bg-border" : "bg-success"}`} />
         <div className="min-w-0">
           <div className="truncate text-base font-medium text-primary">{person.name}</div>
@@ -656,6 +664,8 @@ function PersonRow({
         </div>
       </div>
 
+      {/* 右邊:出勤、案場、加班、備註;寬度不夠就往下折,左邊都對齊 */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5">
       {/* 出勤 */}
       <div className="inline-flex h-10 w-fit overflow-hidden rounded-md border border-border bg-white" role="radiogroup" aria-label={`${person.name} 出勤`}>
         {DAY_OPTIONS.map((o) => {
@@ -686,23 +696,14 @@ function PersonRow({
         })}
       </div>
 
-      {/* 工地(只有工地人員) */}
+      {/* 案場(只有工地人員);還沒點名就選案場 = 有來,先記全天 */}
       {isSite && (
-        <SitePicker
-          disabled={readOnly || !working}
+        <SiteSelect
+          name={person.name}
           sites={draft.sites}
-          cases={cases}
-          hint={readOnly ? undefined : hint}
-          onAcceptHint={() =>
-            hint &&
-            onChange({
-              days: draft.days ?? 1,
-              sites: hint.sites,
-              // 有完整的上下班卡、加班還沒填 → 一起帶入建議的加班時數
-              ...(draft.otHours === 0 && clock?.otHours ? { otHours: clock.otHours } : {}),
-            })
-          }
-          onChange={(sites) => onChange({ sites })}
+          options={siteOptions}
+          disabled={readOnly || draft.days === 0}
+          onChange={(sites) => onChange(draft.days === null && sites.length > 0 ? { days: 1, sites } : { sites })}
         />
       )}
 
@@ -719,106 +720,130 @@ function PersonRow({
         maxLength={60}
         placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
         aria-label={`${person.name} 備註`}
-        className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
+        className="h-10 w-full min-w-[9rem] rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50 sm:w-auto sm:flex-1"
       />
+
+      {/* 日誌、打卡有線索(或上次去的地方):一鍵帶入 */}
+      {hint && !readOnly && (
+        <div className="basis-full">
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                days: draft.days ?? 1,
+                sites: hint.sites,
+                // 有完整的上下班卡、加班還沒填 → 一起帶入建議的加班時數
+                ...(draft.otHours === 0 && clock?.otHours ? { otHours: clock.otHours } : {}),
+              })
+            }
+            className={`inline-flex min-h-8 max-w-full items-center gap-1 rounded border px-2 text-sm text-accent transition-colors hover:bg-accent/10 ${
+              hint.strong ? "border-accent/60 bg-accent/[0.06]" : "border-dashed border-accent/50"
+            }`}
+          >
+            <Plus className="size-3 shrink-0" />
+            <span className="truncate">{hint.sites.map((s) => s.label).join("、")}</span>
+            <span className="shrink-0 text-xs">（{hint.tag}）</span>
+          </button>
+        </div>
+      )}
+      </div>
     </li>
   );
 }
 
 type SiteHint = { sites: AttendanceSite[]; tag: string; strong: boolean };
 
-function SitePicker({
+const CUSTOM = "__custom__";
+const KEEP = "__keep__";
+
+/**
+ * 案場選單:一個人一天選一個(2026-12-21 Evelyn;要複選等 Phil 有需要再做)。
+ * 以前填過多個、或日誌顯示他那天跑了兩個案場時,照樣一起顯示與保留,改選別的才會換掉。
+ */
+function SiteSelect({
+  name,
   sites,
-  cases,
-  hint,
+  options,
   disabled,
-  onAcceptHint,
   onChange,
 }: {
+  name: string;
   sites: AttendanceSite[];
-  cases: CaseOpt[];
-  hint?: SiteHint;
+  options: SiteOptions;
   disabled: boolean;
-  onAcceptHint: () => void;
   onChange: (s: AttendanceSite[]) => void;
 }) {
+  const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
+  const all = [...options.likely, ...options.others];
+  const single = sites.length === 1 ? sites[0].label : null;
+  const inList = single !== null && all.some((s) => s.label === single);
+  const field =
+    "h-10 w-full rounded-md border border-border bg-white text-sm outline-none transition-colors focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 sm:w-auto sm:min-w-[8.5rem] sm:max-w-[15rem] sm:flex-1";
 
-  function add(raw: string) {
-    // 沿用老闆娘的寫法:「大園.北投」一次填多個
-    const labels = raw.split(/[.、，,]/).map((s) => s.trim()).filter(Boolean);
-    if (labels.length === 0) return;
-    const next = [...sites];
-    for (const label of labels) {
-      if (next.some((s) => s.label === label)) continue;
-      const match = cases.find((c) => c.label === label);
-      next.push(match ? { case_id: match.id, label } : { label });
-    }
-    onChange(next.slice(0, 8));
-    setText("");
+  if (typing) {
+    const done = () => {
+      const label = text.trim();
+      if (label) onChange([all.find((s) => s.label === label) ?? { label }].map(({ case_id, label: l }) => ({ case_id, label: l })));
+      setTyping(false);
+      setText("");
+    };
+    return (
+      <input
+        type="text"
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          // 注音選字時按 Enter 是選字,不是填好了
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            done();
+          } else if (e.key === "Escape") {
+            setTyping(false);
+            setText("");
+          }
+        }}
+        onBlur={done}
+        maxLength={40}
+        placeholder="輸入地點"
+        aria-label={`${name} 案場（自己填）`}
+        className={`${field} px-3`}
+      />
+    );
   }
 
+  const option = (s: SiteOption) => (
+    <option key={s.label} value={s.label}>
+      {s.tag ? `${s.label}（${s.tag}）` : s.label}
+    </option>
+  );
   return (
-    <div
-      className={`flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border px-2 py-1 transition-colors ${
-        disabled ? "border-transparent" : "border-border bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25"
+    <select
+      value={sites.length === 0 ? "" : inList ? single! : KEEP}
+      disabled={disabled}
+      title={sites.map((s) => s.label).join("、") || undefined}
+      aria-label={`${name} 案場`}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v === KEEP) return;
+        if (v === CUSTOM) {
+          setTyping(true);
+          return;
+        }
+        const hit = all.find((s) => s.label === v);
+        onChange(hit ? [{ case_id: hit.case_id, label: hit.label }] : []);
+      }}
+      className={`${field} truncate px-2.5 disabled:bg-transparent disabled:opacity-50 ${
+        sites.length === 0 ? "text-muted-foreground" : "font-medium text-primary"
       }`}
     >
-      {sites.map((s) => (
-        <span key={s.label} className="inline-flex items-center gap-1 rounded bg-primary/[0.07] py-0.5 pl-2 pr-1 text-sm text-primary">
-          {s.label}
-          {!disabled && (
-            <button
-              type="button"
-              onClick={() => onChange(sites.filter((x) => x.label !== s.label))}
-              className="rounded p-0.5 text-primary/50 hover:bg-primary/10 hover:text-primary"
-              aria-label={`移除 ${s.label}`}
-            >
-              <X className="size-3" />
-            </button>
-          )}
-        </span>
-      ))}
-      {hint && text === "" && (
-        <button
-          type="button"
-          onClick={onAcceptHint}
-          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-sm text-accent transition-colors hover:bg-accent/10 ${
-            hint.strong ? "border-accent/60 bg-accent/[0.06]" : "border-dashed border-accent/50"
-          }`}
-        >
-          <Plus className="size-3" />
-          {hint.sites.map((s) => s.label).join("、")}
-          <span className="text-xs opacity-70">（{hint.tag}）</span>
-        </button>
-      )}
-      {!disabled && (
-        <input
-          type="text"
-          list="attendance-site-options"
-          value={text}
-          onChange={(e) => {
-            const v = e.target.value;
-            // 從建議清單點選(值剛好等於某個案件名)→ 直接加
-            if (cases.some((c) => c.label === v)) add(v);
-            else setText(v);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add(text);
-            } else if (e.key === "Backspace" && text === "" && sites.length > 0) {
-              onChange(sites.slice(0, -1));
-            }
-          }}
-          onBlur={() => add(text)}
-          placeholder={sites.length === 0 && !hint ? "工地（可填多個）" : ""}
-          aria-label="工地"
-          className="h-7 min-w-[7rem] flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-faint"
-        />
-      )}
-      {disabled && sites.length === 0 && !hint && <span className="px-1 text-sm text-faint">—</span>}
-    </div>
+      <option value="">{disabled ? "—" : "選案場"}</option>
+      {sites.length > 0 && !inList && <option value={KEEP}>{sites.map((s) => s.label).join("、")}</option>}
+      {options.likely.length > 0 && <optgroup label="可能是">{options.likely.map(option)}</optgroup>}
+      {options.others.length > 0 && <optgroup label="全部案場">{options.others.map(option)}</optgroup>}
+      <option value={CUSTOM}>自己填…</option>
+    </select>
   );
 }
 

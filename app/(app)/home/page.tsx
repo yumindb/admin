@@ -66,13 +66,20 @@ export default async function AllModulesPage() {
             <ZoneHeading id={`zone-${group.zone}`} count={group.cards.length}>
               {group.label}
             </ZoneHeading>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {group.cards.map((card) => (
-                <li key={card.key}>
-                  <Card card={card} />
-                </li>
+            <div className="space-y-6">
+              {bySubgroup(group.cards).map(({ label, cards }) => (
+                <div key={label ?? ""}>
+                  {label && <h3 className="mb-2.5 text-sm font-semibold text-accent!">{label}</h3>}
+                  <ul className={GRID}>
+                    {cards.map((card) => (
+                      <li key={card.key}>
+                        <Card card={card} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         ))}
 
@@ -84,7 +91,7 @@ export default async function AllModulesPage() {
             <p className="-mt-1 mb-4 text-sm text-muted-foreground">
               下面這些系統裡有，但目前沒有開給你的帳號，所以點不進去。
             </p>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className={GRID}>
               {locked.map((card) => (
                 <li key={card.key}>
                   <Card card={card} />
@@ -96,6 +103,19 @@ export default async function AllModulesPage() {
       </div>
     </div>
   );
+}
+
+const GRID = "grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3";
+
+/** 分區裡再分組(人事:出勤、每月薪資、人員與設定 — 跟左側選單一樣);沒分組的整區一組 */
+function bySubgroup(cards: ModuleCardModel[]) {
+  const out: { label?: string; cards: ModuleCardModel[] }[] = [];
+  for (const card of cards) {
+    const last = out[out.length - 1];
+    if (last && last.label === card.group) last.cards.push(card);
+    else out.push({ label: card.group, cards: [card] });
+  }
+  return out;
 }
 
 function ZoneHeading({

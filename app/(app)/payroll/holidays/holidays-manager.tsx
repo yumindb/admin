@@ -83,8 +83,8 @@ export function HolidaysManager({
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">日期</th>
@@ -101,7 +101,7 @@ export function HolidaysManager({
                 <td className="px-4 py-2.5 text-muted-foreground">
                   {WEEKDAY_LABEL[isoWeekday(r.holiday_date)]}
                 </td>
-                <td className="px-4 py-2.5 text-foreground">{r.name}</td>
+                <td className="min-w-[8rem] whitespace-normal px-4 py-2.5 text-foreground">{r.name}</td>
                 <td className="px-4 py-2.5">
                   {r.is_workday ? (
                     <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">

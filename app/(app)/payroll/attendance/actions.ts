@@ -20,7 +20,7 @@ const LOCKED_MESSAGE = "這個月的薪資已經結算鎖定，出勤不能再�
 
 const SiteSchema = z.object({
   case_id: z.string().uuid().optional(),
-  label: z.string().trim().min(1).max(40),
+  label: z.string().trim().min(1).max(120), // 案件名稱有的很長
 });
 
 const EntrySchema = z.object({

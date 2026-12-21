@@ -1,11 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { AllModulesButton } from "@/components/all-modules-button";
 import { BottomTabNav } from "@/components/bottom-tab-nav";
 import { DesktopNav, ZoneSubNav } from "@/components/desktop-nav";
+import { SideMenu, SideMenuBar } from "@/components/side-menu";
 import { LogoutButton } from "@/components/logout-button";
 import { NavCountsProvider } from "@/components/nav-counts";
 import { RouteProgress } from "@/components/route-progress";
@@ -25,6 +27,7 @@ import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { ALL_MODULES_PATH, ALL_MODULES_TITLE } from "@/lib/modules";
 import { buildNav } from "@/lib/nav";
+import { SIDE_MENU_COOKIE } from "@/lib/nav-locate";
 import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 
@@ -112,6 +115,8 @@ export default async function AppLayout({
     proxyActive,
     punchOn,
   });
+
+  const sideMenuClosed = (await cookies()).get(SIDE_MENU_COOKIE)?.value === "closed";
 
   return (
     // flex-1(不是 min-h-screen):<body> 已經至少一個視窗高,上面有環境色條(測試站)時
@@ -242,27 +247,34 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
-      {/* 第二層:目前這一區的頁(頁數少的角色與不在任何一區的頁面不出現;手機只有人事有) */}
+      {/* 第二層:目前這一區的頁(頁數少的角色與不在任何一區的頁面不出現)。
+          頁多的分區(人事、財務)改用左側選單,手機是一行「換頁」 */}
       <ZoneSubNav zones={zones} flat={flat} />
+      <SideMenuBar zones={zones} flat={flat} />
 
-      <main className="flex-1 px-4 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">
-        {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}
-        <NavCountsProvider
-          value={{ approvals: approvalsBadge, leaves: leavesBadge, messages: unreadMessages }}
-        >
-          {children}
-        </NavCountsProvider>
-      </main>
+      <div className="flex flex-1">
+        <SideMenu zones={zones} flat={flat} defaultCollapsed={sideMenuClosed} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1 px-4 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">
+            {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}
+            <NavCountsProvider
+              value={{ approvals: approvalsBadge, leaves: leavesBadge, messages: unreadMessages }}
+            >
+              {children}
+            </NavCountsProvider>
+          </main>
 
-      {/* 版次紀錄 — 每一頁最下面的版號,點開看每次調整了什麼(內容 lib/changelog/notes.ts)。
-          靠左:右下角是「新增日誌 / 新增回報」的圓鈕;手機往上讓出底部分頁列的高度 */}
-      <footer className="px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-4 lg:px-12 print:hidden">
-        <ChangelogButton
-          version={CURRENT_VERSION}
-          mark={changelogMark(changelogFor(actor.role, { testSite: feedbackEnabled() }))}
-          accountId={actor.id}
-        />
-      </footer>
+          {/* 版次紀錄 — 每一頁最下面的版號,點開看每次調整了什麼(內容 lib/changelog/notes.ts)。
+              靠左:右下角是「新增日誌 / 新增回報」的圓鈕;手機往上讓出底部分頁列的高度 */}
+          <footer className="px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-4 lg:px-12 print:hidden">
+            <ChangelogButton
+              version={CURRENT_VERSION}
+              mark={changelogMark(changelogFor(actor.role, { testSite: feedbackEnabled() }))}
+              accountId={actor.id}
+            />
+          </footer>
+        </div>
+      </div>
 
       <BottomTabNav tabs={mobileTabs} />
 
