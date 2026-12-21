@@ -156,7 +156,7 @@ export function CaseLocationPicker({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        三種方式擇一：「從地址查詢」會用上方「施工地點」欄位的地址抓座標、貼 Google Maps 連結會自動解析、或直接在地圖上點選位置。打卡時系統會算「離工地多遠」，超過半徑會被標註但仍可送出。
+        三種方式擇一：「從地址查詢」會用「施工地點」欄位的地址抓座標、貼 Google Maps 連結會自動解析、或直接在地圖上點選位置。打卡時系統會算「離工地多遠」，超過半徑會被標註但仍可送出。
       </p>
 
       {/* 從地址查詢（Nominatim） */}
@@ -170,7 +170,7 @@ export function CaseLocationPicker({
           {geocoding ? "查詢中…" : "📍 從地址查座標"}
         </button>
         <span className="text-xs text-muted-foreground">
-          會用上方「施工地點」的內容查
+          會用「施工地點」的內容查
         </span>
       </div>
       {geoError && (
