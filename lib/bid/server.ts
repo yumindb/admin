@@ -110,7 +110,7 @@ function isNotReady(error: { code?: string } | null): boolean {
 
 export class BidNotReadyError extends Error {
   constructor() {
-    super("投標估價的資料表還沒建立(migration-2.52 沒跑)");
+    super("投標估價的資料表還沒建立（migration-2.52 沒跑）");
   }
 }
 
@@ -134,7 +134,7 @@ export async function readBidIndex(): Promise<BidIndexRow[]> {
   );
   if (error) {
     if (isNotReady(error as { code?: string })) throw new BidNotReadyError();
-    throw new Error(`讀取投標估價資料失敗:${error.message}`);
+    throw new Error(`讀取投標估價資料失敗：${error.message}`);
   }
   return data.map((r) => ({ s: r.store, k: r.key, v: Number(r.version) }));
 }
@@ -153,7 +153,7 @@ export async function readBidItem(
     .maybeSingle();
   if (error) {
     if (isNotReady(error)) throw new BidNotReadyError();
-    throw new Error(`讀取投標估價資料失敗:${error.message}`);
+    throw new Error(`讀取投標估價資料失敗：${error.message}`);
   }
   return data ? { v: Number(data.version), d: data.data } : null;
 }
@@ -187,7 +187,7 @@ export async function writeBidItem(input: {
   });
   if (error) {
     if (isNotReady(error)) throw new BidNotReadyError();
-    throw new Error(`寫入投標估價資料失敗:${error.message}`);
+    throw new Error(`寫入投標估價資料失敗：${error.message}`);
   }
   const r = data as { ok?: boolean; version?: number; deleted?: boolean; updated_at?: string; updated_by?: string | null };
   return {
@@ -240,12 +240,12 @@ export async function extractAfterWrite(input: {
     // 價格表一整份讀進來才存一次,直接拆
     const rows = input.deleted ? null : extractPriceTable(input.data as RawPriceTable);
     const { error } = await db.rpc("bid_replace_prices", { p_raw_version: input.version, p_rows: rows });
-    if (error) throw new Error(`拆價格表失敗:${error.message}`);
+    if (error) throw new Error(`拆價格表失敗：${error.message}`);
     return "extracted";
   }
   if (input.deleted) {
     const { error } = await db.rpc("bid_replace_case", { p_bid_id: input.key, p_raw_version: input.version, p_rows: null });
-    if (error) throw new Error(`拆表失敗:${error.message}`);
+    if (error) throw new Error(`拆表失敗：${error.message}`);
     return "extracted";
   }
   const rows = extractBidCase(input.key, input.data as RawCase);
@@ -266,7 +266,7 @@ export async function extractAfterWrite(input: {
     p_raw_version: input.version,
     p_rows: { ...rows, case: { ...rows.case, case_id: caseId } },
   });
-  if (error) throw new Error(`拆表失敗:${error.message}`);
+  if (error) throw new Error(`拆表失敗：${error.message}`);
   return "extracted";
 }
 
@@ -299,12 +299,12 @@ export async function extractCaseNow(bidId: string): Promise<void> {
     .eq("store", "cases")
     .eq("key", bidId)
     .maybeSingle();
-  if (error) throw new Error(`讀取投標案失敗:${error.message}`);
+  if (error) throw new Error(`讀取投標案失敗：${error.message}`);
   if (!raw) return;
   const version = Number(raw.version);
   if (raw.deleted) {
     const { error: e } = await db.rpc("bid_replace_case", { p_bid_id: bidId, p_raw_version: version, p_rows: null });
-    if (e) throw new Error(`拆表失敗:${e.message}`);
+    if (e) throw new Error(`拆表失敗：${e.message}`);
     return;
   }
   const rows = extractBidCase(bidId, raw.data as RawCase);
@@ -314,7 +314,7 @@ export async function extractCaseNow(bidId: string): Promise<void> {
     p_raw_version: version,
     p_rows: { ...rows, case: { ...rows.case, case_id: caseId } },
   });
-  if (e) throw new Error(`拆表失敗:${e.message}`);
+  if (e) throw new Error(`拆表失敗：${e.message}`);
 }
 
 /** 拆材料價格表 */
@@ -326,11 +326,11 @@ export async function extractPricesNow(): Promise<void> {
     .eq("store", "kv")
     .eq("key", "price")
     .maybeSingle();
-  if (error) throw new Error(`讀取價格表失敗:${error.message}`);
+  if (error) throw new Error(`讀取價格表失敗：${error.message}`);
   if (!raw) return;
   const rows = raw.deleted ? null : extractPriceTable(raw.data as RawPriceTable);
   const { error: e } = await db.rpc("bid_replace_prices", { p_raw_version: Number(raw.version), p_rows: rows });
-  if (e) throw new Error(`拆價格表失敗:${e.message}`);
+  if (e) throw new Error(`拆價格表失敗：${e.message}`);
 }
 
 /**
@@ -354,7 +354,7 @@ export async function refreshBidQuery(): Promise<number> {
   );
   if (error) {
     if (isNotReady(error as { code?: string })) return 0;
-    throw new Error(`讀取拆表狀態失敗:${error.message}`);
+    throw new Error(`讀取拆表狀態失敗：${error.message}`);
   }
   let n = 0;
   for (const r of data) {
@@ -460,10 +460,10 @@ export async function signBidUpload(input: {
   });
   if (error) {
     if (isNotReady(error)) throw new BidNotReadyError();
-    throw new Error(`登記檔案失敗:${error.message}`);
+    throw new Error(`登記檔案失敗：${error.message}`);
   }
   const { data, error: e } = await db.storage.from(BID_FILE_BUCKET).createSignedUploadUrl(path);
-  if (e || !data) throw new Error(`取得上傳網址失敗:${e?.message ?? "沒有回應"}`);
+  if (e || !data) throw new Error(`取得上傳網址失敗：${e?.message ?? "沒有回應"}`);
   return { ok: true, id, uploadUrl: data.signedUrl };
 }
 
@@ -477,7 +477,7 @@ export async function commitBidUpload(
     .select("storage_path, deleted_at")
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(`讀取檔案登記失敗:${error.message}`);
+  if (error) throw new Error(`讀取檔案登記失敗：${error.message}`);
   if (!row || row.deleted_at) return { ok: false, code: "not_found" };
   const { data: info, error: infoError } = await db.storage.from(BID_FILE_BUCKET).info(row.storage_path as string);
   if (infoError || !info) return { ok: false, code: "not_found" };
@@ -488,7 +488,7 @@ export async function commitBidUpload(
     .from("bid_blobs")
     .update({ committed_at: new Date().toISOString(), size_bytes: sizeBytes })
     .eq("id", id);
-  if (e) throw new Error(`更新檔案登記失敗:${e.message}`);
+  if (e) throw new Error(`更新檔案登記失敗：${e.message}`);
   return { ok: true, id, sizeBytes };
 }
 
@@ -500,7 +500,7 @@ export async function deleteBidBlob(id: string): Promise<void> {
     .update({ deleted_at: new Date().toISOString() })
     .eq("id", id)
     .is("deleted_at", null);
-  if (error) throw new Error(`移除檔案失敗:${error.message}`);
+  if (error) throw new Error(`移除檔案失敗：${error.message}`);
 }
 
 /** 檔案不經過我們的伺服器(Vercel 單次回應上限約 4.5MB):換成 5 分鐘有效的下載網址 */
@@ -530,6 +530,6 @@ export async function listBidBlobIds(): Promise<string[]> {
       .order("id")
       .range(from, to),
   );
-  if (error) throw new Error(`讀取檔案清單失敗:${error.message}`);
+  if (error) throw new Error(`讀取檔案清單失敗：${error.message}`);
   return data.map((r) => r.id);
 }

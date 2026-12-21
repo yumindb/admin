@@ -1,4 +1,5 @@
 import { formatDistance, googleMapsLink } from "@/lib/geo";
+import { taipeiDate } from "@/lib/leave-proxy";
 
 const DATE_FMT = new Intl.DateTimeFormat("zh-TW", {
   month: "2-digit",
@@ -56,8 +57,8 @@ export function AttendanceTimeline({
   // 依日期分組(以 Asia/Taipei 日界)
   const groups = new Map<string, TimelineEvent[]>();
   for (const e of events) {
-    const d = new Date(e.created_at);
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    // 不能用 getDate():伺服器是 UTC、瀏覽器是台北,分出來的組不一樣,畫面會整段重畫(React #418)
+    const key = taipeiDate(e.created_at);
     const arr = groups.get(key) ?? [];
     arr.push(e);
     groups.set(key, arr);

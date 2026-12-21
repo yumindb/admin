@@ -139,6 +139,14 @@ export const MODULES: readonly ModuleDef[] = [
     desc: "一眼看完今天要處理的事：待簽的日誌、各案件進度的紅黃綠燈、需要注意的警示。",
     zone: "office",
     roles: MANAGERS,
+    pages: [
+      {
+        path: "/dashboard/reminders",
+        title: "提醒天數",
+        desc: "幾天沒處理要提醒、進度落後多少算落後。",
+        roles: [OWNER],
+      },
+    ],
   },
   {
     key: "cases",

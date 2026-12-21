@@ -1,3 +1,4 @@
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +52,7 @@ export default async function UnsignedReportPage({
       .select(
         "id, case_id, supervisor_id, log_date, extra_items, unsigned_items, cases(name, code, company), supervisor:profiles!supervisor_id(full_name)",
       )
-      .in("status", ["submitted", "approved"])
+      .in("status", COUNTED_LOG_STATUS_LIST)
       .order("log_date", { ascending: false })
       // 同一天多份日誌很常見 — 分頁必須有唯一 tiebreaker,
       // 否則跨頁順序不穩會重複/漏列(fetch-all.ts 的契約)

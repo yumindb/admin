@@ -48,7 +48,7 @@ export function PayslipView({
         <div className="mt-4 flex items-baseline gap-3">
           <span className="text-sm text-muted-foreground">實領</span>
           <span
-            className={`font-serif text-4xl font-semibold tabular-nums ${slip.net_pay < 0 ? "text-destructive" : "text-primary"}`}
+            className={`text-4xl font-semibold tabular-nums ${slip.net_pay < 0 ? "text-destructive" : "text-primary"}`}
           >
             {money(slip.net_pay)}
           </span>

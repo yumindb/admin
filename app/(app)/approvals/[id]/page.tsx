@@ -42,7 +42,7 @@ import { links } from "@/lib/links";
 const ROLE_LABEL: Record<string, string> = {
   site_supervisor: "工地主任",
   office_staff: "辦公室助理",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };

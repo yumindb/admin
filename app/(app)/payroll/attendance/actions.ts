@@ -47,7 +47,7 @@ export async function saveDayAttendanceAction(
   }
 
   const parsed = SaveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "有欄位填得不對,請再檢查一次" };
+  if (!parsed.success) return { ok: false, error: "有欄位填得不對，請再檢查一次" };
   const { date, entries } = parsed.data;
   if (date > todayLocalDate()) return { ok: false, error: "還沒到的日子不能先點名" };
 
@@ -56,9 +56,9 @@ export async function saveDayAttendanceAction(
   // 只收真的存在的帳號(防止寫進不存在的 user_id)
   const ids = Array.from(new Set(entries.map((e) => e.userId)));
   const { data: known, error: knownErr } = await admin.from("profiles").select("id").in("id", ids);
-  if (knownErr) return { ok: false, error: "讀取人員失敗:" + knownErr.message };
+  if (knownErr) return { ok: false, error: "讀取人員失敗：" + knownErr.message };
   const knownIds = new Set((known ?? []).map((p) => p.id as string));
-  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的帳號,請重新整理頁面" };
+  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的帳號，請重新整理頁面" };
 
   const upserts = entries
     .filter((e) => e.days !== null)
@@ -79,15 +79,15 @@ export async function saveDayAttendanceAction(
     const { error } = await admin.from("attendance_days").upsert(upserts, { onConflict: "user_id,work_date" });
     if (error) {
       if (error.code === "42P01" || error.code === "PGRST205") {
-        return { ok: false, error: "出勤登記的資料表還沒建立(migration-2.44 尚未執行),請先跟 Evelyn 說" };
+        return { ok: false, error: "出勤登記的資料表還沒建立，請先跟系統管理員說" };
       }
       if (error.code === "YM001") return { ok: false, error: LOCKED_MESSAGE };
-      return { ok: false, error: "儲存失敗:" + error.message };
+      return { ok: false, error: "儲存失敗：" + error.message };
     }
   }
   if (clears.length > 0) {
     const { error } = await admin.from("attendance_days").delete().eq("work_date", date).in("user_id", clears);
-    if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗:" + error.message };
+    if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗：" + error.message };
   }
 
   revalidatePath("/payroll/attendance");

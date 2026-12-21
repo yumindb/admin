@@ -51,7 +51,7 @@ export function WorkHoursClient({
           aria-label="月份"
         />
         <select value={selected?.user.id ?? ""} onChange={(e) => go(month, e.target.value || null)} className={selectCls} aria-label="人員">
-          <option value="">全部人員(彙總)</option>
+          <option value="">全部人員（彙總）</option>
           {people.map((p) => (
             <option key={p.user.id} value={p.user.id}>
               {p.user.full_name}（{ROLE_LABEL[p.user.role as UserRole] ?? p.user.role}）
@@ -100,7 +100,7 @@ export function WorkHoursClient({
           </ul>
         )}
         <div className="border-t border-divider px-4 py-2 text-xs text-muted-foreground">
-          漏卡的那段不算工時,補登後這頁會自動重算。缺勤 = 有排班、沒打卡、也沒有核准的假。
+          漏卡的那段不算工時，補登後這頁會自動重算。缺勤 = 有排班、沒打卡、也沒有核准的假。
         </div>
       </section>
 
@@ -203,7 +203,7 @@ function PersonDetail({ person, settings }: { person: PersonWorkHours; settings:
         </span>
       </div>
       {s.otCapExceeded && (
-        <NextStepHint tone="warning">加班已超過每月上限,月結時會再提醒;要不要調整由辦公室決定,系統不擋。</NextStepHint>
+        <NextStepHint tone="warning">加班已超過每月上限，月結時會再提醒；要不要調整由辦公室決定，系統不擋。</NextStepHint>
       )}
       <div className="overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[56rem] text-sm">

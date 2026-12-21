@@ -22,7 +22,8 @@ export function EnvRibbon() {
 
   if (target === "test") {
     return (
-      <div className="bg-warning-line px-4 py-1 text-center text-xs font-medium tracking-wide text-warning-strong print:hidden">
+      // 手機:色條固定在最上面,右邊讓出位置給「回報問題」(components/feedback-button.tsx)
+      <div className="bg-warning-line px-4 py-1 text-center text-xs font-medium tracking-wide text-warning-strong max-md:sticky max-md:top-0 max-md:z-30 max-md:flex max-md:h-11 max-md:items-center max-md:pr-28 max-md:text-left max-md:leading-snug max-md:tracking-normal print:hidden">
         {label} — 可以放心試；操作過程會記錄下來，用來改善系統
       </div>
     );

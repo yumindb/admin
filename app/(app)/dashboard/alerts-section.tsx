@@ -8,7 +8,6 @@ import {
   dismissDashboardAlertAction,
   restoreDashboardAlertsAction,
 } from "./actions";
-import { DISMISS_DAYS } from "@/lib/dashboard-dismiss";
 
 export type AlertItem = {
   kind: "rejected" | "stale";
@@ -22,7 +21,7 @@ export type AlertItem = {
 const VISIBLE_LIMIT = 10;
 
 /**
- * 「需要您出手」清單 + 每項各自的「先不理」。
+ * 「需要你出手」清單 + 每項各自的「先不理」。
  *
  * 忽略是 per-user 且會在 N 天後自動再出現(見 actions.ts 說明):
  * 這些警示代表真的有東西卡住,永久隱藏等於把問題藏起來。
@@ -30,9 +29,12 @@ const VISIBLE_LIMIT = 10;
 export function AlertsSection({
   alerts,
   dismissedCount,
+  snoozeDays,
 }: {
   alerts: AlertItem[];
   dismissedCount: number;
+  /** 按「先不理」之後幾天再提醒 */
+  snoozeDays: number;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -59,7 +61,7 @@ export function AlertsSection({
         toast.error(res.error);
         return;
       }
-      toast.success(`先不理了，${DISMISS_DAYS} 天後會再提醒`);
+      toast.success(`先不理了，${snoozeDays} 天後會再提醒`);
       router.refresh();
     });
   }
@@ -82,7 +84,7 @@ export function AlertsSection({
     return dismissedCount > 0 ? (
       <div className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
         <span>
-          目前沒有要出手的事（有 {dismissedCount} 件先不理中，{DISMISS_DAYS} 天後會再提醒）
+          目前沒有要出手的事（有 {dismissedCount} 件先不理中，{snoozeDays} 天後會再提醒）
         </span>
         <button
           type="button"
@@ -102,7 +104,7 @@ export function AlertsSection({
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span aria-hidden className="inline-block size-2.5 rounded-full bg-destructive" />
         <h2 className="text-base font-semibold text-primary">
-          需要您出手（{visible.length}）
+          需要你出手（{visible.length}）
         </h2>
         {dismissedCount > 0 && (
           <button
@@ -138,7 +140,7 @@ export function AlertsSection({
               type="button"
               onClick={() => dismiss(a)}
               disabled={isPending}
-              title={`先收起來，${DISMISS_DAYS} 天後再提醒`}
+              title={`先收起來，${snoozeDays} 天後再提醒`}
               className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface disabled:opacity-50"
             >
               先不理

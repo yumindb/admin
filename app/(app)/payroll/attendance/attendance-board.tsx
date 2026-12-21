@@ -32,7 +32,7 @@ import { savePayrollSettingAction } from "../actions";
 import { saveDayAttendanceAction } from "./actions";
 import { links } from "@/lib/links";
 
-export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean };
+export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean; /** 帳號已停用（這個月有出勤才會在名單上）*/ inactive?: boolean };
 type CaseOpt = { id: string; label: string; code: string | null };
 type View = "day" | "month";
 
@@ -119,6 +119,8 @@ export function AttendanceBoard({
   }, [rows, overlay]);
 
   const rosterPeople = useMemo(() => people.filter((p) => p.onRoster), [people]);
+  /** 進度與「都記全天」只看啟用中的人 — 離職的人不該被一鍵點成有來 */
+  const activePeople = useMemo(() => rosterPeople.filter((p) => !p.inactive), [rosterPeople]);
   const byGroup = (g: RosterGroup) => rosterPeople.filter((p) => p.group === g);
 
   const draftOf = (userId: string): DayDraft => edits[userId] ?? toDraft(cells.get(key(userId, date)));
@@ -235,7 +237,7 @@ export function AttendanceBoard({
   function markRestAsFull() {
     const next = { ...edits };
     let n = 0;
-    for (const p of rosterPeople) {
+    for (const p of activePeople) {
       const cur = draftOf(p.id);
       if (cur.days === null) {
         next[p.id] = { ...cur, days: 1 };
@@ -277,14 +279,14 @@ export function AttendanceBoard({
     const m = new Map<string, "none" | "partial" | "full">();
     for (const d of dates) {
       let n = 0;
-      for (const p of rosterPeople) if (cells.has(key(p.id, d))) n += 1;
-      m.set(d, n === 0 ? "none" : n >= rosterPeople.length ? "full" : "partial");
+      for (const p of activePeople) if (cells.has(key(p.id, d))) n += 1;
+      m.set(d, n === 0 ? "none" : n >= activePeople.length ? "full" : "partial");
     }
     return m;
-  }, [dates, rosterPeople, cells]);
+  }, [dates, activePeople, cells]);
 
   const dayDrafts = rosterPeople.map((p) => draftOf(p.id));
-  const recorded = dayDrafts.filter((d) => d.days !== null).length;
+  const recorded = activePeople.filter((p) => draftOf(p.id).days !== null).length;
   const manDays = dayDrafts.reduce((s, d) => s + (d.days ?? 0), 0);
   const otSum = dayDrafts.reduce((s, d) => s + d.otHours, 0);
   const [y, mo] = month.split("-").map(Number);
@@ -383,8 +385,8 @@ export function AttendanceBoard({
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div className="flex items-baseline gap-3">
               <h2 className="text-xl font-semibold text-primary">
-                <span className="font-serif text-2xl tabular-nums">{Number(date.slice(5, 7))}</span> 月{" "}
-                <span className="font-serif text-2xl tabular-nums">{Number(date.slice(8))}</span> 日
+                <span className="text-2xl tabular-nums">{Number(date.slice(5, 7))}</span> 月{" "}
+                <span className="text-2xl tabular-nums">{Number(date.slice(8))}</span> 日
                 <span className="ml-2 text-base font-normal text-muted-foreground">星期{WEEKDAY_CHAR[isoWeekday(date)]}</span>
               </h2>
               {holiday && !holiday.is_workday && (
@@ -393,7 +395,7 @@ export function AttendanceBoard({
               {date === today && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs text-accent">今天</span>}
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground">
-              <Stat label="已點名" value={`${recorded}`} suffix={`／${rosterPeople.length} 人`} />
+              <Stat label="已點名" value={`${recorded}`} suffix={`／${activePeople.length} 人`} />
               <Stat label="出勤" value={formatDays(manDays)} suffix=" 人天" />
               <Stat label="加班" value={formatDays(otSum)} suffix=" 小時" />
               {!readOnly && evidencePending.length > 0 && (
@@ -405,7 +407,7 @@ export function AttendanceBoard({
                   <FileText className="size-4" /> 照日誌・打卡帶入 {evidencePending.length} 人
                 </button>
               )}
-              {!readOnly && recorded < rosterPeople.length && (
+              {!readOnly && recorded < activePeople.length && (
                 <button
                   type="button"
                   onClick={markRestAsFull}
@@ -480,7 +482,7 @@ export function AttendanceBoard({
             <div className="sticky bottom-20 z-30 mt-6 md:bottom-5">
               <div className="mx-auto flex max-w-xl items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary px-4 py-3 text-primary-foreground shadow-[0_6px_24px_rgba(0,49,83,0.18)]">
                 <span className="text-sm">
-                  <span className="font-serif text-lg tabular-nums">{dirtyIds.length}</span> 人有變更，還沒儲存
+                  <span className="text-lg tabular-nums">{dirtyIds.length}</span> 人有變更，還沒儲存
                 </span>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setEdits({})} className="rounded-md px-3 py-1.5 text-sm text-secondary hover:bg-white/10">
@@ -506,7 +508,7 @@ export function AttendanceBoard({
         />
       )}
 
-      {rosterOpen && <RosterDialog people={people} roster={roster} onClose={() => setRosterOpen(false)} />}
+      {rosterOpen && <RosterDialog people={people.filter((p) => !p.inactive)} roster={roster} onClose={() => setRosterOpen(false)} />}
     </div>
   );
 }
@@ -573,7 +575,7 @@ function Stat({ label, value, suffix }: { label: string; value: string; suffix: 
   return (
     <span className="inline-flex items-baseline gap-1.5">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="font-serif text-lg font-semibold tabular-nums text-accent">{value}</span>
+      <span className="text-lg font-semibold tabular-nums text-accent">{value}</span>
       <span className="text-xs text-muted-foreground">{suffix}</span>
     </span>
   );
@@ -640,6 +642,7 @@ function PersonRow({
           <div className="truncate text-base font-medium text-primary">{person.name}</div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{ROLE_SHORT[person.role] ?? person.role}</span>
+            {person.inactive && <span className="rounded-full bg-muted px-1.5">已停用</span>}
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
           </div>
           {clock && (
@@ -950,7 +953,7 @@ function MonthGrid({
                           </td>
                         );
                       })}
-                      <td className="border-l border-border px-3 text-right font-serif text-base font-semibold tabular-nums text-accent">
+                      <td className="border-l border-border px-3 text-right text-base font-semibold tabular-nums text-accent">
                         {t.recorded > 0 ? formatDays(t.days) : <span className="font-sans text-sm font-normal text-faint">—</span>}
                       </td>
                       <td className="px-3 text-right tabular-nums text-foreground">{t.otHours > 0 ? formatDays(t.otHours) : <span className="text-faint">—</span>}</td>
@@ -964,7 +967,7 @@ function MonthGrid({
             <tr className="border-t border-border bg-surface text-sm">
               <td className="sticky left-0 bg-surface px-4 py-2.5 font-medium text-primary">合計</td>
               <td colSpan={dates.length} />
-              <td className="border-l border-border px-3 text-right font-serif text-base font-semibold tabular-nums text-primary">{formatDays(grandDays)}</td>
+              <td className="border-l border-border px-3 text-right text-base font-semibold tabular-nums text-primary">{formatDays(grandDays)}</td>
               <td className="px-3 text-right font-semibold tabular-nums text-primary">{formatDays(grandOt)}</td>
             </tr>
           </tfoot>

@@ -210,14 +210,14 @@ export function PayModal({
             value={note}
             maxLength={200}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="例:年度調薪、轉正職"
+            placeholder="例：年度調薪、轉正職"
             className="mt-1"
           />
         </div>
 
         <NextStepHint tone="muted">
-          調薪不會改掉舊的,是「從生效日起用新的」— 算以前月份的薪水時仍用當時的金額。
-          填錯了就用同一個生效日再填一次,新的會蓋掉舊的。
+          調薪不會改掉舊的，是「從生效日起用新的」— 算以前月份的薪水時仍用當時的金額。
+          填錯了就用同一個生效日再填一次，新的會蓋掉舊的。
         </NextStepHint>
 
         {history.length > 0 && (

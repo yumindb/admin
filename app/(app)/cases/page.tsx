@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { normalizeLogPhotos } from "@/lib/daily-log";
 import { getSignedUrls } from "@/lib/supabase/storage";
 import { Button } from "@/components/ui/button";
 import { CasesOverviewList } from "@/components/cases-overview-list";
 import {
+  COUNTED_LOG_STATUS_LIST,
   computeCaseProgress,
   daysSince,
   isCaseBehind,
@@ -74,7 +76,10 @@ export default async function CasesOverviewPage({
   } else if (!showAll) {
     caseQuery = caseQuery.in("status", ["active", "paused"]);
   }
-  const { data: cases, error } = await caseQuery;
+  const [{ data: cases, error }, limits] = await Promise.all([
+    caseQuery,
+    loadAlertThresholds(supabase),
+  ]);
   const caseIds = (cases ?? []).map((c) => c.id as string);
   const hitLimit = (cases ?? []).length >= CASE_HARD_LIMIT;
 
@@ -100,7 +105,7 @@ export default async function CasesOverviewPage({
             .in("case_id", caseIds)
             // 除了草稿都撈:退回中的日誌照樣算進度(見 lib/case-progress.ts),
             // 卡片上的「日誌」筆數也因此包含退回中的那幾份
-            .in("status", ["submitted", "approved", "rejected"])
+            .in("status", COUNTED_LOG_STATUS_LIST)
             .order("log_date", { ascending: false })
             .order("id", { ascending: true })
             .range(from, to),
@@ -230,7 +235,7 @@ export default async function CasesOverviewPage({
   let behindCount = 0;
   for (const c of activeCases) {
     const s = statsByCase.get(c.id);
-    if (s && isCaseBehind(s)) behindCount += 1;
+    if (s && isCaseBehind(s, limits.behind_gap_pp)) behindCount += 1;
   }
   const kpis: CasesKpis = {
     activeCount: activeCases.length,
@@ -266,50 +271,11 @@ export default async function CasesOverviewPage({
 
       <CasesKpiBar kpis={kpis} />
 
-      {/* 搜尋(跨全部狀態,含結案)— 找不到案件時最直覺的補救路徑 */}
-      <form
-        method="get"
-        action="/cases"
-        className="mb-4 flex flex-wrap items-center gap-2"
-      >
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="搜尋案件名稱 / 案號 / 地點 / 業主"
-          className="h-10 min-w-0 flex-1 rounded-md border border-border bg-white px-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
-        />
-        <button
-          type="submit"
-          className="h-10 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          搜尋
-        </button>
-        {isSearching && (
-          <Link
-            href="/cases"
-            className="h-10 inline-flex items-center rounded-md border border-border px-3 text-sm text-muted-foreground hover:border-accent"
-          >
-            清除
-          </Link>
-        )}
-      </form>
-
-      {isSearching && (
-        <div className="mb-4 rounded-md border border-border bg-surface px-3 py-2 text-sm">
-          <span className="text-muted-foreground">搜尋「</span>
-          <span className="font-medium text-foreground">{q}</span>
-          <span className="text-muted-foreground">
-            」找到 {allCases.length} 筆（含已結案）
-          </span>
-        </div>
-      )}
-
       {hitLimit && (
         <div className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
           （依開工日排序）。
-          {isSearching ? "請縮窄關鍵字。" : "請通知開發者升級為真正的分頁,或試上方搜尋。"}
+          {isSearching ? "關鍵字再打多一點，會更好找。" : "再多的請用下方的搜尋。"}
         </div>
       )}
 
@@ -341,11 +307,16 @@ export default async function CasesOverviewPage({
 
       {error && (
         <p className="mb-4 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
-          載入失敗:{error.message}
+          載入失敗：{error.message}
         </p>
       )}
 
-      <CasesOverviewList cases={allCases} statsMap={statsRecord} />
+      <CasesOverviewList
+        cases={allCases}
+        statsMap={statsRecord}
+        behindGapPp={limits.behind_gap_pp}
+        searching={isSearching}
+      />
     </div>
   );
 }

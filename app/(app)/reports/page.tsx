@@ -64,7 +64,7 @@ export default async function ReportsHomePage() {
           <ReportCard
             href="/reports/today-attendance"
             title="今日打卡儀表板"
-            description="每位主任 / 現場人員今天的打卡紅綠燈。紅燈優先,老闆 9 點看誰沒打"
+            description="每位主任 / 現場人員今天的打卡紅綠燈，還沒打卡的排最上面"
             icon={<Activity className="size-6" strokeWidth={1.75} />}
           />
         )}
@@ -91,7 +91,7 @@ export default async function ReportsHomePage() {
             <ReportCard
               href="/reports/work-hours"
               title="工時對帳"
-              description="打卡配對成工時,對排班算正常 / 加班 / 假日時數與遲到缺勤;漏卡列在最上面,月結前先對這張"
+              description="打卡配對成工時，對排班算正常 / 加班 / 假日時數與遲到缺勤；漏卡列在最上面，月結前先對這張"
               icon={<Clock3 className="size-6" strokeWidth={1.75} />}
             />
             <ReportCard

@@ -1,3 +1,4 @@
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -111,7 +112,7 @@ export default async function CaseDetailPage({
           "id, log_date, work_items, status, extra_items, unsigned_items, photos",
         )
         .eq("case_id", id)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("log_date", { ascending: false })
         .order("id", { ascending: true })
         .range(from, to),

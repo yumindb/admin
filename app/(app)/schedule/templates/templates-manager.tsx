@@ -34,8 +34,8 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">短名</th>
@@ -95,7 +95,7 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
       </div>
 
       <NextStepHint tone="muted">
-        班別不能刪,只能停用 — 舊班表還指著它。停用後排班時選不到,已排的照舊顯示。
+        班別不能刪，只能停用 — 舊班表還指著它。停用後排班時選不到，已排的照舊顯示。
       </NextStepHint>
 
       {editing && (
@@ -164,7 +164,7 @@ function TemplateModal({
           <div className="grid grid-cols-[1fr_5rem] gap-3">
             <div>
               <Label htmlFor="tpl-name">名稱</Label>
-              <Input id="tpl-name" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="例:日班、早班、晚班" className="mt-1 h-10 md:h-10" />
+              <Input id="tpl-name" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="例：日班、早班、晚班" className="mt-1 h-10 md:h-10" />
               {errors?.name && <p className="mt-1 text-xs text-destructive">{errors.name[0]}</p>}
             </div>
             <div>

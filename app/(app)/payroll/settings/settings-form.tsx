@@ -333,7 +333,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
               value={work.monthly_divisor_days}
               onChange={(n) => setWork({ ...work, monthly_divisor_days: n })}
               suffix="天"
-              help="時薪 = 月薪 ÷ 這個數 ÷ 每日正常工時(勞動部慣例 30)"
+              help="時薪 = 月薪 ÷ 這個數 ÷ 每日正常工時（勞動部慣例 30）"
               error={firstError(errors, "monthly_divisor_days")}
             />
             <NumField
@@ -343,7 +343,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
               step="1"
               onChange={(n) => setWork({ ...work, ot_unit_minutes: n })}
               suffix="分鐘"
-              help="1 = 以分計、不捨去(法規要求);30 = 以半小時為單位"
+              help="1 = 以分計、不捨去（法規要求）；30 = 以半小時為單位"
               error={firstError(errors, "ot_unit_minutes")}
             />
             <NumField
@@ -370,7 +370,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
               value={work.monthly_ot_cap_hours}
               onChange={(n) => setWork({ ...work, monthly_ot_cap_hours: n })}
               suffix="小時"
-              help="超過只在月結頁警告,不會擋"
+              help="超過只在月結頁警告，不會擋"
               error={firstError(errors, "monthly_ot_cap_hours")}
             />
           </div>
@@ -385,16 +385,16 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
         {(errors) => (
           <div className="space-y-5">
             <TierEditor
-              title="平日加班(超過每日正常工時之後)"
-              help="勞基法:前 2 小時加給 1/3(×1.34),再 2 小時加給 2/3(×1.67)"
+              title="平日加班（超過每日正常工時之後）"
+              help="勞基法：前 2 小時加給 1/3（×1.34），再 2 小時加給 2/3（×1.67）"
               tiers={ot.weekday_tiers}
               onChange={(t) => setOt({ ...ot, weekday_tiers: t })}
               prefix="weekday_tiers"
               errors={errors}
             />
             <TierEditor
-              title="休息日出勤(從第 1 小時起算)"
-              help="勞基法:前 2 小時 ×1.34,第 3–8 小時 ×1.67,第 9–12 小時 ×2.67"
+              title="休息日出勤（從第 1 小時起算）"
+              help="勞基法：前 2 小時 ×1.34，第 3–8 小時 ×1.67，第 9–12 小時 ×2.67"
               tiers={ot.rest_day_tiers}
               onChange={(t) => setOt({ ...ot, rest_day_tiers: t })}
               prefix="rest_day_tiers"
@@ -408,7 +408,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 step="0.01"
                 onChange={(n) => setOt({ ...ot, holiday_multiplier: n })}
                 suffix="× 時薪"
-                help="勞基法:加發一日工資(×2)"
+                help="勞基法：加發一日工資（×2）"
                 error={firstError(errors, "holiday_multiplier")}
               />
               <div>
@@ -446,7 +446,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
 
       <SectionCard
         section="late"
-        description="裕民目前不扣遲到;機制先做好,要用再打開"
+        description="裕民目前不扣遲到；機制先做好，要用再打開"
         value={late}
       >
         {(errors) => (
@@ -455,7 +455,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
               checked={late.enabled}
               onChange={(v) => setLate({ ...late, enabled: v })}
               label="啟用遲到扣款"
-              help="關閉時月結頁仍會標出遲到,只是不扣錢"
+              help="關閉時月結頁仍會標出遲到，只是不扣錢"
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <NumField
@@ -509,7 +509,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
 
       <SectionCard
         section="leave_pay_ratios"
-        description="月薪人員請假時該假別給幾成薪(接現有的請假單)"
+        description="月薪人員請假時該假別給幾成薪（接現有的請假單）"
         value={ratios}
       >
         {(errors) => (
@@ -533,7 +533,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
 
       <SectionCard
         section="bonus"
-        description="每季出勤天數達門檻 → 出勤天數 × 每日金額;季末後第 N 個月隨薪資發"
+        description="每季出勤天數達門檻 → 出勤天數 × 每日金額；季末後第 N 個月隨薪資發"
         value={bonusValue}
       >
         {(errors) => (
@@ -570,7 +570,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 step="1"
                 onChange={(n) => setBonus({ ...bonus, payout_month_offset: n })}
                 suffix="個月"
-                help="2 → 第一季(1–3 月)跟 5 月薪資一起在 6 月發薪日發"
+                help="2 → 第一季（1–3 月）跟 5 月薪資一起在 6 月發薪日發"
                 error={firstError(errors, "payout_month_offset")}
               />
             </div>
@@ -623,7 +623,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
             <div>
               <div className="text-sm font-medium text-foreground">特定季的門檻覆寫</div>
               <p className="mb-2 text-xs text-muted-foreground">
-                例如春節那季工作天數少,填 2026-Q1 → 55。沒填的季用上面的門檻。
+                例如春節那季工作天數少，填 2026-Q1 → 55。沒填的季用上面的門檻。
               </p>
               <div className="space-y-2">
                 {overrides.map((o, i) => (
@@ -673,14 +673,14 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
         )}
       </SectionCard>
 
-      <SectionCard section="day_off" description="員工在班表排出來前標「這天不能上」;不簽核,只是給排班的人看" value={dayOff}>
+      <SectionCard section="day_off" description="員工在班表排出來前標「這天不能上」；不簽核，只是給排班的人看" value={dayOff}>
         {(errors) => (
           <div className="space-y-4">
             <Toggle
               checked={dayOff.enabled}
               onChange={(v) => setDayOff({ ...dayOff, enabled: v })}
               label="開放員工標排休"
-              help="關掉後打卡頁不顯示排休卡;已標的保留"
+              help="關掉後打卡頁不顯示排休卡；已標的保留"
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <NumField
@@ -690,7 +690,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 step="1"
                 onChange={(n) => setDayOff({ ...dayOff, monthly_cap: n })}
                 suffix="天"
-                help="0 = 不限制;餐飲常設 4–8"
+                help="0 = 不限制；餐飲常設 4–8"
                 error={firstError(errors, "monthly_cap")}
               />
               <NumField
@@ -700,7 +700,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 step="1"
                 onChange={(n) => setDayOff({ ...dayOff, deadline_day: n })}
                 suffix="號前標下個月"
-                help="0 = 不限制;例如 20 → 9/20 之後不能再標 10 月"
+                help="0 = 不限制；例如 20 → 9/20 之後不能再標 10 月"
                 error={firstError(errors, "deadline_day")}
               />
               <NumField
@@ -710,7 +710,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 step="1"
                 onChange={(n) => setDayOff({ ...dayOff, min_days_ahead: n })}
                 suffix="天"
-                help="1 = 明天起可標,今天不行"
+                help="1 = 明天起可標，今天不行"
                 error={firstError(errors, "min_days_ahead")}
               />
             </div>
@@ -720,7 +720,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
 
       <SectionCard
         section="insurance"
-        description="員工自付的勞保、健保怎麼算。每個人的投保級距在「加減項與勞健保」頁設定;這裡是全公司共用的費率"
+        description="員工自付的勞保、健保怎麼算。每個人的投保級距在「加減項與勞健保」頁設定；這裡是全公司共用的費率"
         value={insuranceValue}
       >
         {(errors) => (
@@ -795,7 +795,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
               </div>
             </div>
             <div>
-              <Label htmlFor="insurance_grades">投保級距(下拉選單的選項)</Label>
+              <Label htmlFor="insurance_grades">投保級距（下拉選單的選項）</Label>
               <textarea
                 id="insurance_grades"
                 value={gradesText}
@@ -806,12 +806,12 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
                 }`}
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                用頓號、逗號或空白隔開。目前 {insuranceValue.grades.length} 個級距。基本工資調整或級距表改版時,把新的數字貼進來。
+                用頓號、逗號或空白隔開。目前 {insuranceValue.grades.length} 個級距。基本工資調整或級距表改版時，把新的數字貼進來。
               </p>
             </div>
             <p className="text-xs text-muted-foreground">
-              算法:勞保 = 投保薪資 × 普通事故費率 × 員工負擔 + 投保薪資 × 就保費率 × 員工負擔(各自四捨五入);
-              健保 = 投保薪資 × 費率 × 員工負擔(四捨五入)×(本人 + 眷屬人數)。預設是 2026 年的費率。
+              算法：勞保 = 投保薪資 × 普通事故費率 × 員工負擔 + 投保薪資 × 就保費率 × 員工負擔（各自四捨五入）；
+              健保 = 投保薪資 × 費率 × 員工負擔（四捨五入）×（本人 + 眷屬人數）。預設是 2026 年的費率。
             </p>
           </div>
         )}
@@ -854,7 +854,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
         )}
       </SectionCard>
 
-      <SectionCard section="payday" description="每月幾號發上個月薪資(季獎金也跟著這天)" value={payday}>
+      <SectionCard section="payday" description="每月幾號發上個月薪資（季獎金也跟著這天）" value={payday}>
         {(errors) => (
           <NumField
             id="day_of_month"
@@ -863,7 +863,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
             step="1"
             onChange={(n) => setPayday({ day_of_month: n })}
             suffix="號"
-            help="1–28 之間,避開 29–31 號沒有的月份"
+            help="1–28 之間，避開 29–31 號沒有的月份"
             error={firstError(errors, "day_of_month")}
           />
         )}

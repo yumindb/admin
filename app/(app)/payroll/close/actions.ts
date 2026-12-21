@@ -28,7 +28,7 @@ function fail(error: string): PayrollActionResult {
 
 function dbMessage(error: { code?: string; message: string }, what: string): string {
   if (error.code === "42P01" || error.code === "PGRST205" || error.code === "PGRST202" || error.code === "42883") {
-    return "月結的資料表還沒建立（migration-2.46 尚未執行），請先跟 Evelyn 說";
+    return "月結的資料表還沒建立，請先跟系統管理員說";
   }
   if (error.code === "YM002") return "這個月已經結算鎖定了，重新整理頁面看看";
   if (error.code === "YM003") return "這個月目前沒有鎖定，重新整理頁面看看";
@@ -68,7 +68,7 @@ export async function closePayMonthAction(input: z.input<typeof CloseSchema>): P
 
   const admin = createServiceClient();
   const live = await loadLiveSlips(admin, month, todayLocalDate());
-  if (live.missingTables) return fail("薪資的資料表還沒建齊（migration 尚未執行），請先跟 Evelyn 說");
+  if (live.missingTables) return fail("薪資的資料表還沒建齊，請先跟系統管理員說");
   if (live.check.blockers.length > 0) return fail(live.check.blockers[0]);
 
   const totals = runTotals(live.slips);

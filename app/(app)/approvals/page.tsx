@@ -6,6 +6,7 @@ import { getSignedUrl } from "@/lib/supabase/storage";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { findEndorsedLogIds } from "@/lib/approvals/review-stage";
 import { NextStepHint } from "@/components/next-step-hint";
+import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { BatchApprovalsList } from "./batch-actions";
 import { EndorseList } from "./endorse-list";
 import type { ApprovalStage, DailyLog, UserRole } from "@/lib/types";
@@ -33,12 +34,12 @@ const PAGE_COPY: Record<
   },
   audit: {
     title: "待審核",
-    subtitle: "工地主任送出的日誌等您審核文件完整性",
+    subtitle: "工地主任送出的日誌等你審核文件完整性",
     emptyHint: "工地主任送出日誌後會出現在這裡",
   },
   approve: {
     title: "待核定",
-    subtitle: "前面關卡通過的日誌等您最後核定",
+    subtitle: "前面關卡通過的日誌等你最後核定",
     emptyHint: "辦公室助理審核（或審閱人審閱）後會出現在這裡",
   },
 };
@@ -98,11 +99,12 @@ export default async function ApprovalsPage({
 
   // 待簽清單與簽名圖章互不相干 — 一起發,不要讓 owner 多等一趟 storage 簽章。
   // 簽名圖章(owner 先試用):批簽 modal 用。6h TTL 蓋掉整段簽核時間
-  const [pendingRes, stampUrl] = await Promise.all([
+  const [pendingRes, stampUrl, limits] = await Promise.all([
     query,
     role === "owner"
       ? getSignedUrl("signatures", `${actor.id}/stamp.png`, 6 * 60 * 60)
       : Promise.resolve(null),
+    loadAlertThresholds(supabase),
   ]);
   // 代理日誌的填表人顯示「王小明（代理 陳主任）」(migration-2.43)
   const list = await labelProxyFillers((pendingRes.data ?? []) as LogRow[]);
@@ -177,6 +179,7 @@ export default async function ApprovalsPage({
           role={role!}
           stampUrl={stampUrl}
           accountId={actor.id}
+          stuckDays={{ reject: limits.force_reject_days, remove: limits.force_delete_days }}
           officeEditedIds={officeEditedIds}
           initialSelected={preselect.filter((id) => list.some((l) => l.id === id))}
         />

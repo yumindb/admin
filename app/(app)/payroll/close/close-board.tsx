@@ -152,7 +152,7 @@ export function CloseBoard({
               <StatusChip state={state} />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
-              <span className={`font-serif text-4xl font-semibold tabular-nums md:text-5xl ${closed ? "text-primary" : "text-foreground"}`}>
+              <span className={`text-4xl font-semibold tabular-nums md:text-5xl ${closed ? "text-primary" : "text-foreground"}`}>
                 {money(totals.net)}
               </span>
               <span className="text-sm text-muted-foreground">元・{totals.people} 人</span>
@@ -282,7 +282,7 @@ export function CloseBoard({
                             <Money value={s.add_total} />
                             <Money value={s.deduct_total} minus />
                             <Money value={s.insurance.total} minus />
-                            <td className={`px-5 py-3 text-right font-serif text-lg font-semibold tabular-nums ${s.net_pay < 0 ? RED : "text-primary"}`}>
+                            <td className={`px-5 py-3 text-right text-lg font-semibold tabular-nums ${s.net_pay < 0 ? RED : "text-primary"}`}>
                               {money(s.net_pay)}
                             </td>
                             <td className="pr-3 text-faint">
@@ -334,7 +334,7 @@ export function CloseBoard({
           <div className="space-y-3 text-sm leading-relaxed text-foreground">
             <p>
               共 <span className="font-semibold text-primary">{totals.people} 人</span>，實領合計{" "}
-              <span className="font-serif text-lg font-semibold tabular-nums text-primary">{money(totals.net)}</span> 元。
+              <span className="text-lg font-semibold tabular-nums text-primary">{money(totals.net)}</span> 元。
             </p>
             <p>鎖定之後：</p>
             <ul className="list-disc space-y-1 pl-5">
@@ -501,7 +501,7 @@ function SlipDetail({
           )}
           <span className="inline-flex items-baseline gap-2">
             <span className="text-xs text-muted-foreground">實領</span>
-            <span className={`font-serif text-2xl font-semibold tabular-nums ${slip.net_pay < 0 ? RED : "text-primary"}`}>
+            <span className={`text-2xl font-semibold tabular-nums ${slip.net_pay < 0 ? RED : "text-primary"}`}>
               {money(slip.net_pay)}
             </span>
           </span>

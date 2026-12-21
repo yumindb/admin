@@ -72,6 +72,19 @@ export function isOnRoster(
   return person.role !== "owner" && person.role !== "reviewer";
 }
 
+/**
+ * 這個帳號要不要出現在「某個月」的薪資 / 出勤名單。
+ * 停用的帳號:那個月有出勤或當月加減項才列 — 月中離職的人,最後一個月的薪水還是要算。
+ * (沒有資料的離職帳號不列,不然名單會越來越長。)
+ */
+export function isOnMonthRoster(
+  person: { id: string; role: string; isActive: boolean },
+  rules: RosterRules,
+  hasMonthData: boolean,
+): boolean {
+  return isOnRoster(person, rules) && (person.isActive || hasMonthData);
+}
+
 export function toDraft(row: AttendanceDay | undefined | null): DayDraft {
   if (!row) return { ...EMPTY_DRAFT, sites: [] };
   return { days: row.days, otHours: row.ot_hours, sites: row.sites, note: row.note ?? "" };

@@ -8,6 +8,7 @@
  *   (filter 在 RLS 補強前先用 supervisor_id ⇒ daily_logs 反查 case_id 做近似;
  *    這裡只擋下載,UI 篩選已先擋 case 列表)。
  */
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { wrapDbError } from "@/lib/db/wrap-error";
@@ -88,7 +89,7 @@ export async function getCrossCaseSummaryXlsxAction(
         .from("daily_logs")
         .select("id, case_id, work_items")
         .in("case_id", allowedCaseIds)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("id", { ascending: true })
         .range(from, to),
     ),

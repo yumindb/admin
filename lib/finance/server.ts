@@ -76,7 +76,7 @@ function isNotReady(error: { code?: string; message?: string } | null): boolean 
 
 export class FinanceNotReadyError extends Error {
   constructor() {
-    super("財務系統的資料表還沒建立(migration-2.49 沒跑)");
+    super("財務系統的資料表還沒建立（migration-2.49 沒跑）");
   }
 }
 
@@ -92,7 +92,7 @@ export async function readFinanceSnapshot(since: number): Promise<FinanceSnapsho
   const { data, error } = await db.rpc("finance_snapshot", { p_since: since });
   if (error) {
     if (isNotReady(error)) throw new FinanceNotReadyError();
-    throw new Error(`讀取財務資料失敗:${error.message}`);
+    throw new Error(`讀取財務資料失敗：${error.message}`);
   }
   const snap = data as FinanceSnapshot | null;
   return { cursor: Number(snap?.cursor ?? 0), docs: snap?.docs ?? [] };
@@ -128,7 +128,7 @@ export async function writeFinanceDoc(input: {
   });
   if (error) {
     if (isNotReady(error)) throw new FinanceNotReadyError();
-    throw new Error(`寫入財務資料失敗:${error.message}`);
+    throw new Error(`寫入財務資料失敗：${error.message}`);
   }
   const r = data as FinanceWriteResult;
   return {
@@ -210,11 +210,11 @@ export async function signFinanceUpload(input: {
   });
   if (insertError) {
     if (isNotReady(insertError)) throw new FinanceNotReadyError();
-    throw new Error(`登記附件失敗:${insertError.message}`);
+    throw new Error(`登記附件失敗：${insertError.message}`);
   }
 
   const { data, error } = await db.storage.from(FINANCE_ASSET_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) throw new Error(`取得上傳網址失敗:${error?.message ?? "沒有回應"}`);
+  if (error || !data) throw new Error(`取得上傳網址失敗：${error?.message ?? "沒有回應"}`);
   return { ok: true, id, uploadUrl: data.signedUrl };
 }
 
@@ -231,7 +231,7 @@ export async function commitFinanceUpload(
     .select("id, storage_path, content_type, deleted_at")
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(`讀取附件登記失敗:${error.message}`);
+  if (error) throw new Error(`讀取附件登記失敗：${error.message}`);
   if (!row || row.deleted_at) return { ok: false, code: "not_found" };
 
   const { data: info, error: infoError } = await db.storage
@@ -252,7 +252,7 @@ export async function commitFinanceUpload(
       content_type: contentType,
     })
     .eq("id", id);
-  if (updateError) throw new Error(`更新附件登記失敗:${updateError.message}`);
+  if (updateError) throw new Error(`更新附件登記失敗：${updateError.message}`);
   return { ok: true, id, sizeBytes, contentType };
 }
 
@@ -264,7 +264,7 @@ export async function deleteFinanceAsset(id: string): Promise<void> {
     .update({ deleted_at: new Date().toISOString() })
     .eq("id", id)
     .is("deleted_at", null);
-  if (error) throw new Error(`移除附件失敗:${error.message}`);
+  if (error) throw new Error(`移除附件失敗：${error.message}`);
 }
 
 /** 附件的短效下載網址(5 分鐘);沒有這個附件、還沒傳完、已移除 → null */

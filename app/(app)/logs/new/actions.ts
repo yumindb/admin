@@ -83,7 +83,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
   const isProxyFiller = role === "field_assistant";
   if (payload.intent === "draft" || payload.intent === "submit") {
     if (role !== "site_supervisor" && role !== "owner" && !isProxyFiller) {
-      return { ok: false, error: "只有工地主任或老闆可以填寫日誌" };
+      return { ok: false, error: "只有工地主任或核定人可以填寫日誌" };
     }
   } else if (payload.intent === "post_edit") {
     if (
@@ -91,7 +91,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
       role !== "office_staff" &&
       role !== "owner"
     ) {
-      return { ok: false, error: "您的角色無法編輯日誌" };
+      return { ok: false, error: "你的角色無法編輯日誌" };
     }
     if (!payload.logId) {
       return { ok: false, error: "缺少 logId" };
@@ -167,7 +167,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
       role === "site_supervisor" &&
       existing.supervisor_id !== user.id
     ) {
-      return { ok: false, error: "只有此日誌的工地主任本人或助理 / 老闆可以編輯" };
+      return { ok: false, error: "只有此日誌的工地主任本人或助理 / 核定人可以編輯" };
     }
 
     const snapshot: DailyLogSnapshot = {
@@ -562,7 +562,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
       return {
         ok: true,
         logId,
-        warning: "日誌已存，但讀取現場回報狀態失敗:" + readErr.message,
+        warning: "日誌已存，但讀取現場回報狀態失敗：" + readErr.message,
       };
     }
 
@@ -611,7 +611,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
         return {
           ok: true,
           logId,
-          warning: "日誌已存，但部分現場回報狀態更新失敗:" + mergeErr.message,
+          warning: "日誌已存，但部分現場回報狀態更新失敗：" + mergeErr.message,
         };
       }
       if ((updRows?.length ?? 0) < idsToMerge.length) {

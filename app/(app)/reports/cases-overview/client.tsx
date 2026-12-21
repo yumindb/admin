@@ -145,7 +145,7 @@ export function CasesOverviewReportClient({
               const s = STATUS_LABEL[r.status];
               return (
                 <tr key={r.caseId} className="border-b border-border">
-                  <td className="h-12 px-3">
+                  <td className="h-12 min-w-[11rem] px-3 py-1.5">
                     <Link
                       href={links.case(r.caseId)}
                       className="font-medium text-primary underline-offset-2 hover:text-accent hover:underline"
@@ -205,7 +205,7 @@ function Th({
 }) {
   return (
     <th
-      className={`h-11 px-3 text-xs font-medium tracking-wider ${
+      className={`h-11 whitespace-nowrap px-3 text-xs font-medium tracking-wider ${
         align === "right" ? "text-right" : "text-left"
       }`}
     >
@@ -232,7 +232,7 @@ function SortHeader({
   const active = cur === k;
   return (
     <th
-      className={`h-11 px-3 text-xs font-medium tracking-wider ${
+      className={`h-11 whitespace-nowrap px-3 text-xs font-medium tracking-wider ${
         align === "right" ? "text-right" : "text-left"
       }`}
     >
@@ -257,7 +257,7 @@ function Td({
 }) {
   return (
     <td
-      className={`h-12 px-3 align-middle ${
+      className={`h-12 whitespace-nowrap px-3 align-middle ${
         align === "right" ? "text-right tabular-nums" : ""
       }`}
     >

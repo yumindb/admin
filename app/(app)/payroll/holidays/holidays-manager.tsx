@@ -148,7 +148,7 @@ export function HolidaysManager({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                  {year} 年還沒有任何假日,從下面加。
+                  {year} 年還沒有任何假日，從下面加。
                 </td>
               </tr>
             )}
@@ -174,7 +174,7 @@ export function HolidaysManager({
             <Input
               id="holiday-name"
               value={name}
-              placeholder="例:端午節、國慶日補假"
+              placeholder="例：端午節、國慶日補假"
               maxLength={60}
               onChange={(e) => setName(e.target.value)}
               className="mt-1 h-10 md:h-10"
@@ -191,7 +191,7 @@ export function HolidaysManager({
             onChange={(e) => setIsWorkday(e.target.checked)}
             className="size-4 accent-primary"
           />
-          這天是補班日(週六日要上班,當平日算)
+          這天是補班日（週六日要上班，當平日算）
         </label>
         <p className="mt-2 text-xs text-muted-foreground">同一天再填一次會直接覆蓋名稱與類型。</p>
       </div>

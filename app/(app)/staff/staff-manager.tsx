@@ -65,8 +65,8 @@ type RoleMeta = {
 const ROLES: RoleMeta[] = [
   {
     key: "owner",
-    label: "老闆",
-    shortLabel: "老闆",
+    label: "核定人",
+    shortLabel: "核定人",
     icon: Crown,
     tint: BRAND.deepCopper,
     permission: "工作日誌填表、現場回報、最終核定、全公司可見、管理人員",
@@ -559,7 +559,7 @@ function HierarchyOverview({
 
           <div className="mt-5 rounded-md border border-dashed border-border bg-background/60 px-4 py-3 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">流程：</span>
-            現場回報（現場人員／工地主任／老闆，前置）→ 工作日誌填表（工地主任／老闆）→ 審核（辦公室助理）→ 核定（老闆）
+            現場回報（現場人員／工地主任／核定人，前置）→ 工作日誌填表（工地主任／核定人）→ 審核（辦公室助理）→ 核定（核定人）
           </div>
         </div>
       )}
@@ -605,18 +605,19 @@ function StaffTable({
         <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-medium">姓名</th>
-              <th className="px-4 py-3 font-medium">帳號</th>
-              <th className="px-4 py-3 font-medium">電話</th>
-              <th className="px-4 py-3 font-medium">角色</th>
-              <th className="px-4 py-3 font-medium">狀態</th>
-              <th className="px-4 py-3 font-medium">LINE</th>
+              <th className="px-3 py-3 font-medium">姓名</th>
+              <th className="px-3 py-3 font-medium">帳號／電話</th>
+              <th className="px-3 py-3 font-medium">角色</th>
+              <th className="px-3 py-3 font-medium">狀態</th>
+              <th className="px-3 py-3 font-medium">LINE</th>
               {payrollAccess && (
-                <th className="px-4 py-3 font-medium">薪制</th>
+                <th className="px-3 py-3 font-medium">薪制</th>
               )}
-              <th className="px-4 py-3 font-medium">最後登入</th>
+              <th className="px-3 py-3 font-medium">最後登入</th>
               {canManage && (
-                <th className="px-4 py-3 text-right font-medium">操作</th>
+                <th className="border-border bg-surface px-3 py-3 text-right font-medium md:sticky md:right-0 md:border-l">
+                  操作
+                </th>
               )}
             </tr>
           </thead>
@@ -681,25 +682,25 @@ function StaffTableRow({
 
   return (
     <tr
-      className={`transition-colors hover:bg-background/40 ${
+      className={`group transition-colors hover:bg-background/40 ${
         staff.is_active ? "" : "opacity-60"
       }`}
     >
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <div className="flex items-center gap-2">
           <span className="font-medium text-primary">{staff.full_name}</span>
           {isSelf && (
             <span className="rounded-full border border-accent/40 bg-background px-1.5 py-0 text-xs text-accent">
-              您
+              你
             </span>
           )}
         </div>
       </td>
-      <td className="px-4 py-3 font-mono text-muted-foreground">
-        {staff.username ?? staff.email ?? "—"}
+      <td className="px-3 py-3 text-muted-foreground">
+        <div className="font-mono">{staff.username ?? staff.email ?? "—"}</div>
+        {staff.phone && <div className="mt-0.5 text-xs">{staff.phone}</div>}
       </td>
-      <td className="px-4 py-3 text-muted-foreground">{staff.phone || "—"}</td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs"
           style={{
@@ -711,7 +712,7 @@ function StaffTableRow({
           L{role?.level ?? "-"}．{role?.label ?? staff.role}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <span
           className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${
             staff.is_active
@@ -722,7 +723,7 @@ function StaffTableRow({
           {staff.is_active ? "啟用中" : "已停用"}
         </span>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         {staff.line_bound ? (
           <span className="inline-flex rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-xs text-success">
             已綁定
@@ -732,15 +733,16 @@ function StaffTableRow({
         )}
       </td>
       {payrollAccess && (
-        <td className="whitespace-nowrap px-4 py-3">
+        <td className="whitespace-nowrap px-3 py-3">
           <PaySummary history={staff.pay_history} compact />
         </td>
       )}
-      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
         {lastLoginLabel(staff.last_sign_in_at)}
       </td>
       {canManage && (
-        <td className="px-4 py-3">
+        // 操作欄固定在右邊:表格比畫面寬的時候,按鈕不會被切掉(手機照舊左右滑)
+        <td className="border-border bg-card px-3 py-3 group-hover:bg-background md:sticky md:right-0 md:border-l">
           <div className="flex items-center justify-end gap-1">
             <button
               type="button"
@@ -941,7 +943,7 @@ function StaffCard({
             </span>
             {isSelf && (
               <span className="shrink-0 rounded-full border border-accent/40 bg-background px-2 py-0.5 text-xs text-accent">
-                您
+                你
               </span>
             )}
           </div>
@@ -1424,7 +1426,7 @@ function EditModal({
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">可處理薪資</span>
               <span className="block text-xs text-muted-foreground">
-                看得到每個人的薪資金額、可以設定薪制與做月結。薪資規則與假日行事曆不需要這個授權,助理本來就能改。
+                看得到每個人的薪資金額、可以設定薪制與做月結。薪資規則與假日行事曆不需要這個授權，助理本來就能改。
               </span>
             </span>
           </label>
@@ -1624,7 +1626,7 @@ function NotifyModal({
         </div>
 
         <NextStepHint tone="muted">
-          沒設定過的人走角色預設：老闆、助理只開職責相關項目；工地主任、現場人員全關（要收通知得在這裡開）。「套用建議值」會帶入這個角色最合理的組合。本人也可以在「我的帳號」暫停全部通知。
+          沒設定過的人走角色預設：核定人、助理只開職責相關項目；工地主任、現場人員全關（要收通知得在這裡開）。「套用建議值」會帶入這個角色最合理的組合。本人也可以在「我的帳號」暫停全部通知。
         </NextStepHint>
 
         <div className="flex items-center justify-between gap-2 pt-1">

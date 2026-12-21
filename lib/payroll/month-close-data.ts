@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
-import { isOnRoster, rosterGroupOf } from "./attendance-days";
+import { isOnMonthRoster, rosterGroupOf } from "./attendance-days";
 import { isInsuranceMode, type EmployeeInsurance } from "./insurance";
 import {
   checkBeforeClose,
@@ -83,7 +83,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
 
   const [settings, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes] = await Promise.all([
     loadPayrollSettings(supabase),
-    supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
+    // 停用的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
+    supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -168,11 +169,16 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const formula = formulaFrom(settings);
   const slips: Slip[] = [];
   const unpaid: UnpaidPerson[] = [];
+  const inactiveNames: string[] = [];
+  const monthItemUsers = new Set(monthItems.map((i) => i.user_id));
 
   for (const p of profilesRes.data ?? []) {
     const id = p.id as string;
-    if (!isOnRoster({ id, role: p.role as string }, settings.roster)) continue;
+    const isActive = p.is_active !== false;
     const attendance = attendanceByUser.get(id) ?? [];
+    const hasMonthData = attendance.some((a) => a.days > 0 || a.ot_hours > 0) || monthItemUsers.has(id);
+    if (!isOnMonthRoster({ id, role: p.role as string, isActive }, settings.roster, hasMonthData)) continue;
+    if (!isActive) inactiveNames.push(p.full_name as string);
     const lines = buildPayLines(id, items, recurring, monthItems);
     const slip = computeSlip(
       {
@@ -203,7 +209,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   return {
     slips,
     unpaid,
-    check: checkBeforeClose({ today, monthEnd: to, slips, unpaid }),
+    check: checkBeforeClose({ today, monthEnd: to, slips, unpaid, inactiveNames }),
     formula,
     settings,
     missingTables,

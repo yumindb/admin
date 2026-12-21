@@ -1,3 +1,4 @@
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +9,7 @@ import {
   type CrossCaseSummaryRow,
 } from "@/lib/excel/cross-case-summary";
 import type { Case, CaseWorkItem, DailyLogWorkItem } from "@/lib/types";
-import { WorkItemsReportClient } from "./client";
+import { WorkItemsReportClient, type CompactRow } from "./client";
 
 /**
  * 跨案工項累計報表。
@@ -88,7 +89,7 @@ export default async function WorkItemsReportPage({
         .from("daily_logs")
         .select("case_id, work_items")
         .in("case_id", caseIds)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("id")
         .range(from, to),
     ),
@@ -121,13 +122,25 @@ export default async function WorkItemsReportPage({
     logWorkItems,
   });
 
+  const caseIndex = new Map(cases.map((c, i) => [c.id, i]));
+  const compactRows: CompactRow[] = rows.map((r) => [
+    caseIndex.get(r.caseId) ?? 0,
+    r.workItemId,
+    r.workItemCode,
+    r.workItemName,
+    r.workItemUnit,
+    r.contractQty,
+    r.doneQty,
+    r.donePct,
+  ]);
+
   return (
     <div className="mx-auto max-w-6xl">
       <Header />
       {hitLimit && (
         <div className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
-          （依開工日排序）。案件總數已超出，請通知開發者升級為真正的分頁。
+          （依開工日排序）。其餘案件的工項請到各案件頁看。
         </div>
       )}
       <div className="mb-4 flex items-center justify-end gap-3 text-sm">
@@ -154,7 +167,7 @@ export default async function WorkItemsReportPage({
         )}
       </div>
       <WorkItemsReportClient
-        rows={rows}
+        compactRows={compactRows}
         cases={cases.map((c) => ({
           id: c.id,
           name: c.name,

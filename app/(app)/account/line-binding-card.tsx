@@ -93,13 +93,13 @@ export function LineBindingCard({
           ))}
         </div>
         <div className="mt-1.5 text-xs text-muted-foreground">
-          要調整項目請找辦公室助理或老闆（人員管理 → 通知）。
+          要調整項目請找辦公室助理或核定人（人員管理 → 通知）。
         </div>
       </div>
     ) : (
       <NextStepHint tone="warning">
         目前沒有開啟任何通知項目，{bound ? "" : "就算完成綁定"}
-        也不會收到通知。請找辦公室助理或老闆在「人員管理 → 通知」幫你開啟。
+        也不會收到通知。請找辦公室助理或核定人在「人員管理 → 通知」幫你開啟。
       </NextStepHint>
     );
 
@@ -107,7 +107,7 @@ export function LineBindingCard({
     return (
       <div className="space-y-4">
         <NextStepHint tone="success" title="已綁定 LINE">
-          {boundAtText ? `綁定時間:${boundAtText}。` : ""}
+          {boundAtText ? `綁定時間：${boundAtText}。` : ""}
           開啟的通知項目會傳到你的 LINE。
         </NextStepHint>
         {receiveSummary}
@@ -133,13 +133,13 @@ export function LineBindingCard({
         </div>
         {!notificationsEnabled && (
           <NextStepHint tone="warning">
-            通知目前是暫停狀態,不會收到任何 LINE 訊息。
+            通知目前是暫停狀態，不會收到任何 LINE 訊息。
           </NextStepHint>
         )}
         <ConfirmDialog
           open={confirmUnbind}
-          title="解除 LINE 綁定?"
-          description="解除後不會再收到系統通知。之後想再收,重新產生綁定碼綁回來就可以。"
+          title="解除 LINE 綁定？"
+          description="解除後不會再收到系統通知。之後想再收，重新產生綁定碼綁回來就可以。"
           confirmText="解除綁定"
           danger
           pending={pending}
@@ -155,10 +155,10 @@ export function LineBindingCard({
       <ol className="list-decimal space-y-2 pl-5 text-sm text-foreground">
         <li>
           用 LINE 加官方帳號{" "}
-          <span className="font-semibold">{LINE_OA_ID}</span> 好友(手機點下面按鈕直接開)
+          <span className="font-semibold">{LINE_OA_ID}</span> 好友（手機點下面按鈕直接開）
         </li>
         <li>回這頁點「產生綁定碼」</li>
-        <li>把 6 位數字傳給官方帳號,收到「綁定成功」就完成了</li>
+        <li>把 6 位數字傳給官方帳號，收到「綁定成功」就完成了</li>
       </ol>
 
       <div className="flex flex-wrap gap-3">
@@ -183,7 +183,7 @@ export function LineBindingCard({
       {code && (
         <div className="rounded-md border border-border bg-surface p-4 text-center">
           <div className="mb-1 text-xs text-muted-foreground">
-            你的綁定碼({ttl} 分鐘內有效)
+            你的綁定碼（{ttl} 分鐘內有效）
           </div>
           <div className="select-all font-mono text-3xl font-bold tracking-[0.3em] text-primary">
             {code}
@@ -197,7 +197,7 @@ export function LineBindingCard({
       {receiveSummary}
 
       <NextStepHint>
-        綁定後,開啟的通知項目會即時傳到 LINE。想停掉隨時可以回這裡解除,或傳「{UNBIND_KEYWORD}」給官方帳號。
+        綁定後，開啟的通知項目會即時傳到 LINE。想停掉隨時可以回這裡解除，或傳「{UNBIND_KEYWORD}」給官方帳號。
       </NextStepHint>
     </div>
   );

@@ -49,7 +49,7 @@ export function DayOffCard({
     const turningOn = !off.has(date);
     if (turningOn) {
       if (scheduled.has(date)) {
-        toast.error("這天已經排班了,要休的話請走請假");
+        toast.error("這天已經排班了，要休的話請走請假");
         return;
       }
       const blocked = dayOffBlockedReason(date, today, rules);
@@ -136,7 +136,7 @@ export function DayOffCard({
           })}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          點日期標「這天不能上」,排班的人會看到。已排好班的日子(標「班」)要休請走請假。
+          點日期標「這天不能上」，排班的人會看到。已排好班的日子（標「班」）要休請走請假。
           {rules.deadline_day > 0 ? `下個月的排休請在每月 ${rules.deadline_day} 號前標完。` : ""}
         </p>
       </div>

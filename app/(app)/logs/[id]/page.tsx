@@ -57,7 +57,7 @@ const STAGE_LABEL: Record<string, string> = {
   fill: "填表（工地主任）",
   review: "審閱（審閱人）",
   audit: "審核（辦公室助理）",
-  approve: "核定（老闆）",
+  approve: "核定",
 };
 
 // 簡短版 — 接在 status badge 後綴用,如「簽核中:審核」
@@ -71,7 +71,7 @@ const STAGE_LABEL_SHORT: Record<string, string> = {
 const ROLE_LABEL: Record<string, string> = {
   site_supervisor: "工地主任",
   office_staff: "辦公室助理",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -110,8 +110,8 @@ export default async function LogDetailPage({
   const { id } = await params;
 
   // 角色守則:field_assistant 只能看自己代理寫的 log(主任請假時的代理人,migration-2.43);
-  //   site_supervisor 只能看自己 supervisor_id 的 log,或別人替他代理寫的;
-  //   office_staff / owner 都能看。
+  //   其他角色都能看。工地主任也看得到別人的(唯讀):主任跨案件是裕民 2026-05 定的,
+  //   清單本來就列出別人的日誌,點進來不該被彈回去。能不能改看下面的 canEdit。
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
 
@@ -135,13 +135,6 @@ export default async function LogDetailPage({
   };
 
   if (actor.role === "field_assistant" && l.supervisor_id !== actor.id) {
-    redirect("/");
-  }
-  if (
-    actor.role === "site_supervisor" &&
-    l.supervisor_id !== actor.id &&
-    l.proxy_for !== actor.id
-  ) {
     redirect("/");
   }
 
@@ -578,7 +571,7 @@ export default async function LogDetailPage({
       {l.status === "draft" && isOwnerOfLog && canEdit && (
         <div className="mb-6">
           <NextStepHint tone="warning" title="尚未送出">
-            這份還是草稿，老闆不會收到。確認內容後請按右上「編輯」→ 表單底「送出核定」。
+            這份還是草稿，核定人不會收到。確認內容後請按右上「編輯」→ 表單底「送出核定」。
           </NextStepHint>
         </div>
       )}
@@ -591,7 +584,7 @@ export default async function LogDetailPage({
         if (isMyTurn) {
           return (
             <div className="mb-6">
-              <NextStepHint tone="info" title={`待您${short}`}>
+              <NextStepHint tone="info" title={`待你${short}`}>
                 這份等你處理，點右上「前往{short}」進入。
               </NextStepHint>
             </div>
@@ -869,7 +862,7 @@ export default async function LogDetailPage({
                     )}
                     {r.reason && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        備註:{r.reason}
+                        備註：{r.reason}
                       </p>
                     )}
                   </li>
@@ -920,7 +913,11 @@ export default async function LogDetailPage({
                     </p>
                   </div>
                 )}
-                {a.signature_url && (
+                {a.signature_url && !/^https?:|^data:/.test(a.signature_url) && (
+                  // 簽名檔只有本人與辦公室讀得到(migration-2.18),主任看別人的日誌時只寫有簽
+                  <span className="text-xs text-muted-foreground">已簽名</span>
+                )}
+                {a.signature_url && /^https?:|^data:/.test(a.signature_url) && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={a.signature_url}

@@ -35,7 +35,7 @@ export type CaseOpt = { id: string; label: string; paused: boolean };
 export type DayOff = { userId: string; date: string; note: string | null };
 
 const ROLE_LABEL: Record<string, string> = {
-  owner: "老闆",
+  owner: "核定人",
   office_staff: "助理",
   site_supervisor: "主任",
   field_assistant: "現場",
@@ -142,7 +142,7 @@ export function ScheduleGrid({
           <option value="site_supervisor">工地主任</option>
           <option value="field_assistant">現場人員</option>
           <option value="office_staff">辦公室助理</option>
-          <option value="owner">老闆</option>
+          <option value="owner">核定人</option>
         </select>
         {companies.length > 1 && (
           <select
@@ -171,7 +171,7 @@ export function ScheduleGrid({
 
       {activeTemplates.length === 0 && canEdit && (
         <NextStepHint tone="warning" title="還沒有可用的班別">
-          先到 <Link href="/schedule/templates" className="underline">班別範本</Link> 建一個(例如日班 08:00–17:00),才能排班。
+          先到 <Link href="/schedule/templates" className="underline">班別範本</Link> 建一個（例如日班 08:00–17:00），才能排班。
         </NextStepHint>
       )}
 
@@ -278,7 +278,7 @@ export function ScheduleGrid({
           </span>
         ))}
         <span>灰底 = 休息日／例假日／國定假日</span>
-        <span className="text-warning-strong">休 = 本人排休(可以照排,存檔會再問)</span>
+        <span className="text-warning-strong">休 = 本人排休（可以照排，存檔會再問）</span>
       </div>
 
       {editing && (
@@ -420,12 +420,12 @@ function DayEditor({
       <div className="space-y-4">
         {dayOff && (
           <NextStepHint tone="warning" title="本人這天有標排休">
-            {dayOff.note ? `原因:${dayOff.note}。` : ""}可以照排,但存檔前會再確認一次;排了記得跟本人說。
+            {dayOff.note ? `原因：${dayOff.note}。` : ""}可以照排，但存檔前會再確認一次；排了記得跟本人說。
           </NextStepHint>
         )}
         {existing.length > 0 && (
           <div className="text-xs text-muted-foreground">
-            目前:{existing.map((e) => describeEntry(e, templatesById)).join("、")}
+            目前：{existing.map((e) => describeEntry(e, templatesById)).join("、")}
           </div>
         )}
 
@@ -503,7 +503,7 @@ function DayEditor({
 
         <div>
           <Label htmlFor="day-note">備註（選填）</Label>
-          <Input id="day-note" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="例:支援 A 案、下午請假" className="mt-1 h-10 md:h-10" />
+          <Input id="day-note" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="例：支援 A 案、下午請假" className="mt-1 h-10 md:h-10" />
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
@@ -518,7 +518,7 @@ function DayEditor({
               </Button>
             ) : (
               <Button type="button" onClick={() => save(rows)} disabled={isPending || rows.length === 0}>
-                {isPending ? "儲存中…" : dayOff ? "本人排休,仍要排班" : "儲存"}
+                {isPending ? "儲存中…" : dayOff ? "本人排休，仍要排班" : "儲存"}
               </Button>
             )}
           </div>
@@ -561,14 +561,14 @@ function FillWeekDialog({
         userIds: Array.from(selected),
       });
       if (res.ok) {
-        toast.success(res.inserted ? `已填入 ${res.inserted} 段班(已排的沒動)` : "這些日子都已經有班了,沒有新增");
+        toast.success(res.inserted ? `已填入 ${res.inserted} 段班（已排的沒動）` : "這些日子都已經有班了，沒有新增");
         onDone();
       } else toast.error(res.error);
     });
   }
 
   return (
-    <Modal title="快速排班(只填還沒排、也沒排休的日子)" onClose={onClose}>
+    <Modal title="快速排班（只填還沒排、也沒排休的日子）" onClose={onClose}>
       <div className="space-y-4">
         <div>
           <Label>班別</Label>
@@ -672,7 +672,7 @@ function CopyWeekDialog({
           <span className="font-medium">{shortDateLabel(to[0])}–{shortDateLabel(to[6])}</span>。
         </p>
         <NextStepHint tone="warning">
-          上週有排班的人,這週會整週被覆寫成跟上週一樣;上週沒排的人不動。
+          上週有排班的人，這週會整週被覆寫成跟上週一樣；上週沒排的人不動。
         </NextStepHint>
         <div className="flex items-center justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>取消</Button>

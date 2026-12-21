@@ -17,7 +17,7 @@ import type { UserRole } from "@/lib/types";
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
   site_supervisor: "工地主任",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -81,7 +81,7 @@ export default async function AccountPage() {
         我的帳號
       </h1>
       <p className="mb-7 text-base text-muted-foreground">
-        修改密碼或檢視個人資料。如果忘記目前密碼，請聯絡辦公室助理或老闆協助重設。
+        修改密碼或檢視個人資料。如果忘記目前密碼，請聯絡辦公室助理或核定人協助重設。
       </p>
 
       <section className="mb-8 rounded-lg border border-border bg-card p-5">

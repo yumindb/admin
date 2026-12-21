@@ -14,7 +14,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { formatDateTW } from "@/lib/datetime";
 import {
-  BEHIND_GAP_PP,
   isCaseBehind,
   caseHealth,
   CASE_HEALTH_LABEL,
@@ -56,9 +55,15 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 export function CasesOverviewList({
   cases,
   statsMap,
+  behindGapPp,
+  searching,
 }: {
   cases: Case[];
   statsMap: Record<string, CaseStats>;
+  /** 落後幾個百分點算「落後」(提醒設定) */
+  behindGapPp: number;
+  /** 這份清單是伺服器用關鍵字找出來的(全部狀態,含已結案) */
+  searching: boolean;
 }) {
   const sp = useSearchParams();
   const router = useRouter();
@@ -99,6 +104,19 @@ export function CasesOverviewList({
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery]);
+
+  /** 按「搜尋」或 Enter:到伺服器連已結案的一起找(平常清單只載進行中的) */
+  function searchEverything() {
+    const next = new URLSearchParams();
+    if (searchQuery.trim()) next.set("q", searchQuery.trim());
+    const qs = next.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  }
+
+  function clearSearch() {
+    setSearchQuery("");
+    if (searching) router.push(pathname);
+  }
 
   // 動態撈 distinct company(避免 hardcode);保留出現順序但去重
   const companies = useMemo(() => {
@@ -161,7 +179,7 @@ export function CasesOverviewList({
   const byExtraFilter = byStatus.filter((c) => {
     if (extraFilter === "behind") {
       const s = statsMap[c.id];
-      return s ? isCaseBehind(s) : false;
+      return s ? isCaseBehind(s, behindGapPp) : false;
     }
     return true;
   });
@@ -234,28 +252,41 @@ export function CasesOverviewList({
         </div>
       )}
 
-      {/* 搜尋：案件名稱 / 案號 / 業主 / 施工地點 — 200 筆內快速找特定案件 */}
+      {/* 搜尋只有這一個框:打字立刻篩現在這份清單,按「搜尋」或 Enter 連已結案的一起找 */}
       <div className="mb-3 rounded-lg border border-border bg-card px-4 py-2.5">
-        <label className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">搜尋</span>
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            searchEverything();
+          }}
+          className="flex flex-wrap items-center gap-2"
+        >
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="案件名稱、案號、業主或施工地點"
-            className="h-11 flex-1 rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+            placeholder="案件名稱、案號、業主或地點"
+            aria-label="搜尋案件"
+            className="h-11 min-w-0 flex-1 basis-48 rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery("")}
-              className="rounded-md border border-border bg-white px-2.5 py-1 text-xs text-muted-foreground hover:border-accent hover:text-accent"
+              onClick={clearSearch}
+              className="h-11 shrink-0 rounded-md border border-border bg-white px-3 text-sm text-muted-foreground hover:border-accent hover:text-accent"
               aria-label="清除搜尋"
             >
               清除
             </button>
           )}
-        </label>
+          <button
+            type="submit"
+            className="h-11 shrink-0 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            搜尋
+          </button>
+        </form>
       </div>
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
@@ -312,7 +343,7 @@ export function CasesOverviewList({
       {extraFilter === "behind" && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-border border-l-4 border-l-destructive bg-card px-4 py-2.5 text-sm text-destructive">
           <span>
-            已套用「進度落後」篩選 — 只顯示進度比工期該有的進度落後 {BEHIND_GAP_PP}{" "}
+            已套用「進度落後」篩選 — 只顯示進度比工期該有的進度落後 {behindGapPp}{" "}
             個百分點以上的案件
           </span>
           <button
@@ -326,7 +357,7 @@ export function CasesOverviewList({
       )}
 
       {!sorted.length ? (
-        cases.length === 0 ? (
+        cases.length === 0 && !q ? (
           <EmptyState />
         ) : (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
@@ -335,16 +366,27 @@ export function CasesOverviewList({
             </p>
             <p className="text-sm text-muted-foreground">
               {q
-                ? "試試其他關鍵字，或切換公司／狀態 tab"
-                : "切換其他公司／狀態 tab 可看到更多案件"}
+                ? searching
+                  ? "已經連結案的一起找過了，換個關鍵字試試"
+                  : "這份清單裡沒有"
+                : "換一間公司或別的狀態看看"}
             </p>
+            {q && !searching && (
+              <button
+                type="button"
+                onClick={searchEverything}
+                className="mt-4 h-11 rounded-md border border-border bg-white px-4 text-sm font-medium text-primary hover:border-accent"
+              >
+                連已結案的一起找
+              </button>
+            )}
           </div>
         )
       ) : (
         <>
         {q && (
           <p className="mb-3 text-sm text-muted-foreground">
-            搜尋「{searchQuery}」找到 {sorted.length} 筆
+            搜尋「{searchQuery}」找到 {sorted.length} 筆{searching ? "（含已結案）" : ""}
           </p>
         )}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -352,6 +394,7 @@ export function CasesOverviewList({
             <CaseCard
               key={c.id}
               c={c}
+              behindGapPp={behindGapPp}
               stats={
                 statsMap[c.id] ?? {
                   itemCount: 0,
@@ -420,10 +463,18 @@ const HEALTH_DOT: Record<CaseHealth, string> = {
   green: "bg-success",
 };
 
-function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
+function CaseCard({
+  c,
+  stats,
+  behindGapPp,
+}: {
+  c: Case;
+  stats: CaseStats;
+  behindGapPp: number;
+}) {
   const s = STATUS_LABEL[c.status];
   // active 案件才算健康度;暫停 / 結案維持原狀態 chip
-  const health: CaseHealth | null = c.status === "active" ? caseHealth(stats) : null;
+  const health: CaseHealth | null = c.status === "active" ? caseHealth(stats, { behindGapPp }) : null;
   return (
     <div className="group rounded-lg border border-border bg-card p-5 transition-colors hover:border-accent">
       <Link href={links.case(c.id)} className="block">
@@ -470,7 +521,7 @@ function CaseCard({ c, stats }: { c: Case; stats: CaseStats }) {
               stats.itemProgressPct !== stats.progressPct && (
                 <span
                   className="text-[11px] tabular-nums text-muted-foreground"
-                  title="已動過的工項比例(不看金額)"
+                  title="已動過的工項比例（不看金額）"
                 >
                   工項 {stats.itemProgressPct}%
                 </span>

@@ -170,10 +170,10 @@ export default async function LogsPage({
     ? "你代理請假主任寫的施工日誌，依案件分組"
     : isOfficeStaff
       ? scope === "mine"
-        ? "您個人送出的日誌"
+        ? "你個人送出的日誌"
         : "辦公室助理可查看全部日誌與簽核狀態"
       : scope === "mine"
-        ? "您個人送出的日誌，依案件分組"
+        ? "你個人送出的日誌，依案件分組"
         : "全公司日誌，依案件分組";
 
   function tabHref(next: Scope): string {
@@ -295,7 +295,7 @@ export default async function LogsPage({
 
       {error && (
         <p className="mb-4 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
-          載入失敗:{error.message}
+          載入失敗：{error.message}
         </p>
       )}
 
@@ -591,14 +591,14 @@ function Empty({
         {isProxyRole
           ? "你還沒有代理寫過日誌"
           : isMine
-            ? "您還沒送出任何日誌"
+            ? "你還沒送出任何日誌"
             : "目前還沒有任何日誌"}
       </p>
       <p className="mb-6 text-sm text-muted-foreground">
         {isProxyRole
           ? "工地主任請假時指定你當代理人，就能在這裡替他寫施工日誌、簽名送出"
           : isMine
-            ? "選一個案件開新日誌，填工項數量、加照片、送出給老闆核定"
+            ? "選一個案件開新日誌，填工項數量、加照片、送出核定"
             : "工地主任送出日誌後會出現在這裡"}
       </p>
       {canCreateLog && (

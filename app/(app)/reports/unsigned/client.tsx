@@ -358,12 +358,12 @@ export function UnsignedReportClient({
                         {r.reason && <div>{r.reason}</div>}
                         {r.location && (
                           <div className="text-muted-foreground">
-                            位置:{r.location}
+                            位置：{r.location}
                           </div>
                         )}
                         {r.requestedBy && (
                           <div className="text-muted-foreground">
-                            甲方交辦:{r.requestedBy}
+                            甲方交辦：{r.requestedBy}
                           </div>
                         )}
                       </div>

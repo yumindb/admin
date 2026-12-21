@@ -13,7 +13,7 @@ import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import {
   buildEvidence,
   isDayValue,
-  isOnRoster,
+  isOnMonthRoster,
   parseSites,
   rosterGroupOf,
   summarizeClocks,
@@ -60,7 +60,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const [settings, monthLocked, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
-    supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
+    supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
     fetchAllRows<{ user_id: string; work_date: string; days: number; ot_hours: number; sites: unknown; note: string | null; source: string }>(
       (lo, hi) =>
         supabase
@@ -165,13 +165,21 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
 
   const tableMissing = !!rowsRes.error;
 
-  const people: BoardPerson[] = (profilesRes.data ?? []).map((p) => ({
-    id: p.id as string,
-    name: p.full_name as string,
-    role: p.role as string,
-    group: rosterGroupOf(p.role as string),
-    onRoster: isOnRoster({ id: p.id as string, role: p.role as string }, settings.roster),
-  }));
+  // 停用的帳號:這個月點過名才列(月中離職的人,前面的出勤要看得到、改得到)
+  const recordedIds = new Set(rowsRes.data.map((r) => r.user_id));
+  const people: BoardPerson[] = (profilesRes.data ?? [])
+    .filter((p) => p.is_active !== false || recordedIds.has(p.id as string))
+    .map((p) => {
+      const isActive = p.is_active !== false;
+      return {
+        id: p.id as string,
+        name: p.full_name as string,
+        role: p.role as string,
+        group: rosterGroupOf(p.role as string),
+        onRoster: isOnMonthRoster({ id: p.id as string, role: p.role as string, isActive }, settings.roster, recordedIds.has(p.id as string)),
+        inactive: !isActive,
+      };
+    });
 
   const rows: AttendanceDay[] = rowsRes.data
     .filter((r) => isDayValue(Number(r.days)))
@@ -206,7 +214,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
 
       {tableMissing && (
         <NextStepHint tone="warning" title="出勤登記的資料表還沒建立" className="mb-5">
-          migration-2.44 尚未在資料庫執行,現在看得到畫面但存不進去。先跟 Evelyn 說一聲。
+          資料庫還沒更新，現在看得到畫面但存不進去。先跟系統管理員說一聲。
         </NextStepHint>
       )}
 

@@ -27,19 +27,54 @@ type PctRange = "all" | "lt50" | "50-99" | "eq100" | "gt100";
 
 const PCT_OPTIONS: { key: PctRange; label: string }[] = [
   { key: "all", label: "全部" },
-  { key: "lt50", label: "<50%" },
-  { key: "50-99", label: "50-99%" },
-  { key: "eq100", label: "=100%" },
-  { key: "gt100", label: ">100%" },
+  { key: "lt50", label: "不到 50%" },
+  { key: "50-99", label: "50～99%" },
+  { key: "eq100", label: "剛好 100%" },
+  { key: "gt100", label: "超過 100%" },
 ];
 
+/**
+ * 一列工項的精簡格式(案件用 cases 的序號)。
+ * 正式標單一案上千列,逐列帶案名 / 公司會讓這一頁傳好幾 MB,所以案件資料只傳一次。
+ */
+export type CompactRow = [
+  caseIndex: number,
+  id: string,
+  code: string | null,
+  name: string,
+  unit: string | null,
+  contractQty: number | null,
+  doneQty: number,
+  donePct: number | null,
+];
+
+/** 一次畫幾列;其餘按「再顯示」才畫(以前一次畫五千多列,手機開不動) */
+const PAGE_SIZE = 100;
+
 export function WorkItemsReportClient({
-  rows,
+  compactRows,
   cases,
 }: {
-  rows: CrossCaseSummaryRow[];
+  compactRows: CompactRow[];
   cases: CaseLite[];
 }) {
+  const rows = useMemo<CrossCaseSummaryRow[]>(
+    () =>
+      compactRows.map(([ci, id, code, name, unit, contractQty, doneQty, donePct]) => ({
+        caseId: cases[ci].id,
+        caseCode: cases[ci].code,
+        caseName: cases[ci].name,
+        caseCompany: cases[ci].company,
+        workItemId: id,
+        workItemCode: code,
+        workItemName: name,
+        workItemUnit: unit,
+        contractQty,
+        doneQty,
+        donePct,
+      })),
+    [compactRows, cases],
+  );
   const sp = useSearchParams();
   const pathname = usePathname();
 
@@ -106,6 +141,16 @@ export function WorkItemsReportClient({
       return true;
     });
   }, [rows, selectedCases, search, pctRange]);
+
+  // 換篩選條件就從頭顯示(render 期間調整 state,不用 effect)
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [lastFiltered, setLastFiltered] = useState(filtered);
+  if (filtered !== lastFiltered) {
+    setLastFiltered(filtered);
+    setLimit(PAGE_SIZE);
+  }
+  const shown = filtered.slice(0, limit);
+  const rest = filtered.length - shown.length;
 
   function toggleCase(id: string) {
     setSelectedCases((prev) => {
@@ -188,7 +233,7 @@ export function WorkItemsReportClient({
             />
           </label>
           <div>
-            <div className="mb-1 text-sm font-medium text-primary">完成 %</div>
+            <div className="mb-1 text-sm font-medium text-primary">完成比例</div>
             <div className="flex flex-wrap gap-1.5">
               {PCT_OPTIONS.map((o) => {
                 const active = o.key === pctRange;
@@ -215,7 +260,10 @@ export function WorkItemsReportClient({
       {/* 操作列 */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm text-muted-foreground">
-          共 {filtered.length} 筆 / {rows.length} 筆
+          {filtered.length === rows.length
+            ? `共 ${rows.length.toLocaleString("zh-TW")} 項`
+            : `符合 ${filtered.length.toLocaleString("zh-TW")} 項（共 ${rows.length.toLocaleString("zh-TW")} 項）`}
+          {rest > 0 && `，先列出前 ${shown.length} 項`}
         </div>
         <ExcelDownloadButton
           label="下載 Excel"
@@ -248,7 +296,7 @@ export function WorkItemsReportClient({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => {
+              {shown.map((r) => {
                 const overshoot = r.donePct !== null && r.donePct > 100;
                 return (
                   <tr
@@ -285,6 +333,17 @@ export function WorkItemsReportClient({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {rest > 0 && (
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setLimit((n) => n + PAGE_SIZE)}
+            className="h-11 rounded-md border border-border bg-white px-5 text-sm font-medium text-primary hover:border-accent"
+          >
+            再顯示 {Math.min(PAGE_SIZE, rest)} 項（還有 {rest.toLocaleString("zh-TW")} 項）
+          </button>
         </div>
       )}
     </>

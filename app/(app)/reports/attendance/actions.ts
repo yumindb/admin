@@ -12,7 +12,7 @@ import {
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
   site_supervisor: "工地主任",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -129,7 +129,7 @@ const BackfillSchema = z.object({
   eventType: z.enum(["clock_in", "clock_out"]),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式錯誤"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "時間格式錯誤"),
-  note: z.string().trim().min(2, "補登原因必填(例:手機沒電)").max(200),
+  note: z.string().trim().min(2, "補登原因必填（例：手機沒電）").max(200),
 });
 
 /**
@@ -183,7 +183,7 @@ export async function backfillAttendanceAction(input: {
   if (error) {
     // migration-2.26 未跑時最常見:NOT NULL / check constraint
     if (/null value|check constraint/i.test(error.message)) {
-      return { ok: false, error: "資料庫尚未升級(migration-2.26 未執行),請先請管理者更新後再補登。" };
+      return { ok: false, error: "資料庫尚未升級，請先請管理者更新後再補登。" };
     }
     return { ok: false, error: error.message };
   }

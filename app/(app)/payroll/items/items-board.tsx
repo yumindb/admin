@@ -236,7 +236,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "re
   return (
     <span className="inline-flex items-baseline gap-2">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={`font-serif text-xl font-semibold tabular-nums ${tone === "red" ? RED : "text-primary"}`}>{value}</span>
+      <span className={`text-xl font-semibold tabular-nums ${tone === "red" ? RED : "text-primary"}`}>{value}</span>
     </span>
   );
 }
@@ -296,7 +296,7 @@ function PersonCard({
         </div>
         <div className="shrink-0 text-right">
           <div className="text-[11px] tracking-wider text-muted-foreground">本薪以外</div>
-          <div className={`font-serif text-2xl font-semibold leading-tight tabular-nums ${net < 0 ? RED : "text-primary"}`}>
+          <div className={`text-2xl font-semibold leading-tight tabular-nums ${net < 0 ? RED : "text-primary"}`}>
             {formatSigned(net)}
           </div>
         </div>
@@ -553,7 +553,7 @@ function LineDialog({
                 onChange={(e) => setAmountText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && save()}
                 placeholder="0"
-                className="h-10 text-right font-serif text-lg tabular-nums md:h-10"
+                className="h-10 text-right text-lg tabular-nums md:h-10"
               />
               <span className="shrink-0 text-sm text-muted-foreground">元</span>
             </div>
@@ -723,7 +723,7 @@ function InsuranceDialog({
               </div>
               <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2">
                 <dt className="font-medium text-primary">每月扣</dt>
-                <dd className="font-serif text-xl font-semibold tabular-nums text-primary">{formatNTD(breakdown.total)}</dd>
+                <dd className="text-xl font-semibold tabular-nums text-primary">{formatNTD(breakdown.total)}</dd>
               </div>
             </dl>
           </>
@@ -741,7 +741,7 @@ function InsuranceDialog({
                 onChange={(e) => setFixedText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && save()}
                 placeholder="0"
-                className="h-10 max-w-[10rem] text-right font-serif text-lg tabular-nums md:h-10"
+                className="h-10 max-w-[10rem] text-right text-lg tabular-nums md:h-10"
               />
               <span className="text-sm text-muted-foreground">元</span>
             </div>

@@ -96,7 +96,7 @@ async function loadLogContext(logId: string) {
 
 /** 通知卡片上的填表人那一行:本人填寫「主任:X」,代理填寫「填表:X（代理 Y）」 */
 function fillerLine(ctx: { proxyForId: string | null; supervisorName: string }): string {
-  return ctx.proxyForId ? `填表:${ctx.supervisorName}` : `主任:${ctx.supervisorName}`;
+  return ctx.proxyForId ? `填表：${ctx.supervisorName}` : `主任：${ctx.supervisorName}`;
 }
 
 // ============================================================
@@ -115,8 +115,8 @@ export async function notifyLogSubmitted(logId: string): Promise<void> {
     message: noticeFlex({
       title: "新日誌待審核",
       lines: [
-        `案件:${ctx.caseName}`,
-        `日期:${fmtDate(ctx.logDate)}`,
+        `案件：${ctx.caseName}`,
+        `日期：${fmtDate(ctx.logDate)}`,
         fillerLine(ctx),
       ],
       tone: "amber",
@@ -143,8 +143,8 @@ export async function notifyLogResubmitted(logId: string): Promise<void> {
     message: noticeFlex({
       title: "退回的日誌已修正",
       lines: [
-        `案件:${ctx.caseName}`,
-        `日期:${fmtDate(ctx.logDate)}`,
+        `案件：${ctx.caseName}`,
+        `日期：${fmtDate(ctx.logDate)}`,
         fillerLine(ctx),
       ],
       tone: "amber",
@@ -162,12 +162,12 @@ export async function notifyLogAwaitingApproval(logId: string): Promise<void> {
     eventType: "log_to_approve",
     relatedId: logId,
     recipients: { roles: ["owner"] },
-    altText: "日誌待您核定",
+    altText: "日誌待你核定",
     message: noticeFlex({
-      title: "日誌待您核定",
+      title: "日誌待你核定",
       lines: [
-        `案件:${ctx.caseName}`,
-        `日期:${fmtDate(ctx.logDate)}`,
+        `案件：${ctx.caseName}`,
+        `日期：${fmtDate(ctx.logDate)}`,
         fillerLine(ctx),
       ],
       tone: "amber",
@@ -194,13 +194,13 @@ export async function notifyLogApproved(
     eventType: "log_approved",
     relatedId: logId,
     recipients: { profileIds: [ctx.supervisorId] },
-    altText: note ? "日誌已核定(有意見)" : "日誌已核定",
+    altText: note ? "日誌已核定（有意見）" : "日誌已核定",
     message: noticeFlex({
-      title: note ? "日誌已核定,核定人有意見" : "日誌已核定",
+      title: note ? "日誌已核定，核定人有意見" : "日誌已核定",
       lines: [
-        `案件:${ctx.caseName}`,
-        `日期:${fmtDate(ctx.logDate)}`,
-        ...(note ? [`意見:${truncate(note, 60)}`] : []),
+        `案件：${ctx.caseName}`,
+        `日期：${fmtDate(ctx.logDate)}`,
+        ...(note ? [`意見：${truncate(note, 60)}`] : []),
       ],
       tone: note ? "amber" : "green",
       buttonLabel: "查看日誌",
@@ -225,9 +225,9 @@ export async function notifyLogRejected(
     message: noticeFlex({
       title: opts?.forced ? "日誌被強制退回" : "日誌被退回",
       lines: [
-        `案件:${ctx.caseName}`,
-        `日期:${fmtDate(ctx.logDate)}`,
-        `原因:${truncate(comment, 60) || "—"}`,
+        `案件：${ctx.caseName}`,
+        `日期：${fmtDate(ctx.logDate)}`,
+        `原因：${truncate(comment, 60) || "—"}`,
       ],
       tone: "red",
       buttonLabel: "去修改重送",
@@ -428,10 +428,10 @@ export async function notifyLogsBatchAwaitingApproval(
     eventType: "log_batch_to_approve",
     relatedId: null,
     recipients: { roles: ["owner"] },
-    altText: `有 ${count} 份日誌待您核定`,
+    altText: `有 ${count} 份日誌待你核定`,
     message: noticeFlex({
-      title: `有 ${count} 份日誌待您核定`,
-      lines: ["前面關卡已通過,等您簽名核定。"],
+      title: `有 ${count} 份日誌待你核定`,
+      lines: ["前面關卡已通過，等你簽名核定。"],
       tone: "amber",
       buttonLabel: "去核定",
       buttonPath: "/approvals",
@@ -459,10 +459,10 @@ export async function notifyLogsBatchApproved(logIds: string[]): Promise<void> {
       eventType: "log_batch_approved",
       relatedId: null,
       recipients: { profileIds: [supervisorId] },
-      altText: `您的 ${count} 份日誌已核定`,
+      altText: `你的 ${count} 份日誌已核定`,
       message: noticeFlex({
-        title: `您的 ${count} 份日誌已核定`,
-        lines: ["老闆已完成核定,PDF 產生中。"],
+        title: `你的 ${count} 份日誌已核定`,
+        lines: ["核定人已簽名核定，PDF 產生中。"],
         tone: "green",
         buttonLabel: "查看日誌",
         buttonPath: "/logs",
@@ -517,9 +517,9 @@ export async function notifyLeaveSubmitted(requestId: string): Promise<void> {
     message: noticeFlex({
       title: "新請假單待簽核",
       lines: [
-        `申請人:${ctx.applicantName}`,
-        `假別:${ctx.typeLabel}(${ctx.hours} 小時)`,
-        `期間:${ctx.period}`,
+        `申請人：${ctx.applicantName}`,
+        `假別：${ctx.typeLabel}（${ctx.hours} 小時）`,
+        `期間：${ctx.period}`,
       ],
       tone: "amber",
       buttonLabel: "去簽核",
@@ -539,13 +539,13 @@ export async function notifyLeaveAdvanced(
     eventType: "leave_advanced",
     relatedId: requestId,
     recipients: { roles: [nextRole], excludeProfileIds: [ctx.applicantId] },
-    altText: "請假單待您簽核",
+    altText: "請假單待你簽核",
     message: noticeFlex({
-      title: "請假單待您簽核",
+      title: "請假單待你簽核",
       lines: [
-        `申請人:${ctx.applicantName}`,
-        `假別:${ctx.typeLabel}(${ctx.hours} 小時)`,
-        `期間:${ctx.period}`,
+        `申請人：${ctx.applicantName}`,
+        `假別：${ctx.typeLabel}（${ctx.hours} 小時）`,
+        `期間：${ctx.period}`,
       ],
       tone: "amber",
       buttonLabel: "去簽核",
@@ -571,9 +571,9 @@ export async function notifyLeaveResolved(
     message: noticeFlex({
       title: approved ? "請假已核准" : "請假被退回",
       lines: [
-        `假別:${ctx.typeLabel}(${ctx.hours} 小時)`,
-        `期間:${ctx.period}`,
-        ...(approved ? [] : [`原因:${truncate(comment ?? "", 60) || "—"}`]),
+        `假別：${ctx.typeLabel}（${ctx.hours} 小時）`,
+        `期間：${ctx.period}`,
+        ...(approved ? [] : [`原因：${truncate(comment ?? "", 60) || "—"}`]),
       ],
       tone: approved ? "green" : "red",
       buttonLabel: "查看請假",
@@ -635,8 +635,8 @@ export async function notifyLeaveProxyAssigned(requestId: string): Promise<void>
     message: noticeFlex({
       title: "你被指定為請假代理人",
       lines: [
-        `主任:${ctx.applicantName}`,
-        `日期:${ctx.proxyWindow}`,
+        `主任：${ctx.applicantName}`,
+        `日期：${ctx.proxyWindow}`,
         "請假期間的施工日誌麻煩你代寫送出",
       ],
       tone: "amber",
@@ -684,8 +684,8 @@ export async function notifyLeaveProxyEnded(
     message: noticeFlex({
       title: "請假代理已取消",
       lines: [
-        `主任:${ctx.applicantName}`,
-        `日期:${ctx.proxyWindow}`,
+        `主任：${ctx.applicantName}`,
+        `日期：${ctx.proxyWindow}`,
         PROXY_END_TEXT[reason],
       ],
       tone: "green",
@@ -731,8 +731,8 @@ export async function notifyFieldReportCreated(reportId: string): Promise<void> 
     message: noticeFlex({
       title: "新現場回報",
       lines: [
-        `案件:${(caseRow?.name as string | undefined) ?? "未知案件"}`,
-        `回報人:${(author?.full_name as string | undefined) ?? "—"}`,
+        `案件：${(caseRow?.name as string | undefined) ?? "未知案件"}`,
+        `回報人：${(author?.full_name as string | undefined) ?? "—"}`,
         ...(report.note ? [truncate(report.note as string, 40)] : []),
       ],
       tone: "amber",
