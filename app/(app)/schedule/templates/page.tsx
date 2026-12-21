@@ -45,12 +45,12 @@ export default async function ShiftTemplatesPage() {
       </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">班別範本</h1>
       <p className="mb-5 text-sm text-muted-foreground">
-        排班時從這裡選。下班時間早於上班時間代表跨日班(例如晚班 18:00–02:00)。休息時間會從工時裡扣掉。
+        排班時從這裡選。下班時間早於上班時間代表跨日班（例如晚班 18:00–02:00）。休息時間會從工時裡扣掉。
       </p>
 
       {error ? (
         <NextStepHint tone="warning" title="排班資料表還沒建立">
-          migration-2.41 尚未在資料庫執行,先跟 Evelyn 說一聲。
+          資料庫還沒更新，先跟系統管理員說一聲。
         </NextStepHint>
       ) : (
         <TemplatesManager rows={rows} />

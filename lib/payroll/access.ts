@@ -28,7 +28,7 @@ export async function requirePayrollAccess(): Promise<Actor> {
   if (!(await hasPayrollAccess(actor))) {
     throw authError(
       ERROR_DIGEST.forbidden,
-      "只有核定人,或被授權處理薪資的辦公室助理可以進行這個操作",
+      "只有核定人，或被授權處理薪資的辦公室助理可以進行這個操作",
     );
   }
   return actor;

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { generatePdfForLog } from "@/lib/pdf/generate";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
@@ -112,7 +113,7 @@ export async function approveStageAction(
   if (allowedStage !== log.current_stage) {
     return {
       ok: false as const,
-      error: "您的角色不負責當前關卡",
+      error: "你的角色不負責當前關卡",
     };
   }
 
@@ -355,7 +356,7 @@ export async function rejectStageAction(payload: ActPayload) {
 
   const allowedStage = STAGE_FOR_ROLE[role];
   if (allowedStage !== log.current_stage) {
-    return { ok: false as const, error: "您的角色不負責當前關卡" };
+    return { ok: false as const, error: "你的角色不負責當前關卡" };
   }
 
   // 寫入順序同 approveStageAction:先 conditional update → 成功才寫 approval 紀錄。
@@ -502,10 +503,8 @@ export async function batchApproveAction(payload: {
 }
 
 // ---------- 卡住日誌強制處理 (見 migration-2.24) ----------
-// 卡 ≥ 7 天 → 老闆 / 辦公室助理可「強制退回填表人」(規避 role-stage 對應)
-// 卡 ≥ 30 天 → 老闆 / 辦公室助理可「直接刪除整份日誌」(audit trigger 留證)
-const FORCE_REJECT_MIN_DAYS = 7;
-const FORCE_DELETE_MIN_DAYS = 30;
+// 天數門檻在提醒設定(lib/alerts/settings.ts):卡得夠久 → 核定人 / 辦公室助理可「強制退回填表人」(規避 role-stage 對應)
+// 卡得更久 → 核定人 / 辦公室助理可「直接刪除整份日誌」(audit trigger 留證)
 
 function stuckDays(submittedAt: string | null): number | null {
   if (!submittedAt) return null;
@@ -514,7 +513,7 @@ function stuckDays(submittedAt: string | null): number | null {
 }
 
 /**
- * 強制退回卡住的日誌(老闆 / 辦公室助理 only,卡 ≥ 7 天才開放)。
+ * 強制退回卡住的日誌(核定人 / 辦公室助理 only,卡滿 force_reject_days 才開放)。
  * 不檢查 role 是否對應當前 stage,直接退到 'rejected'。
  * 寫一筆 log_approvals 記錄(stage 用日誌當前 stage,comment 前綴強制標記)。
  */
@@ -525,7 +524,7 @@ export async function forceRejectStuckLogAction(payload: {
   const { supabase, user, role } = await getActor();
   if (!user || !role) return { ok: false as const, error: "未登入" };
   if (role !== "office_staff" && role !== "owner") {
-    return { ok: false as const, error: "只有辦公室助理或老闆可強制處理" };
+    return { ok: false as const, error: "只有辦公室助理或核定人可強制處理" };
   }
   const reason = payload.comment?.trim();
   if (!reason) return { ok: false as const, error: "請填強制退回原因" };
@@ -540,10 +539,11 @@ export async function forceRejectStuckLogAction(payload: {
     return { ok: false as const, error: "此日誌不在簽核中" };
   }
   const days = stuckDays(log.submitted_at);
-  if (days === null || days < FORCE_REJECT_MIN_DAYS) {
+  const { force_reject_days: minDays } = await loadAlertThresholds(supabase);
+  if (days === null || days < minDays) {
     return {
       ok: false as const,
-      error: `日誌卡住未滿 ${FORCE_REJECT_MIN_DAYS} 天,請先請對應角色處理`,
+      error: `日誌卡住未滿 ${minDays} 天，請先請對應角色處理`,
     };
   }
 
@@ -555,9 +555,9 @@ export async function forceRejectStuckLogAction(payload: {
     .eq("status", "submitted")
     .eq("current_stage", expectedStage)
     .select("id");
-  if (updErr) return { ok: false as const, error: "更新失敗:" + updErr.message };
+  if (updErr) return { ok: false as const, error: "更新失敗：" + updErr.message };
   if (!rows || rows.length === 0) {
-    return { ok: false as const, error: "日誌狀態已被他人變更,請重新整理" };
+    return { ok: false as const, error: "日誌狀態已被他人變更，請重新整理" };
   }
 
   const { error: insErr } = await supabase.from("log_approvals").insert({
@@ -618,7 +618,7 @@ export async function revokeApprovalAction(payload: {
   const { supabase, user, role } = await getActor();
   if (!user || !role) return { ok: false as const, error: "未登入" };
   if (role !== "office_staff" && role !== "owner") {
-    return { ok: false as const, error: "只有辦公室助理或老闆可以撤回核定" };
+    return { ok: false as const, error: "只有辦公室助理或核定人可以撤回核定" };
   }
   const reason = payload.reason?.trim();
   if (!reason) return { ok: false as const, error: "請填撤回原因" };
@@ -648,7 +648,7 @@ export async function revokeApprovalAction(payload: {
     return {
       ok: false as const,
       error:
-        "撤回失敗,簽核紀錄寫不進去(請確認 migration-2.31 已執行):" +
+        "撤回失敗，簽核紀錄寫不進去：" +
         insErr.message,
     };
   }
@@ -660,9 +660,9 @@ export async function revokeApprovalAction(payload: {
     .eq("id", payload.logId)
     .eq("status", "approved")
     .select("id");
-  if (updErr) return { ok: false as const, error: "撤回失敗:" + updErr.message };
+  if (updErr) return { ok: false as const, error: "撤回失敗：" + updErr.message };
   if (!rows || rows.length === 0) {
-    return { ok: false as const, error: "日誌狀態已被他人變更,請重新整理" };
+    return { ok: false as const, error: "日誌狀態已被他人變更，請重新整理" };
   }
 
   // 舊 PDF 留著(對帳用),但標成 pending:重新核定時會重產覆蓋。
@@ -688,7 +688,7 @@ export async function revokeApprovalAction(payload: {
 }
 
 /**
- * 強制刪除卡住的日誌(老闆 / 辦公室助理 only,卡 ≥ 30 天才開放)。
+ * 強制刪除卡住的日誌(核定人 / 辦公室助理 only,卡滿 force_delete_days 才開放)。
  * audit trigger 會自動寫 audit_logs(before_values 含整筆 daily_log JSON)。
  * cascade delete:log_approvals / daily_log_revisions 一併刪除。
  * 照片 / PDF 不另刪 — 走每日 cleanup-orphan-photos cron 自動清。
@@ -697,7 +697,7 @@ export async function forceDeleteStuckLogAction(payload: { logId: string }) {
   const { supabase, user, role } = await getActor();
   if (!user || !role) return { ok: false as const, error: "未登入" };
   if (role !== "office_staff" && role !== "owner") {
-    return { ok: false as const, error: "只有辦公室助理或老闆可強制刪除" };
+    return { ok: false as const, error: "只有辦公室助理或核定人可強制刪除" };
   }
 
   const { data: log } = await supabase
@@ -710,10 +710,11 @@ export async function forceDeleteStuckLogAction(payload: { logId: string }) {
     return { ok: false as const, error: "此日誌不在簽核中" };
   }
   const days = stuckDays(log.submitted_at);
-  if (days === null || days < FORCE_DELETE_MIN_DAYS) {
+  const { force_delete_days: minDays } = await loadAlertThresholds(supabase);
+  if (days === null || days < minDays) {
     return {
       ok: false as const,
-      error: `日誌卡住未滿 ${FORCE_DELETE_MIN_DAYS} 天,請先試「強制退回」`,
+      error: `日誌卡住未滿 ${minDays} 天，請先試「強制退回」`,
     };
   }
 
@@ -721,7 +722,7 @@ export async function forceDeleteStuckLogAction(payload: { logId: string }) {
     .from("daily_logs")
     .delete()
     .eq("id", payload.logId);
-  if (delErr) return { ok: false as const, error: "刪除失敗:" + delErr.message };
+  if (delErr) return { ok: false as const, error: "刪除失敗：" + delErr.message };
 
   revalidatePath("/approvals");
   revalidatePath("/logs");

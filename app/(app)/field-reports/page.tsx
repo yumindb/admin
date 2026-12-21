@@ -187,8 +187,8 @@ export default async function FieldReportsPage({
           </h1>
           <p className="mt-1.5 text-base text-muted-foreground">
             {isFieldAssistant
-              ? "下面是您拍過、寫過的紀錄。要新增請按「新回報」。"
-              : "現場拍照與文字紀錄，您也可以自己加。工地主任填日誌時可勾選整合。"}
+              ? "下面是你拍過、寫過的紀錄。要新增請按「新回報」。"
+              : "現場拍照與文字紀錄，你也可以自己加。工地主任填日誌時可勾選整合。"}
           </p>
         </div>
         {/* 桌機版：右上角藥丸形按鈕 — 跟手機 FAB 同配色，只是不浮空 */}
@@ -217,7 +217,7 @@ export default async function FieldReportsPage({
 
       {error && (
         <p className="mb-4 rounded-lg border border-border border-l-4 border-l-destructive bg-card px-4 py-3 text-base text-destructive">
-          載入失敗:{error.message}
+          載入失敗：{error.message}
         </p>
       )}
 
@@ -283,14 +283,14 @@ export default async function FieldReportsPage({
           <span className="text-muted-foreground">案件搜尋「</span>
           <span className="font-medium text-foreground">{caseQ}</span>
           <span className="text-muted-foreground">
-            」找到 {list.length} 筆回報(顯示完整歷史)
+            」找到 {list.length} 筆回報（顯示完整歷史）
           </span>
         </div>
       )}
 
       {hitAllLimit && (
         <p className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
-          回報很多,目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間查看。
+          回報很多，目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間查看。
         </p>
       )}
 
@@ -498,7 +498,7 @@ function Empty({
     <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card px-6 py-20 text-center">
       <div className="mb-4 text-7xl">📷</div>
       <p className="mb-2 text-lg font-medium text-foreground">
-        {isFieldAssistant ? "您還沒有任何回報" : "還沒有現場回報"}
+        {isFieldAssistant ? "你還沒有任何回報" : "還沒有現場回報"}
       </p>
       <p className="text-base text-muted-foreground">
         {isFieldAssistant && canCreate

@@ -162,7 +162,7 @@ export async function loadOverallStats(days: number, slowMs: number): Promise<Ov
     p_slow_ms: slowMs,
   });
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取整體統計失敗:${error.message}`);
+  if (error) throw new Error(`讀取整體統計失敗：${error.message}`);
   const r = ((data ?? []) as Record<string, unknown>[])[0] ?? {};
   return {
     calls: num(r.calls),
@@ -181,7 +181,7 @@ export async function loadErrorDaily(days: number): Promise<ErrorDaily[]> {
     p_since: sinceIso(days),
   });
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取每日錯誤數失敗:${error.message}`);
+  if (error) throw new Error(`讀取每日錯誤數失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     day: String(r.day),
     errors: num(r.errors),
@@ -196,7 +196,7 @@ export async function loadRequestStats(days: number, slowMs: number): Promise<Re
     p_slow_ms: slowMs,
   });
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取請求統計失敗:${error.message}`);
+  if (error) throw new Error(`讀取請求統計失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     kind: r.kind === "action" ? "action" : "view",
     route: String(r.route ?? ""),
@@ -219,7 +219,7 @@ export async function loadUserStats(days: number): Promise<UserStat[]> {
     p_since: sinceIso(days),
   });
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取使用者統計失敗:${error.message}`);
+  if (error) throw new Error(`讀取使用者統計失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     user_id: String(r.user_id),
     views: num(r.views),
@@ -235,7 +235,7 @@ export async function loadDailyCounts(days: number, slowMs: number): Promise<Dai
     p_slow_ms: slowMs,
   });
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取每日趨勢失敗:${error.message}`);
+  if (error) throw new Error(`讀取每日趨勢失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     day: String(r.day),
     views: num(r.views),
@@ -275,7 +275,7 @@ export async function loadSlowRequests(days: number, slowMs: number, limit = 100
     .order("duration_ms", { ascending: false })
     .limit(limit);
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取慢請求失敗:${error.message}`);
+  if (error) throw new Error(`讀取慢請求失敗：${error.message}`);
   return (data ?? []) as SlowRow[];
 }
 
@@ -284,7 +284,7 @@ export async function loadErrorGroups(days: number): Promise<ErrorGroup[]> {
     p_since: sinceIso(days),
   });
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取錯誤分組失敗:${error.message}`);
+  if (error) throw new Error(`讀取錯誤分組失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     fingerprint: String(r.fingerprint),
     source: (r.source as ErrorGroup["source"]) ?? "server",
@@ -310,7 +310,7 @@ export async function loadRecentErrors(days: number, limit = 500): Promise<Error
     .order("occurred_at", { ascending: false })
     .limit(limit);
   if (isMissingRelation(error)) throw new MonitorNotReadyError();
-  if (error) throw new Error(`讀取錯誤明細失敗:${error.message}`);
+  if (error) throw new Error(`讀取錯誤明細失敗：${error.message}`);
   return (data ?? []) as ErrorRow[];
 }
 
@@ -375,7 +375,7 @@ export type FeedbackRow = {
 export async function loadPeopleActivity(days: number): Promise<PersonActivity[]> {
   const { data, error } = await createServiceClient().rpc("monitor_people_activity", { p_since: sinceIso(days) });
   if (isMissingRelation(error)) throw new FootprintNotReadyError();
-  if (error) throw new Error(`讀取使用足跡失敗:${error.message}`);
+  if (error) throw new Error(`讀取使用足跡失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[])
     .map((r) => ({
       user_id: String(r.user_id),
@@ -400,7 +400,7 @@ export async function loadUserDays(userId: string, days: number): Promise<UserDa
     p_since: sinceIso(days),
   });
   if (isMissingRelation(error)) throw new FootprintNotReadyError();
-  if (error) throw new Error(`讀取每日足跡失敗:${error.message}`);
+  if (error) throw new Error(`讀取每日足跡失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     day: String(r.day),
     views: num(r.views),
@@ -415,7 +415,7 @@ export async function loadUserDays(userId: string, days: number): Promise<UserDa
 export async function loadBlockGroups(days: number): Promise<BlockGroup[]> {
   const { data, error } = await createServiceClient().rpc("monitor_block_groups", { p_since: sinceIso(days) });
   if (isMissingRelation(error)) throw new FootprintNotReadyError();
-  if (error) throw new Error(`讀取擋住訊息失敗:${error.message}`);
+  if (error) throw new Error(`讀取擋住訊息失敗：${error.message}`);
   return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     fingerprint: String(r.fingerprint),
     message: String(r.message ?? ""),
@@ -484,7 +484,7 @@ export async function loadUserEvents(userId: string, fromIso: string, toIso: str
   if (isMissingRelation(requests.error) || isMissingRelation(errors.error)) throw new MonitorNotReadyError();
   if (isMissingRelation(blocks.error) || isMissingRelation(feedback.error)) throw new FootprintNotReadyError();
   for (const r of [requests, errors, blocks, feedback]) {
-    if (r.error) throw new Error(`讀取足跡明細失敗:${r.error.message}`);
+    if (r.error) throw new Error(`讀取足跡明細失敗：${r.error.message}`);
   }
 
   const str = (v: unknown) => (typeof v === "string" && v ? v : null);
@@ -566,7 +566,7 @@ export async function loadFeedback(
     admin.from("feedback_reports").select("id", { count: "exact", head: true }).eq("status", s);
   const [rows, newCount, seenCount, doneCount] = await Promise.all([list, countOf("new"), countOf("seen"), countOf("done")]);
   if (isMissingRelation(rows.error)) throw new FootprintNotReadyError();
-  if (rows.error) throw new Error(`讀取問題回報失敗:${rows.error.message}`);
+  if (rows.error) throw new Error(`讀取問題回報失敗：${rows.error.message}`);
   return {
     rows: (rows.data ?? []) as FeedbackRow[],
     counts: { new: newCount.count ?? 0, seen: seenCount.count ?? 0, done: doneCount.count ?? 0 },

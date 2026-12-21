@@ -30,12 +30,12 @@ export default async function PayrollSettingsPage() {
       </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">薪資規則設定</h1>
       <p className="mb-5 text-sm text-muted-foreground">
-        每一組各自儲存。預設值照勞基法一例一休;改了就照改的算,不用改程式、不用重新部署。
+        每一組各自儲存。預設值照勞基法一例一休；改了就照改的算，不用改程式、不用重新部署。
       </p>
 
       <NextStepHint tone="muted" className="mb-6">
-        倍率是「時薪 × 倍率」。時薪 = 月薪 ÷ 30 ÷ 每日正常工時(日薪人員 = 日薪 ÷ 每日正常工時)。
-        遲到扣款預設關閉 — 裕民目前不扣,機制先留著。
+        倍率是「時薪 × 倍率」。時薪 = 月薪 ÷ 30 ÷ 每日正常工時（日薪人員 = 日薪 ÷ 每日正常工時）。
+        遲到扣款預設關閉 — 裕民目前不扣，機制先留著。
       </NextStepHint>
 
       <PayrollSettingsForm initial={settings} />

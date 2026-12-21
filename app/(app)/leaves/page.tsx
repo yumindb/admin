@@ -67,13 +67,13 @@ export default async function LeavesPage() {
           <p className="mt-1.5 text-base text-muted-foreground">
             {canCreate
               ? "送出後會自動依層級往上送簽。可隨時取消尚未完成的申請。"
-              : "下面是等您簽核的請假申請。"}
+              : "下面是等你簽核的請假申請。"}
           </p>
         </div>
         {canCreate && (
           <Link
             href="/leaves/new"
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-accent-hover bg-accent px-5 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97]"
+            className="inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-accent-hover bg-accent px-5 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97]"
           >
             <Plus className="size-5" strokeWidth={2.25} aria-hidden />
             <span>新請假</span>

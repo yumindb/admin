@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { tryGetActor } from "@/lib/auth/require-role";
 import type { Case, CaseWorkItem, DailyLog } from "@/lib/types";
 import {
+  COUNTED_LOG_STATUS_LIST,
   computeCaseProgress,
   daysSince,
   isCaseBehind,
@@ -52,7 +54,10 @@ export default async function CasesOverviewReportPage({
   if (!showAll) {
     caseQuery = caseQuery.in("status", ["active", "paused"]);
   }
-  const { data: allCases } = await caseQuery;
+  const [{ data: allCases }, limits] = await Promise.all([
+    caseQuery,
+    loadAlertThresholds(supabase),
+  ]);
   let cases = (allCases ?? []) as Case[];
   const hitLimit = cases.length >= CASE_HARD_LIMIT;
 
@@ -94,7 +99,7 @@ export default async function CasesOverviewReportPage({
         .from("daily_logs")
         .select("id, case_id, work_items, log_date, status")
         .in("case_id", caseIds)
-        .in("status", ["submitted", "approved", "rejected"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -144,7 +149,7 @@ export default async function CasesOverviewReportPage({
       progressPct,
       itemProgressPct: p?.itemPct ?? null,
       logCount: logCountByCase.get(c.id) ?? 0,
-      behind: isCaseBehind(stats),
+      behind: isCaseBehind(stats, limits.behind_gap_pp),
     };
   });
 
@@ -154,7 +159,7 @@ export default async function CasesOverviewReportPage({
       {hitLimit && (
         <div className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
-          （依開工日排序）。案件總數已超出，請通知開發者升級為真正的分頁。
+          （依開工日排序）。再多的請改用案件總覽的搜尋。
         </div>
       )}
       <div className="mb-4 flex items-center justify-end gap-3 text-sm">

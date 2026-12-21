@@ -135,7 +135,7 @@ export default async function PayrollHomePage() {
         <section className="mt-8">
           {tableMissing ? (
             <NextStepHint tone="warning" title="薪制資料表還沒建立">
-              migration-2.40 尚未在資料庫執行，先跟 Evelyn 說一聲。規則設定頁在那之前也只會顯示預設值。
+              資料庫還沒更新，先跟系統管理員說一聲。規則設定頁在那之前也只會顯示預設值。
             </NextStepHint>
           ) : (
             <PayOverview rows={rows} />
@@ -145,7 +145,7 @@ export default async function PayrollHomePage() {
 
       {!payrollAccess && (
         <NextStepHint tone="muted" className="mt-8">
-          規則與假日你可以改;薪資金額、月結要由核定人在人員管理頁把你的帳號勾成「可處理薪資」才看得到。
+          規則與假日你可以改；薪資金額、月結要由核定人在人員管理頁把你的帳號勾成「可處理薪資」才看得到。
         </NextStepHint>
       )}
     </div>
@@ -173,7 +173,7 @@ function StepCard({
     <>
       <div className="flex items-center justify-between">
         <span className="flex items-baseline gap-2">
-          <span className={`font-serif text-3xl font-semibold tabular-nums ${href ? "text-accent" : "text-faint"}`}>{step}</span>
+          <span className={`text-3xl font-semibold tabular-nums ${href ? "text-accent" : "text-faint"}`}>{step}</span>
           <span className="text-xs tracking-wider text-muted-foreground">{when}</span>
         </span>
         <span className={href ? "text-primary transition-colors group-hover:text-accent" : "text-faint"}>{icon}</span>

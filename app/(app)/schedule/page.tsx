@@ -138,7 +138,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 
       {tableMissing ? (
         <NextStepHint tone="warning" title="排班資料表還沒建立">
-          migration-2.41 尚未在資料庫執行,先跟 Evelyn 說一聲。
+          資料庫還沒更新，先跟系統管理員說一聲。
         </NextStepHint>
       ) : (
         <ScheduleGrid

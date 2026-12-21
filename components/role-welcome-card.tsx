@@ -96,7 +96,7 @@ const CARDS: Record<Role, CardDef> = {
     ],
   },
   owner: {
-    title: "老闆",
+    title: "核定人",
     color: BRAND.navy,
     line: "綠色不用管，黃色瞄一眼，紅色點進去。",
     items: [

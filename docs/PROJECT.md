@@ -134,6 +134,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/leaves` | 請假申請 + 簽核；工地主任可指定代理人（現場人員）代送施工日誌 |
 | `/messages` | 消息中心（簽核意見 / 退回原因 / 撤回核定；header 鈴鐺紅點進來）|
 | `/dashboard` | owner / office_staff 紅黃綠健康卡片 |
+| `/dashboard/reminders` | **提醒天數**（2026-12，只有 owner，從儀表板最下面進）：待核定／退回／停滯／到期／先不理的天數、落後門檻、強制退回與刪除的天數。存 `app_settings` 的 `alerts.thresholds`，schema 與預設在 `lib/alerts/settings.ts`；**新的提醒天數加在那裡，不要寫死** |
 | `/my-cases` | field_assistant / supervisor 的個人案件視角 |
 | `/reports/*` | 出勤、簽核延遲、未簽約、工項、案件總覽等報表 + xlsx 匯出 |
 | `/staff` | 帳號管理（office_staff / owner）；有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），跟薪資首頁「人員薪制」表的「設定／調整」是同一個視窗（`components/payroll/pay-modal.tsx`），老闆編輯助理時可勾「可處理薪資」 |

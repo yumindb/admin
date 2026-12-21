@@ -49,7 +49,7 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   site_supervisor: "工地主任",
   office_staff: "辦公室助理",
   reviewer: "審閱人",
-  owner: "老闆",
+  owner: "核定人",
 };
 
 /**

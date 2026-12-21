@@ -397,8 +397,8 @@ export function ExtraUnsignedSection({
       {deleteTarget && (
         <ConfirmDialog
           open
-          title={`刪除「${deleteTarget.name}」?`}
-          description="此動作無法復原。歷史日誌如有引用此工項,進度紀錄仍會保留。"
+          title={`刪除「${deleteTarget.name}」？`}
+          description="此動作無法復原。歷史日誌如有引用此工項，進度紀錄仍會保留。"
           confirmText="確認刪除"
           danger
           pending={isPending}

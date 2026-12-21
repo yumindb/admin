@@ -6,7 +6,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
-import { isOnRoster, rosterGroupOf } from "@/lib/payroll/attendance-days";
+import { isOnMonthRoster, rosterGroupOf } from "@/lib/payroll/attendance-days";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance";
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
@@ -52,13 +52,13 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   const sp = await searchParams;
   const today = todayLocalDate();
   const month = isMonthKey(sp.month) ? sp.month : today.slice(0, 7);
-  const { to } = monthRange(month);
+  const { from, to } = monthRange(month);
 
   const supabase = await createClient();
-  const [settings, monthLocked, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes] = await Promise.all([
+  const [settings, monthLocked, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
-    supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
+    supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -71,6 +71,15 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       .order("created_at")
       .limit(2000),
     supabase.from("employee_insurance").select("user_id, mode, insured_salary, dependents, fixed_amount, note").limit(2000),
+    // 停用的帳號這個月有出勤才列(月中離職);只看停用的人,資料量很小
+    supabase
+      .from("attendance_days")
+      .select("user_id, profiles!attendance_days_user_id_fkey!inner(is_active)")
+      .eq("profiles.is_active", false)
+      .gte("work_date", from)
+      .lte("work_date", to)
+      .or("days.gt.0,ot_hours.gt.0")
+      .limit(1000),
   ]);
 
   const tableMissing = !!(itemsRes.error || recurringRes.error || monthRes.error || insuranceRes.error);
@@ -80,14 +89,22 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
     (payByUser.get(p.user_id) ?? payByUser.set(p.user_id, []).get(p.user_id)!).push(p);
   }
 
+  const monthDataIds = new Set([...(workedRes.data ?? []), ...(monthRes.data ?? [])].map((r) => r.user_id as string));
+
   // 那個月最後一天生效的薪制(月中調薪的話,顯示調過的)
   const people: ItemsPerson[] = (profilesRes.data ?? [])
-    .filter((p) => isOnRoster({ id: p.id as string, role: p.role as string }, settings.roster))
+    .filter((p) =>
+      isOnMonthRoster(
+        { id: p.id as string, role: p.role as string, isActive: p.is_active !== false },
+        settings.roster,
+        monthDataIds.has(p.id as string),
+      ),
+    )
     .map((p) => {
       const pay = payProfileOn(payByUser.get(p.id as string) ?? [], to);
       return {
         id: p.id as string,
-        name: p.full_name as string,
+        name: p.is_active === false ? `${p.full_name as string}（已停用）` : (p.full_name as string),
         group: rosterGroupOf(p.role as string),
         pay: pay ? { type: pay.employment_type, amount: pay.amount } : null,
       };
@@ -137,7 +154,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
 
       {tableMissing && (
         <NextStepHint tone="warning" title="薪資項目的資料表還沒建立" className="mb-5">
-          migration-2.45 尚未在資料庫執行,現在看得到畫面但存不進去。先跟 Evelyn 說一聲。
+          資料庫還沒更新，現在看得到畫面但存不進去。先跟系統管理員說一聲。
         </NextStepHint>
       )}
 

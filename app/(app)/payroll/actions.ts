@@ -65,7 +65,7 @@ export async function savePayrollSettingAction(input: {
       const key = issue.path.map(String).join(".") || "_";
       (fieldErrors[key] ??= []).push(issue.message);
     }
-    return fail("有欄位填得不對,請檢查紅字", fieldErrors);
+    return fail("有欄位填得不對，請檢查紅字", fieldErrors);
   }
 
   const admin = createServiceClient();
@@ -73,13 +73,13 @@ export async function savePayrollSettingAction(input: {
     {
       key: PAYROLL_SETTING_KEYS[section],
       value: parsed.data,
-      description: `薪資規則:${PAYROLL_SECTION_LABEL[section]}(結構見 lib/payroll/settings.ts)`,
+      description: `薪資規則：${PAYROLL_SECTION_LABEL[section]}(結構見 lib/payroll/settings.ts)`,
       updated_by: actorId,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "key" },
   );
-  if (error) return fail("儲存失敗:" + error.message);
+  if (error) return fail("儲存失敗：" + error.message);
 
   revalidatePath("/payroll");
   revalidatePath("/payroll/settings");
@@ -122,7 +122,7 @@ export async function savePayProfileAction(
     .select("id, role")
     .eq("id", data.userId)
     .maybeSingle();
-  if (targetErr) return fail("讀取人員失敗:" + targetErr.message);
+  if (targetErr) return fail("讀取人員失敗：" + targetErr.message);
   if (!target) return fail("找不到這位人員");
 
   const { error } = await admin.from("employee_pay_profiles").insert({
@@ -135,9 +135,9 @@ export async function savePayProfileAction(
   });
   if (error) {
     if (error.code === "42P01" || error.code === "PGRST205") {
-      return fail("薪制資料表還沒建立(migration-2.40 尚未執行),請先跟 Evelyn 說");
+      return fail("薪制資料表還沒建立，請先跟系統管理員說");
     }
-    return fail("儲存失敗:" + error.message);
+    return fail("儲存失敗：" + error.message);
   }
 
   revalidatePath("/staff");
@@ -215,7 +215,7 @@ export async function saveHolidayAction(
     },
     { onConflict: "holiday_date" },
   );
-  if (error) return fail("儲存失敗:" + error.message);
+  if (error) return fail("儲存失敗：" + error.message);
 
   revalidatePath("/payroll/holidays");
   return { ok: true };
@@ -239,7 +239,7 @@ export async function deleteHolidayAction(input: {
     .from("holidays")
     .delete()
     .eq("holiday_date", parsed.data.date);
-  if (error) return fail("刪除失敗:" + error.message);
+  if (error) return fail("刪除失敗：" + error.message);
 
   revalidatePath("/payroll/holidays");
   return { ok: true };

@@ -254,15 +254,17 @@ export type CloseCheck = {
 /**
  * 結算前的檢查。today / monthEnd 都是 YYYY-MM-DD。
  *   擋:月份還沒過完、沒有人可以結、有人有出勤或加減項卻沒設薪制
- *   提醒:勞健保沒設定、日薪人員整月沒出勤、實領為負、月薪人員加班
+ *   提醒:帳號已停用但這個月要結、勞健保沒設定、日薪人員整月沒出勤、實領為負、月薪人員加班
  */
 export function checkBeforeClose(input: {
   today: string;
   monthEnd: string;
   slips: readonly Slip[];
   unpaid: readonly UnpaidPerson[];
+  /** 帳號已停用、但這個月有出勤或加減項的人(月中離職)*/
+  inactiveNames?: readonly string[];
 }): CloseCheck {
-  const { today, monthEnd, slips, unpaid } = input;
+  const { today, monthEnd, slips, unpaid, inactiveNames = [] } = input;
   const blockers: string[] = [];
   const warnings: string[] = [];
 
@@ -271,6 +273,10 @@ export function checkBeforeClose(input: {
   const missing = unpaid.filter((u) => u.hasData);
   if (missing.length > 0) {
     blockers.push(`${missing.map((u) => u.name).join("、")} 這個月有出勤或加減項，但還沒設定薪制（到薪資首頁的「人員薪制」設定）`);
+  }
+
+  if (inactiveNames.length > 0) {
+    warnings.push(`${inactiveNames.join("、")} 的帳號已停用，但這個月有出勤或加減項，所以照樣列入。月薪人員月中離職的話，底薪要用扣項調整`);
   }
 
   const names = (flag: SlipFlag) => slips.filter((s) => s.flags.includes(flag)).map((s) => s.name);

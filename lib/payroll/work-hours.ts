@@ -61,10 +61,10 @@ export type Anomaly = {
 };
 
 export const ANOMALY_LABEL: Record<AnomalyKind, string> = {
-  missing_out: "只有上班卡,沒有下班卡",
-  missing_in: "只有下班卡,沒有上班卡",
-  too_long: "上下班相隔超過 18 小時,當成漏卡",
-  absent: "有排班,沒打卡也沒請假",
+  missing_out: "只有上班卡，沒有下班卡",
+  missing_in: "只有下班卡，沒有上班卡",
+  too_long: "上下班相隔超過 18 小時，當成漏卡",
+  absent: "有排班，沒打卡也沒請假",
 };
 
 export type OtSegment = {
@@ -180,7 +180,7 @@ export function pairEvents(events: readonly WorkEvent[]): {
     anomalies.push({
       date: taipeiDate(s.inAt),
       kind: "missing_out",
-      detail: `${taipeiTime(s.inAt)} 上班,沒有下班卡`,
+      detail: `${taipeiTime(s.inAt)} 上班，沒有下班卡`,
     });
   };
 
@@ -195,7 +195,7 @@ export function pairEvents(events: readonly WorkEvent[]): {
       anomalies.push({
         date: taipeiDate(e.created_at),
         kind: "missing_in",
-        detail: `${taipeiTime(e.created_at)} 下班,沒有上班卡`,
+        detail: `${taipeiTime(e.created_at)} 下班，沒有上班卡`,
       });
       continue;
     }
@@ -206,7 +206,7 @@ export function pairEvents(events: readonly WorkEvent[]): {
       anomalies.push({
         date: taipeiDate(open.inAt),
         kind: "too_long",
-        detail: `${taipeiDate(open.inAt)} ${taipeiTime(open.inAt)} 上班到 ${taipeiDate(e.created_at)} ${taipeiTime(e.created_at)} 下班,相隔超過 18 小時`,
+        detail: `${taipeiDate(open.inAt)} ${taipeiTime(open.inAt)} 上班到 ${taipeiDate(e.created_at)} ${taipeiTime(e.created_at)} 下班，相隔超過 18 小時`,
       });
       open = null;
       continue;
@@ -358,7 +358,7 @@ export function computeWorkHours(input: WorkHoursInput): { days: DayResult[]; su
 
     const leave = leaveHoursOn(d, input.leaves, wr.daily_hours);
     const absent = !!scheduled && daySessions.length === 0 && !leave;
-    if (absent) dayAnomalies.push({ date: d, kind: "absent", detail: `排了 ${scheduled!.start}–${scheduled!.end},沒有打卡也沒有請假` });
+    if (absent) dayAnomalies.push({ date: d, kind: "absent", detail: `排了 ${scheduled!.start}–${scheduled!.end}，沒有打卡也沒有請假` });
 
     days.push({
       date: d,

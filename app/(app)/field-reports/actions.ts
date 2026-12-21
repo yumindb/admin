@@ -222,7 +222,7 @@ export async function archiveFieldReportAction(formData: FormData) {
     .maybeSingle();
   const role = profile?.role as UserRole | undefined;
   if (role !== "office_staff" && role !== "owner") {
-    return { ok: false, error: "只有辦公室助理或老闆可以封存回報" };
+    return { ok: false, error: "只有辦公室助理或核定人可以封存回報" };
   }
 
   const { error } = await supabase

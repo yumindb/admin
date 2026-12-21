@@ -5,7 +5,7 @@ import { fetchAllRows } from "@/lib/db/fetch-all";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatDateTW, startOfMonthTaipei, startOfTodayTaipei } from "@/lib/datetime";
 import {
-  BEHIND_GAP_PP,
+  COUNTED_LOG_STATUS_LIST,
   computeCaseProgress,
   daysSince,
   isCaseBehind,
@@ -14,6 +14,8 @@ import {
   type CaseStats,
 } from "@/lib/case-progress";
 import { normalizeLogPhotos } from "@/lib/daily-log";
+import { loadAlertThresholds } from "@/lib/alerts/settings";
+import { loadOnLeave, missingToday } from "@/lib/alerts/on-leave";
 import { AlertsSection, type AlertItem } from "./alerts-section";
 import type {
   Case,
@@ -27,7 +29,7 @@ import { links } from "@/lib/links";
 export const dynamic = "force-dynamic";
 
 /**
- * 老闆 Dashboard — 老闆視角測試的 P0 改動。
+ * 儀表板 — 核定人與辦公室助理的首頁。
  *
  * Phil 早上車上滑手機要看「全公司紅綠燈」,不是又一份待辦清單。
  * 四張卡:
@@ -48,13 +50,16 @@ export default async function DashboardPage() {
   // 台灣時間今天 0 點(setHours(0,0,0,0) 在 Vercel 上是台灣早上 8 點 —
   // 8 點前打卡的主任會被列成「今天還沒打卡」)
   const todayStart = startOfTodayTaipei();
+  const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
 
-  // 4 個獨立 query 並行
+  // 互不相依的 query 並行
   const [
     pendingApprovals,
     activeCases,
     todaysAttendance,
     activeSupervisors,
+    onLeave,
+    limits,
   ] = await Promise.all([
     // 1) 待核定 (owner 才有意義;office_staff 看自己的待審 audit stage)
     supabase
@@ -81,6 +86,9 @@ export default async function DashboardPage() {
       .select("id, full_name, role")
       .eq("is_active", true)
       .in("role", ["site_supervisor"]),
+    // 今天請假(已核准)的人不算「未打卡」
+    loadOnLeave(supabase, todayStart.toISOString(), tomorrowStart.toISOString()),
+    loadAlertThresholds(supabase),
   ]);
 
   // 1. 待核定統計
@@ -105,24 +113,24 @@ export default async function DashboardPage() {
     "id" | "code" | "name" | "started_at" | "expected_end" | "status"
   >[];
 
-  // 到期提醒:預計完工日(expected_end)已過 = 逾期;7 天內到 = 即將到期。
+  // 到期提醒:預計完工日(expected_end)已過 = 逾期;N 天內到 = 即將到期。天數在提醒設定。
   // 用台北時區的日期字串比對(expected_end 是 date 欄位,避免 UTC 差 8 小時的邊界)
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
-  const in7Key = new Date(now + 7 * 24 * 60 * 60 * 1000).toLocaleDateString("en-CA", {
+  const dueSoonKey = new Date(now + limits.due_soon_days * 24 * 60 * 60 * 1000).toLocaleDateString("en-CA", {
     timeZone: "Asia/Taipei",
   });
   const overdueCases = cases.filter((c) => c.expected_end && c.expected_end < todayKey);
   const dueSoonCases = cases.filter(
-    (c) => c.expected_end && c.expected_end >= todayKey && c.expected_end <= in7Key,
+    (c) => c.expected_end && c.expected_end >= todayKey && c.expected_end <= dueSoonKey,
   );
   // 落後判斷要比對「照工期該有的進度」,所以開工日 + 預定完工日都要有。
-  // 工期還沒走過 BEHIND_GAP_PP% 的案件不可能落後那麼多,先用日期篩掉,
+  // 工期還沒走過落後門檻的案件不可能落後那麼多,先用日期篩掉,
   // 免得為了算進度去撈一堆案件的工項與日誌。
   const candidateCases = cases.filter((c) => {
     const planned = plannedDaysBetween(c.started_at, c.expected_end);
     const elapsed = daysSince(c.started_at);
     if (planned === null || elapsed === null) return false;
-    return elapsed / planned > BEHIND_GAP_PP / 100;
+    return elapsed / planned > limits.behind_gap_pp / 100;
   });
 
   const behindCases: { id: string; code: string | null; name: string; pct: number }[] = [];
@@ -143,7 +151,7 @@ export default async function DashboardPage() {
           .from("daily_logs")
           .select("id, case_id, status, work_items, log_date")
           .in("case_id", oldCaseIds)
-          .in("status", ["submitted", "approved", "rejected"])
+          .in("status", COUNTED_LOG_STATUS_LIST)
           .order("id", { ascending: true })
           .range(from, to),
       ),
@@ -173,7 +181,7 @@ export default async function DashboardPage() {
         startedDaysAgo: daysSince(c.started_at),
         plannedDays: plannedDaysBetween(c.started_at, c.expected_end),
       };
-      if (isCaseBehind(stats) && progressPct !== null) {
+      if (isCaseBehind(stats, limits.behind_gap_pp) && progressPct !== null) {
         behindCases.push({
           id: c.id,
           code: c.code,
@@ -185,7 +193,7 @@ export default async function DashboardPage() {
   }
   behindCases.sort((a, b) => a.pct - b.pct);
 
-  // 3. 今日未打卡主任 = active supervisors − today 打卡過的
+  // 3. 今日未打卡主任 = active supervisors − today 打卡過的 − 今天請假的
   const supervisors = (activeSupervisors.data ?? []) as Array<{
     id: string;
     full_name: string;
@@ -194,7 +202,10 @@ export default async function DashboardPage() {
   const clockedInToday = new Set(
     (todaysAttendance.data ?? []).map((e) => e.user_id as string),
   );
-  const missingClockIn = supervisors.filter((s) => !clockedInToday.has(s.id));
+  const missingClockIn = missingToday(supervisors, clockedInToday, onLeave);
+  const supervisorsOnLeave = supervisors.filter(
+    (s) => onLeave.has(s.id) && !clockedInToday.has(s.id),
+  );
 
   // 4. 本月新增合約外 + 未簽約金額(更 actionable — 累計沒辦法看出趨勢)
   const monthStartIso = startOfMonthTaipei().toISOString();
@@ -225,13 +236,10 @@ export default async function DashboardPage() {
   }
   const monthExtraSum = contractSum + unsignedSum;
 
-  // 5.「需要您出手」異常偵測 — Phil 視角:不是每件都要簽,是要看「卡住的」
-  //   - 退回後超過 2 天還沒重送的日誌(supervisor 卡住沒處理)
-  //   - active 案件超過 5 天沒新日誌(可能停工 / 沒人管)
-  const twoDaysAgo = new Date();
-  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-  const fiveDaysAgo = new Date();
-  fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5);
+  // 5.「需要你出手」異常偵測 — Phil 視角:不是每件都要簽,是要看「卡住的」
+  //   - 退回後超過 N 天還沒重送的日誌(supervisor 卡住沒處理)
+  //   - active 案件超過 N 天沒新日誌(可能停工 / 沒人管)
+  const rejectedBefore = new Date(now - limits.rejected_days * 24 * 60 * 60 * 1000);
 
   const [{ data: stuckRejected }, { data: recentLogsByCase }] = await Promise.all([
     supabase
@@ -240,7 +248,7 @@ export default async function DashboardPage() {
         "id, case_id, log_date, updated_at, cases(name, code), profiles!daily_logs_supervisor_id_fkey(full_name)",
       )
       .eq("status", "rejected")
-      .lte("updated_at", twoDaysAgo.toISOString())
+      .lte("updated_at", rejectedBefore.toISOString())
       .order("updated_at", { ascending: true })
       .limit(20),
     // 抓所有 active 案件最近的日誌 — 之後用 client-side 算「最後一筆距今幾天」
@@ -280,7 +288,7 @@ export default async function DashboardPage() {
     const last = lastLogDateByCase.get(c.id);
     let daysSinceLog: number;
     if (!last) {
-      // 從未填過日誌:若 started_at > 5 天前才算 stale
+      // 從未填過日誌:從開工日起算
       if (!c.started_at) continue;
       daysSinceLog = Math.floor(
         (now - new Date(c.started_at).getTime()) / (24 * 60 * 60 * 1000),
@@ -290,7 +298,7 @@ export default async function DashboardPage() {
         (now - new Date(last).getTime()) / (24 * 60 * 60 * 1000),
       );
     }
-    if (daysSinceLog >= 5) {
+    if (daysSinceLog >= limits.stale_case_days) {
       staleCases.push({
         id: c.id,
         code: c.code,
@@ -349,41 +357,42 @@ export default async function DashboardPage() {
   const dismissedCount = alerts.length - visibleAlerts.length;
 
   const isOwner = actor.role === "owner";
-  const pendingPath = isOwner ? "/approvals" : "/approvals";
+  const pendingOverdue =
+    oldestPendingDays !== null && oldestPendingDays >= limits.pending_days;
 
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">
-          {isOwner ? "老闆儀表板" : "辦公室儀表板"}
+          {isOwner ? "儀表板" : "辦公室儀表板"}
         </h1>
         <p className="mt-1.5 text-base text-muted-foreground">
           全公司今天的紅綠燈，有紅燈再點進去處理
         </p>
       </div>
 
-      {/* 「需要您出手」異常 banner — Phil 視角:不是每件都要簽,而是要看
-          「真正卡住的」。退回後 ≥ 2 天 + 案件 ≥ 5 天沒日誌 兩種訊號合併。
-          每項可「先不理」(per-user、7 天後自動再提醒,見 alerts-section.tsx)。 */}
-      <AlertsSection alerts={visibleAlerts} dismissedCount={dismissedCount} />
+      {/* 「需要你出手」異常 banner — Phil 視角:不是每件都要簽,而是要看
+          「真正卡住的」。退回後沒重送 + 案件太久沒日誌 兩種訊號合併。
+          每項可「先不理」(per-user、過幾天自動再提醒,見 alerts-section.tsx)。 */}
+      <AlertsSection alerts={visibleAlerts} dismissedCount={dismissedCount} snoozeDays={limits.snooze_days} />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* 卡 1：待核定 / 待審 */}
         <DashCard
-          tone={pendingCount > 0 ? (oldestPendingDays !== null && oldestPendingDays >= 2 ? "red" : "amber") : "green"}
+          tone={pendingCount > 0 ? (pendingOverdue ? "red" : "amber") : "green"}
           title={isOwner ? "待核定" : "待審核"}
           value={pendingCount.toString()}
           unit="份"
           hint={
             pendingCount === 0
               ? "全部簽完，辛苦了"
-              : oldestPendingDays !== null && oldestPendingDays >= 2
+              : pendingOverdue
                 ? `最久等了 ${oldestPendingDays} 天，該處理了`
                 : oldestPendingDays !== null && oldestPendingDays >= 1
                   ? `最久等了 ${oldestPendingDays} 天`
                   : "今天剛送出的"
           }
-          cta={pendingCount > 0 ? { href: pendingPath, label: "跳去簽" } : undefined}
+          cta={pendingCount > 0 ? { href: "/approvals", label: "跳去簽" } : undefined}
         />
 
         {/* 卡 2：進度落後 */}
@@ -395,9 +404,9 @@ export default async function DashboardPage() {
           hint={
             behindCases.length === 0
               ? "沒有進度落後的案場"
-              : `比工期該有的進度落後 ${BEHIND_GAP_PP} 個百分點以上：${behindCases
+              : `比工期該有的進度落後 ${limits.behind_gap_pp} 個百分點以上：${behindCases
                   .slice(0, 3)
-                  .map((c) => `${c.code ?? ""}${c.code ? "｜" : ""}${c.name} (${c.pct}%)`)
+                  .map((c) => `${c.code ?? ""}${c.code ? "｜" : ""}${c.name}（${c.pct}%）`)
                   .join("、")}${behindCases.length > 3 ? "…" : ""}`
           }
           cta={
@@ -407,7 +416,7 @@ export default async function DashboardPage() {
           }
         />
 
-        {/* 卡 2.5：到期提醒 — expected_end 已過或 7 天內到 */}
+        {/* 卡 2.5：到期提醒 — expected_end 已過或快到了 */}
         <DashCard
           tone={overdueCases.length > 0 ? "red" : dueSoonCases.length > 0 ? "amber" : "green"}
           title="到期案件"
@@ -415,7 +424,7 @@ export default async function DashboardPage() {
           unit="個"
           hint={
             overdueCases.length === 0 && dueSoonCases.length === 0
-              ? "沒有逾期或 7 天內到期的案件"
+              ? `沒有逾期或 ${limits.due_soon_days} 天內到期的案件`
               : [
                   ...overdueCases
                     .slice(0, 3)
@@ -446,12 +455,17 @@ export default async function DashboardPage() {
           value={missingClockIn.length.toString()}
           unit={`/ ${supervisors.length}`}
           hint={
-            missingClockIn.length === 0
-              ? "所有主任都打卡了"
+            (missingClockIn.length === 0
+              ? supervisorsOnLeave.length > 0
+                ? "沒請假的主任都打卡了"
+                : "所有主任都打卡了"
               : missingClockIn
                   .slice(0, 5)
                   .map((s) => s.full_name)
-                  .join("、") + (missingClockIn.length > 5 ? "…" : "")
+                  .join("、") + (missingClockIn.length > 5 ? "…" : "")) +
+            (supervisorsOnLeave.length > 0
+              ? `（請假：${supervisorsOnLeave.map((s) => s.full_name).join("、")}）`
+              : "")
           }
           cta={
             supervisors.length > 0
@@ -479,9 +493,16 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <div className="mt-6 rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-        💡 提示：資料每次打開都重撈，不需要刷新。LINE 通知串接後，有事直接彈訊息給你。
-      </div>
+      {isOwner && (
+        <p className="mt-5 text-right text-sm">
+          <Link
+            href="/dashboard/reminders"
+            className="inline-flex min-h-11 items-center text-accent underline-offset-2 hover:underline"
+          >
+            調整提醒天數
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

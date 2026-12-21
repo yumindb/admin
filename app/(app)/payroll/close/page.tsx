@@ -96,7 +96,7 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
 
       {tablesMissing && (
         <NextStepHint tone="warning" title="月結的資料表還沒建立" className="mb-5">
-          migration-2.45／2.46 尚未在資料庫執行，現在只能看、不能鎖定。先跟 Evelyn 說一聲。
+          資料庫還沒更新，現在只能看、不能鎖定。先跟系統管理員說一聲。
         </NextStepHint>
       )}
 

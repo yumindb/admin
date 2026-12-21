@@ -29,7 +29,7 @@ async function requireManager() {
   const actor = await tryGetActor();
   if (!actor) return { ok: false as const, error: "未登入" };
   if (actor.role !== "office_staff" && actor.role !== "owner") {
-    return { ok: false as const, error: "只有辦公室助理或老闆可以管理人員" };
+    return { ok: false as const, error: "只有辦公室助理或核定人可以管理人員" };
   }
   return { ok: true as const, currentUserId: actor.id, role: actor.role };
 }
@@ -327,7 +327,7 @@ export async function toggleActiveAction(formData: FormData): Promise<StaffActio
   const next = formData.get("next") === "true";
   if (!userId) return { ok: false, error: "缺少使用者 ID" };
   if (userId === auth.currentUserId) {
-    return { ok: false, error: "無法停用您自己的帳號" };
+    return { ok: false, error: "無法停用你自己的帳號" };
   }
 
   const admin = createServiceClient();

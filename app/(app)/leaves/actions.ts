@@ -100,7 +100,7 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   ]);
 
   if (!canApplyLeave(me.role)) {
-    return { ok: false, error: "您的角色沒有可簽核的上層，無法送請假" };
+    return { ok: false, error: "你的角色沒有可簽核的上層，無法送請假" };
   }
 
   const raw = {
@@ -235,7 +235,7 @@ export async function approveLeaveAction(input: {
       me.id,
     )
   ) {
-    return { ok: false, error: "目前不是您的簽核關卡" };
+    return { ok: false, error: "目前不是你的簽核關卡" };
   }
 
   const { error: insErr } = await supabase.from("leave_approvals").insert({
@@ -317,7 +317,7 @@ export async function rejectLeaveAction(input: {
       me.id,
     )
   ) {
-    return { ok: false, error: "目前不是您的簽核關卡" };
+    return { ok: false, error: "目前不是你的簽核關卡" };
   }
 
   const { error: insErr } = await supabase.from("leave_approvals").insert({

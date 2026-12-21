@@ -89,9 +89,9 @@ export async function saveShiftTemplateAction(
     : await admin.from("shift_templates").insert({ ...row, created_by: auth.id });
   if (res.error) {
     if (res.error.code === "42P01" || res.error.code === "PGRST205") {
-      return fail("排班資料表還沒建立(migration-2.41 尚未執行),請先跟 Evelyn 說");
+      return fail("排班資料表還沒建立，請先跟系統管理員說");
     }
-    return fail("儲存失敗:" + res.error.message);
+    return fail("儲存失敗：" + res.error.message);
   }
   revalidateSchedule();
   return { ok: true };
@@ -111,7 +111,7 @@ export async function setShiftTemplateActiveAction(input: {
     .from("shift_templates")
     .update({ is_active: parsed.data.isActive })
     .eq("id", parsed.data.id);
-  if (error) return fail("儲存失敗:" + error.message);
+  if (error) return fail("儲存失敗：" + error.message);
   revalidateSchedule();
   return { ok: true };
 }
@@ -130,7 +130,7 @@ const DayEntrySchema = z
   .superRefine((v, ctx) => {
     if (v.shiftTemplateId) return;
     if (!v.startTime || !isValidTime(v.startTime) || !v.endTime || !isValidTime(v.endTime)) {
-      ctx.addIssue({ code: "custom", message: "自訂班要填起訖時間(HH:MM)", path: ["startTime"] });
+      ctx.addIssue({ code: "custom", message: "自訂班要填起訖時間（HH:MM）", path: ["startTime"] });
     }
   });
 
@@ -167,9 +167,9 @@ export async function setDayScheduleAction(
       .from("shift_templates")
       .select("id, is_active")
       .in("id", templateIds);
-    if (error) return fail("讀取班別失敗:" + error.message);
+    if (error) return fail("讀取班別失敗：" + error.message);
     const active = new Set((tpl ?? []).filter((t) => t.is_active).map((t) => t.id as string));
-    if (templateIds.some((id) => !active.has(id))) return fail("有班別已停用或不存在,請重新選");
+    if (templateIds.some((id) => !active.has(id))) return fail("有班別已停用或不存在，請重新選");
   }
 
   void noteActivity({ target: links.adminPerson(d.userId), detail: `${d.workDate} 的班` });
@@ -200,13 +200,13 @@ export async function setDayScheduleAction(
     .eq("work_date", d.workDate);
   if (del.error) {
     if (del.error.code === "42P01" || del.error.code === "PGRST205") {
-      return fail("排班資料表還沒建立(migration-2.41 尚未執行),請先跟 Evelyn 說");
+      return fail("排班資料表還沒建立，請先跟系統管理員說");
     }
-    return fail("儲存失敗:" + del.error.message);
+    return fail("儲存失敗：" + del.error.message);
   }
   if (rows.length > 0) {
     const ins = await admin.from("schedule_entries").insert(rows);
-    if (ins.error) return fail("儲存失敗:" + ins.error.message);
+    if (ins.error) return fail("儲存失敗：" + ins.error.message);
   }
 
   revalidateSchedule();
@@ -244,7 +244,7 @@ export async function fillWeekScheduleAction(
     .select("id, is_active")
     .eq("id", d.shiftTemplateId)
     .maybeSingle();
-  if (tplErr) return fail("讀取班別失敗:" + tplErr.message);
+  if (tplErr) return fail("讀取班別失敗：" + tplErr.message);
   if (!tpl || !tpl.is_active) return fail("班別已停用或不存在");
 
   const dates = weekDates(d.weekStart).filter((_, i) => d.weekdays.includes(i + 1));
@@ -261,7 +261,7 @@ export async function fillWeekScheduleAction(
       .in("user_id", d.userIds)
       .in("off_date", dates),
   ]);
-  if (exErr) return fail("讀取班表失敗:" + exErr.message);
+  if (exErr) return fail("讀取班表失敗：" + exErr.message);
   const taken = new Set((existing ?? []).map((e) => `${e.user_id}|${e.work_date}`));
   for (const r of dayOffRes.data ?? []) taken.add(`${r.user_id}|${r.off_date}`);
 
@@ -279,7 +279,7 @@ export async function fillWeekScheduleAction(
   }
   if (rows.length > 0) {
     const ins = await admin.from("schedule_entries").insert(rows);
-    if (ins.error) return fail("儲存失敗:" + ins.error.message);
+    if (ins.error) return fail("儲存失敗：" + ins.error.message);
   }
   revalidateSchedule();
   return { ok: true, inserted: rows.length };
@@ -309,8 +309,8 @@ export async function copyWeekScheduleAction(
     .from("schedule_entries")
     .select("user_id, work_date, shift_template_id, start_time, end_time, case_id, note")
     .in("work_date", fromDates);
-  if (srcErr) return fail("讀取來源週失敗:" + srcErr.message);
-  if (!source || source.length === 0) return fail("來源週沒有任何排班,沒東西可複製");
+  if (srcErr) return fail("讀取來源週失敗：" + srcErr.message);
+  if (!source || source.length === 0) return fail("來源週沒有任何排班，沒東西可複製");
 
   const userIds = Array.from(new Set(source.map((e) => e.user_id as string)));
   const offset = Math.round(
@@ -323,7 +323,7 @@ export async function copyWeekScheduleAction(
     .delete()
     .in("user_id", userIds)
     .in("work_date", weekDates(toWeekStart));
-  if (del.error) return fail("清目標週失敗:" + del.error.message);
+  if (del.error) return fail("清目標週失敗：" + del.error.message);
 
   const rows = source.map((e) => ({
     user_id: e.user_id as string,
@@ -336,7 +336,7 @@ export async function copyWeekScheduleAction(
     created_by: auth.id,
   }));
   const ins = await admin.from("schedule_entries").insert(rows);
-  if (ins.error) return fail("寫入目標週失敗:" + ins.error.message);
+  if (ins.error) return fail("寫入目標週失敗：" + ins.error.message);
 
   revalidateSchedule();
   return { ok: true, copied: rows.length, users: userIds.length };
