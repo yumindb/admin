@@ -1,5 +1,6 @@
 import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
@@ -55,6 +56,12 @@ import type {
 } from "@/lib/types";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { links } from "@/lib/links";
+import { hasPerm } from "@/lib/perms/server";
+import { FINANCE_PERM } from "@/lib/finance/config";
+import {
+  CaseVendorPayments,
+  CaseVendorPaymentsFallback,
+} from "@/components/case-vendor-payments";
 
 type LegacyExtraRow = DailyLogExtraItem & {
   log_id: string;
@@ -207,6 +214,8 @@ export default async function CaseDetailPage({
     actor?.role === "office_staff" || actor?.role === "owner";
   // 跟 /logs/new 的檢查一致:主任與核定人才能直接寫
   const canWriteLog = actor?.role === "site_supervisor" || actor?.role === "owner";
+  // 「付款給廠商」只給有財務系統權限的人(權限是 layout 同一個 request 算過的,這裡不多查)
+  const showVendorPay = await hasPerm(actor, FINANCE_PERM);
   // 打卡功能關掉時,有以前的紀錄才顯示「工地出勤」
   const showAttendance = timelineEvents.length > 0 || (await loadPunchEnabled());
   const items = (workItems ?? []) as CaseWorkItem[];
@@ -698,6 +707,7 @@ export default async function CaseDetailPage({
           { id: "sec-photos", label: "照片", count: timelinePhotos.length },
           { id: "sec-extra-contracts", label: "追加合約", count: contractsForUI.length },
           { id: "sec-unsigned", label: "未簽約", count: unsignedItems.length },
+          ...(showVendorPay ? [{ id: "sec-vendor-pay", label: "付款給廠商" }] : []),
         ]}
       />
 
@@ -830,6 +840,15 @@ export default async function CaseDetailPage({
           caseId={c.id}
           editable={canEditWorkItems}
         />
+      )}
+
+      {/* 付款給廠商 — 財務系統的廠商請款合計(只有有財務權限的人;元件自己再驗一次) */}
+      {showVendorPay && (
+        <div id="sec-vendor-pay" className="scroll-mt-16">
+          <Suspense fallback={<CaseVendorPaymentsFallback />}>
+            <CaseVendorPayments caseName={c.name} />
+          </Suspense>
+        </div>
       )}
 
       {/* 舊資料相容：來自舊日誌的 jsonb 合約外/未簽約清單，只在還有舊資料時顯示 */}
