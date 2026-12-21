@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -90,6 +91,7 @@ export async function saveDayAttendanceAction(
     if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗:" + error.message };
   }
 
+  void noteActivity({ detail: `${date} 的點名，${entries.length} 人` });
   revalidatePath("/payroll/attendance");
   revalidatePath("/payroll/close");
   return { ok: true, saved: entries.length };

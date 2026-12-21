@@ -134,8 +134,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
   ],
   // 財務系統第 1 步:Phil 的財務系統原樣接進來,整套在一頁裡(裡面有它自己的分頁)
   finance: [{ path: "/finance" }],
-  // 只有系統管理者名單上的帳號看得到;監控的幾頁在頁面裡自己有分頁
-  system: [{ path: "/system" }],
+  // 管理員後台:核定人與系統管理者;系統監控:只有系統管理者名單。兩個都在頁面裡自己有分頁
+  system: [{ path: "/admin" }, { path: "/system" }],
 };
 
 type MobileSlot = Slot & { label: string; icon: IconName };

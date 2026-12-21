@@ -3,6 +3,7 @@
 import { normalizeCrew } from "@/lib/logs/crew";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -504,6 +505,11 @@ export async function saveLogAction(payload: SaveLogPayload) {
     if (error || !data) return { ok: false, error: "建立失敗：" + error?.message };
     logId = data.id;
   }
+
+  void noteActivity({
+    target: logId ? links.log(logId) : null,
+    detail: payload.intent === "submit" ? "送出" : "存草稿",
+  });
 
   // ⚠ Phase 2.3 起取消 auto-pass。三關都要對應角色的人手動點通過。
   // Phase 2.5:送出時填表人也要簽名 → 寫一筆 stage='fill' 的 log_approvals 紀錄,

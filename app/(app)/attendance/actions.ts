@@ -6,6 +6,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
 import { evaluateGeofence } from "@/lib/geo";
+import { links } from "@/lib/links";
+import { noteActivity } from "@/lib/monitor/server";
 import { accountMismatch } from "@/lib/offline-account";
 
 const ClockSchema = z.object({
@@ -120,6 +122,10 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
     return { ok: false, error: "打卡寫入失敗：" + (error?.message ?? "未知錯誤") };
   }
 
+  void noteActivity({
+    target: data.case_id ? links.case(data.case_id) : null,
+    detail: data.event_type === "clock_in" ? "上班" : "下班",
+  });
   revalidatePath("/attendance");
   return {
     ok: true,

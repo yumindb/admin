@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { links } from "@/lib/links";
+import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -169,6 +171,8 @@ export async function setDayScheduleAction(
     const active = new Set((tpl ?? []).filter((t) => t.is_active).map((t) => t.id as string));
     if (templateIds.some((id) => !active.has(id))) return fail("有班別已停用或不存在,請重新選");
   }
+
+  void noteActivity({ target: links.adminPerson(d.userId), detail: `${d.workDate} 的班` });
 
   const seen = new Set<string>();
   const rows = d.entries

@@ -119,6 +119,8 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
 
   const opens = (page: ResolvedPage): boolean => {
     if (!input.perms.has(page.perm)) return false;
+    // 沒有任何角色的頁 = 只給系統管理者名單(例:網站動態)
+    if (page.roles.length === 0) return page.systemAdmin && input.systemAdmin;
     if (permDef(page.perm)?.wired) return true;
     return role !== null && pageOpensFor(page, role, input.systemAdmin);
   };
@@ -154,8 +156,8 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
       continue;
     }
 
-    // 只給系統管理者的、選單上不公開的:沒有的人不顯示
-    if (m.systemAdmin === "only" || m.nav === false) continue;
+    // 跟系統管理者名單有關的(系統監控、管理員後台)、選單上不公開的:沒有的人不顯示
+    if (m.systemAdmin || m.nav === false) continue;
     // 要個人開通的功能:只有「開得給他」的角色才看得到上鎖的卡片(之後在這張卡片上申請開通)
     const own = permDef(modPerm(m.key));
     if (own?.wired && !(role !== null && own.grant?.to.includes(role))) continue;

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { evaluateGeofence } from "@/lib/geo";
@@ -101,6 +102,7 @@ export async function createFieldReportAction(payload: ReportPayload) {
 
   // LINE 通知辦公室助理有新回報(不阻塞、失敗不影響回報)
   const newReportId = data.id as string;
+  void noteActivity({ target: links.fieldReport(newReportId) });
   after(async () => {
     const { notifyFieldReportCreated } = await import(
       "@/lib/notifications/events"

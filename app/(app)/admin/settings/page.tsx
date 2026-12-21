@@ -1,0 +1,24 @@
+import { AdminHeader, LinkList, openLinks, requireAdminConsole, type LinkItem } from "../admin-ui";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * /admin/settings — 全公司共用的設定集中在這裡找。設定本身留在各功能的頁面(只有一個地方改)。
+ * 新的設定頁做好之後在這裡加一行;lib/modules.ts 還沒登記的頁不會出現。
+ */
+const SETTINGS: LinkItem[] = [
+  { path: "/dashboard/reminders", title: "提醒天數", desc: "日誌、退件、案件幾天沒處理要提醒，進度落後多少算落後" },
+  { path: "/payroll/settings", title: "薪資規則", desc: "月薪換算、加班倍率、結算週期" },
+  { path: "/payroll/holidays", title: "假日行事曆", desc: "國定假日與補班日" },
+  { path: "/schedule/templates", title: "班別範本", desc: "排班用的上下班時間" },
+];
+
+export default async function AdminSettingsPage() {
+  const { actor, systemAdmin } = await requireAdminConsole();
+  return (
+    <div className="mx-auto max-w-6xl">
+      <AdminHeader active="settings" systemAdmin={systemAdmin} />
+      <LinkList items={openLinks(SETTINGS, actor, systemAdmin)} />
+    </div>
+  );
+}

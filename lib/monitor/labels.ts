@@ -43,6 +43,12 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/reports/logins": "登入紀錄",
   "/reports/audit": "操作紀錄（資料異動）",
   "/reports/regen-pdfs": "PDF 批次重產",
+  "/admin": "管理員後台",
+  "/admin/people/[id]": "某個人的權限",
+  "/admin/roles": "角色權限",
+  "/admin/activity": "網站動態",
+  "/admin/settings": "後台設定",
+  "/admin/records": "後台紀錄",
   "/system": "系統監控",
   "/system/usage": "常用操作",
   "/system/slow": "慢請求",
@@ -172,6 +178,9 @@ export const ACTION_LABELS: Record<string, string> = {
   saveRoadmapRankingAction: "儲存功能排序",
   reopenPayMonthAction: "重新開啟月結",
   exportPayMonthXlsxAction: "下載薪資 Excel",
+  // 管理員後台
+  setPersonPermAction: "調整個人權限",
+  exportActivityXlsxAction: "下載網站動態 Excel",
   // 測試站回報 / 系統監控
   submitFeedbackAction: "送出問題回報",
   loadChangelogAction: "看版次紀錄",

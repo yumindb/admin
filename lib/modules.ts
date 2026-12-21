@@ -489,6 +489,25 @@ export const MODULES: readonly ModuleDef[] = [
     note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
   },
   {
+    key: "admin",
+    title: "管理員後台",
+    icon: "ShieldCheck",
+    path: "/admin",
+    desc: "人員權限、系統設定與各種紀錄集中在這裡：看每個人能用哪些功能、單獨開通或關閉。",
+    zone: "system",
+    roles: [OWNER],
+    // 系統管理者不是核定人時看得到,但不能改權限(lib/perms/rules.ts)
+    systemAdmin: "also",
+    pages: [
+      { path: "/admin/people/[id]", title: "某個人的權限" },
+      { path: "/admin/roles", title: "角色權限" },
+      // roles: [] + 系統管理者 = 只有系統管理者名單看得到(跟使用足跡同一批人)
+      { path: "/admin/activity", title: "網站動態", roles: [] },
+      { path: "/admin/settings", title: "設定" },
+      { path: "/admin/records", title: "紀錄" },
+    ],
+  },
+  {
     key: "roadmap",
     title: "預計時程",
     icon: "Milestone",

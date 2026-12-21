@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { links } from "@/lib/links";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -110,6 +112,7 @@ export async function createStaffAction(
     return { ok: false, error: msg };
   }
 
+  void noteActivity({ target: links.adminPerson(created.data.user.id) });
   // handle_new_user trigger 已寫入 profiles。再覆寫一次以確保 role/full_name/phone 落地。
   const upd = await admin
     .from("profiles")
@@ -240,6 +243,7 @@ export async function resetPasswordAction(
   const userId = String(formData.get("user_id") ?? "");
   const password = String(formData.get("password") ?? "");
   if (!userId) return { ok: false, error: "缺少使用者 ID" };
+  void noteActivity({ target: links.adminPerson(userId) });
   if (password.length < 6) {
     return { ok: false, fieldErrors: { password: ["密碼至少 6 碼"] } };
   }

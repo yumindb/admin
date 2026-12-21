@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -175,6 +176,7 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
 
   // LINE 通知第一關簽核角色(不阻塞、失敗不影響請假)
   const newRequestId = data.id as string;
+  void noteActivity({ target: links.leave(newRequestId) });
   after(async () => {
     const { notifyLeaveSubmitted } = await import("@/lib/notifications/events");
     await notifyLeaveSubmitted(newRequestId);

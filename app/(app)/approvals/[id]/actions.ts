@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
@@ -474,6 +475,10 @@ export async function batchApproveAction(payload: {
     }
   });
   await Promise.all(workers);
+
+  void noteActivity({
+    detail: `${okList.length} 份${failed.length > 0 ? `，另外 ${failed.length} 份沒簽成` : ""}`,
+  });
 
   // 批簽彙總通知:一批只送一則(而不是 N 則),省官方帳號訊息額度。
   //   office_staff 批審核 → 通知核定人「N 份待核定」
