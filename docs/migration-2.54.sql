@@ -14,7 +14,7 @@
 -- 影響:
 --   - 停用帳號不再等於離職;離職看 employees.is_active。
 --   - 刪掉帳號不會再連帶刪掉出勤與薪資(以前是 cascade)。
---   - 姓名、電話、公司兩邊改一邊就好(trigger 同步);角色與職務各自獨立,不同步。
+--   - 姓名、電話兩邊改一邊就好(trigger 同步);角色與職務各自獨立,不同步。
 --
 -- 跑法:Supabase SQL Editor 貼上執行,或 MCP apply_migration。冪等。需先跑 2.41、2.46、2.48、2.53。
 -- **要先跑這支再部署程式**:沒有 employees 表,人員管理、點名、排班、薪資的名單會是空的。
@@ -159,7 +159,8 @@ end $$;
 revoke execute on function public.guard_closed_pay_month() from public, anon, authenticated;
 
 -- --------------------------------------------------------------------------
--- 5. 姓名、電話、公司兩邊同步(值不一樣才寫,所以不會互相觸發個沒完)
+-- 5. 姓名、電話兩邊同步;公司只從員工帶到帳號(帳號那邊沒有公司可以填,而且 profiles.company 有預設值、不能是空的)
+--    值不一樣才寫,所以不會互相觸發個沒完
 -- --------------------------------------------------------------------------
 create or replace function public.sync_profile_to_employee()
 returns trigger
@@ -170,11 +171,10 @@ as $$
 begin
   update public.employees e
      set full_name = coalesce(nullif(btrim(new.full_name), ''), e.full_name),
-         phone = new.phone,
-         company = new.company
+         phone = new.phone
    where e.id = new.id
-     and (e.full_name, e.phone, e.company) is distinct from
-         (coalesce(nullif(btrim(new.full_name), ''), e.full_name), new.phone, new.company);
+     and (e.full_name, e.phone) is distinct from
+         (coalesce(nullif(btrim(new.full_name), ''), e.full_name), new.phone);
   return null;
 end $$;
 revoke execute on function public.sync_profile_to_employee() from public, anon, authenticated;
@@ -187,16 +187,17 @@ set search_path = ''
 as $$
 begin
   update public.profiles p
-     set full_name = new.full_name, phone = new.phone, company = new.company
+     set full_name = new.full_name, phone = new.phone, company = coalesce(new.company, p.company)
    where p.id = new.id
-     and (p.full_name, p.phone, p.company) is distinct from (new.full_name, new.phone, new.company);
+     and (p.full_name, p.phone, p.company) is distinct from
+         (new.full_name, new.phone, coalesce(new.company, p.company));
   return null;
 end $$;
 revoke execute on function public.sync_employee_to_profile() from public, anon, authenticated;
 
 drop trigger if exists trg_profiles_sync_employee on public.profiles;
 create trigger trg_profiles_sync_employee
-  after update of full_name, phone, company on public.profiles
+  after update of full_name, phone on public.profiles
   for each row execute function public.sync_profile_to_employee();
 
 drop trigger if exists trg_employees_sync_profile on public.employees;

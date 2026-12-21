@@ -109,13 +109,15 @@ export async function createStaffAction(
 
   const admin = createServiceClient();
   const existing = data.employee !== "new" && data.employee !== "none" ? data.employee : null;
+  let company: string | null = null;
   if (existing) {
     const [emp, acc] = await Promise.all([
-      admin.from("employees").select("id").eq("id", existing).maybeSingle(),
+      admin.from("employees").select("id, company").eq("id", existing).maybeSingle(),
       admin.from("profiles").select("id").eq("id", existing).maybeSingle(),
     ]);
     if (emp.error || !emp.data) return { ok: false, error: "找不到這位員工，請重新整理頁面" };
     if (acc.error || acc.data) return { ok: false, error: "這位員工已經有帳號了，請重新整理頁面" };
+    company = (emp.data.company as string | null) ?? null;
   }
   const created = await admin.auth.admin.createUser({
     // 幫已經有的員工開帳號:帳號直接用員工的 id,出勤與薪資就對得上(lib/staff/employees.ts)
@@ -142,8 +144,12 @@ export async function createStaffAction(
       role: data.role,
       phone: data.phone || null,
       is_active: true,
+      // 沒有就留資料庫的預設值
+      ...(company ? { company } : {}),
     })
-    .eq("id", created.data.user.id);
+    .eq("id", created.data.user.id)
+    .select("company")
+    .maybeSingle();
   if (upd.error) {
     return { ok: false, error: "帳號已建立但 profile 寫入失敗：" + upd.error.message };
   }
@@ -153,6 +159,7 @@ export async function createStaffAction(
       full_name: data.full_name,
       role: isJobRole(data.role) ? data.role : "office_staff",
       phone: data.phone || null,
+      company: (upd.data?.company as string | null) ?? null,
     });
     if (emp.error) {
       revalidateAccounts();

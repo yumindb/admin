@@ -437,7 +437,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - 幫已經有的員工開帳號：帳號直接用員工的 id 建。連到既有帳號、解除連結：`relink_employee()` 換 id，名下資料一起跟過去。
   員工名下已經有薪資資料時，只有看得到薪資的人可以連（連了對方就看得到薪資單，`linkBlock()`）。
 - **停用帳號 ≠ 離職**：能不能登入看 `profiles.is_active`；點名、排班、薪資、今日上工的名單看 `employees.is_active`。標離職時可以順便停用帳號。
-- 角色分開：`profiles.role` 決定能用什麼功能；`employees.role` 是職務，決定點名表排在哪一組。姓名、電話、公司兩邊用 trigger 同步。
+- 角色分開：`profiles.role` 決定能用什麼功能；`employees.role` 是職務，決定點名表排在哪一組。姓名、電話兩邊用 trigger 同步；公司只在人員管理改，帶到帳號。
 - **寫新的人事功能時，名單一律從 `employees` 撈**，不要用 `profiles`；打卡與請假要登入才能做，維持看 `profiles`。
 
 ### 使用足跡與問題回報（2026-12-07，migration-2.47）
