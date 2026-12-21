@@ -227,7 +227,7 @@ export function CloseBoard({
       {/* 每個人 */}
       {slips.length === 0 ? (
         <div className="rounded-md border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
-          這個月沒有可以算的人。先到薪資首頁的「人員薪制」幫每個人設定（日薪或月薪）。
+          這個月沒有可以算的人。先到<Link href="/staff?show=no-pay" className="text-primary underline underline-offset-4 hover:text-accent">人員管理</Link>幫每個人設定日薪或月薪。
         </div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-border bg-card">

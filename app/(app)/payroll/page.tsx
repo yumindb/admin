@@ -5,19 +5,16 @@ import { tryGetActor } from "@/lib/auth/require-role";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { createClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
-import type { PayProfile } from "@/lib/payroll/pay-profiles";
-import type { UserRole } from "@/lib/types";
 import { NextStepHint } from "@/components/next-step-hint";
-import { PayOverview, type PayOverviewRow } from "./pay-overview";
 
 export const dynamic = "force-dynamic";
 
 /**
- * /payroll 入口:規則設定、假日行事曆、人員薪制總覽。
+ * /payroll 入口:每月三步驟、規則設定、假日行事曆。
  * 每月三步驟:出勤登記(D1)→ 加減項與勞健保(D2)→ 月結(D3)。員工薪資單(D4)還沒做。
  *
- * 人員薪制直接在這頁設定(PayOverview → PayModal,跟人員管理同一個視窗)。
- * 進得來的人:office_staff / owner。薪制金額那段只給 hasPayrollAccess 的人。
+ * 每個人的薪制在人員管理(/staff)設定,這裡只有連結和「還有幾位沒設定」。
+ * 進得來的人:office_staff / owner。薪制那一列只給 hasPayrollAccess 的人。
  */
 export default async function PayrollHomePage() {
   const actor = await tryGetActor();
@@ -27,35 +24,17 @@ export default async function PayrollHomePage() {
   const [payrollAccess, punchOn] = await Promise.all([hasPayrollAccess(actor), loadPunchEnabled()]);
   const supabase = await createClient();
 
-  let rows: PayOverviewRow[] = [];
-  let tableMissing = false;
-
+  // 在職員工裡還有幾位沒設薪制;讀不到就不寫人數
+  let unset: number | null = null;
   if (payrollAccess) {
     const [employeesRes, payRes] = await Promise.all([
-      supabase
-        .from("employees")
-        .select("id, full_name, role, company")
-        .eq("is_active", true)
-        .order("role")
-        .order("full_name"),
-      supabase
-        .from("employee_pay_profiles")
-        .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
+      supabase.from("employees").select("id").eq("is_active", true),
+      supabase.from("employee_pay_profiles").select("user_id"),
     ]);
-    if (payRes.error || employeesRes.error) {
-      tableMissing = true;
+    if (employeesRes.data && payRes.data) {
+      const paid = new Set(payRes.data.map((p) => p.user_id as string));
+      unset = employeesRes.data.filter((e) => !paid.has(e.id as string)).length;
     }
-    const byUser = new Map<string, PayProfile[]>();
-    for (const p of (payRes.data ?? []) as PayProfile[]) {
-      (byUser.get(p.user_id) ?? byUser.set(p.user_id, []).get(p.user_id)!).push(p);
-    }
-    rows = (employeesRes.data ?? []).map((p) => ({
-      id: p.id as string,
-      full_name: p.full_name as string,
-      role: p.role as UserRole,
-      company: p.company as string | null,
-      history: byUser.get(p.id as string) ?? [],
-    }));
   }
 
   return (
@@ -100,13 +79,12 @@ export default async function PayrollHomePage() {
       <section className="mt-10">
         <h2 className="mb-3 text-sm font-semibold tracking-wider text-primary">設定</h2>
         <div className="divide-y divide-divider overflow-hidden rounded-md border border-border bg-card">
-          {/* 看得到金額的人直接用下面的「人員薪制」表,這裡不重複放 */}
-          {!payrollAccess && (
+          {payrollAccess && (
             <SettingRow
-              href="/staff"
+              href={unset ? "/staff?show=no-pay" : "/staff"}
               icon={<Users className="size-4" strokeWidth={1.75} />}
               title="人員薪制"
-              description="每個人的月薪或日薪。要核定人授權「可處理薪資」才看得到金額"
+              description={unset ? `還有 ${unset} 位沒設定，到人員管理填月薪或日薪` : "每個人的月薪或日薪，在人員管理設定"}
             />
           )}
           <SettingRow
@@ -134,19 +112,6 @@ export default async function PayrollHomePage() {
           <span className="ml-1.5">（算薪水用每日點名，這裡只供參考）</span>
         </p>
       </section>
-
-
-      {payrollAccess && (
-        <section className="mt-8">
-          {tableMissing ? (
-            <NextStepHint tone="warning" title="薪制資料表還沒建立">
-              資料庫還沒更新，先跟系統管理員說一聲。規則設定頁在那之前也只會顯示預設值。
-            </NextStepHint>
-          ) : (
-            <PayOverview rows={rows} />
-          )}
-        </section>
-      )}
 
       {!payrollAccess && (
         <NextStepHint tone="muted" className="mt-8">
