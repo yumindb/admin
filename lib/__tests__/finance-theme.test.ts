@@ -90,6 +90,10 @@ describe("財務系統的樣式(送出 index.html 時加上去)", () => {
     expect([...vars].sort()).toEqual([...themed].sort());
   });
 
+  it("主要內容區的區塊之間有留白(他的 <main> 沒設,數字卡跟面板會貼在一起)", () => {
+    expect(financeThemeCss()).toMatch(/#main>\*\+\*\{margin-top:16px\}/);
+  });
+
   it("樣式裡的色碼都是裕民的(brand-colors.ts 或 globals.css 有的)", () => {
     const globals = readFileSync(join(process.cwd(), "app/globals.css"), "utf8").toLowerCase();
     const known = new Set(Object.values(BRAND).map((c) => c.toLowerCase()));

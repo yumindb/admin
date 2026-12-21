@@ -34,6 +34,9 @@ const SOFT = {
 
 const FONT = '"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
 
+/** 區塊之間的留白(px):跟他 .wrap 自己的 gap 同一個數字,整頁上下一致 */
+const BLOCK_GAP = 16;
+
 /** 加在他的 style.css 後面的樣式 */
 export function financeThemeCss(): string {
   const E = `.${FINANCE_EMBED_CLASS}`;
@@ -56,6 +59,10 @@ export function financeThemeCss(): string {
     `.scroll thead th{background:${BRAND.surface}}`,
     `.note{background:${SOFT.card};color:${BRAND.ink};border:1px solid ${BRAND.border};border-left:3px solid ${BRAND.warning};border-radius:6px}`,
     `.note.err{background:${SOFT.card};color:${SOFT.dangerStrong};border-left-color:${BRAND.danger}}`,
+    // 區塊之間留白:他的 <main> 沒有設間距,數字卡、面板、提示框一個貼一個。
+    // 用 margin 不用 flex gap — 他有幾個提示框自己寫了 margin,用 margin 會跟它併成一個、不會疊加。
+    // 面板裡面他自己有留(8～13px),不動。
+    `#main>*+*{margin-top:${BLOCK_GAP}px}`,
     // 計價單是「紙本表單」的樣子,標題留著明體
     `.vch .ttl{font-family:"Noto Serif TC","PMingLiU",serif}`,
     // 3. 嵌在網站裡:分頁在外面那一排,這裡的分頁列與大標題收起來;左右留白跟網站的內容區對齊
