@@ -683,7 +683,8 @@ function StaffTableRow({
   return (
     <tr
       className={`group transition-colors hover:bg-background/40 ${
-        staff.is_active ? "" : "opacity-60"
+        // 操作欄蓋在別的欄位上面,不能半透明,所以只淡化其他格
+        staff.is_active ? "" : "[&>td:not(:last-child)]:opacity-60"
       }`}
     >
       <td className="px-3 py-3">
@@ -743,7 +744,7 @@ function StaffTableRow({
       {canManage && (
         // 操作欄固定在右邊:表格比畫面寬的時候,按鈕不會被切掉(手機照舊左右滑)
         <td className="border-border bg-card px-3 py-3 group-hover:bg-background md:sticky md:right-0 md:border-l">
-          <div className="flex items-center justify-end gap-1">
+          <div className="flex items-center justify-end gap-1 md:max-xl:ml-auto md:max-xl:w-[13rem] md:max-xl:flex-wrap md:max-xl:justify-start">
             <button
               type="button"
               onClick={onEdit}

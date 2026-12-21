@@ -406,7 +406,7 @@ export default async function DashboardPage() {
               ? "沒有進度落後的案場"
               : `比工期該有的進度落後 ${limits.behind_gap_pp} 個百分點以上：${behindCases
                   .slice(0, 3)
-                  .map((c) => `${c.code ?? ""}${c.code ? "｜" : ""}${c.name} (${c.pct}%)`)
+                  .map((c) => `${c.code ?? ""}${c.code ? "｜" : ""}${c.name}（${c.pct}%）`)
                   .join("、")}${behindCases.length > 3 ? "…" : ""}`
           }
           cta={

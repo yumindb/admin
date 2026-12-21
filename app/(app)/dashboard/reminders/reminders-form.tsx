@@ -17,10 +17,10 @@ const GROUPS: { title: string; rows: { key: Key; before: string; after: string }
     rows: [
       { key: "pending_days", before: "日誌等核定超過", after: "天，亮紅燈" },
       { key: "rejected_days", before: "日誌退回超過", after: "天沒重送，提醒" },
-      { key: "stale_case_days", before: "進行中的案件超過", after: "天沒有新日誌，提醒" },
+      { key: "stale_case_days", before: "案件超過", after: "天沒有新日誌，提醒" },
       { key: "due_soon_days", before: "預定完工日前", after: "天，開始提醒" },
-      { key: "behind_gap_pp", before: "進度比工期該有的低", after: "個百分點，算落後" },
-      { key: "snooze_days", before: "按「先不理」之後", after: "天，再提醒一次" },
+      { key: "behind_gap_pp", before: "進度低於工期", after: "個百分點，算落後" },
+      { key: "snooze_days", before: "按「先不理」後", after: "天，再提醒" },
     ],
   },
   {
@@ -93,7 +93,7 @@ export function RemindersForm({ initial }: { initial: AlertThresholds }) {
                     aria-label={`${r.before}幾${r.after}`}
                     aria-invalid={errors[r.key] ? true : undefined}
                     onChange={(e) => setText((t) => ({ ...t, [r.key]: e.target.value }))}
-                    className={`h-11 w-20 text-center text-lg tabular-nums md:h-10 ${
+                    className={`h-11 w-16 text-center text-lg tabular-nums md:h-10 ${
                       errors[r.key] ? "border-danger-line" : ""
                     }`}
                   />
