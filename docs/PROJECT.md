@@ -136,7 +136,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/dashboard` | owner / office_staff 紅黃綠健康卡片 |
 | `/my-cases` | field_assistant / supervisor 的個人案件視角 |
 | `/reports/*` | 出勤、簽核延遲、未簽約、工項、案件總覽等報表 + xlsx 匯出 |
-| `/staff` | 帳號管理（office_staff / owner）；有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），老闆編輯助理時可勾「可處理薪資」 |
+| `/staff` | 帳號管理（office_staff / owner）；有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），跟薪資首頁「人員薪制」表的「設定／調整」是同一個視窗（`components/payroll/pay-modal.tsx`），老闆編輯助理時可勾「可處理薪資」 |
 | `/payroll` `/payroll/settings` `/payroll/holidays` | 薪資（2026-09 Phase A，office_staff / owner）：規則設定、假日行事曆、人員薪制總覽。見下方「人事／薪資」節 |
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
 | `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索一鍵帶入 |

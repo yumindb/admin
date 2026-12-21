@@ -4,29 +4,17 @@ import { Banknote, CalendarDays, ClipboardCheck, ListPlus, Settings2, Users } fr
 import { tryGetActor } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
-import {
-  describePayProfile,
-  payProfileOn,
-  type PayProfile,
-} from "@/lib/payroll/pay-profiles";
-import { todayLocalDate } from "@/lib/daily-log";
-import { getCompanyShort } from "@/lib/companies";
+import type { PayProfile } from "@/lib/payroll/pay-profiles";
 import { NextStepHint } from "@/components/next-step-hint";
+import { PayOverview, type PayOverviewRow } from "./pay-overview";
 
 export const dynamic = "force-dynamic";
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "老闆",
-  reviewer: "審閱人",
-  office_staff: "辦公室助理",
-  site_supervisor: "工地主任",
-  field_assistant: "現場人員",
-};
 
 /**
  * /payroll 入口:規則設定、假日行事曆、人員薪制總覽。
  * 每月三步驟:出勤登記(D1)→ 加減項與勞健保(D2)→ 月結(D3)。員工薪資單(D4)還沒做。
  *
+ * 人員薪制直接在這頁設定(PayOverview → PayModal,跟人員管理同一個視窗)。
  * 進得來的人:office_staff / owner。薪制金額那段只給 hasPayrollAccess 的人。
  */
 export default async function PayrollHomePage() {
@@ -37,19 +25,10 @@ export default async function PayrollHomePage() {
   const payrollAccess = await hasPayrollAccess(actor);
   const supabase = await createClient();
 
-  type Row = {
-    id: string;
-    full_name: string;
-    role: string;
-    company: string | null;
-    current: PayProfile | null;
-    upcoming: PayProfile | null;
-  };
-  let rows: Row[] = [];
+  let rows: PayOverviewRow[] = [];
   let tableMissing = false;
 
   if (payrollAccess) {
-    const today = todayLocalDate();
     const [{ data: profiles }, payRes] = await Promise.all([
       supabase
         .from("profiles")
@@ -69,25 +48,14 @@ export default async function PayrollHomePage() {
     for (const p of (payRes.data ?? []) as PayProfile[]) {
       (byUser.get(p.user_id) ?? byUser.set(p.user_id, []).get(p.user_id)!).push(p);
     }
-    rows = (profiles ?? []).map((p) => {
-      const list = byUser.get(p.id as string) ?? [];
-      const current = payProfileOn(list, today);
-      const upcoming =
-        list
-          .filter((x) => x.effective_from > today)
-          .sort((a, b) => (a.effective_from < b.effective_from ? -1 : 1))[0] ?? null;
-      return {
-        id: p.id as string,
-        full_name: p.full_name as string,
-        role: p.role as string,
-        company: p.company as string | null,
-        current,
-        upcoming,
-      };
-    });
+    rows = (profiles ?? []).map((p) => ({
+      id: p.id as string,
+      full_name: p.full_name as string,
+      role: p.role as string,
+      company: p.company as string | null,
+      history: byUser.get(p.id as string) ?? [],
+    }));
   }
-
-  const unsetCount = rows.filter((r) => !r.current && !r.upcoming).length;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -131,12 +99,15 @@ export default async function PayrollHomePage() {
       <section className="mt-10">
         <h2 className="mb-3 text-sm font-semibold tracking-wider text-primary">設定</h2>
         <div className="divide-y divide-divider overflow-hidden rounded-md border border-border bg-card">
-          <SettingRow
-            href="/staff"
-            icon={<Users className="size-4" strokeWidth={1.75} />}
-            title="人員薪制"
-            description={payrollAccess ? "每個人是月薪還是日薪、金額多少。在人員管理頁按「薪制」設定" : "每個人的月薪或日薪。要核定人授權「可處理薪資」才看得到金額"}
-          />
+          {/* 看得到金額的人直接用下面的「人員薪制」表,這裡不重複放 */}
+          {!payrollAccess && (
+            <SettingRow
+              href="/staff"
+              icon={<Users className="size-4" strokeWidth={1.75} />}
+              title="人員薪制"
+              description="每個人的月薪或日薪。要核定人授權「可處理薪資」才看得到金額"
+            />
+          )}
           <SettingRow
             href="/payroll/settings"
             icon={<Settings2 className="size-4" strokeWidth={1.75} />}
@@ -162,79 +133,12 @@ export default async function PayrollHomePage() {
 
       {payrollAccess && (
         <section className="mt-8">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-primary">
-                <Banknote className="size-5" strokeWidth={1.75} />
-                人員薪制總覽
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                啟用中的帳號 {rows.length} 位
-                {unsetCount > 0 ? `,還有 ${unsetCount} 位沒設定薪制` : ",全部都設定好了"}。
-              </p>
-            </div>
-            <Link
-              href="/staff"
-              className="text-sm text-primary underline-offset-4 hover:text-accent hover:underline"
-            >
-              到人員管理設定 →
-            </Link>
-          </div>
-
           {tableMissing ? (
             <NextStepHint tone="warning" title="薪制資料表還沒建立">
-              migration-2.40 尚未在資料庫執行,先跟 Evelyn 說一聲。規則設定頁在那之前也只會顯示預設值。
+              migration-2.40 尚未在資料庫執行，先跟 Evelyn 說一聲。規則設定頁在那之前也只會顯示預設值。
             </NextStepHint>
           ) : (
-            <div className="overflow-x-auto rounded-md border border-border bg-card">
-              <table className="w-full text-sm">
-                <thead className="bg-background/60 text-left text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2.5 font-medium">姓名</th>
-                    <th className="px-4 py-2.5 font-medium">角色</th>
-                    <th className="px-4 py-2.5 font-medium">公司</th>
-                    <th className="px-4 py-2.5 font-medium">目前薪制</th>
-                    <th className="px-4 py-2.5 font-medium">生效日</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-divider">
-                  {rows.map((r) => (
-                    <tr key={r.id} className="hover:bg-background/40">
-                      <td className="px-4 py-2.5 font-medium text-primary">{r.full_name}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {ROLE_LABEL[r.role] ?? r.role}
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {getCompanyShort(r.company) || "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {r.current ? (
-                          <span className="text-foreground">{describePayProfile(r.current)}</span>
-                        ) : r.upcoming ? (
-                          <span className="text-muted-foreground">
-                            {describePayProfile(r.upcoming)}（{r.upcoming.effective_from} 起）
-                          </span>
-                        ) : (
-                          <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
-                            未設定
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {r.current?.effective_from ?? "—"}
-                      </td>
-                    </tr>
-                  ))}
-                  {rows.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                        沒有啟用中的人員
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <PayOverview rows={rows} />
           )}
         </section>
       )}
