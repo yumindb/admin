@@ -270,7 +270,7 @@ export function checkBeforeClose(input: {
   if (slips.length === 0) blockers.push("沒有可以結算的人：名單上的人都還沒設定薪制");
   const missing = unpaid.filter((u) => u.hasData);
   if (missing.length > 0) {
-    blockers.push(`${missing.map((u) => u.name).join("、")} 這個月有出勤或加減項，但還沒設定薪制（到人員管理按「薪制」）`);
+    blockers.push(`${missing.map((u) => u.name).join("、")} 這個月有出勤或加減項，但還沒設定薪制（到薪資首頁的「人員薪制」設定）`);
   }
 
   const names = (flag: SlipFlag) => slips.filter((s) => s.flags.includes(flag)).map((s) => s.name);
