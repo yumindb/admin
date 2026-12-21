@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -37,11 +36,6 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-7xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/payroll" className="hover:text-accent">薪資</Link>
-        <span className="mx-1.5">／</span>
-        <span>假日行事曆</span>
-      </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">假日行事曆</h1>
       <p className="mb-5 text-sm text-muted-foreground">
         國定假日、補假、補班日。這天出勤照「例假日 / 國定假日」倍率算，也不列入季獎金的應到天數。

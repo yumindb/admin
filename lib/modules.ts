@@ -313,19 +313,6 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
-    key: "payslip",
-    title: "我的薪資單",
-    short: "薪資單",
-    icon: "ReceiptText",
-    path: "/payslip",
-    desc: "看自己每個月的薪資明細：出勤天數、加班費、加減項、勞健保、實領。會計結算鎖定後才會出現。",
-    // 2026-12-17 D4。核定人、審閱人通常不在點名名單上(沒有薪資單),所以不放入口;頁面不擋任何登入者
-    zone: "hr",
-    roles: [FIELD, SUP, OFFICE],
-    alsoOpenTo: [REVIEWER, OWNER],
-    note: "只看得到自己的、而且是已結算鎖定的月份（資料庫規則 pay_slips_self_read）。",
-  },
-  {
     key: "messages",
     title: "消息",
     icon: "Bell",
@@ -401,11 +388,32 @@ export const MODULES: readonly ModuleDef[] = [
     roles: MANAGERS,
   },
   {
+    key: "schedule",
+    title: "排班",
+    icon: "CalendarDays",
+    path: "/schedule",
+    desc: "每週的班表：誰哪天排哪個班、在哪個工地；員工可以先標排休。",
+    zone: "hr",
+    roles: [SUP, OFFICE, OWNER],
+    note: "工地主任只能看。",
+    actions: [
+      {
+        key: "schedule.edit",
+        label: "排班與班別範本",
+        desc: "排班、複製上週、維護班別範本。",
+        roles: MANAGERS,
+      },
+    ],
+    pages: [
+      { path: "/schedule/templates", title: "班別範本", perm: "schedule.edit", roles: MANAGERS },
+    ],
+  },
+  {
     key: "payroll",
     title: "薪資",
     icon: "Wallet",
     path: "/payroll",
-    desc: "薪資規則、假日行事曆、加減項與勞健保、每月月結。每個人的薪制在人員管理設定。金額的部分要另外授權才看得到。",
+    desc: "每個月三步：加減項與勞健保、月結、薪資單。薪資規則和假日行事曆也在這裡。金額的部分要另外授權才看得到。",
     zone: "hr",
     roles: MANAGERS,
     actions: [
@@ -438,6 +446,14 @@ export const MODULES: readonly ModuleDef[] = [
         alsoOpenTo: [OFFICE],
         note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
       },
+      {
+        path: "/payroll/slips",
+        title: "薪資單",
+        perm: "payroll.money",
+        roles: [OWNER],
+        alsoOpenTo: [OFFICE],
+        note: "每個人已結算的薪資單。沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
+      },
     ],
   },
   {
@@ -450,25 +466,16 @@ export const MODULES: readonly ModuleDef[] = [
     roles: MANAGERS,
   },
   {
-    key: "schedule",
-    title: "排班",
-    icon: "CalendarDays",
-    path: "/schedule",
-    desc: "每週的班表：誰哪天排哪個班、在哪個工地；員工可以先標排休。",
+    key: "payslip",
+    title: "我的薪資單",
+    icon: "ReceiptText",
+    path: "/payslip",
+    desc: "看自己每個月的薪資明細：出勤天數、加班費、加減項、勞健保、實領。會計結算鎖定後才會出現。",
+    // 2026-12-17 D4。核定人、審閱人通常不在點名名單上(沒有薪資單),所以不放入口;頁面不擋任何登入者
     zone: "hr",
-    roles: [SUP, OFFICE, OWNER],
-    note: "工地主任只能看。",
-    actions: [
-      {
-        key: "schedule.edit",
-        label: "排班與班別範本",
-        desc: "排班、複製上週、維護班別範本。",
-        roles: MANAGERS,
-      },
-    ],
-    pages: [
-      { path: "/schedule/templates", title: "班別範本", perm: "schedule.edit", roles: MANAGERS },
-    ],
+    roles: [FIELD, SUP, OFFICE],
+    alsoOpenTo: [REVIEWER, OWNER],
+    note: "只看得到自己的、而且是已結算鎖定的月份（資料庫規則 pay_slips_self_read）。",
   },
   {
     key: "bid",

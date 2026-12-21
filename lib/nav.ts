@@ -88,6 +88,12 @@ type Slot = {
    *   "leave-proxy" = 現場人員被主任指定為請假代理人的期間(權限由假單而來,資料庫規則另外有擋)
    */
   via?: "leave-proxy";
+  /** 導覽列上的短名稱(每個角色都一樣);沒寫就用清單的名稱 */
+  label?: string;
+  /** 屬於哪一組(第二排放組、第三排放組裡的頁);空字串 = 不屬於任何一組,自己在第二排 */
+  group?: string;
+  /** 這一組裡有先後順序的第幾步 */
+  step?: number;
   /** 掛哪一個紅色待辦數字 */
   badge?: BadgeSource;
   /** 紅色數字只給這些角色;沒寫 = 都給 */
@@ -125,14 +131,20 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/bid" },
   ],
   hr: [
-    // 請假歸人事(2026-12-10 Evelyn 定)
-    { path: "/leaves", badge: "leaves" },
-    // 員工自己的薪資單(D4,2026-12-17)
-    { path: "/payslip" },
-    { path: "/payroll/attendance" },
-    { path: "/payroll" },
-    { path: "/staff" },
-    { path: "/schedule" },
+    // 2026-12-21 Evelyn:照操作流程排、分組 — 平常記出勤 → 每個月算薪水 → 不常動的設定。
+    // 原本月結、加減項、規則都收在「薪資」一頁裡,要多點一層;現在第二排只放組、點進去是那一組的頁,/payroll 只負責轉址
+    { path: "/payroll/attendance", group: "出勤" },
+    { path: "/leaves", badge: "leaves", group: "出勤" },
+    { path: "/schedule", group: "出勤" },
+    // 三步都是金額 → 沒有 payroll.money 的助理看不到這一組
+    { path: "/payroll/items", group: "每月薪資", step: 1 },
+    { path: "/payroll/close", group: "每月薪資", step: 2 },
+    { path: "/payroll/slips", group: "每月薪資", step: 3 },
+    { path: "/staff", group: "人員與設定" },
+    { path: "/payroll/settings", label: "薪資規則", group: "人員與設定" },
+    { path: "/payroll/holidays", group: "人員與設定" },
+    // 員工自己的(D4);會計那一頁「薪資單」看的是全部人
+    { path: "/payslip", group: "" },
   ],
   // 財務系統第 1 步:Phil 的財務系統原樣接進來,整套在一頁裡(裡面有它自己的分頁)
   finance: [{ path: "/finance" }],
@@ -226,26 +238,36 @@ export function buildNav(input: NavInput): NavResult {
     const pages: NavPage[] = [];
     const placed = new Set<string>();
     for (const slot of ZONE_PAGES[zone]) {
-      placed.add(slot.path);
+      // 功能的入口或底下任何一頁排了位置,就算排過(薪資只排子頁,沒有排入口)
+      placed.add(pageByPath(slot.path)?.module.key ?? slot.path);
       if (!slotVisible(slot, input)) continue;
       const link: NavPage = {
         href: slot.path,
         label:
           punchOff && slot.path === "/attendance"
             ? PUNCH_OFF_LABEL
-            : ((role && slot.labels?.[role]) ?? pageByPath(slot.path)!.navLabel),
+            : ((role && slot.labels?.[role]) ?? slot.label ?? pageByPath(slot.path)!.navLabel),
       };
+      if (slot.group !== undefined) link.group = slot.group;
+      if (slot.step) link.step = slot.step;
       const badge = badgeOf(slot, input);
       if (badge > 0) link.badge = badge;
       pages.push(link);
     }
     // 清單裡有、這裡還沒排位置的功能(新加的)→ 接在它那一區最後面,不會漏掉
     for (const m of MODULES) {
-      if (m.nav === false || m.zone !== zone || placed.has(m.path)) continue;
+      if (m.nav === false || m.zone !== zone || placed.has(m.key)) continue;
       if (!input.perms.has(modPerm(m.key))) continue;
       pages.push({ href: m.path, label: m.short ?? m.title });
     }
     if (pages.length === 0) continue;
+    // 有小標的組不到兩組(工地主任、現場人員)就不分組:幾頁而已,加小標反而囉嗦
+    if (new Set(pages.map((p) => p.group).filter(Boolean)).size < 2) {
+      for (const p of pages) {
+        delete p.group;
+        delete p.step;
+      }
+    }
     const navZone: NavZone = { key: zone, label: ZONE_NAV_LABEL[zone], pages };
     if (STANDALONE_ZONES.has(zone)) navZone.standalone = true;
     zones.push(navZone);

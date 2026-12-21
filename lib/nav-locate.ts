@@ -8,6 +8,10 @@ export type NavPage = {
   label: string;
   /** 紅色待辦數字;0 就不帶這個欄位 */
   badge?: number;
+  /** 屬於哪一組(頁多的分區才有,目前是人事);相鄰、同名的是同一組,空字串 = 自己就是第二排的一格 */
+  group?: string;
+  /** 這一組有先後順序的第幾步(每月薪資:加減項 → 月結 → 薪資單) */
+  step?: number;
 };
 
 export type NavZone = {

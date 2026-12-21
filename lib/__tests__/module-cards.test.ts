@@ -45,9 +45,9 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "reports",
         "ask",
         "payroll-attendance",
+        "schedule",
         "payroll",
         "staff",
-        "schedule",
       ],
     },
     site_supervisor: {
@@ -60,8 +60,8 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "approvals", // 沒有「簽核」,但有底下的「我簽過的」
         "reports",
         "leaves",
-        "payslip",
         "schedule",
+        "payslip",
         "messages",
         "account",
       ],
@@ -76,11 +76,11 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "approvals",
         "reports",
         "leaves",
-        "payslip",
         "payroll-attendance",
+        "schedule",
         "payroll",
         "staff",
-        "schedule",
+        "payslip",
         "messages",
         "account",
         "accounts",
@@ -95,13 +95,13 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "my-cases",
         "field-reports",
         "attendance",
-        "payslip", // 核定人、審閱人通常不在點名名單上 → 沒有入口(頁面本身不擋)
         "reports",
         "ask",
         "payroll-attendance",
+        "schedule",
         "payroll",
         "staff",
-        "schedule",
+        "payslip", // 核定人、審閱人通常不在點名名單上 → 沒有入口(頁面本身不擋)
       ],
     },
     owner: {
@@ -116,9 +116,9 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "bid",
         "leaves",
         "payroll-attendance",
+        "schedule",
         "payroll",
         "staff",
-        "schedule",
         "finance",
         "messages",
         "account",
@@ -192,7 +192,7 @@ describe("全部功能:卡片上的每一個連結,這個人都點得進去", ()
 });
 
 describe("全部功能:子頁的小連結", () => {
-  it("薪資:有薪資金額權限的助理列的是「加減項與勞健保」「月結」,沒有的助理看不到這兩個", () => {
+  it("薪資:有薪資金額權限的助理列的是「加減項與勞健保」「月結」(薪資單算進「＋N」),沒有的助理看不到這三頁", () => {
     const without = findCard(cardsFor("office_staff"), "payroll")!;
     expect(without.locked).toBe(false);
     expect(without.links.map((l) => l.href)).toEqual(["/payroll/settings", "/payroll/holidays"]);
@@ -202,9 +202,9 @@ describe("全部功能:子頁的小連結", () => {
       cardsFor("office_staff", { overrides: [{ perm_key: "payroll.money", effect: "grant" }] }),
       "payroll",
     )!;
-    // 位置只有兩個:要個人開通才有的頁排前面,規則設定與假日行事曆算進「＋2」
+    // 位置只有兩個:要個人開通才有的頁排前面,薪資單、規則設定、假日行事曆算進「＋3」
     expect(withMoney.links.map((l) => l.href)).toEqual(["/payroll/items", "/payroll/close"]);
-    expect(withMoney.moreLinks).toBe(2);
+    expect(withMoney.moreLinks).toBe(3);
 
     const owner = findCard(cardsFor("owner"), "payroll")!;
     expect(owner.links.map((l) => l.href)).toEqual(withMoney.links.map((l) => l.href));

@@ -242,7 +242,7 @@ export default async function AppLayout({
           </div>
         </div>
       </header>
-      {/* 第二層:目前這一區的頁(只有電腦;頁數少的角色與不在任何一區的頁面不出現) */}
+      {/* 第二層:目前這一區的頁(頁數少的角色與不在任何一區的頁面不出現;手機只有人事有) */}
       <ZoneSubNav zones={zones} flat={flat} />
 
       <main className="flex-1 px-4 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">

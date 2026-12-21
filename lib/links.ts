@@ -59,6 +59,9 @@ export const links = {
 
   /* ---------- 薪資(month = YYYY-MM) ---------- */
   payrollClose: (month: string) => `/payroll/close?month=${month}`,
+  /** 會計看每個人的薪資單;不帶人 = 名單上第一位 */
+  payrollSlips: (month: string, userId?: string) =>
+    userId ? `/payroll/slips?month=${month}&user=${userId}` : `/payroll/slips?month=${month}`,
   payrollItems: (month: string) => `/payroll/items?month=${month}`,
   /** 出勤登記;view = "month" 是整月總表,不帶是每日點名 */
   payrollAttendance: (month: string, view?: "month") =>

@@ -52,6 +52,20 @@ export async function loadPayRun(
   return { run: data as PayRun, missing: false };
 }
 
+/** 已鎖定的月份,新的在前(薪資單頁的月份選單);讀不到 → 空 */
+export async function listClosedMonths(
+  supabase: SupabaseClient,
+): Promise<{ id: string; pay_month: string; closed_at: string | null }[]> {
+  const { data, error } = await supabase
+    .from("pay_runs")
+    .select("id, pay_month, closed_at")
+    .eq("status", "closed")
+    .order("pay_month", { ascending: false })
+    .limit(24);
+  if (error) return [];
+  return (data ?? []) as { id: string; pay_month: string; closed_at: string | null }[];
+}
+
 /** 這個月是不是已經結算鎖定(查不到一律當沒鎖 — 鎖定另有 DB trigger 把關) */
 export async function isMonthClosed(supabase: SupabaseClient, month: string): Promise<boolean> {
   const { run } = await loadPayRun(supabase, month);

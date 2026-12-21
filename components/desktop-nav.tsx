@@ -3,8 +3,8 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles } from "lucide-react";
-import { locate, type NavZone } from "@/lib/nav-locate";
+import { ChevronRight, Sparkles } from "lucide-react";
+import { locate, type NavPage, type NavZone } from "@/lib/nav-locate";
 import { PageTabLinks, usePageTabs } from "@/components/page-tabs";
 
 /**
@@ -24,6 +24,10 @@ import { PageTabLinks, usePageTabs } from "@/components/page-tabs";
  * 頁面自己的分頁(2026-12-21,目前只有財務系統):頁面用 components/page-tabs.tsx 登記上來,
  * 第二排就接著畫。那一區只有這一頁時,頁名不再重複一次(「財務｜請款輸入 計價單 …」);
  * 分頁多、畫面窄的時候折成兩行,不用左右捲。
+ *
+ * 有分組的分區(2026-12-21,目前只有人事):第二排只放組(出勤、每月薪資、人員與設定),
+ * 目前這一組的頁放在第三排;有先後順序的那一組,頁與頁之間畫箭頭。
+ * 手機上也有這兩排,因為底部只放得下 4 格。
  *
  * 改版前是一排連結＋「人事 ▾」「更多 ▾」兩個下拉(每個角色各排一份)。
  */
@@ -99,6 +103,9 @@ export function ZoneSubNav({ zones, flat }: { zones: NavZone[]; flat: boolean })
   if (flat || !here) return null;
   const zone = zones.find((z) => z.key === here.zone);
   if (!zone || zone.standalone) return null;
+  if (zone.pages.some((p) => p.group !== undefined)) {
+    return <GroupedSubNav zone={zone} current={here.href} />;
+  }
 
   // 這一頁自己登記上來的分頁(別頁登記的不畫)
   const pageTabs =
@@ -159,6 +166,75 @@ export function ZoneSubNav({ zones, flat }: { zones: NavZone[]; flat: boolean })
         )}
       </div>
     </nav>
+  );
+}
+
+/** 相鄰、同一組的頁收在一起 */
+function groupPages(pages: readonly NavPage[]): { label: string; pages: NavPage[] }[] {
+  const out: { label: string; pages: NavPage[] }[] = [];
+  for (const page of pages) {
+    const label = page.group ?? "";
+    const last = out[out.length - 1];
+    if (last && last.label === label) last.pages.push(page);
+    else out.push({ label, pages: [page] });
+  }
+  return out;
+}
+
+/** 分組的分區:第二排是組,第三排是目前這一組的頁(只有一頁的組沒有第三排) */
+function GroupedSubNav({ zone, current }: { zone: NavZone; current: string }) {
+  const groups = groupPages(zone.pages);
+  const here = groups.find((g) => g.pages.some((p) => p.href === current)) ?? groups[0];
+
+  return (
+    <div className="print:hidden">
+      <nav aria-label={`${zone.label}的分組`} className="border-b border-border bg-card">
+        <div className="flex h-11 items-stretch gap-4 px-4 text-sm text-muted-foreground md:gap-6 md:px-6 lg:px-8">
+          <span className="my-auto hidden shrink-0 border-r border-border pr-5 text-xs font-semibold tracking-[0.1em] text-accent md:block lg:pr-6">
+            {zone.label}
+          </span>
+          {groups.map((group) => (
+            <Link
+              key={group.pages[0].href}
+              href={group.pages[0].href}
+              aria-current={group === here ? "true" : undefined}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-y-2 border-t-transparent transition-colors hover:text-foreground ${
+                group === here ? "border-b-copper font-medium text-primary" : "border-b-transparent"
+              }`}
+            >
+              <span>{group.label || group.pages[0].label}</span>
+              <Badge n={group.pages.reduce((sum, p) => sum + (p.badge ?? 0), 0)} />
+            </Link>
+          ))}
+        </div>
+      </nav>
+      {here.pages.length > 1 && (
+        <nav aria-label={`${here.label}的頁面`} className="px-4 pt-4 md:px-8 md:pt-5 lg:px-12">
+          <div className="mx-auto flex max-w-7xl items-center gap-1 text-sm">
+            {here.pages.map((page, i) => {
+              const active = page.href === current;
+              return (
+                <Fragment key={page.href}>
+                  {i > 0 && page.step && <ChevronRight aria-hidden className="size-3.5 shrink-0 text-copper" />}
+                  <Link
+                    href={page.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-3 transition-colors md:min-h-9 ${
+                      active
+                        ? "bg-secondary font-medium text-primary"
+                        : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                    }`}
+                  >
+                    <span>{page.label}</span>
+                    <Badge n={page.badge} />
+                  </Link>
+                </Fragment>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+    </div>
   );
 }
 

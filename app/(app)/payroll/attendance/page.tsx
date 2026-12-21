@@ -210,12 +210,6 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
 
   return (
     <div className="mx-auto max-w-7xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/payroll" className="hover:text-accent">薪資</Link>
-        <span className="mx-1.5">／</span>
-        <span>出勤登記</span>
-      </nav>
-
       {tableMissing && (
         <NextStepHint tone="warning" title="出勤登記的資料表還沒建立" className="mb-5">
           資料庫還沒更新，現在看得到畫面但存不進去。先跟系統管理員說一聲。
