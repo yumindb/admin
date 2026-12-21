@@ -58,6 +58,9 @@ const hrefsByZone = (nav: ReturnType<typeof buildNav>) =>
  * 「電腦兩層(分區 → 頁)、手機常用 4 格＋全部」。改版前後每個角色看得到的頁一樣,
  * 只少了現場人員的「新增回報」那一格(回報頁上的「新回報」按鈕取代)。
  *
+ * 2026-12-21 重產:人事照操作流程分組(出勤 → 每月薪資 → 人員與設定),月結、加減項、薪資單、規則、假日
+ * 從「薪資」裡面搬出來直接排;「薪資單」改叫「我的薪資單」,排最後。
+ *
  * 真的要改導覽列時:先改程式、確認差異是你要的,再用
  *   WRITE_NAV_BASELINE=1 npx vitest run lib/__tests__/nav.test.ts
  * 重產基準檔,並在 commit 訊息寫清楚改了什麼。
@@ -126,13 +129,24 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
   const MANAGER = {
     field: ["/logs", "/field-reports"],
     office: ["/dashboard", "/approvals", "/cases", "/approvals/history", "/reports"],
-    hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
+    hr: [
+      "/payroll/attendance",
+      "/leaves",
+      "/schedule",
+      "/payroll/items",
+      "/payroll/close",
+      "/payroll/slips",
+      "/staff",
+      "/payroll/settings",
+      "/payroll/holidays",
+    ],
   };
+  const MONEY = ["/payroll/items", "/payroll/close", "/payroll/slips"];
 
   /** 「系統」分區(2026-12-21):帳號管理助理也有;後台各頁直接排在上排,只有核定人與系統管理者 */
   const CONSOLE = ["/accounts", "/admin/roles", "/admin/activity", "/admin/settings", "/admin/records"];
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣,「系統」都有帳號管理;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」與後台各頁", () => {
+  it("核定人、辦公室助理:三區順序一模一樣(沒有薪資金額權限的助理少「每月薪資」三頁),「系統」都有帳號管理;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」與後台各頁", () => {
     const owner = navFor(plain("owner"));
     expect(hrefsByZone(owner)).toEqual({
       ai: ["/ask"],
@@ -145,13 +159,32 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     // 獨立一格:桌機上層直接連到 /ask,不是分區
     expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });
     expect(owner.zones.slice(1).every((z) => !z.standalone)).toBe(true);
-    // 助理多一格「薪資單」(D4;核定人通常不在點名名單上,沒有薪資單)
+    // 助理多一格「我的薪資單」(D4;核定人通常不在點名名單上,沒有薪資單)
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual({
       ...MANAGER,
-      hr: ["/leaves", "/payslip", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
+      hr: [...MANAGER.hr.filter((p) => !MONEY.includes(p)), "/payslip"],
       system: ["/accounts"],
     });
     expect(navFor(plain("owner")).flat).toBe(false);
+  });
+
+  it("人事分組:出勤 → 每月薪資→ 人員與設定;頁少的人不分組", () => {
+    const hr = (role: string) => navFor(plain(role)).zones.find((z) => z.key === "hr")!.pages;
+    expect(hr("owner").map((p) => [p.group, p.label])).toEqual([
+      ["出勤", "出勤登記"],
+      ["出勤", "請假"],
+      ["出勤", "排班"],
+      ["每月薪資", "加減項與勞健保"],
+      ["每月薪資", "月結"],
+      ["每月薪資", "薪資單"],
+      ["人員與設定", "人員管理"],
+      ["人員與設定", "薪資規則"],
+      ["人員與設定", "假日行事曆"],
+    ]);
+    expect(hr("office_staff").at(-1)).toEqual({ href: "/payslip", label: "我的薪資單", group: "" });
+    for (const role of ["site_supervisor", "field_assistant", "reviewer"]) {
+      expect(hr(role).every((p) => p.group === undefined), role).toBe(true);
+    }
   });
 
   it("財務系統個人開通給辦公室助理之後,他也多一區「財務」;個人關閉的核定人就沒有", () => {
@@ -186,7 +219,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
       office: ["/cases", "/approvals/history", "/reports"],
-      hr: ["/leaves", "/payslip", "/schedule"],
+      hr: ["/leaves", "/schedule", "/payslip"],
     });
     expect(nav.flat).toBe(false);
   });
@@ -325,10 +358,12 @@ describe("導覽列:排法與功能清單對得上", () => {
   });
 
   it("清單裡要放進導覽列的功能,每一個都排了位置", () => {
-    const placed = new Set(NAV_ZONE_ORDER.flatMap((z) => ZONE_PAGES[z].map((s) => s.path)));
+    const placed = new Set(
+      NAV_ZONE_ORDER.flatMap((z) => ZONE_PAGES[z].map((s) => pageByPath(s.path)?.module.key)),
+    );
     for (const m of MODULES) {
       if (m.nav === false) continue;
-      expect(placed.has(m.path), `${m.title}(${m.path})還沒排進 ZONE_PAGES`).toBe(true);
+      expect(placed.has(m.key), `${m.title}(${m.path})還沒排進 ZONE_PAGES`).toBe(true);
     }
   });
 
@@ -376,8 +411,13 @@ describe("導覽列:個人開通 / 關閉", () => {
     expect(after).toEqual(navFor(base));
   });
 
-  it("薪資金額的開通不影響導覽列(薪資入口本來就看得到,金額在頁面裡擋)", () => {
-    expect(navFor(base, [{ perm_key: "payroll.money", effect: "grant" }])).toEqual(navFor(base));
+  it("開通薪資金額 → 人事多「每月薪資」三頁,其他不變", () => {
+    const after = navFor(base, [{ perm_key: "payroll.money", effect: "grant" }]);
+    const money = ["/payroll/items", "/payroll/close", "/payroll/slips"];
+    const added = after.zones.flatMap((z) => z.pages.map((p) => p.href));
+    const before = navFor(base).zones.flatMap((z) => z.pages.map((p) => p.href));
+    expect(added.filter((h) => !before.includes(h))).toEqual(money);
+    expect(before.filter((h) => !added.includes(h))).toEqual([]);
   });
 
   it("系統監控只看系統管理者名單:資料庫裡的開通無效", () => {
@@ -400,7 +440,7 @@ describe("導覽列:現在在哪一區、哪一頁(locate)", () => {
       zone: "hr",
       href: "/payroll/attendance",
     });
-    expect(locate(zones, "/payroll/close")).toEqual({ zone: "hr", href: "/payroll" });
+    expect(locate(zones, "/payroll/close")).toEqual({ zone: "hr", href: "/payroll/close" });
     expect(locate(zones, "/logs/new")).toEqual({ zone: "field", href: "/logs" });
     expect(locate(zones, "/system/timeline/abc")).toEqual({ zone: "system", href: "/system" });
     expect(locate(zones, "/accounts/abc")).toEqual({ zone: "system", href: "/accounts" });

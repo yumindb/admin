@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -27,18 +26,9 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
 
-  const crumbs = (
-    <nav className="mb-3 text-sm text-muted-foreground">
-      <Link href="/payroll" className="hover:text-accent">薪資</Link>
-      <span className="mx-1.5">／</span>
-      <span>月結</span>
-    </nav>
-  );
-
   if (!(await hasPayrollAccess(actor))) {
     return (
       <div className="mx-auto max-w-7xl">
-        {crumbs}
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">月結</h1>
         <NextStepHint tone="muted" className="mt-5">
           這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
@@ -92,8 +82,6 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
 
   return (
     <div className="mx-auto max-w-7xl">
-      {crumbs}
-
       {tablesMissing && (
         <NextStepHint tone="warning" title="月結的資料表還沒建立" className="mb-5">
           資料庫還沒更新，現在只能看、不能鎖定。先跟系統管理員說一聲。

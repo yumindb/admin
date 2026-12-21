@@ -109,15 +109,6 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-7xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        {canEdit ? (
-          <Link href="/payroll" className="hover:text-accent">薪資</Link>
-        ) : (
-          <span>人事</span>
-        )}
-        <span className="mx-1.5">／</span>
-        <span>排班</span>
-      </nav>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">排班表</h1>

@@ -6,7 +6,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
-import { isOnMonthRoster, rosterGroupOf } from "@/lib/payroll/attendance-days";
+import { isOnMonthRoster } from "@/lib/payroll/attendance-days";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance";
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
@@ -29,18 +29,9 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
 
-  const crumbs = (
-    <nav className="mb-3 text-sm text-muted-foreground">
-      <Link href="/payroll" className="hover:text-accent">薪資</Link>
-      <span className="mx-1.5">／</span>
-      <span>加減項與勞健保</span>
-    </nav>
-  );
-
   if (!(await hasPayrollAccess(actor))) {
     return (
       <div className="mx-auto max-w-7xl">
-        {crumbs}
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">加減項與勞健保</h1>
         <NextStepHint tone="muted" className="mt-5">
           這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
@@ -105,7 +96,6 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       return {
         id: p.id as string,
         name: p.is_active === false ? `${p.full_name as string}（已離職）` : (p.full_name as string),
-        group: rosterGroupOf(p.role as string),
         pay: pay ? { type: pay.employment_type, amount: pay.amount } : null,
       };
     });
@@ -150,8 +140,6 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-7xl">
-      {crumbs}
-
       {tableMissing && (
         <NextStepHint tone="warning" title="薪資項目的資料表還沒建立" className="mb-5">
           資料庫還沒更新，現在看得到畫面但存不進去。先跟系統管理員說一聲。

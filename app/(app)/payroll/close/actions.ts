@@ -45,6 +45,7 @@ async function actorId(): Promise<string | PayrollActionResult> {
 
 function refresh() {
   revalidatePath("/payroll/close");
+  revalidatePath("/payroll/slips");
   revalidatePath("/payroll/items");
   revalidatePath("/payroll/attendance");
   revalidatePath("/payroll");

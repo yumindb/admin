@@ -57,6 +57,24 @@ export function rosterGroupOf(role: string): RosterGroup {
   return role === "site_supervisor" || role === "field_assistant" ? "site" : "office";
 }
 
+/**
+ * 薪資相關的頁面照薪制分組(2026-12-21 Evelyn):算法跟著薪制走,工地也可能有人領月薪。
+ * 看不到薪制的人(沒有薪資權限的助理)在出勤登記仍照職務分。
+ */
+export type PayGroup = "daily" | "monthly" | "unset";
+
+export const PAY_GROUPS: readonly PayGroup[] = ["daily", "monthly", "unset"];
+
+export const PAY_GROUP_LABEL: Record<PayGroup, string> = {
+  daily: "日薪人員",
+  monthly: "月薪人員",
+  unset: "還沒設薪制",
+};
+
+export function payGroupOf(type: "daily" | "monthly" | null | undefined): PayGroup {
+  return type ?? "unset";
+}
+
 export type RosterRules = { included: string[]; excluded: string[] };
 
 /**
@@ -289,4 +307,39 @@ export function summarizeClocks(events: readonly ClockEventLite[], rules: ClockR
     };
   }
   return out;
+}
+
+/** 點名列「案場」選單的一個選項;tag = 為什麼排在前面(日誌、打卡、上次) */
+export type SiteOption = AttendanceSite & { tag?: string };
+
+/**
+ * 某個人那天的案場選單。
+ * likely = 最可能的,排最上面:日誌 / 回報 / 打卡有線索的 → 他上次去的 → 今天有寫日誌的案場。
+ * others = 其餘的:進行中的案件,再來是這個月填過、不是案件的地方。兩邊不重複。
+ */
+export function buildSiteOptions(input: {
+  evidence: readonly Evidence[];
+  last: readonly AttendanceSite[];
+  todayLogs: readonly AttendanceSite[];
+  cases: readonly AttendanceSite[];
+  /** 這個月點名填過的工地 */
+  used: readonly AttendanceSite[];
+}): { likely: SiteOption[]; others: SiteOption[] } {
+  const seen = new Set<string>();
+  const take = (list: readonly SiteOption[]) =>
+    list.filter((s) => {
+      if (seen.has(s.label)) return false;
+      seen.add(s.label);
+      return true;
+    });
+  const likely = take([
+    ...input.evidence.map((e) => ({
+      case_id: e.case_id,
+      label: e.label,
+      tag: [...new Set(e.kinds)].map((k) => EVIDENCE_LABEL[k]).join("・"),
+    })),
+    ...input.last.map((s) => ({ ...s, tag: "上次" })),
+    ...input.todayLogs.map((s) => ({ ...s, tag: "今天有日誌" })),
+  ]);
+  return { likely, others: take([...input.cases, ...input.used]) };
 }

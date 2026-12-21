@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
@@ -23,11 +22,6 @@ export default async function PayrollSettingsPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/payroll" className="hover:text-accent">薪資</Link>
-        <span className="mx-1.5">／</span>
-        <span>規則設定</span>
-      </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">薪資規則設定</h1>
       <p className="mb-5 text-sm text-muted-foreground">
         每一組各自儲存。預設值照勞基法一例一休；改了就照改的算，不用改程式、不用重新部署。

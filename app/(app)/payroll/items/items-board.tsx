@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Minus, Plus, Repeat, SlidersHorizontal } fro
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROSTER_GROUP_LABEL, type RosterGroup } from "@/lib/payroll/attendance-days";
+import { PAY_GROUPS, PAY_GROUP_LABEL, payGroupOf } from "@/lib/payroll/attendance-days";
 import {
   INSURANCE_MODE_LABEL,
   describeInsurance,
@@ -40,11 +40,9 @@ import { links } from "@/lib/links";
 export type ItemsPerson = {
   id: string;
   name: string;
-  group: RosterGroup;
   pay: { type: EmploymentType; amount: number } | null;
 };
 
-const GROUPS: RosterGroup[] = ["site", "office"];
 const RED = "text-destructive";
 
 type DialogState =
@@ -170,13 +168,13 @@ export function ItemsBoard({
         </div>
       ) : (
         <div className="space-y-8">
-          {GROUPS.map((g) => {
-            const list = cards.filter((c) => c.person.group === g);
+          {PAY_GROUPS.map((g) => {
+            const list = cards.filter((c) => payGroupOf(c.person.pay?.type) === g);
             if (list.length === 0) return null;
             return (
               <section key={g}>
                 <div className="mb-3 flex items-baseline gap-2">
-                  <h2 className="text-sm font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</h2>
+                  <h2 className="text-sm font-semibold tracking-wider text-primary">{PAY_GROUP_LABEL[g]}</h2>
                   <span className="text-xs text-muted-foreground">{list.length} 人</span>
                 </div>
                 <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

@@ -29,7 +29,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       }
@@ -94,7 +94,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       }
@@ -162,7 +162,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       }
@@ -236,7 +236,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       }
@@ -305,7 +305,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       },
@@ -400,7 +400,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       },
@@ -498,7 +498,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       },
@@ -602,7 +602,7 @@
           },
           {
             "href": "/payslip",
-            "label": "薪資單"
+            "label": "我的薪資單"
           }
         ]
       },
@@ -722,12 +722,12 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       }
@@ -813,12 +813,12 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       }
@@ -904,12 +904,12 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       }
@@ -995,12 +995,12 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       }
@@ -1086,12 +1086,12 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       },
@@ -1207,12 +1207,12 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       },
@@ -1328,12 +1328,12 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       },
@@ -1449,12 +1449,12 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單"
           }
         ]
       },
@@ -1566,28 +1566,39 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -1679,29 +1690,40 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -1793,28 +1815,39 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -1906,29 +1939,40 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -2020,28 +2064,39 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -2153,29 +2208,40 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -2287,28 +2353,39 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -2420,29 +2497,40 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "薪資單"
-          },
-          {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payslip",
+            "label": "我的薪資單",
+            "group": ""
           }
         ]
       },
@@ -3257,24 +3345,49 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -3412,25 +3525,50 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -3568,24 +3706,49 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -3723,25 +3886,50 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -3879,24 +4067,49 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -4038,25 +4251,50 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -4198,24 +4436,49 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },
@@ -4357,25 +4620,50 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
           }
         ]
       },

@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "財務系統", robots: { index: fals
  * 他的程式檔、資料、附件都由 /api/finance/* 送，每一支各自再驗一次登入與權限。
  * 沒有 mod.finance 的人打網址是 404，不透露有這一頁。
  *
- * 2026-12-21 介面整合：顏色換成裕民的、他的分頁搬到導覽列第二排（手機在這一頁最上面）、
+ * 2026-12-21 介面整合：顏色換成裕民的、他的分頁搬到左側選單（手機是「換頁」）、
  * 畫面左右貼齊視窗。他的檔案沒有動 — 樣式是送出去時加的（lib/finance/theme.ts），
  * 分頁怎麼對起來在 finance-frame.tsx。
  */
@@ -33,7 +33,7 @@ export default async function FinancePage() {
     checkFinanceReady(FINANCE_APP_VERSION),
     loadFinanceAppFile(FINANCE_APP_VERSION, "index.html"),
   ]);
-  // 分頁先從他的 index.html 讀出來,一進頁面上面那一排就有;畫面載入後以他實際畫的為準
+  // 分頁先從他的 index.html 讀出來,一進頁面左側選單就有;畫面載入後以他實際畫的為準
   const initialTabs = index ? parseFinanceNav(new TextDecoder("utf-8").decode(index.body)) : [];
 
   return (

@@ -253,15 +253,16 @@ function People({
   const anyLeft = people.some((r) => !r.isActive);
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-md border border-border bg-card md:block">
+      {/* 左邊有選單,寬度不夠放整張表:平板用卡片;小筆電的表格先收起公司、電話、到職(按編輯看得到) */}
+      <div className="relative hidden overflow-x-auto rounded-md border border-border bg-card lg:block">
         <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-surface text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">姓名</th>
               <th className="px-4 py-2.5 font-medium">職務</th>
-              <th className="px-4 py-2.5 font-medium">公司</th>
-              <th className="px-4 py-2.5 font-medium">電話</th>
-              <th className="px-4 py-2.5 font-medium">到職</th>
+              <th className="px-4 py-2.5 font-medium max-xl:hidden">公司</th>
+              <th className="px-4 py-2.5 font-medium max-xl:hidden">電話</th>
+              <th className="px-4 py-2.5 font-medium max-xl:hidden">到職</th>
               {anyLeft && <th className="px-4 py-2.5 font-medium">離職</th>}
               {payrollAccess && <th className="px-4 py-2.5 font-medium">薪制</th>}
               <th className="px-4 py-2.5 font-medium">登入帳號</th>
@@ -275,9 +276,9 @@ function People({
               <tr key={r.id} className="hover:bg-surface-hover">
                 <td className="px-4 py-2.5 font-medium text-primary">{r.name}</td>
                 <td className="px-4 py-2.5">{JOB_LABEL[r.role] ?? r.role}</td>
-                <td className="px-4 py-2.5">{getCompanyShort(r.company) || "—"}</td>
-                <td className="px-4 py-2.5 tabular-nums">{r.phone ?? "—"}</td>
-                <td className="px-4 py-2.5 tabular-nums">{day(r.hiredOn)}</td>
+                <td className="px-4 py-2.5 max-xl:hidden">{getCompanyShort(r.company) || "—"}</td>
+                <td className="px-4 py-2.5 tabular-nums max-xl:hidden">{r.phone ?? "—"}</td>
+                <td className="px-4 py-2.5 tabular-nums max-xl:hidden">{day(r.hiredOn)}</td>
                 {anyLeft && <td className="px-4 py-2.5 tabular-nums">{day(r.leftOn)}</td>}
                 {payrollAccess && (
                   <td className="px-4 py-2">
@@ -294,7 +295,7 @@ function People({
         </table>
       </div>
 
-      <ul className="space-y-3 md:hidden">
+      <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
         {people.map((r) => (
           <li key={r.id} className="rounded-md border border-border bg-card p-4">
             <div className="flex items-baseline justify-between gap-3">
@@ -303,7 +304,7 @@ function People({
                 {[JOB_LABEL[r.role], getCompanyShort(r.company)].filter(Boolean).join("・")}
               </span>
             </div>
-            <dl className="mt-2 grid grid-cols-[4.5rem_1fr] items-center gap-y-1 text-sm">
+            <dl className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-y-1 text-sm">
               {r.phone && (
                 <>
                   <dt className="text-muted-foreground">電話</dt>

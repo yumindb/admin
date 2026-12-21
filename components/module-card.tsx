@@ -11,6 +11,7 @@ import { ArrowRight, Lock, type LucideIcon } from "lucide-react";
  *
  * **每張卡片一樣大**(2026-12-09):標題列、說明、最下面那一排都是固定高度,
  * 內容多寡不會把卡片撐高 — 標題太長截斷、說明最多三行(未開通的兩行)、小連結只有一排。
+ * 手機是單欄、一張疊一張,不用對齊 → 說明排在圖示右邊、最多兩行,高度照內容,免得整頁很長(2026-12-21)。
  * 所以 `links` 請給兩個以內(lib/module-cards.ts 的 MAX_CARD_LINKS),其餘用 `moreLinks` 帶數字。
  *
  * 選到的時候(滑鼠移上去、鍵盤選到、手指按住):邊框變亮紅銅、微微浮起、圖示從淺紅銅底變成亮紅銅底反白、箭頭往右。
@@ -70,7 +71,7 @@ export function ModuleCard({
           </span>
         </div>
         {/* 未開通的只要讓人知道那是什麼:說明固定兩行的高度 */}
-        <p className="mt-2.5 line-clamp-2 h-12 text-sm leading-6 text-muted-foreground">{desc}</p>
+        <p className="mt-2.5 line-clamp-2 text-sm md:h-12 leading-6 text-muted-foreground">{desc}</p>
         {action && <div className="mt-3 flex justify-end">{action}</div>}
       </div>
     );
@@ -81,7 +82,7 @@ export function ModuleCard({
       data-module={moduleKey}
       data-state="open"
       className={
-        "group relative flex h-full flex-col rounded-2xl border border-border bg-card p-5 " +
+        "group relative grid h-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl border border-border bg-card p-3.5 md:flex md:flex-col md:items-stretch md:p-5 " +
         "transition-[border-color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none " +
         // 選到:亮紅銅邊框(外面再一圈 1px,看起來是 2px 但版面不會跳)＋微微浮起
         "hover:-translate-y-0.5 hover:border-copper hover:shadow-[0_0_0_1px_var(--copper),0_14px_26px_-18px_var(--copper)] " +
@@ -90,12 +91,12 @@ export function ModuleCard({
         "motion-reduce:hover:translate-y-0"
       }
     >
-      {/* 標題列:固定 44px */}
-      <div className="flex h-11 items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-copper-soft text-copper transition-colors duration-200 group-hover:bg-copper group-hover:text-white">
+      {/* 標題列:桌機固定 44px;手機攤進外層的格子 */}
+      <div className="contents md:flex md:h-11 md:items-center md:gap-3">
+        <span className="row-span-2 flex size-11 shrink-0 items-center justify-center rounded-xl bg-copper-soft text-copper transition-colors duration-200 group-hover:bg-copper group-hover:text-white">
           <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
         </span>
-        <h3 className="min-w-0 flex-1 truncate text-lg font-semibold leading-snug text-primary">
+        <h3 className="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-primary md:text-lg">
           {/* 連結的可點範圍用 ::after 撐滿整張卡片;小連結疊在它上面(z-10) */}
           <Link
             href={href}
@@ -108,10 +109,12 @@ export function ModuleCard({
       </div>
 
       {/* 說明:固定三行的高度,放不下的截斷 */}
-      <p className="mt-3 line-clamp-3 h-[4.5rem] text-sm leading-6 text-muted-foreground">{desc}</p>
+      <p className="col-span-2 col-start-2 mt-0.5 line-clamp-2 text-sm md:mt-3 md:line-clamp-3 md:h-[4.5rem] leading-6 text-muted-foreground">{desc}</p>
 
-      {/* 最下面一排:固定高度(手機 44px、桌機 36px),有沒有小連結都留著 — 卡片才會一樣高 */}
-      <div className="mt-4 flex h-11 items-center gap-2 md:h-9">
+      {/* 最下面一排:桌機有沒有小連結都留著 — 卡片才會一樣高;手機沒有小連結就不留 */}
+      <div
+        className={`col-span-2 col-start-2 mt-2 h-11 items-center gap-2 md:mt-4 md:flex md:h-9 ${links.length > 0 || moreLinks > 0 ? "flex" : "hidden"}`}
+      >
         {(links.length > 0 || moreLinks > 0) && (
           <ul className="flex min-w-0 flex-1 items-center gap-2">
             {links.map((l) => (

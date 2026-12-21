@@ -160,7 +160,14 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       expect(home.outcome).toBe("open");
       const expected = buildNav({
         role: account.role,
-        perms: effectivePerms({ role: account.role, systemAdmin }),
+        perms: effectivePerms({
+          role: account.role,
+          systemAdmin,
+          overrides:
+            account.payroll && account.role !== "owner"
+              ? [{ perm_key: "payroll.money", effect: "grant" }]
+              : [],
+        }),
         approvalsBadge: 0,
         leavesBadge: 0,
         proxyActive: false,
@@ -181,7 +188,7 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       }
 
       // 3. 薪資金額
-      for (const path of ["/payroll/items", "/payroll/close"]) {
+      for (const path of ["/payroll/items", "/payroll/close", "/payroll/slips"]) {
         const { outcome, html } = await visit(cookie, path);
         if (outcome !== "open") continue; // 進不去的角色上面已經比過
         const blocked = html.includes(NO_PAYROLL_HINT);
