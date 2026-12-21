@@ -83,6 +83,10 @@ export const links = {
   /** 財務系統的一個附件(請款單、發票照片、合約 PDF);開的時候才換成有時效的下載網址 */
   financeFile: (assetId: string) => `/api/finance/file/${assetId}`,
 
+  /* ---------- 投標估價(第 1 步:Phil 版接進來,見 docs/BID.md) ---------- */
+  /** 某一版投標估價的畫面(放在 iframe 裡;version 例 yumin-2026-12-20) */
+  bidApp: (version: string) => `/api/bid/app/${version}/index`,
+
   /* ---------- 系統監控 ---------- */
   /** 某個人的使用足跡 */
   timeline: (userId: string) => `/system/timeline/${userId}`,

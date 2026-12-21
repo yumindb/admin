@@ -2885,6 +2885,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3010,6 +3014,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3136,6 +3144,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3261,6 +3273,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3387,6 +3403,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3522,6 +3542,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3658,6 +3682,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3793,6 +3821,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },

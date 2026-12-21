@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { authError, getActor, type Actor } from "@/lib/auth/require-role";
 import { ERROR_DIGEST } from "@/lib/auth/error-codes";
+import { BID_PERM } from "@/lib/bid/config";
+import { bidEnabled } from "@/lib/bid/enabled";
 import { FINANCE_PERM } from "@/lib/finance/config";
 import { financeEnabled } from "@/lib/finance/enabled";
 import { isSystemAdmin } from "@/lib/monitor/access";
@@ -89,10 +91,14 @@ const loadPerms = cache(async function loadPerms(
 ): Promise<PermSet> {
   const overrides = await loadOverrides(actorId, role);
   const perms = effectivePerms({ role, overrides, systemAdmin });
-  // 財務系統目前只在測試站:沒開的環境,這個權限一律當作沒有(見 lib/finance/enabled.ts)
-  if (perms.has(FINANCE_PERM) && !financeEnabled()) {
+  // 財務系統、投標估價目前只在測試站:沒開的環境,這兩個權限一律當作沒有
+  // (見 lib/finance/enabled.ts、lib/bid/enabled.ts)
+  const off: string[] = [];
+  if (perms.has(FINANCE_PERM) && !financeEnabled()) off.push(FINANCE_PERM);
+  if (perms.has(BID_PERM) && !bidEnabled()) off.push(BID_PERM);
+  if (off.length) {
     const without = new Set(perms);
-    without.delete(FINANCE_PERM);
+    for (const key of off) without.delete(key);
     return without;
   }
   return perms;

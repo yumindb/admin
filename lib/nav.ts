@@ -119,6 +119,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/cases" },
     { path: "/approvals/history" },
     { path: "/reports" },
+    // 投標估價(2026-12-20,Phil 的投標估價系統接進來的第一版)
+    { path: "/bid" },
   ],
   hr: [
     // 請假歸人事(2026-12-10 Evelyn 定)

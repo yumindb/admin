@@ -14,7 +14,7 @@ import type { UserRole } from "@/lib/types";
  *   roles      = 這個功能現在是給哪些角色用的(有入口、頁面也放行)
  *   alsoOpenTo = 沒有入口、但頁面本身沒擋,直接打網址進得來的角色(現況的寬鬆處,要不要收是待決定事項)
  *   改這裡的 roles **不會**改變誰進得了頁面 — 頁面、操作(server action)、資料庫規則(RLS)
- *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前是 payroll.money 與 mod.finance)。
+ *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前是 payroll.money、mod.finance、mod.bid)。
  *
  * 這個檔是純資料,不 import 任何伺服器端的東西(client component、測試、腳本都能用)。
  */
@@ -461,6 +461,19 @@ export const MODULES: readonly ModuleDef[] = [
     pages: [
       { path: "/schedule/templates", title: "班別範本", perm: "schedule.edit", roles: MANAGERS },
     ],
+  },
+  {
+    key: "bid",
+    title: "投標估價",
+    icon: "Calculator",
+    path: "/bid",
+    desc: "從業主標單到簽約：拆包詢價、查材料價格、加成報價、議價、簽約標單。目前是 Phil 版接進來的第一版，先在測試系統試用。",
+    zone: "office",
+    roles: [OWNER],
+    // 頁面、/api/bid/* 路由都只問 mod.bid;資料表只有伺服器(service role)碰得到
+    wired: true,
+    grant: { by: [OWNER], to: [OFFICE] },
+    note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
   },
   {
     key: "finance",

@@ -1,5 +1,6 @@
 import {
   Bell,
+  Calculator,
   CalendarDays,
   CalendarOff,
   Camera,
@@ -32,6 +33,7 @@ import {
  */
 export const MODULE_ICONS: Record<string, LucideIcon> = {
   Bell,
+  Calculator,
   CalendarDays,
   CalendarOff,
   Camera,

@@ -57,6 +57,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/items": "加減項與勞健保",
   "/payroll/close": "月結",
   "/finance": "財務系統",
+  "/bid": "投標估價",
   "/payslip": "我的薪資單",
   "/roadmap": "預計時程",
   "/ask": "AI 問答",

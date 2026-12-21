@@ -160,6 +160,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.account",
       "mod.approvals",
       "mod.ask",
+      "mod.bid",
       "mod.cases",
       "mod.dashboard",
       "mod.field-reports",

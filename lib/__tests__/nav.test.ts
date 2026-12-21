@@ -129,9 +129,14 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     hr: ["/leaves", "/payroll/attendance", "/payroll", "/staff", "/schedule"],
   };
 
-  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣;核定人最前面多一格獨立的 AI 問答,另多一區「財務」", () => {
+  it("核定人、辦公室助理:三區 12 頁,兩個人順序一模一樣;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多一區「財務」", () => {
     const owner = navFor(plain("owner"));
-    expect(hrefsByZone(owner)).toEqual({ ai: ["/ask"], ...MANAGER, finance: ["/finance"] });
+    expect(hrefsByZone(owner)).toEqual({
+      ai: ["/ask"],
+      ...MANAGER,
+      office: [...MANAGER.office, "/bid"],
+      finance: ["/finance"],
+    });
     expect(owner.zones.map((z) => z.key)).toEqual(["ai", "field", "office", "hr", "finance"]);
     // 獨立一格:桌機上層直接連到 /ask,不是分區
     expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });

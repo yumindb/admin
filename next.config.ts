@@ -49,6 +49,11 @@ const nextConfig: NextConfig = {
         source: "/api/finance/app/:path*",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
+      // 投標估價第 1 步:同上,Phil 的畫面放在 /bid 頁面裡的 iframe
+      {
+        source: "/api/bid/app/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
     ];
   },
 };
