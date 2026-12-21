@@ -37,7 +37,7 @@ export default async function AdminPeoplePage() {
     }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <AdminHeader active="people" systemAdmin={systemAdmin} />
       <PeopleList
         rows={rows}

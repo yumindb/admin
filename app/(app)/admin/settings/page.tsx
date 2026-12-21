@@ -16,7 +16,7 @@ const SETTINGS: LinkItem[] = [
 export default async function AdminSettingsPage() {
   const { actor, systemAdmin } = await requireAdminConsole();
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <AdminHeader active="settings" systemAdmin={systemAdmin} />
       <LinkList items={openLinks(SETTINGS, actor, systemAdmin)} />
     </div>

@@ -36,7 +36,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Sea
     .map(({ id, name }) => ({ id, name }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <AdminHeader active="activity" systemAdmin={systemAdmin} />
       <FilterBar
         key={params.q}

@@ -50,7 +50,7 @@ export default async function AdminRolesPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <AdminHeader active="roles" systemAdmin={systemAdmin} />
       <div className="relative overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[600px] table-fixed border-separate border-spacing-0 text-sm">

@@ -30,7 +30,7 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
     actor.id === person.id ? "不能調整自己的權限。" : actor.role !== "owner" ? "只有核定人可以調整，這裡只能看。" : null;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <AdminHeader active="people" systemAdmin={systemAdmin} />
       <nav className="mb-3 text-sm text-muted-foreground" aria-label="目前位置">
         <Link href="/admin" className="hover:text-accent">
