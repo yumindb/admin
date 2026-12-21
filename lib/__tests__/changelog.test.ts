@@ -53,6 +53,12 @@ describe("誰看得到什麼", () => {
     expect(titles("field_assistant").filter((t) => t.startsWith("薪資："))).toEqual([]);
   });
 
+  it("最新的版號每個角色都找得到(頁尾寫的就是它)", () => {
+    for (const role of ALL_ROLES) {
+      expect(changelogFor(role, { trial: false }).versions[0].version).toBe(CURRENT_VERSION);
+    }
+  });
+
   it("「有更新」只看自己看得到的內容", () => {
     const S = (title: string, who: (typeof ALL_ROLES)[number][]) => ({ title, who, items: ["x"] });
     const base = [{ version: "vA.26.0101", date: "2026-01-01", sections: [S("a", ["owner", "field_assistant"])] }];

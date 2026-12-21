@@ -147,7 +147,13 @@ export function ChangelogButton({
                           </span>
                         )}
                       </div>
-                      <Sections sections={v.sections} />
+                      {v.sections.length > 0 ? (
+                        <Sections sections={v.sections} />
+                      ) : (
+                        <p className="mt-2 text-base text-muted-foreground">
+                          這一版沒有跟你的功能有關的調整。
+                        </p>
+                      )}
                     </section>
                   ))}
                   {hiddenCount > 0 && (
