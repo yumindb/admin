@@ -247,7 +247,7 @@ export function UnsignedReportClient({
                       <span className="whitespace-nowrap">{formatDateTW(r.logDate)}</span>
                     )}
                   </Td>
-                  <Td>
+                  <Td className="whitespace-nowrap">
                     {r.caseCompany ? getCompanyShort(r.caseCompany) : "—"}
                   </Td>
                   <Td>
@@ -258,7 +258,7 @@ export function UnsignedReportClient({
                       {r.caseName}
                     </Link>
                   </Td>
-                  <Td>{r.personName}</Td>
+                  <Td className="whitespace-nowrap">{r.personName}</Td>
                   <Td>
                     <span
                       className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${STATE_BADGE[r.state].cls}`}
