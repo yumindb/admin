@@ -57,6 +57,24 @@ export function rosterGroupOf(role: string): RosterGroup {
   return role === "site_supervisor" || role === "field_assistant" ? "site" : "office";
 }
 
+/**
+ * 薪資相關的頁面照薪制分組(2026-12-21 Evelyn):算法跟著薪制走,工地也可能有人領月薪。
+ * 看不到薪制的人(沒有薪資權限的助理)在出勤登記仍照職務分。
+ */
+export type PayGroup = "daily" | "monthly" | "unset";
+
+export const PAY_GROUPS: readonly PayGroup[] = ["daily", "monthly", "unset"];
+
+export const PAY_GROUP_LABEL: Record<PayGroup, string> = {
+  daily: "日薪人員",
+  monthly: "月薪人員",
+  unset: "還沒設薪制",
+};
+
+export function payGroupOf(type: "daily" | "monthly" | null | undefined): PayGroup {
+  return type ?? "unset";
+}
+
 export type RosterRules = { included: string[]; excluded: string[] };
 
 /**

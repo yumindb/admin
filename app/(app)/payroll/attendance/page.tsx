@@ -9,12 +9,15 @@ import type { LeaveType } from "@/lib/types";
 import { addDays, isIsoDate } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
+import { hasPayrollAccess } from "@/lib/payroll/access";
+import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import {
   buildEvidence,
   isDayValue,
   isOnMonthRoster,
   parseSites,
+  payGroupOf,
   rosterGroupOf,
   summarizeClocks,
   type AttendanceDay,
@@ -28,6 +31,8 @@ import { links } from "@/lib/links";
 import { crewOf } from "@/lib/logs/crew";
 
 export const dynamic = "force-dynamic";
+
+type PayTypeRow = Pick<PayProfile, "user_id" | "employment_type" | "effective_from" | "created_at">;
 
 type SearchParams = Promise<{ month?: string; date?: string; view?: string }>;
 
@@ -57,7 +62,8 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const supabase = await createClient();
   const fromIso = `${from}T00:00:00+08:00`;
   const toIsoEnd = `${addDays(to, 1)}T00:00:00+08:00`;
-  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
+  const canSeePay = await hasPayrollAccess(actor);
+  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes] = await Promise.all([
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
     supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
@@ -101,6 +107,10 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .lt("created_at", toIsoEnd)
       .order("created_at")
       .limit(3000),
+    // 只拿來分組(日薪 / 月薪),不撈金額;沒有薪資權限的人不查
+    canSeePay
+      ? supabase.from("employee_pay_profiles").select("user_id, employment_type, effective_from, created_at")
+      : null,
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
@@ -167,6 +177,11 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     });
   }
 
+  // 看得到薪制的人照那個月最後一天生效的薪制分組;其他人(或查不到時)照職務分
+  const payRows = payRes && !payRes.error ? (payRes.data as PayTypeRow[]) : null;
+  const groupOf = (id: string, role: string) =>
+    payRows ? payGroupOf(payProfileOn(payRows.filter((r) => r.user_id === id), to)?.employment_type) : rosterGroupOf(role);
+
   const tableMissing = !!(rowsRes.error || employeesRes.error);
 
   // 離職的員工:這個月點過名才列(月中離職的人,前面的出勤要看得到、改得到)
@@ -179,7 +194,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
         id: p.id as string,
         name: p.full_name as string,
         role: p.role as string,
-        group: rosterGroupOf(p.role as string),
+        group: groupOf(p.id as string, p.role as string),
         onRoster: isOnMonthRoster({ id: p.id as string, role: p.role as string, isActive }, settings.roster, recordedIds.has(p.id as string)),
         inactive: !isActive,
       };

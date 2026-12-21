@@ -38,11 +38,11 @@ export function isEmploymentType(v: unknown): v is EmploymentType {
  * 某一天(YYYY-MM-DD)生效的薪制。rows 順序不拘。
  * 沒有任何一列在那天(含)之前生效 → null(代表「還沒設定」或「未來才生效」)。
  */
-export function payProfileOn(
-  rows: readonly PayProfile[],
+export function payProfileOn<T extends Pick<PayProfile, "effective_from" | "created_at">>(
+  rows: readonly T[],
   onDate: string,
-): PayProfile | null {
-  let best: PayProfile | null = null;
+): T | null {
+  let best: T | null = null;
   for (const r of rows) {
     if (r.effective_from > onDate) continue;
     if (

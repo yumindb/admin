@@ -218,8 +218,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     }
   }
 
-  // 工地在前、辦公室在後(跟出勤登記、加減項頁同一個順序)
-  slips.sort((a, b) => (a.group === b.group ? 0 : a.group === "site" ? -1 : 1));
+  // 日薪在前、月薪在後(跟出勤登記、加減項頁同一個順序)
+  slips.sort((a, b) => (a.employment_type === b.employment_type ? 0 : a.employment_type === "daily" ? -1 : 1));
 
   return {
     slips,
@@ -241,7 +241,7 @@ export async function loadClosedSlips(supabase: SupabaseClient, runId: string): 
   if (error) return [];
   const slips = (data ?? []).map((r) => parseSlip(r.detail)).filter((s): s is Slip => s !== null);
   slips.sort((a, b) =>
-    a.group === b.group ? a.name.localeCompare(b.name, "zh-Hant") : a.group === "site" ? -1 : 1,
+    a.employment_type === b.employment_type ? a.name.localeCompare(b.name, "zh-Hant") : a.employment_type === "daily" ? -1 : 1,
   );
   return slips;
 }

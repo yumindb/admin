@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextStepHint } from "@/components/next-step-hint";
 import { links } from "@/lib/links";
 import { hasPayrollAccess } from "@/lib/payroll/access";
-import { ROSTER_GROUP_LABEL, type RosterGroup } from "@/lib/payroll/attendance-days";
+import { PAY_GROUPS, PAY_GROUP_LABEL } from "@/lib/payroll/attendance-days";
 import type { Slip } from "@/lib/payroll/month-close";
 import { listClosedMonths, loadClosedSlips } from "@/lib/payroll/month-close-data";
 import { formatNTD } from "@/lib/payroll/pay-profiles";
@@ -17,7 +17,6 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ month?: string; user?: string }>;
 
-const GROUPS: RosterGroup[] = ["site", "office"];
 
 /**
  * 薪資單(每月薪資的第 3 步):已結算的月份,每個人的薪資單。
@@ -124,13 +123,13 @@ function PeopleList({ month, slips, current }: { month: string; slips: Slip[]; c
   return (
     <nav aria-label="選員工" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
       <div className="flex w-max gap-2 lg:block lg:w-auto lg:overflow-hidden lg:rounded-md lg:border lg:border-border lg:bg-card">
-        {GROUPS.map((g) => {
-          const list = slips.filter((s) => s.group === g);
+        {PAY_GROUPS.map((g) => {
+          const list = slips.filter((s) => s.employment_type === g);
           if (list.length === 0) return null;
           return (
             <div key={g} className="contents lg:block">
               <p className="hidden border-b border-divider bg-surface px-4 py-1.5 text-xs font-semibold tracking-wider text-primary lg:block">
-                {ROSTER_GROUP_LABEL[g]}
+                {PAY_GROUP_LABEL[g]}
                 <span className="ml-2 font-normal text-muted-foreground">{list.length} 人</span>
               </p>
               <ul className="contents lg:block lg:divide-y lg:divide-divider">

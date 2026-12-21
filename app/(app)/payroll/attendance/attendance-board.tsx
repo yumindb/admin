@@ -26,6 +26,9 @@ import {
   type DayValue,
   type Evidence,
   type LogCheck,
+  PAY_GROUPS,
+  PAY_GROUP_LABEL,
+  type PayGroup,
   type RosterGroup,
   type RosterRules,
   type SiteOption,
@@ -34,7 +37,9 @@ import { savePayrollSettingAction } from "../actions";
 import { saveDayAttendanceAction } from "./actions";
 import { links } from "@/lib/links";
 
-export type BoardPerson = { id: string; name: string; role: string; group: RosterGroup; onRoster: boolean; /** 已離職（這個月有出勤才會在名單上）*/ inactive?: boolean };
+/** 看得到薪制的人照薪制分組,其他人照職務分(頁面決定,一次只會是其中一套) */
+export type BoardGroup = PayGroup | RosterGroup;
+export type BoardPerson = { id: string; name: string; role: string; group: BoardGroup; onRoster: boolean; /** 已離職（這個月有出勤才會在名單上）*/ inactive?: boolean };
 type CaseOpt = { id: string; label: string; code: string | null };
 type View = "day" | "month";
 type SiteOptions = { likely: SiteOption[]; others: SiteOption[] };
@@ -47,8 +52,8 @@ const ROLE_SHORT: Record<string, string> = {
   field_assistant: "現場",
   reviewer: "審閱",
 };
-const GROUPS: RosterGroup[] = ["site", "office"];
-const NO_SITES: SiteOptions = { likely: [], others: [] };
+const GROUPS: BoardGroup[] = [...PAY_GROUPS, "site", "office"];
+const GROUP_LABEL: Record<BoardGroup, string> = { ...PAY_GROUP_LABEL, ...ROSTER_GROUP_LABEL };
 const key = (userId: string, date: string) => `${userId}|${date}`;
 
 export function AttendanceBoard({
@@ -125,7 +130,7 @@ export function AttendanceBoard({
   const rosterPeople = useMemo(() => people.filter((p) => p.onRoster), [people]);
   /** 進度與「都記全天」只看啟用中的人 — 離職的人不該被一鍵點成有來 */
   const activePeople = useMemo(() => rosterPeople.filter((p) => !p.inactive), [rosterPeople]);
-  const byGroup = (g: RosterGroup) => rosterPeople.filter((p) => p.group === g);
+  const byGroup = (g: BoardGroup) => rosterPeople.filter((p) => p.group === g);
 
   const draftOf = (userId: string): DayDraft => edits[userId] ?? toDraft(cells.get(key(userId, date)));
   const dirtyIds = Object.keys(edits).filter((id) => !sameDraft(edits[id], toDraft(cells.get(key(id, date)))));
@@ -261,7 +266,7 @@ export function AttendanceBoard({
 
   /** 還沒點、但施工日誌(含上工名單)/ 現場回報 / 打卡顯示有到工地的人 */
   const evidencePending = rosterPeople.filter(
-    (p) => p.group === "site" && draftOf(p.id).days === null && (evidence[key(p.id, date)]?.length ?? 0) > 0,
+    (p) => draftOf(p.id).days === null && (evidence[key(p.id, date)]?.length ?? 0) > 0,
   );
 
   function applyEvidence() {
@@ -442,7 +447,7 @@ export function AttendanceBoard({
                 return (
                   <section key={g} className="overflow-hidden rounded-md border border-border bg-card">
                     <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-2.5">
-                      <h3 className="text-sm font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</h3>
+                      <h3 className="text-sm font-semibold tracking-wider text-primary">{GROUP_LABEL[g]}</h3>
                       <span className="text-xs text-muted-foreground">
                         {list.filter((p) => draftOf(p.id).days !== null).length}／{list.length} 人已點
                       </span>
@@ -459,15 +464,13 @@ export function AttendanceBoard({
                           clock={clockDays[key(p.id, date)]}
                           lastSites={lastSites.get(p.id)}
                           siteOptions={
-                            p.group === "site"
-                              ? buildSiteOptions({
-                                  evidence: evidence[key(p.id, date)] ?? [],
-                                  last: lastSites.get(p.id) ?? [],
-                                  todayLogs: dayLogSites,
-                                  cases: caseSites,
-                                  used: usedSites,
-                                })
-                              : NO_SITES
+                            buildSiteOptions({
+                              evidence: evidence[key(p.id, date)] ?? [],
+                              last: lastSites.get(p.id) ?? [],
+                              todayLogs: dayLogSites,
+                              cases: caseSites,
+                              used: usedSites,
+                            })
                           }
                           readOnly={readOnly}
                           onChange={(c) => patch(p.id, c)}
@@ -625,10 +628,9 @@ function PersonRow({
   onChange: (c: Partial<DayDraft>) => void;
 }) {
   const working = draft.days === 1 || draft.days === 0.5;
-  const isSite = person.group === "site";
   // 一鍵帶入:優先用施工日誌 / 現場回報 / 打卡的線索(還沒點名也給),其次才是「同上次」
   const hint: SiteHint | undefined =
-    !isSite || draft.sites.length > 0 || draft.days === 0
+    draft.sites.length > 0 || draft.days === 0
       ? undefined
       : evidence && evidence.length > 0
         ? {
@@ -696,16 +698,14 @@ function PersonRow({
         })}
       </div>
 
-      {/* 案場(只有工地人員);還沒點名就選案場 = 有來,先記全天 */}
-      {isSite && (
-        <SiteSelect
-          name={person.name}
-          sites={draft.sites}
-          options={siteOptions}
-          disabled={readOnly || draft.days === 0}
-          onChange={(sites) => onChange(draft.days === null && sites.length > 0 ? { days: 1, sites } : { sites })}
-        />
-      )}
+      {/* 案場(每個人都能選,辦公室的人也會去工地);還沒點名就選案場 = 有來,先記全天 */}
+      <SiteSelect
+        name={person.name}
+        sites={draft.sites}
+        options={siteOptions}
+        disabled={readOnly || draft.days === 0}
+        onChange={(sites) => onChange(draft.days === null && sites.length > 0 ? { days: 1, sites } : { sites })}
+      />
 
       {/* 加班 */}
       <OtStepper disabled={readOnly || !working} value={draft.otHours} onChange={(otHours) => onChange({ otHours })} />
@@ -954,7 +954,7 @@ function MonthGrid({
               <tbody key={g}>
                 <tr className="border-b border-divider">
                   <td colSpan={dates.length + 3} className="sticky left-0 bg-card px-4 pb-1 pt-3 text-xs font-semibold tracking-wider text-primary">
-                    {ROSTER_GROUP_LABEL[g]}
+                    {GROUP_LABEL[g]}
                   </td>
                 </tr>
                 {list.map((p) => {
@@ -1084,7 +1084,7 @@ function RosterDialog({ people, roster, onClose }: { people: BoardPerson[]; rost
             if (list.length === 0) return null;
             return (
               <div key={g} className="py-2">
-                <div className="mb-1 text-xs font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</div>
+                <div className="mb-1 text-xs font-semibold tracking-wider text-primary">{GROUP_LABEL[g]}</div>
                 {list.map((p) => (
                   <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-surface">
                     <input

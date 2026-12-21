@@ -9,6 +9,7 @@ import {
   monthTotals,
   normalizeOtHours,
   parseSites,
+  payGroupOf,
   rosterGroupOf,
   sameDraft,
   toDraft,
@@ -69,6 +70,10 @@ describe("出勤登記", () => {
     expect(rosterGroupOf("field_assistant")).toBe("site");
     expect(rosterGroupOf("office_staff")).toBe("office");
     expect(rosterGroupOf("owner")).toBe("office");
+    // 薪資頁照薪制分,沒設的另外一組
+    expect(payGroupOf("daily")).toBe("daily");
+    expect(payGroupOf("monthly")).toBe("monthly");
+    expect(payGroupOf(undefined)).toBe("unset");
   });
 
   it("沒有列 = 還沒點名(days null);days 0 = 明確沒來 — 兩者不相等", () => {

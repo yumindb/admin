@@ -8,7 +8,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Lock, Loc
 import { Button } from "@/components/ui/button";
 import { ExcelDownloadButton } from "@/components/excel-download-button";
 import { Modal } from "@/components/payroll/modal";
-import { ROSTER_GROUP_LABEL, formatDays, type RosterGroup } from "@/lib/payroll/attendance-days";
+import { PAY_GROUPS, PAY_GROUP_LABEL, formatDays } from "@/lib/payroll/attendance-days";
 import {
   SLIP_FLAG_LABEL,
   describeBase,
@@ -30,7 +30,6 @@ export type CloseState =
   /** 已鎖定:畫面是快照 */
   | { kind: "closed"; closedAt: string | null; closedBy: string | null };
 
-const GROUPS: RosterGroup[] = ["site", "office"];
 const RED = "text-destructive";
 
 /** 金額:負的用全形減號(−1,654),不用連字號 */
@@ -246,14 +245,14 @@ export function CloseBoard({
               </tr>
             </thead>
             <tbody>
-              {GROUPS.map((g) => {
-                const list = slips.filter((s) => s.group === g);
+              {PAY_GROUPS.map((g) => {
+                const list = slips.filter((s) => s.employment_type === g);
                 if (list.length === 0) return null;
                 return (
                   <Fragment key={g}>
                     <tr className="border-t border-border bg-surface">
                       <td colSpan={9} className="px-5 py-1.5 text-xs font-semibold tracking-wider text-primary">
-                        {ROSTER_GROUP_LABEL[g]}
+                        {PAY_GROUP_LABEL[g]}
                         <span className="ml-2 font-normal text-muted-foreground">
                           {list.length} 人・{money(list.reduce((n, s) => n + s.net_pay, 0))}
                         </span>

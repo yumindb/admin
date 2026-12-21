@@ -6,7 +6,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
-import { isOnMonthRoster, rosterGroupOf } from "@/lib/payroll/attendance-days";
+import { isOnMonthRoster } from "@/lib/payroll/attendance-days";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance";
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
@@ -96,7 +96,6 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       return {
         id: p.id as string,
         name: p.is_active === false ? `${p.full_name as string}（已離職）` : (p.full_name as string),
-        group: rosterGroupOf(p.role as string),
         pay: pay ? { type: pay.employment_type, amount: pay.amount } : null,
       };
     });
