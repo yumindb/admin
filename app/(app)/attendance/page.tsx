@@ -144,7 +144,7 @@ async function ScheduleOnly({ userId, role }: { userId: string; role: string }) 
           className="mb-6"
         />
       )}
-      <div className="-mt-6 max-w-xl">
+      <div className="max-w-xl">
         <WeekScheduleCard userId={userId} />
         <DayOffSection userId={userId} />
       </div>
