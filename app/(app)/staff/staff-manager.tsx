@@ -170,6 +170,7 @@ export function StaffManager({
   const [hierarchyOpen, setHierarchyOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [companyFilter, setCompanyFilter] = useState<string>("all");
+  const [disabledOpen, setDisabledOpen] = useState(false);
   // 辦公室助理視角:三家公司加起來幾十人，沒搜尋只能滾。
   // 支援姓名 / 帳號 / 電話模糊搜尋。
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -207,17 +208,12 @@ export function StaffManager({
     ),
   ) as Record<UserRole, StaffRow[]>;
 
-  const totalStaff = Object.values(filteredStaffByRole).reduce(
-    (sum, list) => sum + (list?.length ?? 0),
-    0,
-  );
-  const activeStaff = Object.values(filteredStaffByRole).reduce(
-    (sum, list) => sum + (list?.filter((s) => s.is_active).length ?? 0),
-    0,
-  );
-
-  // 攤平所有人員，依角色階層排序，給表格模式用
+  // 攤平所有人員，依角色階層排序；已停用的另外放一組，不混在名單裡
   const allStaff = ROLES.flatMap((r) => filteredStaffByRole[r.key] ?? []);
+  const activeList = allStaff.filter((s) => s.is_active);
+  const disabledList = allStaff.filter((s) => !s.is_active);
+  // 搜尋時自動打開，才看得到停用的帳號有沒有符合
+  const showDisabled = disabledOpen || q !== "";
 
   const canManage =
     currentUserRole === "owner" || currentUserRole === "office_staff";
@@ -231,8 +227,7 @@ export function StaffManager({
             人員管理
           </h1>
           <p className="mt-1.5 text-base text-muted-foreground">
-            建立帳號、指派角色、停用離職人員。共 {totalStaff} 個帳號（啟用中{" "}
-            {activeStaff}）。
+            建立帳號、指派角色、停用離職人員。使用中 {activeList.length} 個帳號。
           </p>
         </div>
         <Button
@@ -274,13 +269,13 @@ export function StaffManager({
         </label>
         {q && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            搜尋「{searchQuery}」找到 {totalStaff} 人
+            搜尋「{searchQuery}」找到 {allStaff.length} 人
           </p>
         )}
       </div>
 
-      {/* 公司 tab（動態；空時隱藏） */}
-      {companies.length > 0 && (
+      {/* 公司 tab（動態；只有一家公司時不用篩，不顯示） */}
+      {companies.length > 1 && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             公司
@@ -338,7 +333,8 @@ export function StaffManager({
       <div className="mt-3">
         {viewMode === "table" ? (
           <StaffTable
-            staff={allStaff}
+            staff={activeList}
+            emptyText={q ? "使用中的帳號裡沒有符合的人" : "還沒有任何帳號"}
             currentUserId={currentUserId}
             canManage={canManage}
             payrollAccess={payrollAccess}
@@ -353,7 +349,7 @@ export function StaffManager({
               <RoleSection
                 key={role.key}
                 role={role}
-                staff={filteredStaffByRole[role.key] ?? []}
+                staff={activeList.filter((s) => s.role === role.key)}
                 currentUserId={currentUserId}
                 currentUserRole={currentUserRole}
                 payrollAccess={payrollAccess}
@@ -366,6 +362,57 @@ export function StaffManager({
           </div>
         )}
       </div>
+
+      {/* 已停用的帳號 */}
+      {disabledList.length > 0 && (
+        <section className="mt-8">
+          <button
+            type="button"
+            aria-expanded={showDisabled}
+            onClick={() => setDisabledOpen((v) => !v)}
+            disabled={q !== ""}
+            className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-primary"
+          >
+            {showDisabled ? (
+              <ChevronDown className="size-4 text-muted-foreground" />
+            ) : (
+              <ChevronRight className="size-4 text-muted-foreground" />
+            )}
+            已停用
+            <span className="text-sm font-normal text-muted-foreground">{disabledList.length} 個帳號</span>
+          </button>
+          {showDisabled &&
+            (viewMode === "table" ? (
+              <StaffTable
+                staff={disabledList}
+                currentUserId={currentUserId}
+                canManage={canManage}
+                payrollAccess={payrollAccess}
+                onEdit={(s) => setModal({ kind: "edit", staff: s })}
+                onReset={(s) => setModal({ kind: "reset", staff: s })}
+                onNotify={(s) => setModal({ kind: "notify", staff: s })}
+                onPay={(s) => setModal({ kind: "pay", staff: s })}
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {disabledList.map((s) => (
+                  <StaffCard
+                    key={s.id}
+                    staff={s}
+                    role={ROLE_BY_KEY.get(s.role as UserRole) ?? ROLES[ROLES.length - 1]}
+                    isSelf={s.id === currentUserId}
+                    canManage={canManage}
+                    payrollAccess={payrollAccess}
+                    onEdit={() => setModal({ kind: "edit", staff: s })}
+                    onReset={() => setModal({ kind: "reset", staff: s })}
+                    onNotify={() => setModal({ kind: "notify", staff: s })}
+                    onPay={() => setModal({ kind: "pay", staff: s })}
+                  />
+                ))}
+              </div>
+            ))}
+        </section>
+      )}
       </ViewerContext.Provider>
 
       {/* Modal */}
@@ -573,6 +620,7 @@ function HierarchyOverview({
 
 function StaffTable({
   staff,
+  emptyText = "還沒有任何帳號",
   currentUserId,
   canManage,
   payrollAccess,
@@ -582,6 +630,7 @@ function StaffTable({
   onPay,
 }: {
   staff: StaffRow[];
+  emptyText?: string;
   currentUserId: string;
   canManage: boolean;
   payrollAccess: boolean;
@@ -593,7 +642,7 @@ function StaffTable({
   if (staff.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-        還沒有任何帳號
+        {emptyText}
       </div>
     );
   }
@@ -601,14 +650,13 @@ function StaffTable({
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="overflow-x-auto">
-        {/* 整張表不換行：欄位寬度不夠時整張表橫向捲動，不要把「啟用中」「改密碼」拆成兩行 */}
+        {/* 整張表不換行：欄位寬度不夠時整張表橫向捲動，不要把「改密碼」拆成兩行 */}
         <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-3 py-3 font-medium">姓名</th>
               <th className="px-3 py-3 font-medium">帳號／電話</th>
               <th className="px-3 py-3 font-medium">角色</th>
-              <th className="px-3 py-3 font-medium">狀態</th>
               <th className="px-3 py-3 font-medium">LINE</th>
               {payrollAccess && (
                 <th className="px-3 py-3 font-medium">薪制</th>
@@ -711,17 +759,6 @@ function StaffTableRow({
         >
           <Icon className="size-3" />
           L{role?.level ?? "-"}．{role?.label ?? staff.role}
-        </span>
-      </td>
-      <td className="px-3 py-3">
-        <span
-          className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${
-            staff.is_active
-              ? "border-success-line bg-success-soft text-success"
-              : "border-border bg-muted text-muted-foreground"
-          }`}
-        >
-          {staff.is_active ? "啟用中" : "已停用"}
         </span>
       </td>
       <td className="px-3 py-3">
@@ -848,7 +885,6 @@ function RoleSection({
   onPay: (s: StaffRow) => void;
 }) {
   const Icon = role.icon;
-  const activeCount = staff.filter((s) => s.is_active).length;
   return (
     <section>
       <div className="mb-3 flex items-center gap-3">
@@ -860,7 +896,7 @@ function RoleSection({
         </div>
         <h3 className="text-base font-semibold text-primary">{role.label}</h3>
         <span className="text-sm text-muted-foreground">
-          {activeCount} / {staff.length}
+          {staff.length} 人
         </span>
       </div>
 

@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { CaseStatusTabs } from "@/components/case-status-tabs";
+import { countByStatus, parseCaseStatusFilter } from "@/lib/reports/case-status-filter";
 import type { Case, CaseWorkItem, DailyLog } from "@/lib/types";
 import {
   COUNTED_LOG_STATUS_LIST,
@@ -27,7 +29,7 @@ import { CasesOverviewReportClient, type CaseOverviewRow } from "./client";
  * 角色:office_staff / owner / site_supervisor(只看自己有送過 daily_logs 的案件)。
  *      field_assistant 擋掉。
  */
-type Search = Promise<{ all?: string }>;
+type Search = Promise<{ all?: string; status?: string }>;
 
 // 防爆上限,同 /cases 邏輯
 const CASE_HARD_LIMIT = 200;
@@ -37,28 +39,33 @@ export default async function CasesOverviewReportPage({
 }: {
   searchParams: Search;
 }) {
-  const params = await searchParams;
-  const showAll = params.all === "1";
+  const status = parseCaseStatusFilter(await searchParams);
 
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role === "field_assistant") redirect("/");
 
   const supabase = await createClient();
-  // 預設只看 active + paused;showAll=1 才撈 closed;再加 HARD_LIMIT 防爆
+  // 預設只看進行中;再加 HARD_LIMIT 防爆
   let caseQuery = supabase
     .from("cases")
     .select("*")
     .order("started_at", { ascending: false, nullsFirst: false })
     .limit(CASE_HARD_LIMIT);
-  if (!showAll) {
-    caseQuery = caseQuery.in("status", ["active", "paused"]);
+  if (status !== "all") {
+    caseQuery = caseQuery.eq("status", status);
   }
-  const [{ data: allCases }, limits] = await Promise.all([
+  // 每個狀態各幾件(篩選上的數字)
+  const tallyQuery = fetchAllRows<Pick<Case, "id" | "status">>((from, to) =>
+    supabase.from("cases").select("id, status").order("id", { ascending: true }).range(from, to),
+  );
+  const [{ data: allCases }, { data: tallyRows }, limits] = await Promise.all([
     caseQuery,
+    tallyQuery,
     loadAlertThresholds(supabase),
   ]);
   let cases = (allCases ?? []) as Case[];
+  let tally = tallyRows ?? [];
   const hitLimit = cases.length >= CASE_HARD_LIMIT;
 
   if (actor.role === "site_supervisor") {
@@ -70,12 +77,14 @@ export default async function CasesOverviewReportPage({
       (myLogs ?? []).map((l: { case_id: string }) => l.case_id),
     );
     cases = cases.filter((c) => allowed.has(c.id));
+    tally = tally.filter((c) => allowed.has(c.id));
   }
 
   if (cases.length === 0) {
     return (
       <div className="mx-auto max-w-7xl">
         <Header />
+        <CaseStatusTabs basePath="/reports/cases-overview" current={status} counts={countByStatus(tally)} />
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
           目前沒有可顯示的案件
         </div>
@@ -162,29 +171,7 @@ export default async function CasesOverviewReportPage({
           （依開工日排序）。再多的請改用案件總覽的搜尋。
         </div>
       )}
-      <div className="mb-4 flex items-center justify-end gap-3 text-sm">
-        {showAll ? (
-          <>
-            <span className="text-muted-foreground">顯示全部（含已結案）</span>
-            <Link
-              href="/reports/cases-overview"
-              className="text-accent underline-offset-2 hover:underline"
-            >
-              只看進行中
-            </Link>
-          </>
-        ) : (
-          <>
-            <span className="text-muted-foreground">只看進行中</span>
-            <Link
-              href="/reports/cases-overview?all=1"
-              className="text-accent underline-offset-2 hover:underline"
-            >
-              顯示全部（含已結案）
-            </Link>
-          </>
-        )}
-      </div>
+      <CaseStatusTabs basePath="/reports/cases-overview" current={status} counts={countByStatus(tally)} />
       <CasesOverviewReportClient rows={rows} />
     </div>
   );

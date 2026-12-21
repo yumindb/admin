@@ -56,6 +56,7 @@ const FIELD_LABEL: Record<string, string> = {
   signed_at: "簽約日",
   note: "備註",
   value: "內容",
+  enabled: "開著",
   effect: "設定",
   days: "天數",
   ot_hours: "加班小時",
@@ -96,6 +97,7 @@ const HIDDEN_FIELDS = new Set([
 
 const SETTING_LABEL: Record<string, string> = {
   "alerts.thresholds": "提醒天數",
+  "attendance.punch": "打卡功能",
   "ask.budget": "AI 問答的每月預算",
   "payroll.insurance": "勞健保費率",
   "payroll.day_pay": "日薪算法",

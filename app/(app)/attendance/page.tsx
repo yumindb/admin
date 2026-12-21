@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
@@ -10,6 +9,7 @@ import { ProxyDutyCard } from "@/components/proxy-duty-card";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export default async function AttendancePage({
 }) {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
+  if (!(await loadPunchEnabled())) return <ScheduleOnly userId={actor.id} role={actor.role} />;
   const sp = await searchParams;
 
   const supabase = await createClient();
@@ -83,13 +84,9 @@ export default async function AttendancePage({
   return (
     <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-accent">首頁</Link>
+        <span>現場</span>
         <span className="mx-1.5">／</span>
         <span>打卡</span>
-        <span className="mx-1.5">·</span>
-        <Link href="/my-cases" className="hover:text-accent">
-          我的案場
-        </Link>
       </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">
         上下班打卡
@@ -125,6 +122,31 @@ export default async function AttendancePage({
       {/* 排休:在班表排出來前標「這天不能上」(不簽核,給排班的人看) */}
       <DayOffSection userId={actor.id} />
       </div>
+      </div>
+    </div>
+  );
+}
+
+/** 打卡功能關掉時(管理員後台 → 設定),這一頁只剩班表、排休與請假代理的任務 */
+async function ScheduleOnly({ userId, role }: { userId: string; role: string }) {
+  const today = todayLocalDate();
+  const proxyDuty =
+    role === "field_assistant" ? splitDelegations(await loadMyDelegations(userId), today) : null;
+  return (
+    <div className="mx-auto max-w-7xl">
+      <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">我的班表</h1>
+      <p className="mb-6 text-sm text-muted-foreground">排好的班會出現在這裡；還沒排班的日子可以先標排休。</p>
+      {proxyDuty && (
+        <ProxyDutyCard
+          active={proxyDuty.active}
+          upcoming={proxyDuty.upcoming}
+          today={today}
+          className="mb-6"
+        />
+      )}
+      <div className="-mt-6 max-w-xl">
+        <WeekScheduleCard userId={userId} />
+        <DayOffSection userId={userId} />
       </div>
     </div>
   );

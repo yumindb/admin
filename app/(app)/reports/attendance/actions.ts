@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
+import { PUNCH_OFF_MESSAGE, loadPunchEnabled } from "@/lib/attendance/settings";
 import {
   buildAttendanceReportXlsx,
   type AttendanceReportRow,
@@ -153,6 +154,8 @@ export async function backfillAttendanceAction(input: {
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }
+
+  if (!(await loadPunchEnabled())) return { ok: false, error: PUNCH_OFF_MESSAGE };
 
   const parsed = BackfillSchema.safeParse(input);
   if (!parsed.success) {

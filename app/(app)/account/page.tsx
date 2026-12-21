@@ -97,7 +97,7 @@ export default async function AccountPage() {
           <Row label="電話" value={profile?.phone ?? "—"} />
         </dl>
         <p className="mt-3 text-xs text-muted-foreground">
-          以上欄位若需更動，請聯絡管理員。
+          以上欄位若需更動，請辦公室幫忙改。
         </p>
       </section>
 

@@ -9,6 +9,7 @@ import { evaluateGeofence } from "@/lib/geo";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { accountMismatch } from "@/lib/offline-account";
+import { PUNCH_OFF_MESSAGE, loadPunchEnabled } from "@/lib/attendance/settings";
 
 const ClockSchema = z.object({
   event_type: z.enum(["clock_in", "clock_out"]),
@@ -42,6 +43,8 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
     "office_staff",
     "owner",
   ]);
+
+  if (!(await loadPunchEnabled())) return { ok: false, error: PUNCH_OFF_MESSAGE };
 
   const mismatch = accountMismatch(formData.get("account_id"), actor.id);
   if (mismatch) return mismatch;

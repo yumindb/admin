@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { CaseFilterChips } from "@/components/case-filter-chips";
 import { getCompanyShort } from "@/lib/companies";
 import { ExcelDownloadButton } from "@/components/excel-download-button";
 import { getCrossCaseSummaryXlsxAction } from "../reports-actions";
@@ -78,13 +79,10 @@ export function WorkItemsReportClient({
   const sp = useSearchParams();
   const pathname = usePathname();
 
-  // 篩選同步進 URL:每列連到案件/日誌,返回時篩選不歸零
+  // 篩選同步進 URL:每列連到案件/日誌,返回時篩選不歸零。selectedCases 空的 = 全部案件
   const [selectedCases, setSelectedCases] = useState<Set<string>>(() => {
     const validIds = new Set(cases.map((c) => c.id));
-    const raw = sp.get("cases");
-    if (!raw) return validIds;
-    const picked = raw.split(",").filter((id) => validIds.has(id));
-    return picked.length > 0 ? new Set(picked) : validIds;
+    return new Set((sp.get("cases") ?? "").split(",").filter((id) => validIds.has(id)));
   });
   const [search, setSearch] = useState(() => sp.get("q") ?? "");
   const [pctRange, setPctRange] = useState<PctRange>(() => {
@@ -99,10 +97,7 @@ export function WorkItemsReportClient({
         v ? next.set(k, v) : next.delete(k);
       setOrDel("q", search.trim());
       setOrDel("pct", pctRange === "all" ? "" : pctRange);
-      setOrDel(
-        "cases",
-        selectedCases.size === cases.length ? "" : [...selectedCases].join(","),
-      );
+      setOrDel("cases", [...selectedCases].join(","));
       if (next.toString() === sp.toString()) return;
       const qs = next.toString();
       // shallow update(見 unsigned/client.tsx 同處註解):不重跑 server page
@@ -115,7 +110,7 @@ export function WorkItemsReportClient({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
-      if (!selectedCases.has(r.caseId)) return false;
+      if (selectedCases.size > 0 && !selectedCases.has(r.caseId)) return false;
       if (q) {
         const hay = `${r.workItemName} ${r.workItemCode ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -152,70 +147,14 @@ export function WorkItemsReportClient({
   const shown = filtered.slice(0, limit);
   const rest = filtered.length - shown.length;
 
-  function toggleCase(id: string) {
-    setSelectedCases((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function selectAll() {
-    setSelectedCases(new Set(cases.map((c) => c.id)));
-  }
-  function selectNone() {
-    setSelectedCases(new Set());
-  }
-
   return (
     <>
       {/* 篩選區 */}
       <div className="mb-5 space-y-3 rounded-lg border border-border bg-card p-4 md:p-5">
         {/* 案件多選 */}
         <div>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-primary">案件</span>
-            <div className="flex gap-2 text-xs">
-              <button
-                type="button"
-                onClick={selectAll}
-                className="text-accent underline-offset-2 hover:underline"
-              >
-                全選
-              </button>
-              <span className="text-muted-foreground">·</span>
-              <button
-                type="button"
-                onClick={selectNone}
-                className="text-accent underline-offset-2 hover:underline"
-              >
-                清除
-              </button>
-            </div>
-          </div>
-          <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border bg-surface p-2">
-            {cases.map((c) => {
-              const active = selectedCases.has(c.id);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => toggleCase(c.id)}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-white text-foreground hover:border-accent"
-                  }`}
-                >
-                  <span className="rounded bg-white/20 px-1 text-[10px]">
-                    {c.company ? getCompanyShort(c.company) : "—"}
-                  </span>
-                  <span>{c.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <div className="mb-2 text-sm font-medium text-primary">案件</div>
+          <CaseFilterChips cases={cases} selected={selectedCases} onChange={setSelectedCases} />
         </div>
 
         {/* 搜尋 + 進度 */}
@@ -270,7 +209,10 @@ export function WorkItemsReportClient({
           size="lg"
           variant="outline"
           onFetch={() =>
-            getCrossCaseSummaryXlsxAction(Array.from(selectedCases))
+            getCrossCaseSummaryXlsxAction(
+              // 沒點案件 = 畫面上這些全部(空陣列在 action 裡是「不篩」,會連其他狀態的案件一起下載)
+              selectedCases.size > 0 ? [...selectedCases] : cases.map((c) => c.id),
+            )
           }
         />
       </div>

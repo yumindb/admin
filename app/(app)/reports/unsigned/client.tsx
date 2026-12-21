@@ -1,36 +1,43 @@
 "use client";
 
 /**
- * 未簽約 / 超工項目報表(client filter)。
+ * 合約外／未簽約報表(client filter)。
  *
  * 篩選:
  *   - 日期區間(from / to)
  *   - 案件多選
- *   - 類型(全部 / 合約外 / 未簽約 / 點工 / 變更追加)
+ *   - 狀態(全部 / 待報價 / 已報價 / 合約外 = 已簽追加合約)
  *   - period=month 預設把 from/to 設為本月
  */
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { formatDateTW } from "@/lib/datetime";
+import { CaseFilterChips } from "@/components/case-filter-chips";
 import { getCompanyShort } from "@/lib/companies";
 import { links } from "@/lib/links";
 
+export type UnsignedState = "pending" | "quoted" | "signed";
+
 export type UnsignedRow = {
-  kind: "extra" | "unsigned";
-  logId: string;
+  key: string;
+  /** 待報價 → 已報價 → 合約外(已打包成追加合約) */
+  state: UnsignedState;
+  /** 只有舊格式的日誌才有 */
+  logId: string | null;
   logDate: string;
   caseId: string;
   caseName: string;
   caseCompany: string;
-  supervisorName: string;
+  /** 誰登記的 */
+  personName: string;
   name: string;
   unit: string | null;
   qty: number | null;
   headcount: number | null;
   location: string | null;
   requestedBy: string | null;
-  category: string | null;       // 點工 / 變更追加（只有 kind=unsigned 才有）
+  category: string | null;       // 點工 / 變更追加（只有舊格式的日誌才有）
   quoteAmount: number | null;
   reason: string | null;
 };
@@ -42,15 +49,20 @@ type CaseLite = {
   company: string;
 };
 
-type KindFilter = "all" | "extra" | "unsigned" | "點工" | "變更追加";
+type StateFilter = "all" | UnsignedState;
 
-const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
+const STATE_OPTIONS: { key: StateFilter; label: string }[] = [
   { key: "all", label: "全部" },
-  { key: "extra", label: "合約外" },
-  { key: "unsigned", label: "未簽約" },
-  { key: "點工", label: "點工" },
-  { key: "變更追加", label: "變更追加" },
+  { key: "pending", label: "待報價" },
+  { key: "quoted", label: "已報價，還沒簽" },
+  { key: "signed", label: "合約外（已簽）" },
 ];
+
+const STATE_BADGE: Record<UnsignedState, { label: string; cls: string }> = {
+  pending: { label: "待報價", cls: "border-danger-line bg-danger-soft text-destructive" },
+  quoted: { label: "已報價", cls: "border-warning-line bg-warning-soft text-warning-strong" },
+  signed: { label: "合約外", cls: "border-success-line bg-success-soft text-success" },
+};
 
 function getMonthRange(): { from: string; to: string } {
   const fmt = new Intl.DateTimeFormat("en-CA", {
@@ -78,7 +90,7 @@ export function UnsignedReportClient({
   const pathname = usePathname();
 
   // 篩選同步進 URL:每列都是連到日誌/案件的 Link,點進明細再返回,
-  // 月底核對到一半的篩選不能歸零
+  // 月底核對到一半的篩選不能歸零。selectedCases 空的 = 全部案件
   const initRange = initialPeriod === "month" ? getMonthRange() : null;
   const [from, setFrom] = useState<string>(
     () => sp.get("from") ?? initRange?.from ?? "",
@@ -86,14 +98,11 @@ export function UnsignedReportClient({
   const [to, setTo] = useState<string>(() => sp.get("to") ?? initRange?.to ?? "");
   const [selectedCases, setSelectedCases] = useState<Set<string>>(() => {
     const validIds = new Set(cases.map((c) => c.id));
-    const raw = sp.get("cases");
-    if (!raw) return validIds;
-    const picked = raw.split(",").filter((id) => validIds.has(id));
-    return picked.length > 0 ? new Set(picked) : validIds;
+    return new Set((sp.get("cases") ?? "").split(",").filter((id) => validIds.has(id)));
   });
-  const [kind, setKind] = useState<KindFilter>(() => {
-    const v = sp.get("kind");
-    return KIND_OPTIONS.some((o) => o.key === v) ? (v as KindFilter) : "all";
+  const [state, setState] = useState<StateFilter>(() => {
+    const v = sp.get("state");
+    return STATE_OPTIONS.some((o) => o.key === v) ? (v as StateFilter) : "all";
   });
 
   useEffect(() => {
@@ -102,11 +111,8 @@ export function UnsignedReportClient({
       v ? next.set(k, v) : next.delete(k);
     setOrDel("from", from);
     setOrDel("to", to);
-    setOrDel("kind", kind === "all" ? "" : kind);
-    setOrDel(
-      "cases",
-      selectedCases.size === cases.length ? "" : [...selectedCases].join(","),
-    );
+    setOrDel("state", state === "all" ? "" : state);
+    setOrDel("cases", [...selectedCases].join(","));
     if (next.toString() === sp.toString()) return;
     const qs = next.toString();
     // shallow update:篩選是純 client 過濾,router.replace 會重跑 server page
@@ -114,49 +120,17 @@ export function UnsignedReportClient({
     // history.replaceState 有跟 Next router 整合,useSearchParams 會同步。
     window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from, to, kind, selectedCases]);
+  }, [from, to, state, selectedCases]);
 
   const filtered = useMemo(() => {
     return rows.filter((r) => {
       if (from && r.logDate < from) return false;
       if (to && r.logDate > to) return false;
-      if (!selectedCases.has(r.caseId)) return false;
-      switch (kind) {
-        case "extra":
-          if (r.kind !== "extra") return false;
-          break;
-        case "unsigned":
-          if (r.kind !== "unsigned") return false;
-          break;
-        case "點工":
-          if (r.kind !== "unsigned" || r.category !== "點工") return false;
-          break;
-        case "變更追加":
-          if (r.kind !== "unsigned" || r.category !== "變更追加") return false;
-          break;
-        case "all":
-        default:
-          break;
-      }
+      if (selectedCases.size > 0 && !selectedCases.has(r.caseId)) return false;
+      if (state !== "all" && r.state !== state) return false;
       return true;
     });
-  }, [rows, from, to, selectedCases, kind]);
-
-  function toggleCase(id: string) {
-    setSelectedCases((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function selectAll() {
-    setSelectedCases(new Set(cases.map((c) => c.id)));
-  }
-  function selectNone() {
-    setSelectedCases(new Set());
-  }
+  }, [rows, from, to, selectedCases, state]);
 
   const totalQuote = filtered.reduce(
     (sum, r) => sum + (r.quoteAmount ?? 0),
@@ -187,15 +161,15 @@ export function UnsignedReportClient({
             />
           </label>
           <div>
-            <div className="mb-1 text-sm font-medium text-primary">類型</div>
+            <div className="mb-1 text-sm font-medium text-primary">狀態</div>
             <div className="flex flex-wrap gap-1.5">
-              {KIND_OPTIONS.map((o) => {
-                const active = o.key === kind;
+              {STATE_OPTIONS.map((o) => {
+                const active = o.key === state;
                 return (
                   <button
                     key={o.key}
                     type="button"
-                    onClick={() => setKind(o.key)}
+                    onClick={() => setState(o.key)}
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       active
                         ? "border-primary bg-primary text-primary-foreground"
@@ -212,59 +186,17 @@ export function UnsignedReportClient({
 
         {/* 案件多選 */}
         <div>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-primary">案件</span>
-            <div className="flex gap-2 text-xs">
-              <button
-                type="button"
-                onClick={selectAll}
-                className="text-accent underline-offset-2 hover:underline"
-              >
-                全選
-              </button>
-              <span className="text-muted-foreground">·</span>
-              <button
-                type="button"
-                onClick={selectNone}
-                className="text-accent underline-offset-2 hover:underline"
-              >
-                清除
-              </button>
-            </div>
-          </div>
-          {cases.length === 0 ? (
-            <span className="text-xs text-muted-foreground">沒有相關案件</span>
-          ) : (
-            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-md border border-border bg-surface p-2">
-              {cases.map((c) => {
-                const active = selectedCases.has(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => toggleCase(c.id)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-white text-foreground hover:border-accent"
-                    }`}
-                  >
-                    <span className="rounded bg-white/20 px-1 text-[10px]">
-                      {c.company ? getCompanyShort(c.company) : "—"}
-                    </span>
-                    <span>{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <div className="mb-2 text-sm font-medium text-primary">案件</div>
+          <CaseFilterChips cases={cases} selected={selectedCases} onChange={setSelectedCases} />
         </div>
       </div>
 
       {/* 統計列 */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-muted-foreground">
-          共 {filtered.length} 筆 / {rows.length} 筆
+          {filtered.length === rows.length
+            ? `共 ${rows.length} 筆`
+            : `符合 ${filtered.length} 筆（共 ${rows.length} 筆）`}
         </span>
         {totalQuote > 0 && (
           <span className="rounded-md border border-border bg-surface px-3 py-1.5 text-foreground">
@@ -289,28 +221,31 @@ export function UnsignedReportClient({
                 <Th className="min-w-[5.5rem] whitespace-nowrap">日期</Th>
                 <Th className="min-w-[3rem] whitespace-nowrap">公司</Th>
                 <Th className="min-w-[8rem] break-keep">案件</Th>
-                <Th className="min-w-[5rem] break-keep">工地主任</Th>
-                <Th className="min-w-[4.5rem] whitespace-nowrap">類型</Th>
+                <Th className="min-w-[5rem] break-keep">登記的人</Th>
+                <Th className="min-w-[4.5rem] whitespace-nowrap">狀態</Th>
                 <Th className="min-w-[8rem] break-keep">項目</Th>
                 <Th align="right" className="min-w-[4rem] whitespace-nowrap">數量</Th>
-                <Th align="right" className="min-w-[3.5rem] whitespace-nowrap">人數</Th>
                 <Th align="right" className="min-w-[5rem] whitespace-nowrap">報價金額</Th>
-                <Th className="min-w-[6rem] break-keep">事由 / 備註</Th>
+                <Th className="min-w-[6rem] break-keep">備註</Th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r, i) => (
+              {filtered.map((r) => (
                 <tr
-                  key={`${r.logId}-${r.kind}-${i}`}
+                  key={r.key}
                   className="border-b border-border"
                 >
                   <Td>
-                    <Link
-                      href={links.log(r.logId)}
-                      className="text-accent underline-offset-2 hover:underline"
-                    >
-                      {formatDateTW(r.logDate)}
-                    </Link>
+                    {r.logId ? (
+                      <Link
+                        href={links.log(r.logId)}
+                        className="text-accent underline-offset-2 hover:underline"
+                      >
+                        {formatDateTW(r.logDate)}
+                      </Link>
+                    ) : (
+                      <span className="whitespace-nowrap">{formatDateTW(r.logDate)}</span>
+                    )}
                   </Td>
                   <Td>
                     {r.caseCompany ? getCompanyShort(r.caseCompany) : "—"}
@@ -323,17 +258,13 @@ export function UnsignedReportClient({
                       {r.caseName}
                     </Link>
                   </Td>
-                  <Td>{r.supervisorName}</Td>
+                  <Td>{r.personName}</Td>
                   <Td>
-                    {r.kind === "extra" ? (
-                      <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-[11px] text-warning-strong">
-                        合約外
-                      </span>
-                    ) : (
-                      <span className="rounded-full border border-danger-line bg-danger-soft px-2 py-0.5 text-[11px] text-destructive">
-                        {r.category ? `未簽約·${r.category}` : "未簽約"}
-                      </span>
-                    )}
+                    <span
+                      className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${STATE_BADGE[r.state].cls}`}
+                    >
+                      {STATE_BADGE[r.state].label}
+                    </span>
                   </Td>
                   <Td>{r.name || "—"}</Td>
                   <Td align="right">
@@ -346,15 +277,19 @@ export function UnsignedReportClient({
                       "—"
                     )}
                   </Td>
-                  <Td align="right">{r.headcount ?? "—"}</Td>
                   <Td align="right">
                     {r.quoteAmount !== null && r.quoteAmount > 0
                       ? `$${r.quoteAmount.toLocaleString("en-US")}`
                       : "—"}
                   </Td>
                   <Td>
-                    {r.reason || r.location || r.requestedBy ? (
+                    {r.reason || r.location || r.requestedBy || r.category || r.headcount ? (
                       <div className="space-y-0.5 text-xs">
+                        {(r.category || r.headcount) && (
+                          <div>
+                            {[r.category, r.headcount ? `${r.headcount} 人` : null].filter(Boolean).join("・")}
+                          </div>
+                        )}
                         {r.reason && <div>{r.reason}</div>}
                         {r.location && (
                           <div className="text-muted-foreground">

@@ -8,6 +8,8 @@ import { noteActivity } from "@/lib/monitor/server";
 import { permEnabled } from "@/lib/admin/perm-view";
 import { setPermOverride, type SetPermResult } from "@/lib/perms/admin";
 import { requirePerm } from "@/lib/perms/server";
+import { createServiceClient } from "@/lib/supabase/server";
+import { PUNCH_SETTING_KEY } from "@/lib/attendance/settings";
 import { ADMIN_PERM } from "./admin-ui";
 
 const Input = z.object({
@@ -38,5 +40,34 @@ export async function setPersonPermAction(input: z.input<typeof Input>): Promise
   if (!res.ok) return res;
   revalidatePath("/admin");
   revalidatePath(links.adminPerson(userId));
+  return { ok: true };
+}
+
+/** 開 / 關打卡功能(全公司)。app_settings 沒有寫入 policy,用 service role 寫。 */
+export async function setPunchEnabledAction(
+  enabled: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  let actorId: string;
+  try {
+    actorId = (await requirePerm(ADMIN_PERM)).id;
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
+  }
+  if (typeof enabled !== "boolean") return { ok: false, error: "資料格式不對，請重新整理再試" };
+
+  void noteActivity({ target: "/admin/settings", detail: enabled ? "打開打卡功能" : "關閉打卡功能" });
+  const { error } = await createServiceClient().from("app_settings").upsert(
+    {
+      key: PUNCH_SETTING_KEY,
+      value: { enabled },
+      description: "打卡功能開關（結構見 lib/attendance/settings.ts）",
+      updated_by: actorId,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "key" },
+  );
+  if (error) return { ok: false, error: "儲存失敗：" + error.message };
+  // 導覽列、儀表板、報表都會跟著變
+  revalidatePath("/", "layout");
   return { ok: true };
 }

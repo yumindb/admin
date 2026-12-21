@@ -55,7 +55,7 @@ export default async function NewLogPage({
   const fromLogId = proxy ? undefined : sp.from;
 
   // 案件清單只帶選單需要的欄位 — 工項與累計等選定案件後才撈(見 lib/logs/case-form-data.ts)
-  const [casesRes, srcRes, proxyRecentRes] = await Promise.all([
+  const [casesRes, srcRes, recentRes] = await Promise.all([
     supabase
       .from("cases")
       .select("id, name, code, company, location, expected_end")
@@ -65,26 +65,24 @@ export default async function NewLogPage({
     fromLogId
       ? supabase.from("daily_logs").select("*").eq("id", fromLogId).maybeSingle()
       : Promise.resolve({ data: null }),
-    // 代理人:請假主任最近 60 天寫過的案場排前面(多半就是這幾天要代寫的工地)
-    proxy
-      ? supabase
-          .from("daily_logs")
-          .select("case_id")
-          .eq("supervisor_id", proxy.supervisorId)
-          .gte("log_date", addDaysToDate(todayLocalDate(), -60))
-          .order("log_date", { ascending: false })
-          .limit(200)
-      : Promise.resolve({ data: null }),
+    // 最近 60 天寫過的案場排前面;代理人看請假主任寫過的(多半就是這幾天要代寫的工地)
+    supabase
+      .from("daily_logs")
+      .select("case_id")
+      .eq("supervisor_id", proxy ? proxy.supervisorId : actor.id)
+      .gte("log_date", addDaysToDate(todayLocalDate(), -60))
+      .order("log_date", { ascending: false })
+      .limit(200),
   ]);
 
   let cases = casesRes.data ?? [];
   const src = srcRes.data as DailyLog | null;
-  if (proxy && proxyRecentRes.data) {
-    const rank = new Map<string, number>();
-    for (const r of proxyRecentRes.data as { case_id: string }[]) {
+  const rank = new Map<string, number>();
+  if (recentRes.data) {
+    for (const r of recentRes.data as { case_id: string }[]) {
       if (!rank.has(r.case_id)) rank.set(r.case_id, rank.size);
     }
-    // 穩定排序:主任最近的案場依「最近寫過」在前,其他維持原本順序
+    // 穩定排序:最近的案場依「最近寫過」在前,其他維持原本順序
     cases = [...cases].sort(
       (a, b) =>
         (rank.get(a.id as string) ?? Infinity) - (rank.get(b.id as string) ?? Infinity),
@@ -112,6 +110,7 @@ export default async function NewLogPage({
     location: c.location as string | null,
     expectedEnd: c.expected_end as string | null,
     workItemCount: workItemCounts[c.id as string] ?? 0,
+    recent: rank.has(c.id as string),
   }));
 
   const caseData: Record<string, CaseFormData> =

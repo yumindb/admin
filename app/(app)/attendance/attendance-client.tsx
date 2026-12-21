@@ -231,7 +231,7 @@ export function AttendanceClient({
       setNote("");
     } catch {
       toast.error("離線排隊失敗", {
-        description: "此瀏覽器不支援 IndexedDB — 請改連 wifi / 換瀏覽器再試",
+        description: "這個瀏覽器不能離線存資料，請連上網路或換一個瀏覽器再試",
       });
     }
   }

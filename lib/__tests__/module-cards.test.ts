@@ -229,7 +229,7 @@ describe("全部功能:子頁的小連結", () => {
 
   it("小連結上的字:最後面重複功能名稱的拿掉(報表卡片裡不用每個都寫「報表」),剩不到三個字的不縮", () => {
     const reports = findCard(cardsFor("owner"), "reports")!;
-    expect(reports.links.map((l) => l.title)).toEqual(["工項累計", "超工／未簽約"]);
+    expect(reports.links.map((l) => l.title)).toEqual(["工項累計", "合約外／未簽約"]);
     expect(findCard(cardsFor("site_supervisor"), "logs")!.links).toEqual([
       { href: "/logs/new", title: "寫施工日誌" },
     ]);

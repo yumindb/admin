@@ -39,7 +39,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/reports/today-attendance": "今日打卡儀表板",
   "/reports/cases-overview": "案件進度總覽",
   "/reports/work-items": "工項累計報表",
-  "/reports/unsigned": "超工／未簽約報表",
+  "/reports/unsigned": "合約外／未簽約報表",
   "/reports/sign-delays": "簽核延遲分析",
   "/reports/logins": "登入紀錄",
   "/reports/audit": "操作紀錄（資料異動）",
@@ -182,6 +182,7 @@ export const ACTION_LABELS: Record<string, string> = {
   exportPayMonthXlsxAction: "下載薪資 Excel",
   // 管理員後台
   setPersonPermAction: "調整個人權限",
+  setPunchEnabledAction: "開關打卡功能",
   exportActivityXlsxAction: "下載網站動態 Excel",
   // 測試站回報 / 系統監控
   submitFeedbackAction: "送出問題回報",

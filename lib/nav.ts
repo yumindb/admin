@@ -40,6 +40,8 @@ export type NavInput = {
   leavesBadge: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
+  /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
+  punchOn?: boolean;
 };
 
 export type NavResult = {
@@ -203,8 +205,13 @@ function badgeOf(slot: Slot, input: NavInput): number {
   return slot.badge === "approvals" ? input.approvalsBadge : input.leavesBadge;
 }
 
+/** 打卡功能關掉時,打卡頁只剩班表與排休,導覽列上改叫這個 */
+export const PUNCH_OFF_LABEL = "我的班表";
+
 export function buildNav(input: NavInput): NavResult {
   const role = input.role as UserRole | undefined;
+
+  const punchOff = input.punchOn === false;
 
   const zones: NavZone[] = [];
   for (const zone of NAV_ZONE_ORDER) {
@@ -215,7 +222,10 @@ export function buildNav(input: NavInput): NavResult {
       if (!slotVisible(slot, input)) continue;
       const link: NavPage = {
         href: slot.path,
-        label: (role && slot.labels?.[role]) ?? pageByPath(slot.path)!.navLabel,
+        label:
+          punchOff && slot.path === "/attendance"
+            ? PUNCH_OFF_LABEL
+            : ((role && slot.labels?.[role]) ?? pageByPath(slot.path)!.navLabel),
       };
       const badge = badgeOf(slot, input);
       if (badge > 0) link.badge = badge;
@@ -238,6 +248,8 @@ export function buildNav(input: NavInput): NavResult {
   const mobile = role ? (MOBILE_TABS as Record<string, readonly MobileSlot[] | undefined>)[role] : undefined;
   for (const slot of mobile ?? []) {
     if (!slotVisible(slot, input)) continue;
+    // 打卡關掉時不佔手機底部那一格;班表從「全部」進去
+    if (punchOff && slot.path === "/attendance") continue;
     const tab: BottomTab = { href: slot.path, label: slot.label, icon: slot.icon };
     const badge = badgeOf(slot, input);
     if (badge > 0) tab.badge = badge;

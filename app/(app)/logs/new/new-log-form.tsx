@@ -89,6 +89,8 @@ export type CaseOption = {
   expectedEnd: string | null;
   /** 合約內工項數量 — 只給選單顯示「N 個工項可填」,不含工項本體 */
   workItemCount: number;
+  /** 最近 60 天寫過 → 清單上標「最近寫過」 */
+  recent?: boolean;
 };
 
 export type PendingFieldReport = {
@@ -1386,7 +1388,7 @@ export function NewLogForm({
             </span>
           </summary>
           <p className="mt-1 mb-4 text-sm text-muted-foreground">
-            勾選後選文字要併到哪一節，再按「合併到此日誌」。照片帶 caption 一起進照片區，被合併的回報會標為「已併入」不再出現在這。標了日期的是別天的回報，補登時再勾，別併進今天的日誌。
+            勾選後選文字要併到哪一節，再按「合併到此日誌」。照片和說明會一起進照片區，被合併的回報會標為「已併入」不再出現在這。標了日期的是別天的回報，補登時再勾，別併進今天的日誌。
           </p>
           <ul className="space-y-2">
             {availableReports.map((r) => {
@@ -1768,7 +1770,7 @@ export function NewLogForm({
       <Section
         half
         title="二、外包人員及機具管理"
-        hint="對齊現有 Excel 的第二區塊，分開記錄工別與機具"
+        hint="工別和機具分開記"
         count={
           subcontractors.filter((s) => s.trade?.trim()).length +
           machines.filter((m) => m.name?.trim()).length
@@ -1868,8 +1870,8 @@ export function NewLogForm({
       {/* 舊資料相容：legacy jsonb editor — 只在編輯既有日誌且帶有舊資料時才顯示 */}
       {(extras.length > 0 || unsigned.length > 0) && (
         <Section
-          title="（舊資料）合約外 / 未簽約 — 來自升等前的日誌格式"
-          hint="這些是日誌升級前用 free-form 表填的內容，僅作 read-only 保留，新項目請改用上方 picker 填寫。"
+          title="合約外／未簽約（舊格式）"
+          hint="以前填的內容，留著給你對照。新的項目請填在「未簽約施工內容」。"
         >
           {extras.length > 0 && (
             <div className="mb-4">
@@ -2076,7 +2078,7 @@ export function NewLogForm({
         )}
       </Section>
 
-      <Section half={editMode === "classic"} title="六、重要事項紀錄" done={notes.trim().length > 0}>
+      <Section half={editMode === "classic"} title="五、重要事項紀錄" done={notes.trim().length > 0}>
         <Textarea
           rows={3}
           value={notes}
@@ -2402,6 +2404,7 @@ function CasePicker({
                       </span>
                     </div>
                     <div className="text-[11px] text-muted-foreground">
+                      {c.recent && <span className="text-accent">最近寫過・</span>}
                       {c.workItemCount} 個工項可填
                     </div>
                   </div>

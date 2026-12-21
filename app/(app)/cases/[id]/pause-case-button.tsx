@@ -57,7 +57,7 @@ export function PauseCaseButton({
         description={
           paused
             ? "案件回到「進行中」，儀表板會重新監看這個案子有沒有太久沒填日誌。"
-            : "暫停中的案件仍然可以填日誌、打卡，只是不會再出現在儀表板的「案件停滯」提醒裡。等復工再按「恢復施工」就好。"
+            : "暫停中的案件仍然可以填日誌，只是不會再出現在儀表板的「案件停滯」提醒裡。等復工再按「恢復施工」就好。"
         }
         confirmText={paused ? "恢復施工" : "暫停"}
         pending={isPending}

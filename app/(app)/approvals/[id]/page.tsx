@@ -549,19 +549,9 @@ export default async function ApprovalDetailPage({
         </SignSection>
       )}
 
-      {extraWorkItems.length > 0 && (
-        <SignSection
-          title="四、合約外項目"
-          count={extraWorkItems.length}
-          alert="需注意"
-        >
-          <ApprovalExtraUnsignedTable rows={extraWorkItems} wiMap={wiMap} />
-        </SignSection>
-      )}
-
       {unsignedWorkItems.length > 0 && (
         <SignSection
-          title="五、未簽約施工內容"
+          title="四、未簽約施工內容"
           count={unsignedWorkItems.length}
           alert="需注意"
         >
@@ -569,10 +559,20 @@ export default async function ApprovalDetailPage({
         </SignSection>
       )}
 
+      {extraWorkItems.length > 0 && (
+        <SignSection
+          title="合約外項目"
+          count={extraWorkItems.length}
+          alert="需注意"
+        >
+          <ApprovalExtraUnsignedTable rows={extraWorkItems} wiMap={wiMap} />
+        </SignSection>
+      )}
+
       {/* 舊資料相容 */}
       {l.extra_items?.length > 0 && (
         <SignSection
-          title="（舊）合約外（free-form）"
+          title="合約外（舊格式）"
           count={l.extra_items.length}
         >
           <ExtraItemsTable
@@ -592,7 +592,7 @@ export default async function ApprovalDetailPage({
 
       {l.unsigned_items?.length > 0 && (
         <SignSection
-          title="（舊）未簽約（free-form）"
+          title="未簽約（舊格式）"
           count={l.unsigned_items.length}
         >
           <ExtraItemsTable
@@ -626,7 +626,7 @@ export default async function ApprovalDetailPage({
       </SignSection>
 
       {l.notes && (
-        <SignSection title="六、重要事項紀錄">
+        <SignSection title="五、重要事項紀錄">
           <p className="whitespace-pre-line text-sm">{l.notes}</p>
         </SignSection>
       )}
@@ -642,7 +642,7 @@ export default async function ApprovalDetailPage({
               }`
             : allowedStage === "approve"
               ? "你簽完這份就完成核定並自動產生 PDF。"
-              : `確認內容後簽名，按「${stageCopy.verb}」，系統會把日誌推到下一關。小地方不用退回 —— 點右上「直接修改這份」就能改，改了誰改的、改了哪裡都會留紀錄；要主任自己重做才切到「退回」分頁。`}
+              : `看完內容後簽名，按「${stageCopy.verb}」。小地方按「直接修改這份」自己改就好，要主任重做才用「退回」。`}
         </NextStepHint>
       </div>
       <ApprovalActions

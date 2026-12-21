@@ -373,7 +373,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       sessionUploadsRef.current.clear();
     } catch {
       toast.error("離線排隊失敗", {
-        description: "此瀏覽器不支援 IndexedDB — 請連上 wifi / 換瀏覽器再試",
+        description: "這個瀏覽器不能離線存資料，請連上網路或換一個瀏覽器再試",
       });
     }
   }
@@ -526,7 +526,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
 
       {!reportId && (
         <NextStepHint tone="info">
-          送出後工地主任填日誌時會看到，可勾選併入。pending 時還能編輯／刪除。
+          送出後工地主任填日誌時會看到，可以勾選併進去。還沒併進日誌前都能編輯或刪除。
         </NextStepHint>
       )}
 

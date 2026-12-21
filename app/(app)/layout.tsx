@@ -26,6 +26,7 @@ import { loadMyDelegations } from "@/lib/logs/proxy";
 import { ALL_MODULES_PATH, ALL_MODULES_TITLE } from "@/lib/modules";
 import { buildNav } from "@/lib/nav";
 import { getPerms } from "@/lib/perms/server";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -84,7 +85,7 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leavesRes, unreadMessages, proxyActive, perms] = await Promise.all([
+  const [approvalsRes, leavesRes, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
     leavesCountPromise,
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
@@ -95,6 +96,8 @@ export default async function AppLayout({
     // 有效權限 = 角色預設 + 個人開通 / 關閉(一個主鍵查詢,跟上面幾個同時跑;
     // migration-2.48 沒跑時退回角色預設)。頁面再呼叫 getPerms / hasPayrollAccess 是 cache 命中。
     getPerms(actor),
+    // 打卡功能的開關(一個主鍵查詢,跟上面同時跑)
+    loadPunchEnabled(),
   ]);
   const approvalsBadge = approvalsRes?.count ?? 0;
   const leavesBadge = leavesRes?.count ?? 0;
@@ -107,6 +110,7 @@ export default async function AppLayout({
     approvalsBadge,
     leavesBadge,
     proxyActive,
+    punchOn,
   });
 
   return (
@@ -261,7 +265,7 @@ export default async function AppLayout({
       <BottomTabNav tabs={mobileTabs} />
 
       {/* 首次登入依角色彈一次「最基本要做的事」小卡(依帳號記憶,可選以後不再顯示) */}
-      <RoleWelcomeCard role={actor.role} fullName={fullName} userId={actor.id} />
+      <RoleWelcomeCard punchOn={punchOn} role={actor.role} fullName={fullName} userId={actor.id} />
 
       {/* 使用足跡:畫面跳出錯誤 / 警告提示時記一筆(不畫任何東西;lib/monitor/blocked.ts) */}
       <BlockedMessageReporter />

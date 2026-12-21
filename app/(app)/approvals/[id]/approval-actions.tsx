@@ -407,7 +407,7 @@ export function ApprovalActions({
             rows={3}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="自由輸入補充說明（與上方 chips 一起送出）…"
+            placeholder="補充說明，會跟勾選的原因一起送出"
           />
           <Button
             size="xl"

@@ -73,7 +73,12 @@ export type ModuleCardsInput = {
   systemAdmin: boolean;
   /** 現場人員正在當請假代理人(那段期間進得了施工日誌) */
   proxyActive: boolean;
+  /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
+  punchOn?: boolean;
 };
+
+/** 打卡功能關掉時不列出來的子頁 */
+const PUNCH_ONLY_PAGES: ReadonlySet<string> = new Set(["/reports/today-attendance", "/reports/work-hours"]);
 
 /** 分區的顯示順序 */
 export const ZONE_ORDER: readonly ModuleZone[] = [
@@ -117,7 +122,10 @@ function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
 export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const role = asRole(input.role);
 
+  const punchOff = input.punchOn === false;
+
   const opens = (page: ResolvedPage): boolean => {
+    if (punchOff && PUNCH_ONLY_PAGES.has(page.path)) return false;
     if (!input.perms.has(page.perm)) return false;
     // 沒有任何角色的頁 = 只給系統管理者名單(例:網站動態)
     if (page.roles.length === 0) return page.systemAdmin && input.systemAdmin;
@@ -136,7 +144,11 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
       input.proxyActive && role === "field_assistant" && m.key === LEAVE_PROXY_MODULE;
 
     if (opens(entry) || viaProxy) {
-      open.push(card(m, { title: m.title, desc: m.desc, href: m.path, subs, role }));
+      const text =
+        punchOff && m.key === "attendance"
+          ? { title: "我的班表", desc: "看自己這週的班表，標哪幾天要排休。" }
+          : { title: m.title, desc: m.desc };
+      open.push(card(m, { ...text, href: m.path, subs, role }));
       continue;
     }
 

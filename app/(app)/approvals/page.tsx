@@ -40,7 +40,7 @@ const PAGE_COPY: Record<
   approve: {
     title: "待核定",
     subtitle: "前面關卡通過的日誌等你最後核定",
-    emptyHint: "辦公室助理審核（或審閱人審閱）後會出現在這裡",
+    emptyHint: "辦公室助理審核後會出現在這裡",
   },
 };
 
@@ -145,15 +145,14 @@ export default async function ApprovalsPage({
         <p className="mt-1.5 text-base text-muted-foreground">{copy.subtitle}</p>
       </div>
 
-      <div className="mb-6">
-        <NextStepHint tone="muted">
-          流程：填表（工地主任） → 審核（辦公室助理） → 核定（核定人）。
-          每關退回都會回到「我的日誌」讓主任修正後重送。
-          {(role === "office_staff" || role === "owner") &&
-            "小地方不用退回 —— 每張卡片下方的「直接修改這份」可以當場改，改動會留前後對照紀錄。"}
-          {stage === "approve" && "你簽完這份就完成核定並自動產生 PDF。審閱人的加簽只在系統裡，不影響你這關。"}
-        </NextStepHint>
-      </div>
+      {list.length > 0 && (role === "office_staff" || role === "owner") && (
+        <div className="mb-6">
+          <NextStepHint tone="muted">
+            小地方不用退回，按卡片上的「直接修改」當場改，改了哪裡都會留紀錄。
+            {stage === "approve" && "簽完就完成核定，PDF 會自動產生。"}
+          </NextStepHint>
+        </div>
+      )}
 
       {!list.length ? (
         <div className="space-y-4">
@@ -166,11 +165,6 @@ export default async function ApprovalsPage({
             <p className="text-base text-foreground">沒有待處理的日誌</p>
             <p className="mt-1.5 text-sm text-muted-foreground">{copy.emptyHint}</p>
           </div>
-          {role === "owner" && (
-            <NextStepHint tone="success">
-              全部簽完，辛苦了。新日誌進來會在 LINE 通知（待開通）。
-            </NextStepHint>
-          )}
         </div>
       ) : (
         <BatchApprovalsList

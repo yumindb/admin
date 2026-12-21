@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { AUDIT_TABLES, auditLines, auditSubject } from "@/lib/admin/audit-labels";
 import { formatTW } from "@/lib/datetime";
+import { loadProfileNames } from "@/lib/logs/proxy";
 
 export const dynamic = "force-dynamic";
 
@@ -19,39 +21,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const DAY_OPTIONS = [7, 30, 90] as const;
 
-const TABLE_LABEL: Record<string, string> = {
-  profiles: "人員資料",
-  case_work_items: "工項",
-  extra_contracts: "追加合約",
-  daily_logs: "施工日誌",
-};
+/** 篩選鈕只放常看的幾類;其他類別在「全部」裡 */
+const TABLE_FILTERS = ["profiles", "case_work_items", "extra_contracts", "daily_logs"] as const;
 
-const FIELD_LABEL: Record<string, string> = {
-  role: "角色",
-  is_active: "啟用狀態",
-  full_name: "姓名",
-  phone: "電話",
-  company: "公司",
-  unit_price: "單價",
-  total_price: "複價",
-  quantity: "數量",
-  name: "名稱",
-  quote_status: "報價狀態",
-  contract_signed_at: "簽約時間",
-  contract_note: "簽約備註",
-  extra_contract_id: "所屬追加合約",
-  bundle_price: "合約總價",
-  signed_at: "簽約日",
-  note: "備註",
-};
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "核定人",
-  reviewer: "審閱人",
-  office_staff: "辦公室助理",
-  site_supervisor: "工地主任",
-  field_assistant: "現場人員",
-};
+const tableLabel = (table: string) => AUDIT_TABLES[table]?.label ?? "其他資料";
 
 type AuditRow = {
   id: string;
@@ -65,29 +38,6 @@ type AuditRow = {
   profiles: { full_name: string | null } | null;
 };
 
-/** jsonb 值 → 短字串。物件/陣列不展開(雜訊),布林/角色轉中文。 */
-function fmtValue(field: string, v: unknown): string {
-  if (v === null || v === undefined || v === "") return "（空）";
-  if (typeof v === "boolean") return v ? "是" : "否";
-  if (field === "role" && typeof v === "string") return ROLE_LABEL[v] ?? v;
-  if (field === "is_active") return v ? "啟用" : "停用";
-  if (typeof v === "object") return "（複合內容）";
-  const s = String(v);
-  // timestamptz → 只留日期時間
-  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
-    return formatTW(s, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-  }
-  return s.length > 40 ? s.slice(0, 40) + "…" : s;
-}
-
-/** 從 before/after 撈這筆紀錄的「主體名稱」讓人認得出是哪一筆。 */
-function recordName(row: AuditRow): string | null {
-  const src = row.after_values ?? row.before_values;
-  if (!src) return null;
-  const name = src["full_name"] ?? src["name"] ?? src["log_date"];
-  return typeof name === "string" ? name : null;
-}
-
 export default async function AuditPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
@@ -97,7 +47,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
   const days = DAY_OPTIONS.includes(Number(sp.days) as (typeof DAY_OPTIONS)[number])
     ? Number(sp.days)
     : 30;
-  const table = typeof sp.table === "string" && sp.table in TABLE_LABEL ? sp.table : "";
+  const table = typeof sp.table === "string" && (TABLE_FILTERS as readonly string[]).includes(sp.table) ? sp.table : "";
 
   const supabase = await createClient();
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -113,6 +63,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
   if (table) query = query.eq("table_name", table);
   const { data, error } = await query;
   const rows = (data ?? []) as unknown as AuditRow[];
+  // 班表、出勤這類紀錄只有人員 id,另外查名字
+  const names = await loadProfileNames(
+    rows.map((r) => (r.after_values ?? r.before_values)?.user_id as string | null | undefined),
+  );
 
   const pillHref = (nextDays: number, nextTable: string) => {
     const params = new URLSearchParams();
@@ -156,7 +110,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
         >
           全部
         </Link>
-        {Object.entries(TABLE_LABEL).map(([key, label]) => (
+        {TABLE_FILTERS.map((key) => (
           <Link
             key={key}
             href={pillHref(days, key)}
@@ -166,7 +120,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
                 : "border-border bg-card text-muted-foreground hover:border-accent"
             }`}
           >
-            {label}
+            {tableLabel(key)}
           </Link>
         ))}
       </div>
@@ -182,8 +136,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
       ) : (
         <div className="space-y-2.5">
           {rows.map((r) => {
-            const name = recordName(r);
-            const changed = (r.changed_fields ?? []).filter((f) => f !== "updated_at");
+            const name = auditSubject(r, (id) => names.get(id) ?? null);
+            const lines = auditLines(r);
             return (
               <div key={r.id} className="rounded-lg border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -208,19 +162,14 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
                     </span>
                   )}
                   <span className="text-muted-foreground">
-                    {TABLE_LABEL[r.table_name] ?? r.table_name}
+                    {tableLabel(r.table_name)}
                     {name && <span className="ml-1 text-foreground">「{name}」</span>}
                   </span>
                 </div>
-                {r.action === "update" && changed.length > 0 && (
+                {lines.length > 0 && (
                   <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-                    {changed.map((f) => (
-                      <li key={f}>
-                        <span className="text-foreground">{FIELD_LABEL[f] ?? f}</span>：
-                        {fmtValue(f, r.before_values?.[f])}
-                        <span className="mx-1 text-accent">→</span>
-                        {fmtValue(f, r.after_values?.[f])}
-                      </li>
+                    {lines.map((line) => (
+                      <li key={line}>{line}</li>
                     ))}
                   </ul>
                 )}

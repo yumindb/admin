@@ -224,7 +224,7 @@ export function BatchApprovalsList({
 
       {filteredLogs.length === 0 && (
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-          沒有符合篩選的日誌。試試清除條件或切換 quick filter。
+          沒有符合篩選的日誌。換個篩選或清除條件試試。
         </div>
       )}
 
@@ -330,7 +330,7 @@ export function BatchApprovalsList({
                     href={links.logEdit(l.id)}
                     className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent hover:underline"
                   >
-                    ✎ 直接修改這份（不用退回，改動會留紀錄）
+                    ✎ 直接修改
                   </Link>
                 </div>
               )}
@@ -348,7 +348,7 @@ export function BatchApprovalsList({
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive hover:underline"
                     >
-                      🔥 卡 {d} 天 — 強制處理（退回 / 刪除）
+                      強制處理（退回／刪除）
                     </button>
                   </div>
                 );

@@ -130,8 +130,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/logs` `/logs/new` `/logs/[id]` | 施工日誌（工項勾選、percent/absolute 數量、出工＋點工人數、照片+說明、天氣 chips、localStorage 草稿（依帳號分開，`lib/form-draft.ts`）、**「本日無施工」一鍵送單**：旗標在 `manpower.no_work`，零工項照走完整簽核） |
 | `/approvals` | role-aware 待辦（同 URL：助理看 audit、核定人看 approve、審閱人看「加簽」清單） |
 | `/field-reports` | 現場回報（field_assistant 為主；離線 IndexedDB 佇列） |
-| `/attendance` | GPS 上下班打卡（軟性 geofence、離線前景排隊） |
-| `/leaves` | 請假申請 + 簽核；工地主任可指定代理人（現場人員）代送施工日誌 |
+| `/attendance` | GPS 上下班打卡（軟性 geofence、離線前景排隊）。**可以整個關掉**（2026-12-21，`/admin/settings` 的「功能開關」，存 `app_settings` 的 `attendance.punch`，讀取用 `lib/attendance/settings.ts` 的 `loadPunchEnabled()`，沒設定＝開）：關掉後這頁只剩班表與排休、改叫「我的班表」，儀表板未打卡卡片、今日打卡、工時對帳、補登都收起來，舊紀錄照樣查得到。**新增跟打卡有關的畫面時要看這個開關** |
+| `/leaves` | 請假申請 + 簽核；時數用 `leaveHours()`（`lib/leave.ts`：扣午休、一天 8 小時、跨日每天只算 08–17 點）；工地主任可指定代理人（現場人員）代送施工日誌 |
 | `/messages` | 消息中心（簽核意見 / 退回原因 / 撤回核定；header 鈴鐺紅點進來）|
 | `/dashboard` | owner / office_staff 紅黃綠健康卡片 |
 | `/dashboard/reminders` | **提醒天數**（2026-12，只有 owner，從儀表板最下面進）：待核定／退回／停滯／到期／先不理的天數、落後門檻、強制退回與刪除的天數。存 `app_settings` 的 `alerts.thresholds`，schema 與預設在 `lib/alerts/settings.ts`；**新的提醒天數加在那裡，不要寫死** |

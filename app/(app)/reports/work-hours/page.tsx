@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isMonthKey, loadWorkHours, monthRange } from "@/lib/payroll/work-hours-data";
@@ -19,6 +20,7 @@ export default async function WorkHoursReportPage({ searchParams }: { searchPara
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  if (!(await loadPunchEnabled())) redirect("/reports");
 
   const sp = await searchParams;
   const month = isMonthKey(sp.month) ? sp.month : todayLocalDate().slice(0, 7);

@@ -57,12 +57,12 @@ export default async function AskPage() {
 
       {!configured && (
         <NextStepHint tone="warning" title="還不能用">
-          伺服器還沒設定 Claude API 金鑰（ANTHROPIC_API_KEY）。設定好、重新部署之後這裡就能問了。
+          還沒設定 Claude 的金鑰，請通知系統管理者。
         </NextStepHint>
       )}
       {configured && !tableReady && (
         <NextStepHint tone="warning" title="還不能用">
-          資料庫還沒建立 AI 問答的紀錄表（migration-2.51）。
+          這個環境還沒有套用 AI 問答的資料庫設定，請通知系統管理者。
         </NextStepHint>
       )}
 

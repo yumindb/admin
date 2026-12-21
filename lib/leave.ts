@@ -81,7 +81,7 @@ export function nextStep(chain: UserRole[], current: UserRole | null): UserRole 
 
 /**
  * 算兩個時間之間的時數,四捨五入到 0.5。
- * 例:08:30 → 17:30 = 9.0 小時(扣不扣午休由 server 視政策另算,POC 先不扣)
+ * 單純的時間差,不扣午休;請假時數用下面的 leaveHours。
  */
 export function hoursBetween(startISO: string, endISO: string): number {
   const s = new Date(startISO).getTime();
@@ -89,6 +89,45 @@ export function hoursBetween(startISO: string, endISO: string): number {
   if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return 0;
   const hours = (e - s) / (1000 * 60 * 60);
   return Math.round(hours * 2) / 2;
+}
+
+/** 一天的上班時間(台北):08:00–17:00、午休 12:00–13:00,一天算 8 小時 */
+export const LEAVE_DAY = { start: 8, end: 17, lunchStart: 12, lunchEnd: 13, hours: 8 } as const;
+
+const HOUR_MS = 60 * 60 * 1000;
+const TAIPEI_OFFSET_MS = 8 * HOUR_MS;
+
+/**
+ * 請假時數(表單預覽與 server 都用這一支),單位 0.5 小時:
+ *   - 同一天:時間差扣掉午休,最多 8 小時(08:00–17:00 = 8、08:00–12:00 = 4)
+ *   - 跨好幾天:每天只算上班時間那一段,整天就是 8 小時
+ *   - 跨日但完全沒碰到上班時間(例:晚班 22:00–02:00)→ 照實際時間差
+ */
+export function leaveHours(startISO: string, endISO: string): number {
+  const plain = hoursBetween(startISO, endISO);
+  if (plain <= 0) return 0;
+  // 換成「台北時間的毫秒數」,日界與整點就能直接用除法算(台灣沒有夏令時間)
+  const s = new Date(startISO).getTime() + TAIPEI_OFFSET_MS;
+  const e = new Date(endISO).getTime() + TAIPEI_OFFSET_MS;
+  const dayMs = 24 * HOUR_MS;
+  const firstDay = Math.floor(s / dayMs);
+  const lastDay = Math.floor((e - 1) / dayMs);
+  const sameDay = firstDay === lastDay;
+
+  let total = 0;
+  for (let day = firstDay; day <= lastDay; day++) {
+    const at = (hour: number) => day * dayMs + hour * HOUR_MS;
+    const from = sameDay ? s : Math.max(s, at(LEAVE_DAY.start));
+    const to = sameDay ? e : Math.min(e, at(LEAVE_DAY.end));
+    if (to <= from) continue;
+    const lunch = Math.max(
+      0,
+      Math.min(to, at(LEAVE_DAY.lunchEnd)) - Math.max(from, at(LEAVE_DAY.lunchStart)),
+    );
+    total += Math.min(LEAVE_DAY.hours, (to - from - lunch) / HOUR_MS);
+  }
+  if (total === 0 && !sameDay) return Math.min(plain, LEAVE_DAY.hours);
+  return Math.round(total * 2) / 2;
 }
 
 /**

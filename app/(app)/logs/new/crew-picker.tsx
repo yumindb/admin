@@ -75,7 +75,7 @@ export function CrewPicker({
       <p className="text-xs text-muted-foreground">
         {clockedIds.length > 0
           ? `今天在這個工地打過上班卡的 ${clockedIds.length} 人已經勾好（標了打卡時間）。沒打卡的人點名字補上；臨時叫來的點工不用勾，填下面的點工人數。`
-          : "今天還沒有人在這個工地打卡。點名字勾今天有來的人；臨時叫來的點工不用勾，填下面的點工人數。"}
+          : "點名字勾今天有來的人；臨時叫來的點工不用勾，填下面的點工人數。"}
       </p>
 
       {(clockedMissing.length > 0 || (value.length === 0 && lastMissing.length > 0)) && (

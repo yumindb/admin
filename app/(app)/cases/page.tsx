@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { taipeiDate } from "@/lib/leave-proxy";
 import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { normalizeLogPhotos } from "@/lib/daily-log";
@@ -100,7 +101,7 @@ export default async function CasesOverviewPage({
           supabase
             .from("case_work_items")
             // total_price / skipped:進度改成產值加權 + 排除略過項後需要
-            .select("id, case_id, item_type, quantity, total_price, skipped")
+            .select("id, case_id, item_type, quantity, total_price, skipped, created_by, created_at")
             .in("case_id", caseIds)
             .order("id", { ascending: true })
             .range(from, to),
@@ -125,7 +126,7 @@ export default async function CasesOverviewPage({
   const allCases = (cases ?? []) as Case[];
   const allItems = (workItems ?? []) as Pick<
     CaseWorkItem,
-    "id" | "case_id" | "item_type" | "quantity" | "total_price" | "skipped"
+    "id" | "case_id" | "item_type" | "quantity" | "total_price" | "skipped" | "created_by" | "created_at"
   >[];
   const allLogs = (logs ?? []) as Pick<
     DailyLog,
@@ -170,15 +171,24 @@ export default async function CasesOverviewPage({
   }
 
   // 日誌數 / 已登記合約外 / 未簽約
-  // 額外:本週日誌數、本月超工筆數
+  // 額外:本週日誌數
   const now = new Date();
   const weekAgo = new Date(now);
   weekAgo.setDate(weekAgo.getDate() - 7);
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   // 上面的數字卡只算沒結案的,切換狀態時數字才不會跟著跳
   const closedIds = new Set(allCases.filter((c) => c.status === "closed").map((c) => c.id));
   let weekLogCount = 0;
-  let monthOvertimeCount = 0;
+  // 本月新登記的合約外／未簽約:跟報表同一個算法(/reports/unsigned?period=month),
+  // 所以主任也只算自己登記的
+  const thisMonth = taipeiDate(now.toISOString()).slice(0, 7);
+  const monthUnsignedCount = allItems.filter(
+    (it) =>
+      (it.item_type === "extra" || it.item_type === "unsigned") &&
+      !it.skipped &&
+      !closedIds.has(it.case_id) &&
+      (actor?.role !== "site_supervisor" || it.created_by === actor.id) &&
+      taipeiDate(it.created_at).startsWith(thisMonth),
+  ).length;
 
   for (const log of allLogs) {
     if (!log.case_id) continue;
@@ -195,13 +205,6 @@ export default async function CasesOverviewPage({
     const logDate = log.log_date ? new Date(log.log_date) : null;
     if (inKpi && logDate && !Number.isNaN(logDate.getTime())) {
       if (logDate >= weekAgo) weekLogCount += 1;
-      if (logDate >= monthStart) {
-        for (const u of unsigned) {
-          if (u.category === "點工" || u.category === "變更追加") {
-            monthOvertimeCount += 1;
-          }
-        }
-      }
     }
 
     // 收集照片
@@ -253,7 +256,7 @@ export default async function CasesOverviewPage({
     activeCount: activeCases.length,
     behindCount,
     weekLogCount,
-    monthOvertimeCount,
+    monthUnsignedCount,
   };
 
   const statsRecord: Record<string, CaseStats> = {};

@@ -113,7 +113,11 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   return (
     <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/payroll" className="hover:text-accent">薪資</Link>
+        {canEdit ? (
+          <Link href="/payroll" className="hover:text-accent">薪資</Link>
+        ) : (
+          <span>人事</span>
+        )}
         <span className="mx-1.5">／</span>
         <span>排班</span>
       </nav>
@@ -122,7 +126,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">排班表</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {canEdit
-              ? "點格子排班。遲到判定與季獎金的滿勤天數都以這張表為準。"
+              ? "點格子排班。算薪水看的是出勤登記，不是這張表。"
               : "唯讀。工班的排班由辦公室安排。"}
           </p>
         </div>

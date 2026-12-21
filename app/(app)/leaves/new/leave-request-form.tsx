@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitLeaveAction } from "../actions";
-import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import { LEAVE_DAY, LEAVE_TYPE_LABEL, leaveHours } from "@/lib/leave";
 import type { LeaveType } from "@/lib/types";
 import { links } from "@/lib/links";
 
@@ -19,14 +19,14 @@ const TYPES: LeaveType[] = [
 ];
 
 /**
- * 預設值:今天 09:00 → 今天 18:00。datetime-local 用「使用者本地時間」格式,
+ * 預設值:今天 08:00 → 今天 17:00(跟班別一致)。datetime-local 用「使用者本地時間」格式,
  * server 端把它當台北時間(UTC+8)解析。
  */
 function defaultStart(): string {
-  return formatLocalInput(setHM(new Date(), 9, 0));
+  return formatLocalInput(setHM(new Date(), LEAVE_DAY.start, 0));
 }
 function defaultEnd(): string {
-  return formatLocalInput(setHM(new Date(), 18, 0));
+  return formatLocalInput(setHM(new Date(), LEAVE_DAY.end, 0));
 }
 function setHM(d: Date, h: number, m: number): Date {
   const r = new Date(d);
@@ -55,11 +55,9 @@ export function LeaveRequestForm({
 
   const hoursPreview = useMemo(() => {
     if (!startAt || !endAt) return null;
-    const s = new Date(startAt).getTime();
-    const e = new Date(endAt).getTime();
-    if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return null;
-    const h = (e - s) / (1000 * 60 * 60);
-    return Math.round(h * 2) / 2;
+    // 欄位填的是台灣時間,跟 server 一樣當 +08:00 算
+    const h = leaveHours(`${startAt}:00+08:00`, `${endAt}:00+08:00`);
+    return h > 0 ? h : null;
   }, [startAt, endAt]);
 
   function submit() {
@@ -69,7 +67,7 @@ export function LeaveRequestForm({
       return;
     }
     if (hoursPreview === null) {
-      setError("結束時間必須晚於起始時間");
+      setError("起迄時間不對，請再看一下");
       return;
     }
     const fd = new FormData();
@@ -91,14 +89,14 @@ export function LeaveRequestForm({
   function pickPreset(preset: "half_am" | "half_pm" | "full") {
     const base = new Date(startAt);
     if (preset === "half_am") {
-      setStartAt(formatLocalInput(setHM(base, 9, 0)));
-      setEndAt(formatLocalInput(setHM(base, 13, 0)));
+      setStartAt(formatLocalInput(setHM(base, LEAVE_DAY.start, 0)));
+      setEndAt(formatLocalInput(setHM(base, LEAVE_DAY.lunchStart, 0)));
     } else if (preset === "half_pm") {
-      setStartAt(formatLocalInput(setHM(base, 14, 0)));
-      setEndAt(formatLocalInput(setHM(base, 18, 0)));
+      setStartAt(formatLocalInput(setHM(base, LEAVE_DAY.lunchEnd, 0)));
+      setEndAt(formatLocalInput(setHM(base, LEAVE_DAY.end, 0)));
     } else {
-      setStartAt(formatLocalInput(setHM(base, 9, 0)));
-      setEndAt(formatLocalInput(setHM(base, 18, 0)));
+      setStartAt(formatLocalInput(setHM(base, LEAVE_DAY.start, 0)));
+      setEndAt(formatLocalInput(setHM(base, LEAVE_DAY.end, 0)));
     }
   }
 
@@ -136,13 +134,13 @@ export function LeaveRequestForm({
         </label>
         <div className="flex flex-wrap gap-2">
           <PresetButton onClick={() => pickPreset("half_am")}>
-            上午半天 (09–13)
+            上午半天（08–12）
           </PresetButton>
           <PresetButton onClick={() => pickPreset("half_pm")}>
-            下午半天 (14–18)
+            下午半天（13–17）
           </PresetButton>
           <PresetButton onClick={() => pickPreset("full")}>
-            整天 (09–18)
+            整天（08–17）
           </PresetButton>
         </div>
       </div>
@@ -188,7 +186,7 @@ export function LeaveRequestForm({
           {hoursPreview === null ? "—" : `${hoursPreview} 小時`}
         </span>
         <span className="ml-2 text-xs text-muted-foreground">
-          （8 小時 = 1 天；以 0.5 小時為單位）
+          （一天 8 小時，午休 12:00–13:00 不算）
         </span>
       </div>
 

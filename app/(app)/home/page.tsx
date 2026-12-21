@@ -11,6 +11,7 @@ import { moduleIcon } from "@/lib/module-icons";
 import { ALL_MODULES_TITLE } from "@/lib/modules";
 import { isSystemAdmin } from "@/lib/monitor/access";
 import { getPerms } from "@/lib/perms/server";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 
 export const metadata: Metadata = { title: ALL_MODULES_TITLE };
 
@@ -27,13 +28,14 @@ export default async function AllModulesPage() {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
 
-  const [perms, proxyActive] = await Promise.all([
+  const [perms, proxyActive, punchOn] = await Promise.all([
     getPerms(actor),
     actor.role === "field_assistant"
       ? loadMyDelegations(actor.id).then(
           (list) => splitDelegations(list, todayLocalDate()).active.length > 0,
         )
       : Promise.resolve(false),
+    loadPunchEnabled(),
   ]);
 
   const { groups, locked, openCount } = buildModuleCards({
@@ -41,6 +43,7 @@ export default async function AllModulesPage() {
     perms,
     systemAdmin: isSystemAdmin(actor),
     proxyActive,
+    punchOn,
   });
 
   return (

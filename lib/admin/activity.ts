@@ -65,7 +65,7 @@ export type LoginRow = { id: number | string; attempted_at: string; success: boo
 const SKIP_ACTIONS = new Set<string>([...BACKGROUND_ACTIONS, "loadChangelogAction", "loginAction"]);
 
 /** detail 已經把事情講完的操作:底下的欄位變化不用再列一次 */
-const SELF_DESCRIBED = new Set(["setPersonPermAction"]);
+const SELF_DESCRIBED = new Set(["setPersonPermAction", "setPunchEnabledAction"]);
 
 /** 一次操作最多列幾行內容(整批匯入會一次改上千筆) */
 export const MAX_LINES = 40;

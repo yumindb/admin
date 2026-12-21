@@ -7,6 +7,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import type { LeaveType } from "@/lib/types";
 import { loadOnLeave } from "@/lib/alerts/on-leave";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,7 @@ export default async function TodayAttendancePage() {
   if (actor.role !== "owner" && actor.role !== "office_staff") {
     redirect("/");
   }
+  if (!(await loadPunchEnabled())) redirect("/reports");
 
   const supabase = await createClient();
 

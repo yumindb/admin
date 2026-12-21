@@ -112,6 +112,16 @@ const CARDS: Record<Role, CardDef> = {
   },
 };
 
+/** 打卡功能關掉時,拿掉教打卡的那幾條與影片名稱裡的「打卡」 */
+function withoutPunch(c: CardDef): CardDef {
+  return {
+    ...c,
+    line: c.line.replace("你只要顧好兩件事：打卡、拍照回報。", "你只要顧好一件事：拍照回報。"),
+    items: c.items.filter(([label, desc]) => !`${label}${desc}`.includes("打卡")),
+    videos: c.videos.map((v) => ({ ...v, label: v.label.replace("打卡與拍照回報", "拍照回報") })),
+  };
+}
+
 // 記憶鑰匙「依帳號」分開 —— 同一台裝置換不同帳號登入,各自都會看到自己的卡一次。
 // (共用電腦、或切換角色測試時才不會被別人關過的狀態蓋掉)
 const keyFor = (userId: string) => `yumin_welcome_v1_${userId}`;
@@ -120,15 +130,19 @@ export function RoleWelcomeCard({
   role,
   fullName,
   userId,
+  punchOn,
 }: {
   role: string;
+  /** 打卡功能開著沒;關掉時不教打卡 */
+  punchOn: boolean;
   fullName: string;
   userId: string;
 }) {
   const [open, setOpen] = useState(false);
   const [dontShow, setDontShow] = useState(true);
 
-  const card = CARDS[role as Role];
+  const base = CARDS[role as Role];
+  const card = base && !punchOn ? withoutPunch(base) : base;
   const storageKey = keyFor(userId);
 
   useEffect(() => {
@@ -141,7 +155,8 @@ export function RoleWelcomeCard({
       // 隱私模式等 storage 不可用 → 就當作沒關過,顯示一次(不會壞)
       setOpen(true);
     }
-  }, [card, storageKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- card 每次都是新物件,只看有沒有
+  }, [!!card, storageKey]);
 
   useBodyScrollLock(open && !!card);
 

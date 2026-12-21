@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Banknote, CalendarDays, ClipboardCheck, ListPlus, Settings2, Users } from "lucide-react";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { createClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import type { PayProfile } from "@/lib/payroll/pay-profiles";
@@ -22,7 +23,7 @@ export default async function PayrollHomePage() {
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
 
-  const payrollAccess = await hasPayrollAccess(actor);
+  const [payrollAccess, punchOn] = await Promise.all([hasPayrollAccess(actor), loadPunchEnabled()]);
   const supabase = await createClient();
 
   let rows: PayOverviewRow[] = [];
@@ -124,9 +125,13 @@ export default async function PayrollHomePage() {
         <p className="mt-3 text-xs text-muted-foreground">
           其他工具：
           <Link href="/schedule" className="underline-offset-4 hover:text-accent hover:underline">排班表</Link>
-          <span className="mx-1.5">・</span>
-          <Link href="/reports/work-hours" className="underline-offset-4 hover:text-accent hover:underline">打卡工時對帳</Link>
-          <span className="ml-1.5">（裕民目前用每日點名，這兩個先備著）</span>
+          {punchOn && (
+            <>
+              <span className="mx-1.5">・</span>
+              <Link href="/reports/work-hours" className="underline-offset-4 hover:text-accent hover:underline">打卡工時對帳</Link>
+            </>
+          )}
+          <span className="ml-1.5">（算薪水用每日點名，這裡只供參考）</span>
         </p>
       </section>
 

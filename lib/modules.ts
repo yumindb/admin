@@ -364,7 +364,7 @@ export const MODULES: readonly ModuleDef[] = [
     ],
     pages: [
       { path: "/reports/work-items", title: "工項累計報表", roles: NOT_FIELD },
-      { path: "/reports/unsigned", title: "超工／未簽約報表", roles: NOT_FIELD },
+      { path: "/reports/unsigned", title: "合約外／未簽約報表", roles: NOT_FIELD },
       { path: "/reports/cases-overview", title: "案件進度總覽", roles: NOT_FIELD },
       { path: "/reports/attendance", title: "出勤明細報表", roles: NOT_FIELD },
       { path: "/reports/sign-delays", title: "簽核延遲分析", roles: [OFFICE, REVIEWER, OWNER] },

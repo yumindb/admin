@@ -39,12 +39,9 @@ export default async function NewLeavePage() {
         <span>新請假</span>
       </nav>
 
-      <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">
+      <h1 className="mb-5 text-2xl font-semibold text-primary md:text-3xl">
         新請假
       </h1>
-      <p className="mb-5 text-base text-muted-foreground">
-        填完按送出，系統會自動依層級往上送簽。
-      </p>
 
       <div className="mb-5">
         <NextStepHint tone="info" title="簽核流程">
@@ -57,7 +54,7 @@ export default async function NewLeavePage() {
               </span>
             </span>
           ))}
-          。 每一關都通過才算核准；任一關退回，整份申請會結束（可重送新的一份）。
+          。每一關都通過才算核准；任一關退回，整份就結束，要請假得重新送一份。
         </NextStepHint>
       </div>
 

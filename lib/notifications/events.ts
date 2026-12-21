@@ -616,7 +616,7 @@ export async function messageLeaveProxyAssigned(
     dedupe: false,
     title: `${ctx.applicantName} 請假 ${ctx.proxyWindow}，指定你當代理人`,
     body:
-      "請假那幾天工地的施工日誌麻煩你代寫：打卡頁或回報頁上方按「寫施工日誌」，" +
+      "請假那幾天工地的施工日誌麻煩你代寫：到「現場回報」最上面按「寫施工日誌」，" +
       "填完簽名送出，一樣會送辦公室審核。假單還在簽核中也可以先寫。",
     link: "/logs",
   });

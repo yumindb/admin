@@ -4,7 +4,6 @@ import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatTW } from "@/lib/datetime";
-import { NextStepHint } from "@/components/next-step-hint";
 import {
   LEAVE_STATUS_CLS,
   LEAVE_STATUS_LABEL,
@@ -64,11 +63,6 @@ export default async function LeavesPage() {
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">
             請假
           </h1>
-          <p className="mt-1.5 text-base text-muted-foreground">
-            {canCreate
-              ? "送出後會自動依層級往上送簽。可隨時取消尚未完成的申請。"
-              : "下面是等你簽核的請假申請。"}
-          </p>
         </div>
         {canCreate && (
           <Link
@@ -118,11 +112,8 @@ export default async function LeavesPage() {
             <div className="rounded-lg border border-dashed border-border bg-card px-5 py-12 text-center">
               <p className="text-base text-foreground">尚無請假紀錄</p>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                按右上「新請假」開始填單
+                要請假按「新請假」
               </p>
-              <NextStepHint tone="muted" className="mt-4 text-left">
-                送出後會自動依層級往上簽，你會在這裡看到每一關進度。
-              </NextStepHint>
             </div>
           ) : (
             <ul className="space-y-3">

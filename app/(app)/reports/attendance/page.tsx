@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { todayLocalDate } from "@/lib/daily-log";
 import { loadProfileNames } from "@/lib/logs/proxy";
 import { loadStaffDirectory } from "@/lib/staff-directory";
@@ -55,7 +56,7 @@ export default async function AttendanceReportPage({
   // 同步撈 cases + 人員給 filter dropdown。
   // 人員與下面的打卡人名字走 service role(上面已擋掉現場人員):打卡紀錄全員可讀,
   // 但主任讀不到別人的 profile(RLS)— 以前主任看到的名字全是「—」、人員篩選只有自己。
-  const [{ data: caseRows }, staffList] = await Promise.all([
+  const [{ data: caseRows }, staffList, punchOn] = await Promise.all([
     supabase
       .from("cases")
       .select("id, code, name")
@@ -65,6 +66,7 @@ export default async function AttendanceReportPage({
       roles: ["site_supervisor", "field_assistant", "owner", "office_staff"],
       activeOnly: false,
     }),
+    loadPunchEnabled(),
   ]);
 
   const cases: CaseOpt[] = (caseRows ?? []).map((c) => ({
@@ -138,7 +140,7 @@ export default async function AttendanceReportPage({
       </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">現場出勤</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        工地主任、現場人員的 GPS 打卡紀錄。距離工地超出 geofence 範圍的事件會標註。
+        工地主任、現場人員的打卡紀錄，離工地太遠的會標出來。{!punchOn && "打卡功能目前關閉，這裡只查以前的紀錄。"}
       </p>
 
       <AttendanceReportClient
@@ -150,7 +152,7 @@ export default async function AttendanceReportPage({
         initialUserId={userId}
         rows={rows}
         canDownload={isManager}
-        canBackfill={isManager}
+        canBackfill={isManager && punchOn}
       />
     </div>
   );

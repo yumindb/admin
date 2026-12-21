@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatDateTW } from "@/lib/datetime";
 import { links } from "@/lib/links";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 
 /**
  * 現場人員專屬「我的案場」頁。
@@ -34,7 +35,7 @@ export default async function MyCasesPage() {
   fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
   const sinceIso = fourteenDaysAgo.toISOString();
 
-  const [{ data: attendance }, { data: reports }] = await Promise.all([
+  const [{ data: attendance }, { data: reports }, punchOn] = await Promise.all([
     supabase
       .from("attendance_events")
       .select("case_id, created_at")
@@ -48,6 +49,7 @@ export default async function MyCasesPage() {
       .eq("author_id", user.id)
       .gte("created_at", sinceIso)
       .order("created_at", { ascending: false }),
+    loadPunchEnabled(),
   ]);
 
   // 每個 case 取最新一次接觸時間
@@ -114,23 +116,23 @@ export default async function MyCasesPage() {
           我的案場
         </h1>
         <p className="mt-1.5 text-base text-muted-foreground">
-          最近 14 天你打卡或回報過的案場，依最近接觸時間排序。
+          最近 14 天你{punchOn ? "打卡或回報過" : "回報過"}的案場，最近去過的排前面。
         </p>
       </div>
 
       {caseRows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
           <p className="mb-2 text-base text-foreground">
-            最近 14 天還沒有打卡或回報紀錄
+            最近 14 天還沒有{punchOn ? "打卡或回報" : "回報"}紀錄
           </p>
           <p className="mb-5 text-sm text-muted-foreground">
-            到工地後先打卡，系統就會記住你接觸過哪些案場。
+            {punchOn ? "到工地後先打卡" : "到工地拍照回報"}，系統就會記住你去過哪些案場。
           </p>
           <Link
-            href="/attendance"
+            href={punchOn ? "/attendance" : "/field-reports/new"}
             className="inline-flex h-12 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90"
           >
-            去打卡
+            {punchOn ? "去打卡" : "新增回報"}
           </Link>
         </div>
       ) : (
@@ -191,12 +193,22 @@ export default async function MyCasesPage() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Link
-                    href={links.attendanceAt(c.id)}
-                    className="inline-flex h-11 items-center rounded-md border border-primary px-4 text-sm text-primary hover:bg-primary/5"
-                  >
-                    打卡
-                  </Link>
+                  {actor.role === "site_supervisor" && c.status === "active" && (
+                    <Link
+                      href={links.logNew({ case: c.id })}
+                      className="inline-flex h-11 items-center rounded-md border border-primary px-4 text-sm text-primary hover:bg-primary/5"
+                    >
+                      寫日誌
+                    </Link>
+                  )}
+                  {punchOn && (
+                    <Link
+                      href={links.attendanceAt(c.id)}
+                      className="inline-flex h-11 items-center rounded-md border border-primary px-4 text-sm text-primary hover:bg-primary/5"
+                    >
+                      打卡
+                    </Link>
+                  )}
                   <Link
                     href={links.fieldReportNew(c.id)}
                     className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground hover:bg-primary/90"

@@ -10,7 +10,7 @@ import {
   canActOnLeave,
   canApplyLeave,
   getApprovalChain,
-  hoursBetween,
+  leaveHours,
   nextStep,
 } from "@/lib/leave";
 import { canBeProxy, canDesignateProxy, isLeaveOver } from "@/lib/leave-proxy";
@@ -136,9 +136,12 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   if (!startISO || !endISO) {
     return { ok: false, error: "時間格式錯誤" };
   }
-  const total = hoursBetween(startISO, endISO);
-  if (total <= 0) {
+  if (new Date(endISO).getTime() <= new Date(startISO).getTime()) {
     return { ok: false, error: "結束時間必須晚於起始時間" };
+  }
+  const total = leaveHours(startISO, endISO);
+  if (total <= 0) {
+    return { ok: false, error: "這段時間是午休，不用請假" };
   }
   // 用原始時間差比,不用四捨五入後的時數 — 資料庫的請假單守門(migration-2.43)也是這樣算,
   // 不然 30 天又幾分鐘會這裡放行、資料庫擋下

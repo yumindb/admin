@@ -16,6 +16,9 @@ import {
 import { normalizeLogPhotos } from "@/lib/daily-log";
 import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { loadOnLeave, missingToday } from "@/lib/alerts/on-leave";
+import { groupRejectedBySupervisor } from "@/lib/alerts/rejected-groups";
+import { MAX_DISMISS_AT_ONCE } from "@/lib/dashboard-dismiss";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { AlertsSection, type AlertItem } from "./alerts-section";
 import type {
   Case,
@@ -52,6 +55,9 @@ export default async function DashboardPage() {
   const todayStart = startOfTodayTaipei();
   const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
 
+  // 打卡功能關掉時,「今日未打卡主任」那張卡與它的查詢都不要(跟 layout 共用同一次查詢)
+  const punchOn = await loadPunchEnabled();
+
   // 互不相依的 query 並行
   const [
     pendingApprovals,
@@ -76,18 +82,24 @@ export default async function DashboardPage() {
       .order("created_at", { ascending: false })
       .limit(200),
     // 3) 今日所有打卡事件(只看 site_supervisor 跟 field_assistant 的)
-    supabase
-      .from("attendance_events")
-      .select("user_id, created_at")
-      .gte("created_at", todayStart.toISOString()),
+    punchOn
+      ? supabase
+          .from("attendance_events")
+          .select("user_id, created_at")
+          .gte("created_at", todayStart.toISOString())
+      : Promise.resolve({ data: [] }),
     // 4) 所有 active site_supervisor 給 anti-join 用
-    supabase
-      .from("profiles")
-      .select("id, full_name, role")
-      .eq("is_active", true)
-      .in("role", ["site_supervisor"]),
+    punchOn
+      ? supabase
+          .from("profiles")
+          .select("id, full_name, role")
+          .eq("is_active", true)
+          .in("role", ["site_supervisor"])
+      : Promise.resolve({ data: [] }),
     // 今天請假(已核准)的人不算「未打卡」
-    loadOnLeave(supabase, todayStart.toISOString(), tomorrowStart.toISOString()),
+    punchOn
+      ? loadOnLeave(supabase, todayStart.toISOString(), tomorrowStart.toISOString())
+      : Promise.resolve(new Map() as Awaited<ReturnType<typeof loadOnLeave>>),
     loadAlertThresholds(supabase),
   ]);
 
@@ -245,12 +257,12 @@ export default async function DashboardPage() {
     supabase
       .from("daily_logs")
       .select(
-        "id, case_id, log_date, updated_at, cases(name, code), profiles!daily_logs_supervisor_id_fkey(full_name)",
+        "id, case_id, supervisor_id, log_date, updated_at, cases(name, code), profiles!daily_logs_supervisor_id_fkey(full_name)",
       )
       .eq("status", "rejected")
       .lte("updated_at", rejectedBefore.toISOString())
       .order("updated_at", { ascending: true })
-      .limit(20),
+      .limit(MAX_DISMISS_AT_ONCE),
     // 抓所有 active 案件最近的日誌 — 之後用 client-side 算「最後一筆距今幾天」
     cases.length > 0
       ? fetchAllRows((from, to) =>
@@ -309,35 +321,6 @@ export default async function DashboardPage() {
   }
   staleCases.sort((a, b) => b.daysSinceLog - a.daysSinceLog);
 
-  const alerts: AlertItem[] = [];
-  for (const r of (stuckRejected ?? []) as unknown as Array<{
-    id: string;
-    log_date: string;
-    updated_at: string;
-    cases: { name: string; code: string | null } | null;
-    profiles: { full_name: string } | null;
-  }>) {
-    const days = Math.floor(
-      (now - new Date(r.updated_at).getTime()) / (24 * 60 * 60 * 1000),
-    );
-    alerts.push({
-      kind: "rejected",
-      targetId: r.id,
-      title: `${r.cases?.code ?? ""}${r.cases?.code ? "｜" : ""}${r.cases?.name ?? "（已刪除）"}`,
-      detail: `${r.profiles?.full_name ?? "主任"} 的 ${r.log_date} 日誌已退回 ${days} 天，尚未重送`,
-      href: links.log(r.id),
-    });
-  }
-  for (const c of staleCases.slice(0, 10)) {
-    alerts.push({
-      kind: "stale",
-      targetId: c.id,
-      title: `${c.code ?? ""}${c.code ? "｜" : ""}${c.name}`,
-      detail: `已 ${c.daysSinceLog} 天沒有新日誌`,
-      href: links.case(c.id),
-    });
-  }
-
   // 「先不理」中的警示(migration-2.30)。migration 未跑 → 查詢出錯就當作沒有,
   // 儀表板照常顯示全部,不因此壞掉。
   const { data: dismissRows } = await supabase
@@ -350,11 +333,67 @@ export default async function DashboardPage() {
       (d) => `${d.alert_kind}:${d.target_id}`,
     ),
   );
-  const visibleAlerts = alerts.filter(
-    (a) => !dismissedKeys.has(`${a.kind}:${a.targetId}`),
-  );
-  // 只算「還在清單裡但被收起來」的,避免顯示早已解決的殘留筆數
-  const dismissedCount = alerts.length - visibleAlerts.length;
+
+  const stuckLogs = (
+    (stuckRejected ?? []) as unknown as Array<{
+      id: string;
+      supervisor_id: string;
+      log_date: string;
+      updated_at: string;
+      cases: { name: string; code: string | null } | null;
+      profiles: { full_name: string } | null;
+    }>
+  ).map((r) => ({
+    id: r.id,
+    supervisorId: r.supervisor_id,
+    supervisorName: r.profiles?.full_name ?? "主任",
+    caseTitle: `${r.cases?.code ? `${r.cases.code}｜` : ""}${r.cases?.name ?? "（已刪除）"}`,
+    logDate: r.log_date,
+    days: Math.floor((now - new Date(r.updated_at).getTime()) / (24 * 60 * 60 * 1000)),
+  }));
+  const shownRejected = stuckLogs.filter((l) => !dismissedKeys.has(`rejected:${l.id}`));
+  const staleList = staleCases.slice(0, 10);
+  const shownStale = staleList.filter((c) => !dismissedKeys.has(`stale:${c.id}`));
+
+  const visibleAlerts: AlertItem[] = [];
+  for (const g of groupRejectedBySupervisor(shownRejected)) {
+    const [first] = g.logs;
+    if (g.logs.length === 1) {
+      visibleAlerts.push({
+        kind: "rejected",
+        targetIds: [first.id],
+        title: first.caseTitle,
+        detail: `${g.supervisorName} 的 ${formatDateTW(first.logDate)} 日誌已退回 ${first.days} 天，尚未重送`,
+        href: links.log(first.id),
+      });
+      continue;
+    }
+    visibleAlerts.push({
+      kind: "rejected",
+      targetIds: g.logs.map((l) => l.id),
+      title: `${g.supervisorName}：${g.logs.length} 份日誌退回後還沒重送`,
+      detail: `最久的已經退回 ${g.maxDays} 天`,
+      items: g.logs.map((l) => ({
+        id: l.id,
+        title: l.caseTitle,
+        detail: `${formatDateTW(l.logDate)}・退回 ${l.days} 天`,
+        href: links.log(l.id),
+      })),
+    });
+  }
+  for (const c of shownStale) {
+    visibleAlerts.push({
+      kind: "stale",
+      targetIds: [c.id],
+      title: `${c.code ?? ""}${c.code ? "｜" : ""}${c.name}`,
+      detail: `已 ${c.daysSinceLog} 天沒有新日誌`,
+      href: links.case(c.id),
+    });
+  }
+  // 只算「還在清單裡但被收起來」的,避免顯示早已解決的殘留筆數。退件照合起來的列數算
+  const dismissedCount =
+    groupRejectedBySupervisor(stuckLogs.filter((l) => dismissedKeys.has(`rejected:${l.id}`))).length +
+    (staleList.length - shownStale.length);
 
   const isOwner = actor.role === "owner";
   const pendingOverdue =
@@ -449,30 +488,32 @@ export default async function DashboardPage() {
         />
 
         {/* 卡 3：今日未打卡主任 */}
-        <DashCard
-          tone={missingClockIn.length > 0 ? "amber" : "green"}
-          title="今日未打卡主任"
-          value={missingClockIn.length.toString()}
-          unit={`/ ${supervisors.length}`}
-          hint={
-            (missingClockIn.length === 0
-              ? supervisorsOnLeave.length > 0
-                ? "沒請假的主任都打卡了"
-                : "所有主任都打卡了"
-              : missingClockIn
-                  .slice(0, 5)
-                  .map((s) => s.full_name)
-                  .join("、") + (missingClockIn.length > 5 ? "…" : "")) +
-            (supervisorsOnLeave.length > 0
-              ? `（請假：${supervisorsOnLeave.map((s) => s.full_name).join("、")}）`
-              : "")
-          }
-          cta={
-            supervisors.length > 0
-              ? { href: "/reports/today-attendance", label: "看紅綠燈" }
-              : undefined
-          }
-        />
+        {punchOn && (
+          <DashCard
+            tone={missingClockIn.length > 0 ? "amber" : "green"}
+            title="今日未打卡主任"
+            value={missingClockIn.length.toString()}
+            unit={`/ ${supervisors.length}`}
+            hint={
+              (missingClockIn.length === 0
+                ? supervisorsOnLeave.length > 0
+                  ? "沒請假的主任都打卡了"
+                  : "所有主任都打卡了"
+                : missingClockIn
+                    .slice(0, 5)
+                    .map((s) => s.full_name)
+                    .join("、") + (missingClockIn.length > 5 ? "…" : "")) +
+              (supervisorsOnLeave.length > 0
+                ? `（請假：${supervisorsOnLeave.map((s) => s.full_name).join("、")}）`
+                : "")
+            }
+            cta={
+              supervisors.length > 0
+                ? { href: "/reports/today-attendance", label: "看紅綠燈" }
+                : undefined
+            }
+          />
+        )}
 
         {/* 卡 4：本月新增合約外 + 未簽約金額（actionable signal — 累計沒意義） */}
         <DashCard

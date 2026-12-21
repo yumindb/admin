@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import {
   dismissDashboardAlertAction,
@@ -11,12 +12,17 @@ import {
 
 export type AlertItem = {
   kind: "rejected" | "stale";
-  /** 被忽略時記的對象:rejected = 日誌 id、stale = 案件 id */
-  targetId: string;
+  /** 被忽略時記的對象:rejected = 日誌 id(同一位主任的合成一列,一起收)、stale = 案件 id */
+  targetIds: string[];
   title: string;
   detail: string;
-  href: string;
+  /** 只有一件時點了直接開 */
+  href?: string;
+  /** 合成一列的,點開看每一件 */
+  items?: { id: string; title: string; detail: string; href: string }[];
 };
+
+const keyOf = (a: AlertItem) => `${a.kind}:${a.targetIds.join(",")}`;
 
 const VISIBLE_LIMIT = 10;
 
@@ -41,15 +47,17 @@ export function AlertsSection({
   // 樂觀移除:按下去就從畫面消失,不等 server round-trip
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
-  const visible = alerts.filter((a) => !hidden.has(`${a.kind}:${a.targetId}`));
+  const [open, setOpen] = useState<string | null>(null);
+
+  const visible = alerts.filter((a) => !hidden.has(keyOf(a)));
 
   function dismiss(a: AlertItem) {
-    const key = `${a.kind}:${a.targetId}`;
+    const key = keyOf(a);
     setHidden((prev) => new Set(prev).add(key));
     startTransition(async () => {
       const res = await dismissDashboardAlertAction({
         kind: a.kind,
-        targetId: a.targetId,
+        targetIds: a.targetIds,
       });
       if (!res.ok) {
         // 失敗就放回來,不要讓使用者以為收起來了其實沒有
@@ -118,35 +126,72 @@ export function AlertsSection({
         )}
       </div>
       <ul className="divide-y divide-divider">
-        {visible.slice(0, VISIBLE_LIMIT).map((a) => (
-          <li key={`${a.kind}:${a.targetId}`} className="flex items-center gap-2">
-            <Link
-              href={a.href}
-              className="-mx-2 block min-w-0 flex-1 rounded px-2 py-2 transition-colors hover:bg-surface"
-            >
+        {visible.slice(0, VISIBLE_LIMIT).map((a) => {
+          const key = keyOf(a);
+          const expanded = open === key;
+          const body = (
+            <>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-medium text-foreground">
-                  {a.title}
-                </span>
+                <span className="text-sm font-medium text-foreground">{a.title}</span>
                 <span className="shrink-0 text-xs text-destructive">
                   {a.kind === "rejected" ? "退回未重送" : "案件停滯"}
                 </span>
               </div>
-              <div className="mt-0.5 text-xs text-muted-foreground">
+              <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                 {a.detail}
+                {a.items && (
+                  <ChevronDown
+                    aria-hidden
+                    className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`}
+                  />
+                )}
               </div>
-            </Link>
-            <button
-              type="button"
-              onClick={() => dismiss(a)}
-              disabled={isPending}
-              title={`先收起來，${snoozeDays} 天後再提醒`}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface disabled:opacity-50"
-            >
-              先不理
-            </button>
-          </li>
-        ))}
+            </>
+          );
+          const rowClass =
+            "-mx-2 block min-w-0 flex-1 rounded px-2 py-2 text-left transition-colors hover:bg-surface";
+          return (
+            <li key={key}>
+              <div className="flex items-center gap-2">
+                {a.items ? (
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setOpen(expanded ? null : key)}
+                    className={rowClass}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <Link href={a.href ?? "/dashboard"} className={rowClass}>
+                    {body}
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => dismiss(a)}
+                  disabled={isPending}
+                  title={`先收起來，${snoozeDays} 天後再提醒`}
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-md border border-border bg-card px-3 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface disabled:opacity-50"
+                >
+                  先不理
+                </button>
+              </div>
+              {a.items && expanded && (
+                <ul className="mb-3 mt-1 grid max-h-96 grid-cols-1 gap-x-4 overflow-y-auto rounded-md border border-border px-3 lg:grid-cols-2">
+                  {a.items.map((i) => (
+                    <li key={i.id}>
+                      <Link href={i.href} className="block min-h-11 py-2 hover:text-accent">
+                        <span className="block text-sm text-foreground">{i.title}</span>
+                        <span className="block text-xs text-muted-foreground">{i.detail}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
         {visible.length > VISIBLE_LIMIT && (
           <li className="pt-2 text-xs text-muted-foreground">
             …共 {visible.length} 件，僅顯示前 {VISIBLE_LIMIT}

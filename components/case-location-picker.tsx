@@ -142,7 +142,7 @@ export function CaseLocationPicker({
     <div className="space-y-3 rounded-md border border-border bg-surface p-4">
       <div className="flex items-baseline justify-between">
         <label className="text-sm font-medium text-primary">
-          工地座標（GPS 打卡用，選填）
+          工地座標（選填）
         </label>
         {point && (
           <button
@@ -156,7 +156,7 @@ export function CaseLocationPicker({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        三種方式擇一：「從地址查詢」會用「施工地點」欄位的地址抓座標、貼 Google Maps 連結會自動解析、或直接在地圖上點選位置。打卡時系統會算「離工地多遠」，超過半徑會被標註但仍可送出。
+        用地址查、貼 Google Maps 連結、或直接在地圖上點，選一種就好。設好之後，人在工地附近回報或打卡，系統會自動選好這個案件。
       </p>
 
       {/* 從地址查詢（Nominatim） */}
@@ -231,7 +231,7 @@ export function CaseLocationPicker({
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="text-xs font-medium text-foreground">
-            打卡範圍半徑
+            工地範圍半徑
           </label>
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {radius} m

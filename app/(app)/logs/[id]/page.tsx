@@ -383,7 +383,7 @@ export default async function LogDetailPage({
             >
               {s.label}
               {l.status === "submitted" && l.current_stage
-                ? `:${STAGE_LABEL_SHORT[l.current_stage] ?? l.current_stage}`
+                ? `：${STAGE_LABEL_SHORT[l.current_stage] ?? l.current_stage}`
                 : ""}
             </span>
             {isBackfilledLog(l) && (
@@ -746,17 +746,8 @@ export default async function LogDetailPage({
         </Section>
       )}
 
-      {extraWorkItems.length > 0 && (
-        <Section title={`四、合約外項目 (${extraWorkItems.length})`}>
-          <NewExtraUnsignedTable
-            rows={extraWorkItems}
-            wiMap={wiMap}
-          />
-        </Section>
-      )}
-
       {unsignedWorkItems.length > 0 && (
-        <Section title={`五、未簽約施工內容 (${unsignedWorkItems.length})`}>
+        <Section title={`四、未簽約施工內容（${unsignedWorkItems.length}）`}>
           <NewExtraUnsignedTable
             rows={unsignedWorkItems}
             wiMap={wiMap}
@@ -764,9 +755,18 @@ export default async function LogDetailPage({
         </Section>
       )}
 
+      {extraWorkItems.length > 0 && (
+        <Section title={`合約外項目（${extraWorkItems.length}）`}>
+          <NewExtraUnsignedTable
+            rows={extraWorkItems}
+            wiMap={wiMap}
+          />
+        </Section>
+      )}
+
       {/* 舊資料相容：升等前 jsonb 內的 free-form 合約外/未簽約 */}
       {l.extra_items?.length > 0 && (
-        <Section title={`（舊）合約外（free-form） (${l.extra_items.length})`}>
+        <Section title={`合約外（舊格式）（${l.extra_items.length}）`}>
           <ExtraItemsTable
             rows={l.extra_items}
             cols={[
@@ -783,7 +783,7 @@ export default async function LogDetailPage({
       )}
 
       {l.unsigned_items?.length > 0 && (
-        <Section title={`（舊）未簽約（free-form） (${l.unsigned_items.length})`}>
+        <Section title={`未簽約（舊格式）（${l.unsigned_items.length}）`}>
           <ExtraItemsTable
             rows={l.unsigned_items}
             cols={[
@@ -810,7 +810,7 @@ export default async function LogDetailPage({
 
       {/* 備註 */}
       {l.notes && (
-        <Section title="六、重要事項紀錄">
+        <Section title="五、重要事項紀錄">
           <p className="whitespace-pre-line text-sm">{l.notes}</p>
         </Section>
       )}

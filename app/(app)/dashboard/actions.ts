@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { loadAlertThresholds } from "@/lib/alerts/settings";
 import {
   DISMISSIBLE_ALERT_KINDS,
+  MAX_DISMISS_AT_ONCE,
   type DismissibleAlertKind,
 } from "@/lib/dashboard-dismiss";
 
@@ -18,16 +19,18 @@ import {
 
 export async function dismissDashboardAlertAction(payload: {
   kind: DismissibleAlertKind;
-  targetId: string;
+  targetIds: string[];
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireRole(["owner", "office_staff"]);
 
   if (!DISMISSIBLE_ALERT_KINDS.includes(payload.kind)) {
     return { ok: false, error: "警示類型不正確" };
   }
-  if (typeof payload.targetId !== "string" || !payload.targetId) {
-    return { ok: false, error: "缺少對象" };
-  }
+  const ids = Array.isArray(payload.targetIds)
+    ? [...new Set(payload.targetIds.filter((id) => typeof id === "string" && id))]
+    : [];
+  if (ids.length === 0) return { ok: false, error: "缺少對象" };
+  if (ids.length > MAX_DISMISS_AT_ONCE) return { ok: false, error: "一次收起的件數太多" };
 
   const supabase = await createClient();
   const {
@@ -40,12 +43,12 @@ export async function dismissDashboardAlertAction(payload: {
 
   // upsert:同一個人對同一項再按一次 = 重新計時
   const { error } = await supabase.from("dashboard_dismissals").upsert(
-    {
+    ids.map((targetId) => ({
       profile_id: user.id,
       alert_kind: payload.kind,
-      target_id: payload.targetId,
+      target_id: targetId,
       dismissed_until: until.toISOString(),
-    },
+    })),
     { onConflict: "profile_id,alert_kind,target_id" },
   );
   if (error) {
