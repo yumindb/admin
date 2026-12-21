@@ -123,7 +123,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">操作紀錄</h1>
         <p className="mt-1.5 text-base text-muted-foreground">

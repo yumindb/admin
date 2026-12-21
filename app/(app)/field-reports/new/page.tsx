@@ -38,7 +38,7 @@ export default async function NewFieldReportPage({
   }));
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-7xl">
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">
         新增回報
       </h1>

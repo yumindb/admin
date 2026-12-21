@@ -33,7 +33,7 @@ export default async function ReportsHomePage() {
   const isManager = actor.role === "office_staff" || actor.role === "owner";
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">報表</h1>
         <p className="mt-1.5 text-base text-muted-foreground">
@@ -41,7 +41,7 @@ export default async function ReportsHomePage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ReportCard
           href="/reports/work-items"
           title="工項累計（跨案）"

@@ -19,7 +19,14 @@ import type { AppMessage } from "@/lib/types";
  * 樂觀更新:點下去先把這則變灰,不等 server 回來 —
  * 助理一次清十幾則時不該每則都等一趟 round trip。
  */
-export function MessageList({ messages }: { messages: AppMessage[] }) {
+export function MessageList({
+  messages,
+  twoColumns = false,
+}: {
+  messages: AppMessage[];
+  /** 電腦上沒有「等你簽核」佔另一半時，消息自己排兩欄 */
+  twoColumns?: boolean;
+}) {
   const router = useRouter();
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
   const [allRead, setAllRead] = useState(false);
@@ -66,7 +73,7 @@ export function MessageList({ messages }: { messages: AppMessage[] }) {
         </div>
       )}
 
-      <ul className="space-y-2.5">
+      <ul className={`grid grid-cols-1 gap-2.5 ${twoColumns ? "lg:grid-cols-2" : ""}`}>
         {messages.map((m) => {
           const unread = isUnread(m);
           return (
@@ -74,7 +81,7 @@ export function MessageList({ messages }: { messages: AppMessage[] }) {
               <button
                 type="button"
                 onClick={() => open(m)}
-                className={`w-full rounded-md border px-4 py-3.5 text-left transition-colors ${
+                className={`h-full w-full rounded-md border px-4 py-3.5 text-left transition-colors ${
                   unread
                     ? "border-border border-l-4 border-l-accent bg-surface hover:bg-background"
                     : "border-border bg-white hover:bg-surface"

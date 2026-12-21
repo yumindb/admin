@@ -36,7 +36,7 @@ export default async function MyPayslipPage({ searchParams }: { searchParams: Se
 
   if (months.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-7xl">
         {heading}
         <NextStepHint title="還沒有薪資單">
           會計結算完一個月、按下鎖定之後，你那個月的薪資明細就會出現在這裡，系統也會發一則消息（右上角的鈴鐺）通知你。
@@ -54,7 +54,7 @@ export default async function MyPayslipPage({ searchParams }: { searchParams: Se
   ]);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-7xl">
       {heading}
 
       {months.length > 1 && (

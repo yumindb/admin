@@ -74,6 +74,7 @@ export function RemindersForm({ initial }: { initial: AlertThresholds }) {
       }}
       className="space-y-5"
     >
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       {GROUPS.map((g) => (
         <section key={g.title} className="rounded-md border border-border bg-card">
           <h2 className="border-b border-divider px-4 py-3 text-base font-semibold md:px-5">
@@ -107,6 +108,7 @@ export function RemindersForm({ initial }: { initial: AlertThresholds }) {
           </ul>
         </section>
       ))}
+      </div>
       <div className="flex flex-wrap items-center justify-end gap-3">
         <Button
           type="button"

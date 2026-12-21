@@ -363,7 +363,7 @@ export default async function LogDetailPage({
   }));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/logs" className="hover:text-accent">
           日誌
@@ -636,8 +636,11 @@ export default async function LogDetailPage({
         </div>
       )}
 
+      {/* 電腦:左邊是日誌內容,右邊是案件資料與簽核歷程;手機維持一路往下 */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="lg:col-start-2 lg:row-start-1">
       <Section title="表頭摘要">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1">
           <InfoCard label="工程名稱" value={l.cases?.name ?? "—"} />
           <InfoCard label="承攬廠商名稱" value={l.cases?.company ?? "—"} />
           <InfoCard label="預定完工日期" value={l.cases?.expected_end ?? "—"} />
@@ -647,7 +650,9 @@ export default async function LogDetailPage({
           />
         </div>
       </Section>
+      </div>
 
+      <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
       <Section title={`一、依施工計畫書執行按圖施工概況 (${contractWorkItems.length})`}>
         {!contractWorkItems.length ? (
           <p className="text-sm text-muted-foreground">
@@ -873,8 +878,10 @@ export default async function LogDetailPage({
         </div>
       )}
 
+      </div>
+
       {/* 簽核歷程 — id 給站內消息 / 上方 banner 深連過來(scroll-mt 避開固定 header) */}
-      <div id="approval-trail" className="scroll-mt-20">
+      <div id="approval-trail" className="scroll-mt-20 lg:col-start-2 lg:row-start-2">
       <Section title="簽核歷程">
         {!apList.length ? (
           <p className="text-sm text-muted-foreground">尚未送出</p>
@@ -930,6 +937,7 @@ export default async function LogDetailPage({
           </ul>
         )}
       </Section>
+      </div>
       </div>
     </div>
   );

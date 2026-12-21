@@ -127,7 +127,7 @@ export default async function ApprovalsPage({
   const copy = PAGE_COPY[stage];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-8">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">

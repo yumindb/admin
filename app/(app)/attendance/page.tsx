@@ -81,7 +81,7 @@ export default async function AttendancePage({
       : null;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/" className="hover:text-accent">首頁</Link>
         <span className="mx-1.5">／</span>
@@ -107,6 +107,8 @@ export default async function AttendancePage({
         />
       )}
 
+      <div className="lg:flex lg:items-start lg:gap-10">
+      <div className="min-w-0 lg:flex-1">
       <AttendanceClient
         cases={cases}
         initialToday={todayEvents}
@@ -114,12 +116,16 @@ export default async function AttendancePage({
         initialCaseId={sp.case}
         accountId={actor.id}
       />
+      </div>
+      <div className="lg:-mt-6 lg:w-[26rem] lg:shrink-0 lg:empty:hidden">
 
       {/* 本週班表(排班 Phase B):工人 / 主任手機沒有第六個 tab,班表放在打卡頁。
           沒排班或表不存在時整張卡不顯示。 */}
       <WeekScheduleCard userId={actor.id} />
       {/* 排休:在班表排出來前標「這天不能上」(不簽核,給排班的人看) */}
       <DayOffSection userId={actor.id} />
+      </div>
+      </div>
     </div>
   );
 }

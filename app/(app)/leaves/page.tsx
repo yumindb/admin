@@ -58,7 +58,7 @@ export default async function LeavesPage() {
   const canCreate = canApplyLeave(me.role);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-7 flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">
@@ -81,6 +81,7 @@ export default async function LeavesPage() {
         )}
       </div>
 
+      <div className={canCreate ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-10" : ""}>
       {/* 待我簽核 — 永遠擺在最上面，有就最優先處理 */}
       <section className="mb-9">
         <div className="mb-3 flex items-center gap-2">
@@ -99,7 +100,7 @@ export default async function LeavesPage() {
             目前沒有等你簽的請假
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className={`grid grid-cols-1 gap-3 ${canCreate ? "" : "lg:grid-cols-2"}`}>
             {pending.map((r) => (
               <li key={r.id}>
                 <RequestCard row={r} names={names} highlight />
@@ -134,6 +135,7 @@ export default async function LeavesPage() {
           )}
         </section>
       )}
+      </div>
     </div>
   );
 }

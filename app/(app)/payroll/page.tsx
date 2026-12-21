@@ -58,7 +58,7 @@ export default async function PayrollHomePage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-8">
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">薪資</h1>
         <p className="mt-1.5 text-base text-muted-foreground">每個月照這三步走：每天點名、月底確認加減項、結算發薪。</p>

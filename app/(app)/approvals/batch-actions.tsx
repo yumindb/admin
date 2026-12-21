@@ -150,7 +150,7 @@ export function BatchApprovalsList({
   return (
     <>
       {/* 搜尋 + Quick filter chips */}
-      <div className="mb-3 space-y-2 rounded-md border border-border bg-card px-3 py-2.5 md:px-4">
+      <div className="mb-3 space-y-2 rounded-md border border-border bg-card px-3 py-2.5 md:px-4 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
         <input
           type="search"
           value={search}
@@ -158,7 +158,7 @@ export function BatchApprovalsList({
           placeholder="案件名稱、案號、工地主任"
           className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs lg:shrink-0">
           <span className="text-muted-foreground">快速篩選：</span>
           {(
             [
@@ -228,7 +228,7 @@ export function BatchApprovalsList({
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {filteredLogs.map((l) => {
           const checked = selected.has(l.id);
           return (

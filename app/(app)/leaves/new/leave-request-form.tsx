@@ -103,7 +103,8 @@ export function LeaveRequestForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-10 lg:space-y-0 lg:rounded-md lg:border lg:border-border lg:bg-card lg:p-8">
+      <div className="space-y-5">
       {/* 假別 */}
       <div>
         <label className="mb-2 block text-sm font-medium text-foreground">
@@ -191,6 +192,9 @@ export function LeaveRequestForm({
         </span>
       </div>
 
+      </div>
+
+      <div className="space-y-5">
       {/* 事由 */}
       <div>
         <label
@@ -252,6 +256,7 @@ export function LeaveRequestForm({
       >
         {isPending ? "送出中…" : "送出申請"}
       </button>
+      </div>
     </div>
   );
 }

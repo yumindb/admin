@@ -103,7 +103,7 @@ export default async function FieldReportDetailPage({
     }));
 
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-7xl">
         <nav className="mb-3 text-sm text-muted-foreground">
           <Link href="/field-reports" className="hover:text-accent">
             現場回報
@@ -131,7 +131,7 @@ export default async function FieldReportDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/field-reports" className="hover:text-accent">
           現場回報
@@ -223,6 +223,7 @@ export default async function FieldReportDetailPage({
         </div>
       )}
 
+      <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-10">
       <Section title="文字紀錄">
         {r.note ? (
           <p className="whitespace-pre-line text-sm">{r.note}</p>
@@ -238,6 +239,7 @@ export default async function FieldReportDetailPage({
           <PhotoGallery photos={signedPhotos} layout="row" />
         )}
       </Section>
+      </div>
     </div>
   );
 }

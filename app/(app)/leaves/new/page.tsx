@@ -30,7 +30,7 @@ export default async function NewLeavePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/leaves" className="hover:text-accent">
           請假

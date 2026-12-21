@@ -179,7 +179,7 @@ export default async function FieldReportsPage({
   const proxyDuty = splitDelegations(myDelegations, today);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">
@@ -223,10 +223,11 @@ export default async function FieldReportsPage({
 
       {/* 案件搜尋:現場人員想找「我上週寫過的同一面牆」也用得到,所有角色都顯示。
           field_assistant 仍然只看自己的回報(query 上方已用 author_id filter)。 */}
+      <div className="lg:mb-5 lg:flex lg:items-center lg:gap-6">
       <form
         method="get"
         action="/field-reports"
-        className="mb-3 flex flex-wrap items-center gap-2"
+        className="mb-3 flex flex-wrap items-center gap-2 lg:mb-0 lg:w-[30rem] lg:shrink-0"
       >
         <input
           type="search"
@@ -257,7 +258,7 @@ export default async function FieldReportsPage({
 
       {/* 日期範圍 quick pills(case 搜尋時隱藏 — 看該案完整歷史較有用) */}
       {!isSearching && (
-        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs lg:mb-0">
           <span className="text-muted-foreground">期間：</span>
           {RANGE_OPTIONS.map((opt) => {
             const active = opt.key === rangeKey;
@@ -277,6 +278,7 @@ export default async function FieldReportsPage({
           })}
         </div>
       )}
+      </div>
 
       {isSearching && (
         <div className="mb-4 rounded-md border border-border bg-surface px-3 py-2 text-sm">
@@ -313,7 +315,7 @@ export default async function FieldReportsPage({
         <Empty isFieldAssistant={isFieldAssistant} canCreate={canCreate} />
       ) : isFieldAssistant ? (
         // 現場人員只看自己的,通常案場單一,不分組
-        <ul className="space-y-4">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
             <li key={r.id}>
               <ReportCard
@@ -355,7 +357,7 @@ export default async function FieldReportsPage({
                     )}
                   </div>
                 </summary>
-                <ul className="mt-3 space-y-4">
+                <ul className="mt-3 grid grid-cols-1 gap-4 pb-3 md:grid-cols-2 xl:grid-cols-3">
                   {g.reports.map((r) => (
                     <li key={r.id}>
                       <ReportCard
@@ -431,7 +433,7 @@ function ReportCard({
   return (
     <Link
       href={links.fieldReport(r.id)}
-      className="block overflow-hidden rounded-xl border-2 border-border bg-card transition-colors hover:border-accent active:bg-surface"
+      className="block h-full overflow-hidden rounded-xl border-2 border-border bg-card transition-colors hover:border-accent active:bg-surface"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3 px-4 py-3">

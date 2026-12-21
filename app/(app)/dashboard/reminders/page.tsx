@@ -16,7 +16,7 @@ export default async function RemindersPage() {
   const limits = await loadAlertThresholds(await createClient());
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/dashboard" className="hover:text-accent">儀表板</Link>
         <span className="mx-1.5">／</span>

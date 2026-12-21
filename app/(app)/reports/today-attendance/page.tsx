@@ -224,7 +224,7 @@ export default async function TodayAttendancePage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/reports" className="hover:text-accent">
           報表
@@ -265,7 +265,7 @@ export default async function TodayAttendancePage() {
           目前沒有啟用中的主任或現場人員
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (
             <li
               key={r.id}

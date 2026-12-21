@@ -186,7 +186,7 @@ export default async function SignDelaysPage() {
     .slice(0, 10);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/reports" className="hover:text-accent">
           報表

@@ -172,7 +172,7 @@ export default async function NewLogPage({
     actor.fullName ?? emailToUsername(actor.email ?? undefined) ?? "未命名使用者";
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/logs" className="hover:text-accent">
           日誌
