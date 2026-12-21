@@ -28,7 +28,7 @@ import type { Holiday } from "@/lib/payroll/holidays";
 import { NextStepHint } from "@/components/next-step-hint";
 import { AttendanceBoard, type BoardPerson } from "./attendance-board";
 import { links } from "@/lib/links";
-import { crewOf } from "@/lib/logs/crew";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 
 export const dynamic = "force-dynamic";
 
@@ -139,6 +139,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
         case_id: (l.case_id as string | null) ?? null,
         date: l.log_date as string,
         kind: "crew" as const,
+        half: crewHalfOf(l.manpower).includes(uid),
       })),
     ),
     ...(clocksRes.data ?? []).filter((c) => c.event_type === "clock_in").map((c) => ({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { crewOf, normalizeCrew, orderCrewPeople } from "@/lib/logs/crew";
-import { buildEvidence, suggestOtHours, summarizeClocks } from "@/lib/payroll/attendance-days";
+import { crewHalfOf, crewOf, normalizeCrew, orderCrewPeople } from "@/lib/logs/crew";
+import { buildEvidence, evidenceDays, suggestOtHours, summarizeClocks } from "@/lib/payroll/attendance-days";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -72,5 +72,31 @@ describe("打卡 → 點名預填", () => {
     );
     expect(ev[`${A}|2026-12-01`]).toEqual([{ case_id: "case1", label: "許公館", kinds: ["crew", "clock"] }]);
     expect(ev[`${B}|2026-12-01`]?.[0].kinds).toEqual(["crew"]);
+  });
+
+  it("半天名單:只認名單裡的人,舊日誌沒有這個欄位 = 全天", () => {
+    expect(crewHalfOf({ crew: [A, B], crew_half: [B, C, "壞的"] })).toEqual([B]);
+    expect(crewHalfOf({ crew: [A] })).toEqual([]);
+    expect(crewHalfOf(null)).toEqual([]);
+  });
+
+  it("上工名單標半天 → 帶入半天;兩個工地各半天 = 1 天;同工地一份全天一份半天算全天", () => {
+    const label = (id: string) => ({ c1: "許公館", c2: "大園" })[id];
+    const ev = buildEvidence(
+      [
+        { user_id: A, case_id: "c1", date: "2026-12-01", kind: "crew", half: true },
+        { user_id: A, case_id: "c1", date: "2026-12-01", kind: "clock" },
+        { user_id: B, case_id: "c1", date: "2026-12-01", kind: "crew", half: true },
+        { user_id: B, case_id: "c2", date: "2026-12-01", kind: "crew", half: true },
+        { user_id: C, case_id: "c1", date: "2026-12-01", kind: "crew" },
+        { user_id: C, case_id: "c1", date: "2026-12-01", kind: "crew", half: true },
+      ],
+      label,
+    );
+    expect(ev[`${A}|2026-12-01`]).toEqual([{ case_id: "c1", label: "許公館", kinds: ["crew", "clock"], half: true }]);
+    expect(evidenceDays(ev[`${A}|2026-12-01`])).toBe(0.5);
+    expect(evidenceDays(ev[`${B}|2026-12-01`])).toBe(1);
+    expect(ev[`${C}|2026-12-01`]?.[0].half).toBeUndefined();
+    expect(evidenceDays(ev[`${C}|2026-12-01`])).toBe(1);
   });
 });

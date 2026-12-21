@@ -25,7 +25,7 @@ import type {
 } from "./types";
 import { formatWeatherSummary } from "./daily-log";
 import { formatDateTW } from "./datetime";
-import { crewOf } from "@/lib/logs/crew";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 
 /** 工項 id → 顯示名稱 / 單位。查不到(工項被刪)時回 null */
 export type WorkItemLookup = (
@@ -160,11 +160,17 @@ function diffManpower(
     const bc = crewOf(b);
     const ac = crewOf(a);
     const same = bc.length === ac.length && bc.every((id) => ac.includes(id));
-    if (!same) {
+    const bh = crewHalfOf(b);
+    const ah = crewHalfOf(a);
+    const sameHalf = bh.length === ah.length && bh.every((id) => ah.includes(id));
+    const fmt = (n: number, h: number) => (n ? `${n} 人${h ? `（${h} 人半天）` : ""}` : EMPTY_MARK);
+    if (!same || !sameHalf) {
       rows.push({
         label: "今日上工名單",
-        before: bc.length ? `${bc.length} 人` : EMPTY_MARK,
-        after: ac.length ? `${ac.length} 人${bc.length === ac.length ? "（換了人）" : ""}` : EMPTY_MARK,
+        before: fmt(bc.length, bh.length),
+        after:
+          fmt(ac.length, ah.length) +
+          (!same && bc.length === ac.length ? "（換了人）" : same && bh.length === ah.length ? "（改了誰半天）" : ""),
       });
     }
   }

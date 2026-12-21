@@ -182,6 +182,8 @@ export function NewLogForm({
     manpowerDayLaborNote?: string;
     /** 今日上工名單(編輯既有日誌時從 manpower.crew 帶入) */
     manpowerCrew?: string[];
+    /** 名單裡只上半天的人(manpower.crew_half) */
+    manpowerCrewHalf?: string[];
     subcontractors: DailyLogSubcontractor[];
     machines: DailyLogMachine[];
     workItems: PickerValue[];
@@ -245,6 +247,9 @@ export function NewLogForm({
     () => crewPicked ?? (crewData ? Object.keys(crewData.clocked) : []),
     [crewPicked, crewData],
   );
+  // 名單裡只上半天的人(2026-12-22);取消勾選的人自然不算
+  const [crewHalfPicked, setCrewHalfPicked] = useState<string[]>(initial?.manpowerCrewHalf ?? []);
+  const crewHalf = useMemo(() => crewHalfPicked.filter((id) => crew.includes(id)), [crewHalfPicked, crew]);
   // 出工人數:主任沒自己填過就跟著上工名單的人數走;填過之後以他填的為準(下面會提示差幾人)
   const [todayTotalAuto, setTodayTotalAuto] = useState<boolean>(!initial?.manpowerTodayTotal);
   const todayTotal = todayTotalAuto && crew.length > 0 ? String(crew.length) : todayTotalInput;
@@ -393,6 +398,7 @@ export function NewLogForm({
       if (draft.todayTotal !== undefined) setTodayTotalInput(draft.todayTotal);
       if (draft.todayTotalAuto !== undefined) setTodayTotalAuto(draft.todayTotalAuto);
       if (Array.isArray(draft.crew)) setCrewPicked(draft.crew);
+      if (Array.isArray(draft.crewHalf)) setCrewHalfPicked(draft.crewHalf);
       if (draft.dayLabor !== undefined) setDayLabor(draft.dayLabor);
       if (draft.dayLaborNote !== undefined) setDayLaborNote(draft.dayLaborNote);
       // 草稿裡有點工 → 展開,不然還原後看起來像沒填
@@ -489,7 +495,7 @@ export function NewLogForm({
           draftKey,
           JSON.stringify({
             caseId, logDate, weather, noWork, noWorkReason,
-            todayTotal: todayTotalInput, todayTotalAuto, crew: crewPicked, dayLabor, dayLaborNote,
+            todayTotal: todayTotalInput, todayTotalAuto, crew: crewPicked, crewHalf: crewHalfPicked, dayLabor, dayLaborNote,
             subcontractors, machines, picked, pickedExtra, pickedUnsigned,
             extras, unsigned,
             photos, vendorNotices, notes,
@@ -505,7 +511,7 @@ export function NewLogForm({
     return () => clearTimeout(t);
   }, [
     draftKey, hydrated, caseId, logDate, weather, noWork, noWorkReason,
-    todayTotalInput, todayTotalAuto, crewPicked, dayLabor, dayLaborNote,
+    todayTotalInput, todayTotalAuto, crewPicked, crewHalfPicked, dayLabor, dayLaborNote,
     subcontractors, machines, picked, pickedExtra, pickedUnsigned,
     extras, unsigned, photos,
     vendorNotices, notes, mergedReportIds, mergedReportSnapshots,
@@ -1248,6 +1254,7 @@ export function NewLogForm({
               day_labor_accumulated: dayLabor ? accumulatedDayLaborNum : undefined,
               day_labor_note: dayLaborNote.trim() || undefined,
               crew: crew.length > 0 ? crew : undefined,
+              crew_half: crewHalf.length > 0 ? crewHalf : undefined,
               subcontractors: subcontractorsToSave,
               machines: machinesToSave,
             },
@@ -1650,6 +1657,8 @@ export function NewLogForm({
               loading={crewLoading}
               value={crew}
               onChange={(next) => setCrewPicked(next)}
+              half={crewHalf}
+              onHalfChange={setCrewHalfPicked}
             />
           </div>
 
@@ -2510,6 +2519,7 @@ type StoredDraft = {
   todayTotal?: string;
   todayTotalAuto?: boolean;
   crew?: string[] | null;
+  crewHalf?: string[];
   dayLabor?: string;
   dayLaborNote?: string;
   subcontractors?: DailyLogSubcontractor[];

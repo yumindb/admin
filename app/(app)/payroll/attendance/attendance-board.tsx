@@ -12,6 +12,7 @@ import {
   DAY_VALUE_LABEL,
   buildSiteOptions,
   EVIDENCE_LABEL,
+  evidenceDays,
   NOTE_PRESETS,
   ROSTER_GROUP_LABEL,
   formatDays,
@@ -277,7 +278,8 @@ export function AttendanceBoard({
       const clock = clockDays[key(p.id, date)];
       next[p.id] = {
         ...draftOf(p.id),
-        days: 1,
+        // 上工名單標了半天就帶半天(兩個工地各半天 = 1 天)
+        days: evidenceDays(ev),
         sites: ev.map((e) => ({ case_id: e.case_id, label: e.label })),
         // 上下班卡都有 → 照打卡時間先填加班(會計可改);只有一張卡就不猜
         otHours: clock?.otHours ?? 0,
@@ -639,7 +641,10 @@ function PersonRow({
       : evidence && evidence.length > 0
         ? {
             sites: evidence.map((e) => ({ case_id: e.case_id, label: e.label })),
-            tag: Array.from(new Set(evidence.flatMap((e) => e.kinds))).map((k) => EVIDENCE_LABEL[k]).join("・"),
+            tag:
+              Array.from(new Set(evidence.flatMap((e) => e.kinds))).map((k) => EVIDENCE_LABEL[k]).join("・") +
+              (evidenceDays(evidence) === 0.5 ? "・半天" : ""),
+            days: evidenceDays(evidence),
             strong: true,
           }
         : working && lastSites && lastSites.length > 0
@@ -647,7 +652,8 @@ function PersonRow({
           : undefined;
   return (
     <li
-      className={`grid gap-x-4 gap-y-3 px-5 py-3.5 transition-colors sm:grid-cols-[8.5rem_minmax(0,1fr)] ${dirty ? "bg-surface" : ""}`}
+      // 手機:第一行「姓名 ｜ 全天・半天・沒來」、第二行「案場 ｜ 加班」(右邊那一塊在手機上 display: contents)
+      className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-5 py-3 transition-colors sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-x-4 sm:gap-y-3 sm:py-3.5 ${dirty ? "bg-surface" : ""}`}
     >
       {/* 姓名 */}
       <div className="flex h-10 items-center gap-2 self-start">
@@ -671,9 +677,9 @@ function PersonRow({
       </div>
 
       {/* 右邊:出勤、案場、加班、備註;寬度不夠就往下折,左邊都對齊 */}
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5">
+      <div className="contents sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2.5">
       {/* 出勤 */}
-      <div className="inline-flex h-10 w-fit overflow-hidden rounded-md border border-border bg-white" role="radiogroup" aria-label={`${person.name} 出勤`}>
+      <div className="inline-flex h-10 w-fit justify-self-end overflow-hidden rounded-md border border-border bg-white" role="radiogroup" aria-label={`${person.name} 出勤`}>
         {DAY_OPTIONS.map((o) => {
           const selected = draft.days === o.value;
           return (
@@ -692,7 +698,7 @@ function PersonRow({
                       : { days: o.value },
                 )
               }
-              className={`min-w-[3.75rem] border-l border-border px-3 text-sm font-medium transition-colors first:border-l-0 ${
+              className={`min-w-[3rem] border-l border-border px-2.5 text-sm font-medium sm:min-w-[3.75rem] sm:px-3 transition-colors first:border-l-0 ${
                 selected ? o.active : "text-muted-foreground hover:bg-background hover:text-foreground"
               }`}
             >
@@ -716,7 +722,7 @@ function PersonRow({
 
       {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示。
           開不開都留同樣的寬度,上下列的案場、加班才對得齊(手機一欄一列,沒東西就不佔位) */}
-      <div className={`w-full min-w-[9rem] sm:w-auto sm:flex-1 ${draft.days === null || (readOnly && !draft.note) ? "hidden sm:block" : ""}`}>
+      <div className={`col-span-2 w-full min-w-[9rem] sm:w-auto sm:flex-1 ${draft.days === null || (readOnly && !draft.note) ? "hidden sm:block" : ""}`}>
         {draft.days === null ? null : noteOpen || draft.note || draft.days === 0 ? (
           <input
             ref={noteRef}
@@ -749,12 +755,12 @@ function PersonRow({
 
       {/* 日誌、打卡有線索(或上次去的地方):一鍵帶入 */}
       {hint && !readOnly && (
-        <div className="basis-full">
+        <div className="col-span-2 basis-full">
           <button
             type="button"
             onClick={() =>
               onChange({
-                days: draft.days ?? 1,
+                days: draft.days ?? hint.days ?? 1,
                 sites: hint.sites,
                 // 有完整的上下班卡、加班還沒填 → 一起帶入建議的加班時數
                 ...(draft.otHours === 0 && clock?.otHours ? { otHours: clock.otHours } : {}),
@@ -775,7 +781,7 @@ function PersonRow({
   );
 }
 
-type SiteHint = { sites: AttendanceSite[]; tag: string; strong: boolean };
+type SiteHint = { sites: AttendanceSite[]; tag: string; strong: boolean; /** 還沒點名時帶入幾天 */ days?: 0.5 | 1 };
 
 const CUSTOM = "__custom__";
 const KEEP = "__keep__";
@@ -803,7 +809,7 @@ function SiteSelect({
   const single = sites.length === 1 ? sites[0].label : null;
   const inList = single !== null && all.some((s) => s.label === single);
   const field =
-    "h-10 w-full rounded-md border border-border bg-white text-sm outline-none transition-colors focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 sm:w-auto sm:min-w-[8.5rem] sm:max-w-[15rem] sm:flex-1";
+    "h-10 w-full min-w-0 rounded-md border border-border bg-white text-sm outline-none transition-colors focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 sm:w-auto sm:min-w-[8.5rem] sm:max-w-[15rem] sm:flex-1";
 
   if (typing) {
     const done = () => {
@@ -873,7 +879,7 @@ function SiteSelect({
 
 function OtStepper({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (n: number) => void }) {
   return (
-    <div className={`inline-flex h-10 w-fit items-center rounded-md border ${disabled ? "border-transparent opacity-40" : "border-border bg-white"}`}>
+    <div className={`inline-flex h-10 w-fit justify-self-end items-center rounded-md border ${disabled ? "border-transparent opacity-40" : "border-border bg-white"}`}>
       <span className="pl-3 pr-1 text-xs text-muted-foreground">加班</span>
       <button
         type="button"

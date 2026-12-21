@@ -79,6 +79,8 @@ export type DailyLogManpower = {
    * 出勤登記頁拿來當線索。點工沒有帳號,不在這裡。見 lib/logs/crew.ts
    */
   crew?: string[];
+  /** 今日上工名單裡只上半天的人(crew 的子集;2026-12-22)。沒有 = 全部全天 */
+  crew_half?: string[];
   subcontractors?: DailyLogSubcontractor[];
   machines?: DailyLogMachine[];
   /**

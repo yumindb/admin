@@ -33,6 +33,20 @@ export function crewOf(manpower: unknown): string[] {
 }
 
 /**
+ * 名單裡只上半天的人（2026-12-22，Evelyn：「日誌也要看得出是半天」）。
+ * 存在 manpower.crew_half，一定是 crew 的子集；沒有這個欄位 = 全部全天（舊日誌照舊）。
+ */
+export function normalizeCrewHalf(raw: unknown, crew: readonly string[]): string[] {
+  return normalizeCrew(raw).filter((id) => crew.includes(id));
+}
+
+/** daily_logs.manpower → 名單裡只上半天的人 */
+export function crewHalfOf(manpower: unknown): string[] {
+  if (!manpower || typeof manpower !== "object") return [];
+  return normalizeCrewHalf((manpower as { crew_half?: unknown }).crew_half, crewOf(manpower));
+}
+
+/**
  * 名單上的人怎麼排：有打卡的 → 已經勾的 → 上次在這個工地的 → 其他人。
  * 回傳「常用」與「其他」兩組（其他人在手機上預設收起來）。
  */

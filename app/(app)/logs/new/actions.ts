@@ -1,6 +1,6 @@
 "use server";
 
-import { normalizeCrew } from "@/lib/logs/crew";
+import { normalizeCrew, normalizeCrewHalf } from "@/lib/logs/crew";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { noteActivity } from "@/lib/monitor/server";
@@ -122,9 +122,14 @@ export async function saveLogAction(payload: SaveLogPayload) {
   const noWork = payload.manpower?.no_work === true;
   // 今日上工名單:只留 uuid、去重(client 傳什麼都不直接信);沒勾人就不存這個鍵
   {
-    const { crew: rawCrew, ...rest } = payload.manpower ?? {};
+    // 只上半天的人(crew_half)一定要在名單裡;沒有人半天就不存這個鍵
+    const { crew: rawCrew, crew_half: rawHalf, ...rest } = payload.manpower ?? {};
     const crew = noWork ? [] : normalizeCrew(rawCrew);
-    payload = { ...payload, manpower: crew.length > 0 ? { ...rest, crew } : rest };
+    const crewHalf = normalizeCrewHalf(rawHalf, crew);
+    payload = {
+      ...payload,
+      manpower: crew.length > 0 ? { ...rest, crew, ...(crewHalf.length > 0 ? { crew_half: crewHalf } : {}) } : rest,
+    };
   }
   if (noWork && hasContent) {
     return {

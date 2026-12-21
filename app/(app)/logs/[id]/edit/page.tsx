@@ -18,7 +18,7 @@ import { formatProxyFiller, type ProxyDelegation } from "@/lib/leave-proxy";
 import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
 import { isMeaningfulReason } from "@/lib/logs/rejected";
 import { links } from "@/lib/links";
-import { crewOf } from "@/lib/logs/crew";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 
 export default async function EditLogPage({
   params,
@@ -268,6 +268,7 @@ export default async function EditLogPage({
           // 草稿還沒勾過人 → 交給表單照當天打卡自動勾;送出過的日誌照存的名單(空的就是空的)
           manpowerCrew:
             l.status === "draft" && crewOf(l.manpower).length === 0 ? undefined : crewOf(l.manpower),
+          manpowerCrewHalf: crewHalfOf(l.manpower),
           subcontractors: l.manpower?.subcontractors ?? [],
           machines: l.manpower?.machines ?? [],
           workItems: initialContract,

@@ -36,7 +36,7 @@ import { RevisionDiffRows } from "@/components/revision-diff";
 import { RevokeApprovalButton } from "./revoke-approval-button";
 import { formatProxyFiller } from "@/lib/leave-proxy";
 import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
-import { crewOf } from "@/lib/logs/crew";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 import {
   fetchWorkItemAncestry,
   groupWorkItemsByAncestor,
@@ -244,7 +244,12 @@ export default async function LogDetailPage({
       ...crewOf(l.manpower),
     ]),
   ]);
+  const crewHalf = crewHalfOf(l.manpower);
   const crewNames = crewOf(l.manpower).map((uid) => editorNames.get(uid) ?? "已刪除的員工");
+  const crewHalfNames = crewHalf.map((uid) => editorNames.get(uid) ?? "已刪除的員工");
+  const crewFullNames = crewOf(l.manpower)
+    .filter((uid) => !crewHalf.includes(uid))
+    .map((uid) => editorNames.get(uid) ?? "已刪除的員工");
   const wiMap = new Map<string, WorkItemRow>();
   for (const [id, n] of ancestry) {
     wiMap.set(id, { id, name: n.name, unit: n.unit, tender_code: n.tender_code });
@@ -699,8 +704,28 @@ export default async function LogDetailPage({
           {/* 今日上工名單(2026-12):打卡自動勾 + 主任補,出勤登記頁拿來當線索 */}
           {crewNames.length > 0 && (
             <div className="rounded-md border border-border bg-surface px-4 py-3">
-              <p className="text-sm font-medium text-primary">今日上工 {crewNames.length} 人</p>
-              <p className="mt-1.5 text-sm text-muted-foreground">{crewNames.join("、")}</p>
+              <p className="text-sm font-medium text-primary">
+                今日上工 {crewNames.length} 人
+                {crewHalfNames.length > 0 && (
+                  <span className="font-normal text-muted-foreground">（{crewHalfNames.length} 人半天）</span>
+                )}
+              </p>
+              {crewHalfNames.length > 0 ? (
+                <dl className="mt-1.5 space-y-1 text-sm">
+                  {crewFullNames.length > 0 && (
+                    <div className="flex gap-2">
+                      <dt className="shrink-0 text-primary">全天</dt>
+                      <dd className="text-muted-foreground">{crewFullNames.join("、")}</dd>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-accent">半天</dt>
+                    <dd className="text-muted-foreground">{crewHalfNames.join("、")}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-1.5 text-sm text-muted-foreground">{crewNames.join("、")}</p>
+              )}
             </div>
           )}
           {/* 點工:臨時人力,只請款不簽約 → 與出工人數分開列 */}

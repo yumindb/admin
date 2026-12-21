@@ -201,9 +201,31 @@ export const EVIDENCE_LABEL: Record<EvidenceKind, string> = {
   crew: "上工名單",
 };
 
-export type Evidence = { case_id: string; label: string; kinds: EvidenceKind[] };
+export type Evidence = {
+  case_id: string;
+  label: string;
+  kinds: EvidenceKind[];
+  /** 這個工地的上工名單標了半天(主任說的算;打卡、回報只代表有到) */
+  half?: boolean;
+};
 
-export type EvidenceSource = { user_id: string | null; case_id: string | null; date: string; kind: EvidenceKind };
+export type EvidenceSource = {
+  user_id: string | null;
+  case_id: string | null;
+  date: string;
+  kind: EvidenceKind;
+  /** 只有 crew 會帶:名單上標了半天 */
+  half?: boolean;
+};
+
+/**
+ * 照線索帶入時算幾天:每個工地全天 1、上工名單標半天的 0.5,加起來最多 1
+ * (上午 A 工地半天、下午 B 工地半天 = 1 天)。
+ */
+export function evidenceDays(evidence: readonly Evidence[]): 0.5 | 1 {
+  const sum = evidence.reduce((n, e) => n + (e.half ? 0.5 : 1), 0);
+  return sum >= 1 ? 1 : 0.5;
+}
 
 /** 「人|日期」→ 那天有線索的工地(同一個案件的多種線索合併) */
 export function buildEvidence(
@@ -218,10 +240,17 @@ export function buildEvidence(
     const k = `${s.user_id}|${s.date}`;
     const list = (out[k] ??= []);
     const hit = list.find((e) => e.case_id === s.case_id);
+    // 同一個工地有兩份名單、一份全天一份半天 → 算全天
+    const half = s.kind === "crew" ? s.half === true : undefined;
     if (hit) {
+      if (half !== undefined) {
+        const next = hit.kinds.includes("crew") ? hit.half === true && half : half;
+        if (next) hit.half = true;
+        else delete hit.half;
+      }
       if (!hit.kinds.includes(s.kind)) hit.kinds.push(s.kind);
     } else {
-      list.push({ case_id: s.case_id, label, kinds: [s.kind] });
+      list.push({ case_id: s.case_id, label, kinds: [s.kind], ...(half ? { half } : {}) });
     }
   }
   return out;
