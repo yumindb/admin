@@ -118,6 +118,7 @@ export default async function FieldReportDetailPage({
         <h1 className="mb-7 text-2xl font-semibold text-primary md:text-3xl">編輯現場回報</h1>
         <NewReportForm
           cases={caseOptions}
+          accountId={actor.id}
           reportId={id}
           initial={{
             caseId: r.case_id,

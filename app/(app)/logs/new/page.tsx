@@ -224,6 +224,7 @@ export default async function NewLogPage({
         // 切換代理的假單時整個表單重來(草稿依假單分開存)
         key={proxy?.leaveId ?? "self"}
         cases={caseOptions}
+        accountId={actor.id}
         presetCaseId={presetCaseId}
         currentUserName={
           proxy ? formatProxyFiller(myName, proxy.supervisorName) : myName

@@ -54,7 +54,11 @@ export default async function NewFieldReportPage({
           看我最近去過的案場
         </Link>
       </p>
-      <NewReportForm cases={caseOptions} presetCaseId={presetCaseId} />
+      <NewReportForm
+        cases={caseOptions}
+        accountId={actor.id}
+        presetCaseId={presetCaseId}
+      />
     </div>
   );
 }

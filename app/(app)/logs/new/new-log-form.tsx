@@ -69,6 +69,7 @@ import type {
   FieldReportPhoto,
   LogPhoto,
 } from "@/lib/types";
+import { accountDraftKey, readAccountDraft } from "@/lib/form-draft";
 import { links } from "@/lib/links";
 import { BRAND } from "@/lib/brand-colors";
 
@@ -124,6 +125,7 @@ function defaultDestFor(r: PendingFieldReport): MergeDest {
 
 export function NewLogForm({
   cases,
+  accountId,
   presetCaseId,
   currentUserName,
   initial,
@@ -136,6 +138,8 @@ export function NewLogForm({
   proxy,
 }: {
   cases: CaseOption[];
+  /** 登入者 id — 草稿依帳號分開存,共用手機時不會看到別人的 */
+  accountId: string;
   presetCaseId?: string;
   currentUserName: string;
   /**
@@ -206,12 +210,14 @@ export function NewLogForm({
   //   讓 server 端傳的 initial 完全當主。
   // 代理人的草稿依「哪一張假單」分開存 — 同時有好幾段代理時不會互相蓋掉,
   // 也不會把上一段代理的草稿(日期不在這次請假期間)帶進來。
-  const draftKey =
+  // 最後都再接上帳號(見 lib/form-draft.ts)
+  const draftBaseKey =
     logId || skipDraftRestore
       ? null
       : proxy
         ? `yumin-newlog-draft-v3-proxy-${proxy.leaveId}`
         : "yumin-newlog-draft-v3";
+  const draftKey = draftBaseKey && accountDraftKey(draftBaseKey, accountId);
 
   const [caseId, setCaseId] = useState(initial?.caseId ?? presetCaseId ?? "");
   // logDate 也不能用 new Date() 當初值(server/client 跨午夜 UTC 會不同),
@@ -368,7 +374,7 @@ export function NewLogForm({
 
   // mount 後:還原 localStorage 草稿 + 補 logDate 預設(今天)
   useEffect(() => {
-    const draft = readStoredDraft(draftKey);
+    const draft = readStoredDraft(draftBaseKey, accountId);
     if (draft) {
       if (draft.caseId !== undefined) setCaseId(draft.caseId);
       if (draft.logDate !== undefined) {
@@ -2510,10 +2516,13 @@ type StoredDraft = {
   savedAt?: number;
 };
 
-function readStoredDraft(draftKey: string | null): StoredDraft | null {
-  if (!draftKey || typeof window === "undefined") return null;
+function readStoredDraft(
+  baseKey: string | null,
+  accountId: string,
+): StoredDraft | null {
+  if (!baseKey || typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(draftKey);
+    const raw = readAccountDraft(window.localStorage, baseKey, accountId);
     if (!raw) return null;
     return JSON.parse(raw) as StoredDraft;
   } catch {

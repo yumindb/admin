@@ -22,12 +22,15 @@ import {
   type PendingReport,
 } from "@/lib/offline-report-queue";
 import type { FieldReportPhoto } from "@/lib/types";
+import { accountDraftKey, readAccountDraft } from "@/lib/form-draft";
 import { links } from "@/lib/links";
 
 export type CaseOption = CasePickerOption;
 
 type Props = {
   cases: CaseOption[];
+  /** 登入者 id — 草稿依帳號分開存,共用手機時不會看到別人的 */
+  accountId: string;
   presetCaseId?: string;
   reportId?: string;
   initial?: {
@@ -41,6 +44,7 @@ type Props = {
 // - new: yumin-fr-draft-new
 // - edit: yumin-fr-draft-<reportId>
 // 每個 reportId 各存自己,避免新表單還原時撞到編輯草稿
+// 後面再接帳號(見 lib/form-draft.ts)
 const DRAFT_KEY_PREFIX = "yumin-fr-draft-";
 
 type DraftPayload = {
@@ -49,10 +53,10 @@ type DraftPayload = {
   photos: FieldReportPhoto[];
 };
 
-function readDraft(key: string): DraftPayload | null {
+function readDraft(baseKey: string, accountId: string): DraftPayload | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readAccountDraft(window.localStorage, baseKey, accountId);
     if (!raw) return null;
     const obj = JSON.parse(raw) as DraftPayload;
     if (typeof obj?.caseId !== "string" || typeof obj?.note !== "string") return null;
@@ -70,9 +74,10 @@ function readDraft(key: string): DraftPayload | null {
  * 3) 加照片 (大按鈕;每張可寫一句)
  * 4) 送出 — 若離線會自動進 IndexedDB queue,連線回來自動送
  */
-export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props) {
+export function NewReportForm({ cases, accountId, presetCaseId, reportId, initial }: Props) {
   const router = useRouter();
-  const draftKey = `${DRAFT_KEY_PREFIX}${reportId ?? "new"}`;
+  const draftBaseKey = `${DRAFT_KEY_PREFIX}${reportId ?? "new"}`;
+  const draftKey = accountDraftKey(draftBaseKey, accountId);
   const [caseId, setCaseId] = useState(initial?.caseId ?? presetCaseId ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [photos, setPhotos] = useState<FieldReportPhoto[]>(initial?.photos ?? []);
@@ -122,7 +127,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
 
   // Mount: 還原草稿 + 撈離線佇列 + 嘗試 flush
   useEffect(() => {
-    const draft = readDraft(draftKey);
+    const draft = readDraft(draftBaseKey, accountId);
     if (draft) {
       // 新表單才還原草稿;編輯模式以 server initial 為準
       if (!reportId) {

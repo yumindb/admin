@@ -237,6 +237,7 @@ export default async function EditLogPage({
         editMode={editMode}
         logStatus={l.status as "draft" | "rejected" | "submitted"}
         cases={caseOptions}
+        accountId={actor.id}
         currentUserName={
           proxy
             ? formatProxyFiller(myName, proxy.supervisorName)
