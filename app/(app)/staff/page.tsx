@@ -12,9 +12,11 @@ export const dynamic = "force-dynamic";
 
 /**
  * /staff 人員管理(人事)— 全部員工,有沒有登入帳號都在。職務、公司、到職離職、薪制、連到哪個帳號。
+ * 薪制只在這裡設定(2026-12-21 薪資頁的「人員薪制」表併過來);/staff?show=no-pay = 只看還沒設薪制的。
  * 登入帳號的角色、密碼、權限在系統的 /accounts(2026-12-21 拆開)。
  */
-export default async function StaffPage() {
+export default async function StaffPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams;
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
@@ -80,6 +82,7 @@ export default async function StaffPage() {
       rows={rows}
       freeAccounts={freeAccounts}
       payrollAccess={payrollAccess}
+      initialPick={payrollAccess && show === "no-pay" ? "no-pay" : ""}
       loadError={employeesRes.error ? "員工名冊的資料表還沒建立，請先跟系統管理員說。" : null}
     />
   );

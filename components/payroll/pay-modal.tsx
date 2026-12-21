@@ -66,7 +66,7 @@ export function PaySummary({
   );
 }
 
-/** 設定 / 調整某個人的薪制。薪資首頁與人員管理共用同一個。 */
+/** 設定 / 調整某個人的薪制。人員管理用。 */
 export function PayModal({
   person,
   history: rows,

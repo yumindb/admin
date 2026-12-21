@@ -47,16 +47,19 @@ export function EmployeeList({
   rows,
   freeAccounts,
   payrollAccess,
+  initialPick = "",
   loadError,
 }: {
   rows: EmployeeRow[];
   freeAccounts: AccountOption[];
   payrollAccess: boolean;
+  /** 一進來就選好的篩選,薪資頁連過來時用(no-pay) */
+  initialPick?: string;
   loadError: string | null;
 }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [q, setQ] = useState("");
-  const [pick, setPick] = useState("");
+  const [pick, setPick] = useState(initialPick);
   const [leftOpen, setLeftOpen] = useState(false);
 
   const active = rows.filter((r) => r.isActive);
@@ -65,7 +68,12 @@ export function EmployeeList({
     words.every((w) =>
       `${r.name} ${r.phone ?? ""} ${r.company ?? ""} ${r.account?.username ?? ""}`.toLowerCase().includes(w),
     );
-  const inPick = (r: EmployeeRow) => pick === "" || (pick === "no-account" ? !r.account : r.role === pick);
+  const inPick = (r: EmployeeRow) => {
+    if (pick === "") return true;
+    if (pick === "no-account") return !r.account;
+    if (pick === "no-pay") return r.payHistory.length === 0;
+    return r.role === pick;
+  };
   const shown = active.filter((r) => inPick(r) && found(r));
   const left = rows.filter((r) => !r.isActive && found(r));
   const showLeft = leftOpen || q !== "";
@@ -78,7 +86,11 @@ export function EmployeeList({
       n: active.filter((r) => r.role === role).length,
     })),
     { key: "no-account", label: "沒有帳號", n: active.filter((r) => !r.account).length },
-  ].filter((c) => c.key === "" || c.n > 0);
+    ...(payrollAccess
+      ? [{ key: "no-pay", label: "沒設薪制", n: active.filter((r) => r.payHistory.length === 0).length }]
+      : []),
+    // 選著的那顆留著:最後一位設完薪制變 0 人時,才看得到現在在篩什麼、也按得掉
+  ].filter((c) => c.key === "" || c.key === pick || c.n > 0);
 
   const list = (people: EmployeeRow[]) => (
     <People
@@ -142,7 +154,7 @@ export function EmployeeList({
         list(shown)
       ) : (
         <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
-          {rows.length === 0 ? "還沒有員工資料。" : "在職的員工裡沒有符合的人。"}
+          {rows.length === 0 ? "還沒有員工資料。" : pick === "no-pay" && q === "" ? "在職的員工都設好薪制了。" : "在職的員工裡沒有符合的人。"}
         </p>
       )}
 
@@ -204,6 +216,24 @@ function AccountCell({ row }: { row: EmployeeRow }) {
   );
 }
 
+/** 薪制和它的按鈕放在同一格 */
+function PayCell({ row, onPay }: { row: EmployeeRow; onPay: (r: EmployeeRow) => void }) {
+  const unset = row.payHistory.length === 0;
+  return (
+    <div className="flex w-52 max-w-full items-center justify-between gap-3">
+      <PaySummary history={row.payHistory} compact />
+      <button
+        type="button"
+        onClick={() => onPay(row)}
+        className={BTN}
+        aria-label={`${unset ? "設定" : "調整"}${row.name}的薪制`}
+      >
+        {unset ? "設定" : "調整"}
+      </button>
+    </div>
+  );
+}
+
 function People({
   people,
   payrollAccess,
@@ -215,17 +245,10 @@ function People({
   onEdit: (r: EmployeeRow) => void;
   onPay: (r: EmployeeRow) => void;
 }) {
-  const buttons = (r: EmployeeRow) => (
-    <>
-      <button type="button" onClick={() => onEdit(r)} className={BTN} aria-label={`編輯${r.name}`}>
-        編輯
-      </button>
-      {payrollAccess && (
-        <button type="button" onClick={() => onPay(r)} className={BTN} aria-label={`設定${r.name}的薪制`}>
-          薪制
-        </button>
-      )}
-    </>
+  const editButton = (r: EmployeeRow) => (
+    <button type="button" onClick={() => onEdit(r)} className={BTN} aria-label={`編輯${r.name}`}>
+      編輯
+    </button>
   );
   const anyLeft = people.some((r) => !r.isActive);
   return (
@@ -257,16 +280,14 @@ function People({
                 <td className="px-4 py-2.5 tabular-nums">{day(r.hiredOn)}</td>
                 {anyLeft && <td className="px-4 py-2.5 tabular-nums">{day(r.leftOn)}</td>}
                 {payrollAccess && (
-                  <td className="px-4 py-2.5">
-                    <PaySummary history={r.payHistory} compact />
+                  <td className="px-4 py-2">
+                    <PayCell row={r} onPay={onPay} />
                   </td>
                 )}
                 <td className="px-4 py-2.5">
                   <AccountCell row={r} />
                 </td>
-                <td className="px-4 py-2">
-                  <div className="flex justify-end gap-1.5">{buttons(r)}</div>
-                </td>
+                <td className="px-4 py-2 text-right">{editButton(r)}</td>
               </tr>
             ))}
           </tbody>
@@ -282,7 +303,7 @@ function People({
                 {[JOB_LABEL[r.role], getCompanyShort(r.company)].filter(Boolean).join("・")}
               </span>
             </div>
-            <dl className="mt-2 grid grid-cols-[4.5rem_1fr] gap-y-1 text-sm">
+            <dl className="mt-2 grid grid-cols-[4.5rem_1fr] items-center gap-y-1 text-sm">
               {r.phone && (
                 <>
                   <dt className="text-muted-foreground">電話</dt>
@@ -299,7 +320,7 @@ function People({
                 <>
                   <dt className="text-muted-foreground">薪制</dt>
                   <dd>
-                    <PaySummary history={r.payHistory} compact />
+                    <PayCell row={r} onPay={onPay} />
                   </dd>
                 </>
               )}
@@ -308,7 +329,7 @@ function People({
                 <AccountCell row={r} />
               </dd>
             </dl>
-            <div className="mt-3 flex gap-2">{buttons(r)}</div>
+            <div className="mt-3">{editButton(r)}</div>
           </li>
         ))}
       </ul>

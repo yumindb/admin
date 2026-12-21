@@ -138,8 +138,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/my-cases` | field_assistant / supervisor 的個人案件視角 |
 | `/reports/*` | 出勤、簽核延遲、未簽約、工項、案件總覽等報表 + xlsx 匯出 |
 | `/accounts` `/accounts/[id]` | **帳號管理**（系統，office_staff / owner，系統管理者唯讀）：新增帳號、角色、改密碼、LINE 通知、停用、連到哪位員工；「權限」進到某個人的權限（核定人＋系統管理者）。老闆編輯助理時可勾「可處理薪資」。舊網址 `/admin`、`/admin/people/[id]` 轉到這裡（`next.config.ts`） |
-| `/staff` | **人員管理**（人事，office_staff / owner）：全部員工，**不管有沒有登入帳號**；職務、公司、到職／離職、連到哪個帳號。見下方「員工與帳號」節。有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），跟薪資首頁「人員薪制」表的「設定／調整」是同一個視窗（`components/payroll/pay-modal.tsx`） |
-| `/payroll` `/payroll/settings` `/payroll/holidays` | 薪資（2026-09 Phase A，office_staff / owner）：規則設定、假日行事曆、人員薪制總覽。見下方「人事／薪資」節 |
+| `/staff` | **人員管理**（人事，office_staff / owner）：全部員工，**不管有沒有登入帳號**；職務、公司、到職／離職、連到哪個帳號。見下方「員工與帳號」節。**薪制（月薪／日薪＋生效日）只在這裡設定**：有薪資權限的人多一欄「薪制」，按「設定／調整」（`components/payroll/pay-modal.tsx`）；`?show=no-pay` 只看還沒設定的人 |
+| `/payroll` `/payroll/settings` `/payroll/holidays` | 薪資（2026-09 Phase A，office_staff / owner）：每月三步驟、規則設定、假日行事曆；每個人的薪制在 `/staff`。見下方「人事／薪資」節 |
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
 | `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索一鍵帶入 |
 | `/payroll/items` | **加減項與勞健保**（D2，要薪資權限）：每人一張卡 — 每月固定項目、當月單筆、勞健保自付額，右上角是「本薪以外」合計；項目目錄與勞健保投保級距都在這頁設定 |

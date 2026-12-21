@@ -405,7 +405,7 @@ export const MODULES: readonly ModuleDef[] = [
     title: "薪資",
     icon: "Wallet",
     path: "/payroll",
-    desc: "薪資規則、假日行事曆、每個人的薪制、加減項與勞健保、每月月結。金額的部分要另外授權才看得到。",
+    desc: "薪資規則、假日行事曆、加減項與勞健保、每月月結。每個人的薪制在人員管理設定。金額的部分要另外授權才看得到。",
     zone: "hr",
     roles: MANAGERS,
     actions: [
