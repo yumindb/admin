@@ -56,7 +56,7 @@ export function PayslipView({
         </div>
       </div>
 
-      <div className="space-y-6 border-t border-border px-5 py-5 md:px-6">
+      <div className="space-y-6 border-t border-border px-5 py-5 md:px-6 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
         <Section title="應發">
           <Row
             label="本薪"
@@ -96,7 +96,7 @@ export function PayslipView({
           )}
         </Section>
 
-        <div className="flex items-baseline justify-between gap-4 rounded-md bg-secondary px-4 py-3">
+        <div className="flex items-baseline justify-between gap-4 rounded-md bg-secondary px-4 py-3 lg:col-span-2">
           <span className="text-sm text-secondary-foreground">
             應發 {money(slip.gross)} − 應扣 {money(deductTotal)}
           </span>
@@ -155,7 +155,7 @@ function AttendanceList({ month, days }: { month: string; days: MyAttendanceDay[
         </span>
         <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" strokeWidth={1.75} />
       </summary>
-      <ul className="divide-y divide-divider border-t border-divider px-5 md:px-6">
+      <ul className="divide-y divide-divider border-t border-divider px-5 md:px-6 lg:columns-2 lg:gap-12">
         {days.map((d) => (
           <li key={d.work_date} className="flex items-baseline gap-3 py-2 text-sm">
             <span className="w-[5.5rem] shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">{dayLabel(d.work_date)}</span>

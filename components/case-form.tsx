@@ -39,7 +39,8 @@ export function CaseFormFields({
   fieldErrors?: Record<string, string[]>;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+      <div className="space-y-5">
       <Field label="案件名稱 *" htmlFor="name" error={fieldErrors?.name?.[0]}>
         <Input
           id="name"
@@ -116,6 +117,8 @@ export function CaseFormFields({
         </Field>
       </div>
 
+      </div>
+      <div className="space-y-5">
       <CaseLocationPicker
         defaultLat={defaults.lat ?? null}
         defaultLng={defaults.lng ?? null}
@@ -131,6 +134,7 @@ export function CaseFormFields({
           className="flex w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
       </Field>
+      </div>
     </div>
   );
 }

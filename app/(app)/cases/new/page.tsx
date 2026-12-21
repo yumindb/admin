@@ -17,7 +17,7 @@ export default async function NewCasePage() {
   const suggestedCode = await getNextCaseCode(supabase);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/cases" className="hover:text-accent">
           案件總覽

@@ -223,7 +223,7 @@ export function StaffManager({
     currentUserRole === "owner" || currentUserRole === "office_staff";
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>

@@ -429,6 +429,9 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       {/* 離線排隊 — 有待送出時顯示 */}
       <PendingReportsCard pending={pending} flushing={flushing} onRetry={flushQueue} />
 
+      {/* 電腦:左邊選案場、寫字,右邊放照片;手機一路往下 */}
+      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="space-y-5">
       {/* 1. 案場 */}
       <CasePicker cases={cases} value={caseId} onChange={setCaseId} />
 
@@ -438,11 +441,14 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder="今天現場有什麼狀況？（選填）&#10;例：屋主要多打一道牆 / 1F 廁所地磚要換款"
-        className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg leading-relaxed outline-none focus-visible:border-accent"
+        className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg lg:min-h-64 leading-relaxed outline-none focus-visible:border-accent"
       />
 
+      </div>
+
+      <div className="space-y-5">
       {/* 3. 照片 — 大按鈕 */}
-      <label className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-accent/50 bg-surface px-5 py-6 text-center transition-colors hover:border-accent hover:bg-background active:bg-surface-hover">
+      <label className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-accent/50 bg-surface px-5 py-6 text-center lg:py-10 transition-colors hover:border-accent hover:bg-background active:bg-surface-hover">
         <span className="text-3xl" aria-hidden>📷</span>
         <span className="text-xl font-semibold text-primary">
           {uploading
@@ -462,7 +468,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       </label>
 
       {photos.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {photos.map((p, idx) => (
             <li
               key={p.path + idx}
@@ -509,6 +515,8 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
           ))}
         </ul>
       )}
+      </div>
+      </div>
 
       {!reportId && autosaved && (
         <p className="text-center text-xs text-muted-foreground">
@@ -531,7 +539,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
           type="button"
           onClick={submit}
           disabled={!canSubmit || isPending || uploading}
-          className="block h-16 w-full rounded-lg bg-primary text-xl font-semibold text-primary-foreground shadow-md transition-all hover:bg-primary/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+          className="block h-16 w-full rounded-lg bg-primary text-xl lg:ml-auto lg:h-14 lg:w-80 lg:text-lg font-semibold text-primary-foreground shadow-md transition-all hover:bg-primary/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
           {isPending ? "送出中…" : reportId ? "儲存變更" : "送出回報"}
         </button>

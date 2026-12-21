@@ -46,7 +46,7 @@ export default async function AskPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col">
+    <div className="mx-auto flex max-w-7xl flex-col">
       <div className="mb-4">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">AI 問答</h1>
         <p className="mt-1.5 text-base text-muted-foreground">

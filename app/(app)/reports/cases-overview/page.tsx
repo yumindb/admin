@@ -74,7 +74,7 @@ export default async function CasesOverviewReportPage({
 
   if (cases.length === 0) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <Header />
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
           目前沒有可顯示的案件
@@ -154,7 +154,7 @@ export default async function CasesOverviewReportPage({
   });
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <Header />
       {hitLimit && (
         <div className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">

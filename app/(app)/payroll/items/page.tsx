@@ -39,7 +39,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
 
   if (!(await hasPayrollAccess(actor))) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-7xl">
         {crumbs}
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">加減項與勞健保</h1>
         <NextStepHint tone="muted" className="mt-5">
@@ -149,7 +149,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
     }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       {crumbs}
 
       {tableMissing && (

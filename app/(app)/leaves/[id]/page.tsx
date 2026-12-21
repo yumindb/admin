@@ -107,7 +107,7 @@ export default async function LeaveDetailPage({
   }));
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/leaves" className="hover:text-accent">
           請假
@@ -136,6 +136,8 @@ export default async function LeaveDetailPage({
         </span>
       </div>
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-10">
+      <div className="min-w-0">
       {/* 基本資料 */}
       <section className="mb-7 grid grid-cols-1 gap-3 md:grid-cols-2">
         <InfoCard label="起始" value={formatTW(r.start_at)} />
@@ -191,6 +193,9 @@ export default async function LeaveDetailPage({
         </div>
       </section>
 
+      </div>
+
+      <div>
       {/* 簽核流程 */}
       <section className="mb-7">
         <h2 className="mb-3 text-base font-semibold text-primary">簽核進度</h2>
@@ -225,6 +230,8 @@ export default async function LeaveDetailPage({
           </div>
         </section>
       )}
+      </div>
+      </div>
     </div>
   );
 }

@@ -193,7 +193,7 @@ export default async function LogsPage({
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-5 flex items-center justify-between gap-3 md:mb-6">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-primary md:text-3xl">日誌</h1>
@@ -229,12 +229,13 @@ export default async function LogsPage({
         />
       )}
 
+      <div className="lg:mb-5 lg:flex lg:items-center lg:gap-6">
       {/* 切換：所有日誌 / 我的日誌(現場人員只有自己的代理日誌,不用切) */}
       {!isProxyRole && (
       <div
         role="tablist"
         aria-label="日誌範圍"
-        className="mb-3 inline-flex w-full rounded-md border border-border bg-card p-1 md:w-auto"
+        className="mb-3 inline-flex w-full rounded-md border border-border bg-card p-1 md:w-auto lg:mb-0 lg:shrink-0"
       >
         <ScopeTab
           href={tabHref("all")}
@@ -251,7 +252,7 @@ export default async function LogsPage({
 
       {/* 日期範圍 quick pills — 案件 filter 在時隱藏(已切全期) */}
       {!caseFilterId && (
-        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs lg:mb-0">
           <span className="text-muted-foreground">期間：</span>
           {RANGE_OPTIONS.map((opt) => {
             const active = opt.key === rangeKey;
@@ -271,6 +272,7 @@ export default async function LogsPage({
           })}
         </div>
       )}
+      </div>
 
       {hitAllLimit && (
         <p className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
@@ -382,8 +384,9 @@ export default async function LogsPage({
                             href={links.log(l.id)}
                             className="flex items-start justify-between gap-2 py-2.5 pl-3.5 pr-14 transition-colors hover:bg-background md:gap-3 md:py-3 md:pl-5 md:pr-16"
                           >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-foreground">
+                            {/* 電腦:日期與標籤在左、內容摘要在右,一份一行 */}
+                            <div className="min-w-0 flex-1 lg:flex lg:items-baseline lg:gap-6">
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm text-foreground lg:w-[26rem] lg:shrink-0">
                                 <span className="font-medium">
                                   {formatDateTW(l.log_date)}
                                 </span>
@@ -422,7 +425,7 @@ export default async function LogsPage({
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground md:mt-1 md:gap-x-4 md:text-xs">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground md:mt-1 md:gap-x-4 md:text-xs lg:mt-0 lg:min-w-0 lg:flex-1 lg:flex-nowrap lg:text-sm">
                                 <span>
                                   {isNoWorkLog(l.manpower)
                                     ? formatNoWorkLabel(l.manpower)
@@ -430,7 +433,7 @@ export default async function LogsPage({
                                 </span>
                                 <span>{l.photos?.length ?? 0} 照片</span>
                                 {l.notes && (
-                                  <span className="line-clamp-1 max-w-[14rem] md:max-w-[20rem]">
+                                  <span className="line-clamp-1 max-w-[14rem] md:max-w-[20rem] lg:max-w-none">
                                     📝 {l.notes}
                                   </span>
                                 )}

@@ -37,7 +37,7 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
 
   if (!(await hasPayrollAccess(actor))) {
     return (
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-7xl">
         {crumbs}
         <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">月結</h1>
         <NextStepHint tone="muted" className="mt-5">
@@ -91,7 +91,7 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       {crumbs}
 
       {tablesMissing && (

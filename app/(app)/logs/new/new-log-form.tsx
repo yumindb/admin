@@ -1294,7 +1294,8 @@ export function NewLogForm({
     <form
       noValidate
       onSubmit={(e) => e.preventDefault()}
-      className="space-y-4 md:space-y-6"
+      // 電腦:兩欄。預設每一塊都跨滿,標 half 的小區塊(案件／日期天氣、外包／廠商、重要事項／簽名)左右並排
+      className="space-y-4 md:space-y-6 lg:grid lg:grid-flow-row-dense lg:grid-cols-2 lg:gap-6 lg:space-y-0 lg:[&>*]:col-span-2"
     >
       {/* 表頭 — 手機：壓成一張小卡；桌機：完整 grid */}
       <div className="rounded-md border border-border bg-card px-4 py-3 md:hidden">
@@ -1343,7 +1344,7 @@ export function NewLogForm({
       </div>
 
       {/* 案件選擇 */}
-      <Section title="案件選擇" done={!!caseId}>
+      <Section half title="案件選擇" done={!!caseId}>
         {cases.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             目前沒有可用案件。請辦公室助理先開案。
@@ -1524,7 +1525,7 @@ export function NewLogForm({
       )}
 
       {/* 基本 */}
-      <Section title="日期 / 天氣" done={!!logDate && (!!weather.am || !!weather.pm)}>
+      <Section half title="日期 / 天氣" done={!!logDate && (!!weather.am || !!weather.pm)}>
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="log_date">日期</Label>
@@ -1639,7 +1640,7 @@ export function NewLogForm({
       {!noWork && (
       <>
       <Section title="出工人數" done={todayTotalNum > 0 || dayLaborNum > 0}>
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-5 lg:space-y-0">
           <div className="space-y-2">
             <Label>今日上工</Label>
             <CrewPicker
@@ -1688,7 +1689,7 @@ export function NewLogForm({
           <details
             open={dayLaborOpen}
             onToggle={(e) => setDayLaborOpen(e.currentTarget.open)}
-            className="rounded-md border border-border bg-surface"
+            className="rounded-md border border-border bg-surface lg:col-span-2"
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
               <span className="text-sm font-medium text-primary">
@@ -1765,6 +1766,7 @@ export function NewLogForm({
       </Section>
 
       <Section
+        half
         title="二、外包人員及機具管理"
         hint="對齊現有 Excel 的第二區塊，分開記錄工別與機具"
         count={
@@ -1792,7 +1794,7 @@ export function NewLogForm({
         </div>
       </Section>
 
-      <Section title="三、通知協力廠商辦理事項" done={vendorNotices.trim().length > 0}>
+      <Section half title="三、通知協力廠商辦理事項" done={vendorNotices.trim().length > 0}>
         <Textarea
           rows={3}
           value={vendorNotices}
@@ -1978,7 +1980,7 @@ export function NewLogForm({
         )}
 
         {photos.length > 0 && (
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-4">
             {photos.map((p) => (
               <div
                 key={p.path}
@@ -2074,7 +2076,7 @@ export function NewLogForm({
         )}
       </Section>
 
-      <Section title="六、重要事項紀錄" done={notes.trim().length > 0}>
+      <Section half={editMode === "classic"} title="六、重要事項紀錄" done={notes.trim().length > 0}>
         <Textarea
           rows={3}
           value={notes}
@@ -2085,6 +2087,7 @@ export function NewLogForm({
 
       {editMode === "classic" && (
         <Section
+          half
           title="填表人簽名"
           hint={`填表人：${currentUserName}。送出核定前請在下方手寫簽名；只儲存草稿可不簽。`}
           done={sigDrawn || hasStoredSig}
@@ -2362,7 +2365,7 @@ function CasePicker({
               className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           )}
-          <div className="max-h-[60vh] divide-y divide-divider overflow-y-auto rounded-md border border-border bg-white">
+          <div className="max-h-[60vh] divide-y lg:max-h-80 divide-divider overflow-y-auto rounded-md border border-border bg-white">
             {filtered.length === 0 ? (
               <p className="px-3 py-4 text-center text-sm text-muted-foreground">
                 找不到符合「{query}」的案件
@@ -2417,10 +2420,13 @@ function Section({
   hint,
   done,
   count,
+  half = false,
   children,
 }: {
   title: string;
   hint?: string;
+  /** 電腦版只佔半欄(跟旁邊那塊並排);手機一律整欄 */
+  half?: boolean;
   /** 完成度指示:count > 0 顯示數量 chip;否則 done=true 顯示綠勾、
    *  done=false 顯示灰字「未填」;兩者皆未傳(undefined)則不顯示 */
   done?: boolean;
@@ -2431,7 +2437,9 @@ function Section({
   const filled = done === true || (count !== undefined && count > 0);
   const showEmpty = !filled && (done !== undefined || count !== undefined);
   return (
-    <section className="rounded-lg border border-border bg-card p-4 md:p-6">
+    <section
+      className={`min-w-0 rounded-lg border border-border bg-card p-4 md:p-6 ${half ? "lg:col-span-1!" : ""}`}
+    >
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-primary md:text-lg">{title}</h2>
         <span className="flex shrink-0 items-center gap-1.5">

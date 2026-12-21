@@ -75,7 +75,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
   } catch (e) {
     if (e instanceof MonitorNotReadyError) {
       return (
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <MonitorHeader active="errors" subtitle={SUBTITLE} />
           <NotReadyNotice />
         </div>
@@ -110,7 +110,7 @@ export default async function ErrorsPage({ searchParams }: { searchParams: Searc
   }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <MonitorHeader active="errors" subtitle={SUBTITLE} />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">

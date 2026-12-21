@@ -35,7 +35,7 @@ export default async function ShiftTemplatesPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/payroll" className="hover:text-accent">薪資</Link>
         <span className="mx-1.5">／</span>

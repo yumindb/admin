@@ -117,7 +117,7 @@ export default async function LoginRecordsPage({
   };
 
   return (
-    <div className={systemAdmin ? "mx-auto max-w-6xl" : "mx-auto max-w-5xl"}>
+    <div className="mx-auto max-w-7xl">
       {systemAdmin ? (
         <MonitorHeader
           active="logins"

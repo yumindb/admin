@@ -361,7 +361,7 @@ export default async function DashboardPage() {
     oldestPendingDays !== null && oldestPendingDays >= limits.pending_days;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">
           {isOwner ? "儀表板" : "辦公室儀表板"}

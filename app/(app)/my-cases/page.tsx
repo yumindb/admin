@@ -108,7 +108,7 @@ export default async function MyCasesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-5">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">
           我的案場
@@ -134,7 +134,7 @@ export default async function MyCasesPage() {
           </Link>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {caseRows.map((c) => {
             const d = daysAgo(c.lastSeen);
             const recencyLabel =
