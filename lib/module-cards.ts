@@ -127,8 +127,6 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const opens = (page: ResolvedPage): boolean => {
     if (punchOff && PUNCH_ONLY_PAGES.has(page.path)) return false;
     if (!input.perms.has(page.perm)) return false;
-    // 沒有任何角色的頁 = 只給系統管理者名單(例:網站動態)
-    if (page.roles.length === 0) return page.systemAdmin && input.systemAdmin;
     if (permDef(page.perm)?.wired) return true;
     return role !== null && pageOpensFor(page, role, input.systemAdmin);
   };

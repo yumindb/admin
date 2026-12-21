@@ -1,4 +1,5 @@
 import { ACTION_LABELS, BACKGROUND_ACTIONS, ROUTE_LABELS } from "@/lib/monitor/labels";
+import { links } from "@/lib/links";
 import { moduleByKey, pageByPath } from "@/lib/modules";
 import { AUDIT_TABLES, auditLines, auditSubject, type AuditInput } from "./audit-labels";
 
@@ -72,6 +73,12 @@ export const MAX_LINES = 40;
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const TARGET_RE = new RegExp(`^/(cases|logs|approvals|leaves|field-reports|admin/people|system/timeline)/(${UUID})`, "i");
+
+/** 畫面上點下去要到哪:人一律到他的權限頁(使用足跡只有系統管理者打得開) */
+function linkOf(target: string | null): string | null {
+  const ref = parseTarget(target);
+  return ref?.kind === "person" ? links.adminPerson(ref.id) : target;
+}
 
 export type TargetRef = { kind: "case" | "log" | "leave" | "report" | "person"; id: string };
 
@@ -318,7 +325,7 @@ export function summarizeGroup(g: ActivityGroup, nameOf: (e: ActivityEvent) => s
   const targets = new Map<string, { path: string | null; text: string }>();
   for (const e of g.events) {
     const text = nameOf(e);
-    if (text && !targets.has(text)) targets.set(text, { path: e.target, text });
+    if (text && !targets.has(text)) targets.set(text, { path: linkOf(e.target), text });
   }
   const all = [...actions].map(([text, n]) => ({ text, n }));
   return {

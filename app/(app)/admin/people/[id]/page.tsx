@@ -31,7 +31,7 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-7xl">
-      <AdminHeader active="people" systemAdmin={systemAdmin} />
+      <AdminHeader active="people" />
       <nav className="mb-3 text-sm text-muted-foreground" aria-label="目前位置">
         <Link href="/admin" className="hover:text-accent">
           人員權限

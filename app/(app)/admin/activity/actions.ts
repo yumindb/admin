@@ -6,16 +6,16 @@ import { moduleTitle } from "@/lib/admin/activity";
 import { loadActivity } from "@/lib/admin/activity-query";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatTW } from "@/lib/datetime";
-import { isSystemAdmin } from "@/lib/monitor/access";
+import { modPerm } from "@/lib/modules";
 import { hasPerm } from "@/lib/perms/server";
 import { parseActivityParams } from "./params";
 
 const MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/** 照畫面上的篩選下載;一筆一列(不併),跟畫面的「筆」同一個算法。只有系統管理者 */
+/** 照畫面上的篩選下載;一筆一列(不併),跟畫面的「筆」同一個算法。核定人與系統管理者 */
 export async function exportActivityXlsxAction(query: Record<string, string>): Promise<ExcelDownloadResult> {
   const actor = await tryGetActor();
-  if (!actor || !isSystemAdmin(actor)) return { ok: false, error: "沒有權限" };
+  if (!actor || !(await hasPerm(actor, modPerm("admin")))) return { ok: false, error: "沒有權限" };
   const params = parseActivityParams(query);
   try {
     const data = await loadActivity({ ...params, seesMoney: await hasPerm(actor, "payroll.money") });

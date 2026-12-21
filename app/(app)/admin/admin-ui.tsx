@@ -20,15 +20,15 @@ export async function requireAdminConsole(): Promise<{ actor: Actor; systemAdmin
 
 export type AdminTab = "people" | "roles" | "activity" | "settings" | "records";
 
-const TABS: { key: AdminTab; href: string; label: string; systemAdminOnly?: true }[] = [
+const TABS: { key: AdminTab; href: string; label: string }[] = [
   { key: "people", href: "/admin", label: "人員權限" },
   { key: "roles", href: "/admin/roles", label: "角色權限" },
-  { key: "activity", href: "/admin/activity", label: "網站動態", systemAdminOnly: true },
+  { key: "activity", href: "/admin/activity", label: "網站動態" },
   { key: "settings", href: "/admin/settings", label: "設定" },
   { key: "records", href: "/admin/records", label: "紀錄" },
 ];
 
-export function AdminHeader({ active, systemAdmin }: { active: AdminTab; systemAdmin: boolean }) {
+export function AdminHeader({ active }: { active: AdminTab }) {
   return (
     <div className="mb-5">
       <h1 className="text-2xl font-semibold text-primary md:text-3xl">管理員後台</h1>
@@ -36,7 +36,7 @@ export function AdminHeader({ active, systemAdmin }: { active: AdminTab; systemA
         className="mt-3 flex gap-x-4 overflow-x-auto md:gap-x-6 border-b border-border [scrollbar-width:none]"
         aria-label="管理員後台"
       >
-        {TABS.filter((t) => !t.systemAdminOnly || systemAdmin).map((t) => (
+        {TABS.map((t) => (
           <Link
             key={t.key}
             href={t.href}

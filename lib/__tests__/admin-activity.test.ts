@@ -147,6 +147,11 @@ describe("併成一列", () => {
     expect(s.targets).toEqual([{ path: `/cases/${CASE}`, text: "某案" }]);
   });
 
+  it("對象是人的,一律連到他的權限頁(使用足跡核定人打不開)", () => {
+    const [g] = groupEvents([ev(0, { kind: "view", target: `/system/timeline/${B}` })]);
+    expect(summarizeGroup(g, () => "乙").targets).toEqual([{ path: `/admin/people/${B}`, text: "乙" }]);
+  });
+
   it("隔太久、成功與沒成功、不知道是誰的都不併", () => {
     expect(groupEvents(newestFirst([ev(0, {}), ev(11, {})]))).toHaveLength(2);
     expect(groupEvents(newestFirst([ev(0, {}), ev(1, { problem: "沒過" })]))).toHaveLength(2);

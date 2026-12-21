@@ -19,7 +19,7 @@ import {
 import { MONEY_TABLES } from "./audit-labels";
 
 /**
- * 「網站動態」的讀取(頁面與下載 Excel 共用)。呼叫前要先驗過系統管理者 — 這裡用 service role。
+ * 「網站動態」的讀取(頁面與下載 Excel 共用)。呼叫前要先驗過管理員後台的權限 — 這裡用 service role。
  *
  * 每種紀錄最多讀 MAX_ROWS 筆(新的優先);超過時 truncated = true,畫面要講出來,不能默默少列。
  */

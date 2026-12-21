@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { groupEvents, moduleTitle, summarizeGroup } from "@/lib/admin/activity";
 import { loadActivity } from "@/lib/admin/activity-query";
 import { formatTW } from "@/lib/datetime";
@@ -13,7 +12,7 @@ import { PAGE_STEP, activityQuery, parseActivityParams } from "./params";
 export const dynamic = "force-dynamic";
 
 /**
- * /admin/activity — 網站動態:大家在網站上做了什麼,新的在最上面。只有系統管理者名單看得到。
+ * /admin/activity — 網站動態:大家在網站上做了什麼,新的在最上面。核定人與系統管理者看得到(跟後台其他分頁一樣)。
  * 資料怎麼合在一起見 lib/admin/activity.ts;操作保留 90 天,資料異動的內容保留一年。
  */
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -22,8 +21,7 @@ const LINES_SHOWN = 3;
 const COLS = "lg:grid-cols-[6.5rem_7rem_7rem_minmax(0,1.1fr)_minmax(0,1.3fr)]";
 
 export default async function ActivityPage({ searchParams }: { searchParams: SearchParams }) {
-  const { actor, systemAdmin } = await requireAdminConsole();
-  if (!systemAdmin) notFound();
+  const { actor } = await requireAdminConsole();
   const params = parseActivityParams(await searchParams);
   const data = await loadActivity({ ...params, seesMoney: await hasPerm(actor, "payroll.money") });
   const groups = groupEvents(data.events);
@@ -37,7 +35,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-7xl">
-      <AdminHeader active="activity" systemAdmin={systemAdmin} />
+      <AdminHeader active="activity" />
       <FilterBar
         key={params.q}
         params={params}

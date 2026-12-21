@@ -509,8 +509,7 @@ export const MODULES: readonly ModuleDef[] = [
     pages: [
       { path: "/admin/people/[id]", title: "某個人的權限" },
       { path: "/admin/roles", title: "角色權限" },
-      // roles: [] + 系統管理者 = 只有系統管理者名單看得到(跟使用足跡同一批人)
-      { path: "/admin/activity", title: "網站動態", roles: [] },
+      { path: "/admin/activity", title: "網站動態" },
       { path: "/admin/settings", title: "設定" },
       { path: "/admin/records", title: "紀錄" },
     ],

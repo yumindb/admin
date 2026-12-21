@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * 角色預設寫在 lib/modules.ts,多數頁面仍直接看角色,在畫面上改了不會生效,所以不給改。
  */
 export default async function AdminRolesPage() {
-  const { systemAdmin } = await requireAdminConsole();
+  await requireAdminConsole();
   const people = (await loadAdminPeople()).filter((p) => p.isActive);
   const roles = [...ALL_ROLES].reverse();
   const adjustable = new Set(adjustablePerms().map((p) => p.key));
@@ -51,7 +51,7 @@ export default async function AdminRolesPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <AdminHeader active="roles" systemAdmin={systemAdmin} />
+      <AdminHeader active="roles" />
       <div className="relative overflow-x-auto rounded-md border border-border bg-card">
         <table className="w-full min-w-[600px] table-fixed border-separate border-spacing-0 text-sm">
           <thead>

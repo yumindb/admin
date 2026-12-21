@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * 核定人與系統管理者看得到;能不能改由 lib/perms/rules.ts 決定。
  */
 export default async function AdminPeoplePage() {
-  const { systemAdmin } = await requireAdminConsole();
+  await requireAdminConsole();
   const people = await loadAdminPeople();
   const rolesTopDown = [...ALL_ROLES].reverse();
   const order = (role: string) => {
@@ -38,7 +38,7 @@ export default async function AdminPeoplePage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <AdminHeader active="people" systemAdmin={systemAdmin} />
+      <AdminHeader active="people" />
       <PeopleList
         rows={rows}
         roles={rolesTopDown.map((role) => ({ role, label: ROLE_LABEL[role] }))}

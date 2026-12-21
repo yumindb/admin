@@ -17,7 +17,7 @@ export default async function AdminRecordsPage() {
   const { actor, systemAdmin } = await requireAdminConsole();
   return (
     <div className="mx-auto max-w-7xl">
-      <AdminHeader active="records" systemAdmin={systemAdmin} />
+      <AdminHeader active="records" />
       <LinkList items={openLinks(RECORDS, actor, systemAdmin)} />
     </div>
   );
