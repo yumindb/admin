@@ -5,13 +5,16 @@ import {
   resolveFinanceAppFile,
 } from "@/lib/finance/config";
 import { financeGate, loadFinanceAppFile } from "@/lib/finance/server";
+import { applyFinanceTheme, FINANCE_EMBED_PARAM } from "@/lib/finance/theme";
 
 /**
  * Phil 的財務系統程式檔(index.html / style.css / app.js / lib/*)。
  *
  * 這些檔不在 repo 裡(repo 是公開的),放在測試站的 private bucket「finance-app/<版本>/」,
- * 驗過登入與 mod.finance 之後才由這裡送出去,內容一個字不改。
- * 唯一的例外是 storage.js:他的 index.html 會載入它,我們回的是自己寫的轉接層(public/finance-adapter.js)。
+ * 驗過登入與 mod.finance 之後才由這裡送出去。bucket 裡的檔案是他給的原檔,一個字不改;送出去的時候有兩個例外:
+ *   1. storage.js:他的 index.html 會載入它,我們回的是自己寫的轉接層(public/finance-adapter.js)
+ *   2. index.html:在 <head> 最後多放一段樣式,把顏色換成裕民的;嵌在 /finance 頁面裡時(網址帶 ?embed=1)
+ *      再收掉他自己的分頁列 — 分頁搬到網站上面那一排了(lib/finance/theme.ts)
  *
  * 入口是沒有副檔名的 …/index(proxy 不處理 .html 結尾的網址,帶副檔名就驗不到登入)。
  * 網址在 /api/ 底下:不進使用足跡。next.config.ts 只對這一段放寬成可以被本站的頁面嵌入。
@@ -64,6 +67,11 @@ export async function GET(
     if (request.headers.get("if-none-match") === found.etag) {
       return new Response(null, { status: 304, headers });
     }
+  }
+  if (isEntry) {
+    const embed = new URL(request.url).searchParams.get(FINANCE_EMBED_PARAM) === "1";
+    const html = applyFinanceTheme(new TextDecoder("utf-8").decode(found.body), { embed });
+    return new Response(html, { status: 200, headers });
   }
   return new Response(found.body, { status: 200, headers });
 }

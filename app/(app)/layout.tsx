@@ -114,7 +114,9 @@ export default async function AppLayout({
   });
 
   return (
-    <div className="flex min-h-screen flex-col">
+    // flex-1(不是 min-h-screen):<body> 已經至少一個視窗高,上面有環境色條(測試站)時
+    // 這一層只佔剩下的高度,不會每一頁都多出色條那一截的捲動
+    <div className="flex flex-1 flex-col">
       <RouteProgress />
       <header className="border-b border-border bg-primary text-primary-foreground">
         <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6 lg:px-8">

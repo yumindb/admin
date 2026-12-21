@@ -79,7 +79,8 @@ export const links = {
 
   /* ---------- 財務系統(第 1 步:原樣接進來的那一版,見 docs/FINANCE.md) ---------- */
   /** 某一版財務系統的畫面(放在 iframe 裡;version 例 phil-2026-12-07) */
-  financeApp: (version: string) => `/api/finance/app/${version}/index`,
+  financeApp: (version: string, opts?: { embed?: boolean }) =>
+    `/api/finance/app/${version}/index${opts?.embed ? "?embed=1" : ""}`,
   /** 財務系統的一個附件(請款單、發票照片、合約 PDF);開的時候才換成有時效的下載網址 */
   financeFile: (assetId: string) => `/api/finance/file/${assetId}`,
 

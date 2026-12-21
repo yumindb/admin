@@ -12,6 +12,8 @@
  *   storage.js 不傳:那一層由我們的轉接層(public/finance-adapter.js)頂替。
  * - 上傳前先檢查他的程式用到的介面是不是都接了(claude.use 的名稱、資料集合)。
  *   出現清單以外的 → 列出來並停下(要先補轉接層 / lib/finance/config.ts),除非加 --force。
+ * - 也檢查外觀接不接得上(2026-12-21 起顏色換成裕民的、分頁搬到網站的導覽列,見 lib/finance/theme.ts):
+ *   他的 style.css 有沒有多出我們還沒換掉的顏色變數、index.html 的分頁列還在不在。這一項只提醒,不擋上傳。
  * - 只對測試站動作。
  */
 import { execFileSync } from "node:child_process";
@@ -29,6 +31,11 @@ const TYPES = {
 };
 /** 轉接層有接的 claude.use 名稱("sample" 有接但回 null:拍照辨識這一版不提供) */
 const USE_NAMES = new Set(["db", "assets", "downloads", "user", "sample"]);
+/**
+ * lib/finance/theme.ts 已經換成裕民配色的變數(他的 style.css 用這些上色)。
+ * 兩邊要一樣:lib/__tests__/finance-theme.test.ts 會比對這一行與實際送出的樣式。
+ */
+const THEMED_VARS = ["--bg", "--panel", "--ink", "--mute", "--line", "--accent", "--accent-ink", "--soft", "--ok", "--warn", "--bad", "--okbg", "--warnbg", "--badbg", "--display", "--body"];
 
 function arg(name) {
   const i = process.argv.indexOf(name);
@@ -59,6 +66,25 @@ function inspect(appJs, collections) {
     usesFetch: /\bfetch\(/.test(appJs),
     usesLocalStorage: /\b(localStorage|indexedDB|XMLHttpRequest)\b/.test(appJs),
   };
+}
+
+/** 外觀接不接得上:回一串要人看的提醒(空的 = 沒問題) */
+function inspectLook(indexHtml, styleCss, appJs) {
+  const notes = [];
+  if (!/<\/head\s*>/i.test(indexHtml)) notes.push("index.html 找不到 </head>:裕民的樣式加不進去,畫面會是他原本的顏色");
+  const nav = /<nav\b[^>]*\bid\s*=\s*["']nav["'][^>]*>([\s\S]*?)<\/nav>/i.exec(indexHtml);
+  const tabs = nav ? [...nav[1].matchAll(/<a\b[^>]*\bhref\s*=\s*["']#([\w-]+)["']/gi)].map((m) => m[1]) : [];
+  if (tabs.length === 0) notes.push('index.html 找不到 <nav id="nav"> 裡的分頁連結:網站上面那一排會沒有分頁(要改 lib/finance/theme.ts 與 finance-frame.tsx)');
+  if (!/classList\.toggle\(\s*["']on["']/.test(appJs)) notes.push("app.js 找不到用 on 這個 class 標示目前分頁的寫法:上面那一排不會知道哪一個亮著");
+  const known = new Set(THEMED_VARS);
+  const defined = new Set([...styleCss.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  const extra = [...defined].filter((v) => !known.has(v)).sort();
+  if (extra.length) notes.push(`style.css 多了還沒換成裕民配色的變數:${extra.join("、")}(加到 lib/finance/theme.ts 與這支的 THEMED_VARS)`);
+  const hard = new Set([...(indexHtml + styleCss.replace(/:root[^{]*\{[^}]*\}/g, "")).matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])/g)].map((m) => m[0].toLowerCase()));
+  // 匯出 PDF 的白底與備用色不算
+  for (const ok of ["#fff", "#ffffff"]) hard.delete(ok);
+  if (hard.size) notes.push(`index.html / style.css 有寫死的顏色(不經過變數,不會跟著換):${[...hard].join("、")}`);
+  return { tabs, notes };
 }
 
 async function main() {
@@ -93,6 +119,14 @@ async function main() {
   ];
   for (const p of problems) console.log(`  ✗ ${p}`);
   if (problems.length === 0) console.log("  ✓ 用到的介面都接了");
+  const look = inspectLook(
+    read("index.html").toString("utf8"),
+    files.includes("style.css") ? read("style.css").toString("utf8") : "",
+    read("app.js").toString("utf8"),
+  );
+  console.log(`  分頁(${look.tabs.length} 個):${look.tabs.join("、")}`);
+  for (const n of look.notes) console.log(`  ⚠ 外觀:${n}`);
+  if (look.notes.length === 0) console.log("  ✓ 外觀接得上(顏色變數都換了、分頁列讀得到)");
   if (checkOnly) return;
   if (problems.length && !force) {
     throw new Error("有還沒接的介面,先不上傳(確定要傳就加 --force)");
