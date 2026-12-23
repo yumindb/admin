@@ -172,7 +172,7 @@ export function CaseLocationPicker({
           type="button"
           onClick={lookupAddress}
           disabled={geocoding}
-          className="inline-flex items-center gap-1.5 rounded-md border border-accent bg-white px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-white px-3 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {geocoding ? "查詢中…" : "📍 從地址查座標"}
         </button>
@@ -196,7 +196,7 @@ export function CaseLocationPicker({
                 <button
                   type="button"
                   onClick={() => pickGeoResult(r)}
-                  className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-background"
+                  className="block min-h-11 w-full rounded px-2 py-1.5 text-left text-xs hover:bg-background"
                 >
                   <div className="text-foreground">{r.display_name}</div>
                   <div className="font-mono text-[10px] text-muted-foreground">
@@ -250,7 +250,7 @@ export function CaseLocationPicker({
               key={r}
               type="button"
               onClick={() => setRadius(r)}
-              className={`rounded-md border px-2.5 py-1 text-xs transition ${
+              className={`min-h-11 rounded-md border px-2.5 py-1 text-sm transition ${
                 radius === r
                   ? "border-accent bg-accent text-white"
                   : "border-border bg-white text-foreground hover:border-accent/50"
@@ -269,7 +269,7 @@ export function CaseLocationPicker({
               const v = Number(e.target.value);
               if (Number.isFinite(v)) setRadius(Math.max(10, Math.min(5000, Math.round(v))));
             }}
-            className="ml-auto h-8 w-24 rounded-md border border-border bg-white px-2 text-xs tabular-nums outline-none focus-visible:border-accent"
+            className="ml-auto h-11 w-24 rounded-md border border-border bg-white px-2 text-base tabular-nums outline-none focus-visible:border-accent"
             aria-label="自訂半徑（公尺）"
           />
         </div>
