@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isIsoDate } from "@/lib/payroll/schedule";
-import { normalizeOtHours } from "@/lib/payroll/attendance-days";
+import { MAX_SITES, normalizeOtHours } from "@/lib/payroll/attendance-days";
 import type { PayrollActionResult } from "../types";
 
 /**
@@ -28,7 +28,7 @@ const EntrySchema = z.object({
   /** null = 取消點名(把那一列刪掉,回到「還沒點」) */
   days: z.union([z.literal(0), z.literal(0.5), z.literal(1), z.null()]),
   otHours: z.number().min(0).max(24).default(0),
-  sites: z.array(SiteSchema).max(8).default([]),
+  sites: z.array(SiteSchema).max(MAX_SITES).default([]),
   note: z.string().trim().max(60).optional().or(z.literal("")),
 });
 

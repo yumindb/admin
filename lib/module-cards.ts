@@ -162,6 +162,8 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const locked: ModuleCardModel[] = [];
 
   for (const m of MODULES) {
+    // 薪資單收在「我的資料」裡,不用再一張卡片
+    if (m.key === "payslip" && input.perms.has(modPerm("me"))) continue;
     const pages = ALL_PAGES.filter((p) => p.module === m);
     const entry = pages.find((p) => p.path === m.path)!;
     const subs = pages.filter((p) => p !== entry && !p.dynamic && opens(p));

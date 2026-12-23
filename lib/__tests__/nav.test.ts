@@ -61,6 +61,9 @@ const hrefsByZone = (nav: ReturnType<typeof buildNav>) =>
  * 2026-12-21 重產:人事照操作流程分組(出勤 → 每月薪資 → 人員與設定),月結、加減項、薪資單、規則、假日
  * 從「薪資」裡面搬出來直接排;「薪資單」改叫「我的薪資單」,排最後。
  *
+ * 2026-12-23 重產:現場人員、工地主任的手機第一格改「首頁」(大圖示首頁),請假收進首頁、不再有「全部」;
+ * 「我的薪資單」那一格換成「我的資料」(打卡紀錄、薪資單、請假)。
+ *
  * 真的要改導覽列時:先改程式、確認差異是你要的,再用
  *   WRITE_NAV_BASELINE=1 npx vitest run lib/__tests__/nav.test.ts
  * 重產基準檔,並在 commit 訊息寫清楚改了什麼。
@@ -159,10 +162,10 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     // 獨立一格:桌機上層直接連到 /ask,不是分區
     expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });
     expect(owner.zones.slice(1).every((z) => !z.standalone)).toBe(true);
-    // 助理多一格「我的薪資單」(D4;核定人通常不在點名名單上,沒有薪資單)
+    // 助理多一格「我的資料」(核定人通常不打卡、沒有薪資單)
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual({
       ...MANAGER,
-      hr: [...MANAGER.hr.filter((p) => !MONEY.includes(p)), "/payslip"],
+      hr: [...MANAGER.hr.filter((p) => !MONEY.includes(p)), "/me"],
       system: ["/accounts"],
     });
     expect(navFor(plain("owner")).flat).toBe(false);
@@ -181,7 +184,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       ["人員與設定", "薪資規則"],
       ["人員與設定", "假日行事曆"],
     ]);
-    expect(hr("office_staff").at(-1)).toEqual({ href: "/payslip", label: "我的薪資單", group: "" });
+    expect(hr("office_staff").at(-1)).toEqual({ href: "/me", label: "我的資料", group: "" });
     for (const role of ["site_supervisor", "field_assistant", "reviewer"]) {
       expect(hr(role).every((p) => p.group === undefined), role).toBe(true);
     }
@@ -219,7 +222,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
       office: ["/cases", "/approvals/history", "/reports"],
-      hr: ["/leaves", "/schedule", "/payslip"],
+      hr: ["/leaves", "/schedule", "/me"],
     });
     expect(nav.flat).toBe(false);
   });
@@ -238,7 +241,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     const nav = navFor(plain("field_assistant"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/field-reports", "/my-cases"],
-      hr: ["/leaves", "/payslip"],
+      hr: ["/leaves", "/me"],
     });
     expect(nav.flat).toBe(true);
 
@@ -303,9 +306,9 @@ describe("導覽列:名稱與紅色數字", () => {
   });
 });
 
-describe("導覽列:手機底部是常用 4 格＋全部", () => {
-  it("每個角色都是 4 格再加「全部」(全部功能頁);核定人有 AI 問答,多一格", () => {
-    for (const role of Object.keys(MOBILE_TABS)) {
+describe("導覽列:手機底部", () => {
+  it("辦公室、審閱人、核定人是常用幾格再加「全部」;核定人有 AI 問答,多一格", () => {
+    for (const role of ["office_staff", "reviewer", "owner"]) {
       const tabs = navFor(plain(role)).mobileTabs;
       expect(tabs.length, role).toBe(role === "owner" ? 6 : 5);
       expect(tabs.at(-1), role).toEqual({
@@ -316,9 +319,16 @@ describe("導覽列:手機底部是常用 4 格＋全部", () => {
     }
   });
 
-  it("現場人員當請假代理人的期間多一格「日誌」", () => {
-    const tabs = navFor(plain("field_assistant", { proxyActive: true })).mobileTabs;
-    expect(tabs.map((t) => t.label)).toEqual(["打卡", "日誌", "案場", "回報", "請假", "全部"]);
+  it("現場人員、工地主任第一格是「首頁」,同一頁不再放第二格「全部」", () => {
+    const labels = (role: string, extra = {}) =>
+      navFor(plain(role, extra)).mobileTabs.map((t) => t.label);
+    expect(labels("field_assistant")).toEqual(["首頁", "打卡", "回報", "案場"]);
+    expect(labels("site_supervisor")).toEqual(["首頁", "打卡", "日誌", "回報"]);
+    // 請假代理人的期間多一格「日誌」
+    expect(labels("field_assistant", { proxyActive: true })).toEqual(["首頁", "打卡", "日誌", "回報", "案場"]);
+    // 主任的待簽假單:數字跟著掛在首頁
+    const sup = navFor(plain("site_supervisor", { leavesBadge: 2 })).mobileTabs;
+    expect(sup[0]).toMatchObject({ href: ALL_MODULES_PATH, badge: 2 });
   });
 
   it("核定人與辦公室助理前三格順序一樣;待辦數字跟電腦同一個", () => {
@@ -371,6 +381,7 @@ describe("導覽列:排法與功能清單對得上", () => {
     for (const [role, tabs] of Object.entries(MOBILE_TABS)) {
       const defaults = new Set(roleDefaultPerms(role));
       for (const slot of tabs) {
+        if (slot.path === ALL_MODULES_PATH) continue; // 首頁不是清單裡的功能,登入的人都開得了
         const page = pageByPath(slot.path);
         expect(page, `${role} 的 ${slot.path} 不在功能清單裡`).toBeDefined();
         if (slot.via) continue;

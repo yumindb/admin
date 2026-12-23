@@ -46,9 +46,20 @@ type ReportPayload = {
   submitLocation?: SubmitLocationInput | null;  // 隱式 GPS 戳記
   /** 寫這筆回報的帳號 — 跟現在登入的人不同就不收(共用裝置、頁面開著時換人登入) */
   accountId?: string;
+  /** 手機產生的編號 — 同一則回報重送(沒收到回覆、離線補送)只會有一筆 */
+  clientId?: string;
 };
 
-export async function createFieldReportAction(payload: ReportPayload) {
+/** retry = 伺服器一時寫不進去(不是內容不對),可以晚點再送 */
+export type CreateFieldReportResult =
+  | { ok: true; reportId: string }
+  | { ok: false; error: string; accountMismatch?: boolean; retry?: boolean };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function createFieldReportAction(
+  payload: ReportPayload,
+): Promise<CreateFieldReportResult> {
   const ctx = await requireReporter();
   if (!ctx.ok) return { ok: false, error: ctx.error };
   const { supabase, userId } = ctx;
@@ -69,6 +80,8 @@ export async function createFieldReportAction(payload: ReportPayload) {
     // 上傳 action 回的是 signed URL(client 預覽用),進 DB 收斂成 storage path
     photos: normalizePhotoPaths(payload.photos, PHOTO_BUCKET),
   };
+  const clientId = payload.clientId && UUID.test(payload.clientId) ? payload.clientId : null;
+  if (clientId) insertPayload.client_id = clientId;
   if (payload.submitLocation) {
     const loc = payload.submitLocation;
     const { data: caseRow } = await supabase
@@ -97,7 +110,21 @@ export async function createFieldReportAction(payload: ReportPayload) {
     .select("id")
     .single();
   if (error || !data) {
-    return { ok: false, error: "儲存失敗：" + (error?.message ?? "unknown") };
+    if (error?.code === "23505" && clientId) {
+      const { data: sent } = await supabase
+        .from("field_reports")
+        .select("id")
+        .eq("client_id", clientId)
+        .eq("author_id", userId)
+        .maybeSingle();
+      if (sent) return { ok: true, reportId: sent.id as string };
+    }
+    // 23503 = 案件被刪了,再送也不會過
+    return {
+      ok: false,
+      error: "儲存失敗：" + (error?.message ?? "unknown"),
+      ...(error?.code === "23503" ? {} : { retry: true }),
+    };
   }
 
   // LINE 通知辦公室助理有新回報(不阻塞、失敗不影響回報)
@@ -112,6 +139,7 @@ export async function createFieldReportAction(payload: ReportPayload) {
 
   revalidatePath("/field-reports");
   revalidatePath("/logs/new");
+  revalidatePath("/attendance");
   return { ok: true, reportId: data.id as string };
 }
 

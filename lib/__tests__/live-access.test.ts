@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServerClient } from "@supabase/ssr";
 import { describe, expect, it } from "vitest";
+import { buildHomeTiles } from "../home-tiles";
 import { buildModuleCards } from "../module-cards";
-import { ALL_MODULES_PATH, ALL_PAGES, pageOpensFor } from "../modules";
+import { ALL_MODULES_PATH, ALL_PAGES, pageOpensFor, usesTileHome } from "../modules";
 import { buildNav } from "../nav";
 import { effectivePerms } from "../perms/effective";
 import type { UserRole } from "../types";
@@ -19,7 +20,8 @@ import type { UserRole } from "../types";
  *   2. 清單裡每一個固定網址:進得去 / 進不去 = pageOpensFor
  *   3. 薪資金額只有核定人與被勾選的助理看得到;系統監控只有名單上的人進得去
  *   4. 「全部功能」頁:卡片(哪些可以用、哪些上鎖、各連到哪)= buildModuleCards 算出來的,
- *      而且卡片上每一個連結實際點得進去
+ *      而且卡片上每一個連結實際點得進去。現場人員與工地主任的這一頁是大圖示首頁(2026-12-23):
+ *      比大圖示＋下方小清單(buildHomeTiles),沒有上鎖的
  *
  * LIVE_SYSADMINS = 那台開發站的 SYSTEM_ADMIN_USERNAMES 裡,有哪些是這九個假帳號(逗號分隔)。
  * 讀 .env.development.local 的測試站網址與假帳號共用密碼;網址不是測試站就整個不跑。只讀不寫。
@@ -125,8 +127,17 @@ type RenderedCard = { key: string; locked: boolean; hrefs: string[] };
  * 頁面內容是版面送出去之後才補上的(不在 <main> 的原始位置),所以整份 HTML 都找;
  * 一張卡片的範圍 = 到下一張卡片為止,最後一張到它那一區的 </section>。
  */
-function renderedCards(html: string): RenderedCard[] {
+function renderedCards(html: string, tileHome = false): RenderedCard[] {
   const marks = [...html.matchAll(/data-module="([^"]+)" data-state="(open|locked)"/g)];
+  if (tileHome) {
+    // 大圖示的 data-module 就寫在 <a> 上;小清單寫在外面那一格 → 這一格附近的第一個連結就是它的
+    return marks.map((m) => {
+      const tagStart = html.lastIndexOf("<", m.index);
+      const from = html.startsWith("<a ", tagStart) ? tagStart : m.index;
+      const link = html.slice(from).match(/<a [^>]*href="([^"]+)"/);
+      return { key: m[1], locked: m[2] === "locked", hrefs: link ? [link[1]] : [] };
+    });
+  }
   return marks.map((m, i) => {
     const end = i + 1 < marks.length ? marks[i + 1].index : html.indexOf("</section>", m.index);
     const segment = html.slice(m.index, end);
@@ -219,15 +230,23 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
         systemAdmin,
         proxyActive: false,
       });
-      const expectedCards: RenderedCard[] = [
-        ...cards.groups.flatMap((g) => g.cards),
-        ...cards.locked,
-      ].map((c) => ({
-        key: c.key,
-        locked: c.locked,
-        hrefs: c.href ? [c.href, ...c.links.map((l) => l.href)] : [],
-      }));
-      const rendered = renderedCards(all.html);
+      const tileHome = usesTileHome(account.role);
+      const homeTiles = buildHomeTiles(account.role, cards);
+      const expectedCards: RenderedCard[] = tileHome
+        ? [
+            ...homeTiles.tiles.map((c) => ({
+              key: c.key,
+              locked: false,
+              hrefs: [c.key === "field-reports" ? "/field-reports/new" : c.href!],
+            })),
+            ...homeTiles.more.map((c) => ({ key: c.key, locked: false, hrefs: [c.href!] })),
+          ]
+        : [...cards.groups.flatMap((g) => g.cards), ...cards.locked].map((c) => ({
+            key: c.key,
+            locked: c.locked,
+            hrefs: c.href ? [c.href, ...c.links.map((l) => l.href)] : [],
+          }));
+      const rendered = renderedCards(all.html, tileHome);
       expect(rendered).toEqual(expectedCards);
       for (const href of rendered.flatMap((c) => c.hrefs)) {
         const { outcome } = await visit(cookie, href);

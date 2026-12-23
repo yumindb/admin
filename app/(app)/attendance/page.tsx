@@ -2,14 +2,15 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { startOfTodayTaipei } from "@/lib/datetime";
-import { AttendanceClient, type CaseOption, type AttendanceItem } from "./attendance-client";
+import { loadRecentPunches, requestNow } from "@/lib/attendance/my-punches";
+import { PunchPanel, type CaseOption } from "./punch-panel";
 import { WeekScheduleCard } from "@/components/week-schedule-card";
 import { DayOffSection } from "@/components/day-off-section";
 import { ProxyDutyCard } from "@/components/proxy-duty-card";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
-import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { loadPunchEnabled, loadPunchPlaces } from "@/lib/attendance/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -24,54 +25,43 @@ export default async function AttendancePage({
   const sp = await searchParams;
 
   const supabase = await createClient();
+  const canReport = ["site_supervisor", "field_assistant", "owner"].includes(actor.role);
 
-  // 撈 active + paused 案件給打卡選擇(closed 案件不該再打卡)
-  const { data: caseRows } = await supabase
-    .from("cases")
-    .select("id, code, name, location, lat, lng, geofence_radius_m, status")
-    .in("status", ["active", "paused"])
-    .order("status", { ascending: true })  // active 先
-    .order("created_at", { ascending: false })
-    .limit(200);
+  const [{ data: caseRows }, places, events, reportRows] = await Promise.all([
+    // active + paused 案件給打卡選擇(closed 案件不該再打卡)
+    supabase
+      .from("cases")
+      .select("id, code, name, lat, lng, geofence_radius_m, status")
+      .in("status", ["active", "paused"])
+      .order("status", { ascending: true }) // active 先
+      .order("created_at", { ascending: false })
+      .limit(200),
+    loadPunchPlaces(),
+    loadRecentPunches(supabase, actor.id),
+    canReport
+      ? supabase
+          .from("field_reports")
+          .select("case_id")
+          .eq("author_id", actor.id)
+          .gte("created_at", startOfTodayTaipei().toISOString())
+          .limit(50)
+      : Promise.resolve({ data: [] as { case_id: string }[] }),
+  ]);
 
   const cases: CaseOption[] = (caseRows ?? []).map((c) => ({
     id: c.id as string,
     code: (c.code as string | null) ?? null,
     name: c.name as string,
-    location: (c.location as string | null) ?? null,
     lat: c.lat as number | null,
     lng: c.lng as number | null,
     geofence_radius_m: (c.geofence_radius_m as number | null) ?? 200,
     status: c.status as "active" | "paused",
   }));
-
-  // 撈本人今日打卡紀錄(以 Asia/Taipei 日界 — setHours(0,0,0,0) 在 Vercel 上是台灣早上 8 點,
-  // 8 點前打的卡會從「今天」消失,工人以為沒打到又打一次)
-  const startOfToday = startOfTodayTaipei();
-
-  const { data: eventRows } = await supabase
-    .from("attendance_events")
-    .select("id, case_id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, note, created_at")
-    .eq("user_id", actor.id)
-    .gte("created_at", startOfToday.toISOString())
-    .order("created_at", { ascending: false });
-
-  const caseNameById = new Map<string, string>();
-  for (const c of cases) caseNameById.set(c.id, c.code ? `${c.code}｜${c.name}` : c.name);
-
-  const todayEvents: AttendanceItem[] = (eventRows ?? []).map((r) => ({
-    id: r.id as string,
-    case_id: r.case_id as string | null,
-    case_label: r.case_id ? caseNameById.get(r.case_id as string) ?? null : null,
-    event_type: r.event_type as "clock_in" | "clock_out",
-    lat: r.lat as number,
-    lng: r.lng as number,
-    accuracy_m: r.accuracy_m as number | null,
-    distance_m: r.distance_m as number | null,
-    within_geofence: r.within_geofence as boolean | null,
-    note: r.note as string | null,
-    created_at: r.created_at as string,
-  }));
+  const reportedToday: Record<string, number> = {};
+  for (const r of reportRows.data ?? []) {
+    const id = r.case_id as string;
+    reportedToday[id] = (reportedToday[id] ?? 0) + 1;
+  }
 
   // 請假代理人(現場人員):打卡是每天一定會開的頁,代理任務放最上面
   // (layout 已查過,cache 命中不再多打)
@@ -83,17 +73,7 @@ export default async function AttendancePage({
 
   return (
     <div className="mx-auto max-w-7xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        <span>現場</span>
-        <span className="mx-1.5">／</span>
-        <span>打卡</span>
-      </nav>
-      <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">
-        上下班打卡
-      </h1>
-      <p className="mb-6 text-sm text-muted-foreground">
-        系統會記錄你的位置與離工地距離。允許瀏覽器使用定位後，會自動推薦最近案件。
-      </p>
+      <h1 className="mb-4 text-2xl font-semibold text-primary md:text-3xl">打卡</h1>
 
       {proxyDuty && (
         <ProxyDutyCard
@@ -106,12 +86,16 @@ export default async function AttendancePage({
 
       <div className="lg:flex lg:items-start lg:gap-10">
       <div className="min-w-0 lg:flex-1">
-      <AttendanceClient
-        cases={cases}
-        initialToday={todayEvents}
-        role={actor.role}
-        initialCaseId={sp.case}
+      <PunchPanel
         accountId={actor.id}
+        cases={cases}
+        places={places}
+        initialEvents={events}
+        serverNow={requestNow()}
+        initialCaseId={sp.case}
+        canReport={canReport}
+        canWriteLog={actor.role === "site_supervisor" || actor.role === "owner"}
+        reportedToday={reportedToday}
       />
       </div>
       <div className="lg:-mt-6 lg:w-[26rem] lg:shrink-0 lg:empty:hidden">

@@ -28,8 +28,8 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
@@ -37,29 +37,24 @@
     "flat": true,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -93,8 +88,8 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
@@ -102,29 +97,24 @@
     "flat": true,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -161,14 +151,19 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": true,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -180,24 +175,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -235,14 +220,19 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": true,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -254,24 +244,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -304,8 +284,8 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -343,29 +323,24 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -399,8 +374,8 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -438,29 +413,24 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -497,8 +467,8 @@
             "label": "請假"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -536,6 +506,11 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
@@ -546,24 +521,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -601,8 +566,8 @@
             "badge": 2
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -640,6 +605,11 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
@@ -650,24 +620,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -726,14 +686,19 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -748,16 +713,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -817,14 +772,20 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -839,17 +800,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -908,14 +858,19 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -930,16 +885,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -999,14 +944,20 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -1021,17 +972,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1090,8 +1030,8 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1129,6 +1069,11 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
@@ -1142,16 +1087,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1211,8 +1146,8 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1250,6 +1185,12 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
@@ -1263,17 +1204,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1332,8 +1262,8 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1371,6 +1301,11 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
@@ -1384,16 +1319,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1453,8 +1378,8 @@
             "label": "排班"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單"
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1492,6 +1417,12 @@
     "flat": false,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
@@ -1505,17 +1436,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1596,8 +1516,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -1721,8 +1641,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -1845,8 +1765,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -1970,8 +1890,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -2094,8 +2014,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -2239,8 +2159,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -2383,8 +2303,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]
@@ -2528,8 +2448,8 @@
             "group": "人員與設定"
           },
           {
-            "href": "/payslip",
-            "label": "我的薪資單",
+            "href": "/me",
+            "label": "我的資料",
             "group": ""
           }
         ]

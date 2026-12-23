@@ -197,18 +197,20 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "attendance_events",
-    desc: "GPS 打卡紀錄（只增不改）。裕民目前多數人不打卡，出勤以 attendance_days 為準。",
+    desc: "GPS 打卡紀錄（只增不改）。2027-01 起全員打卡，之前很少人打；算薪水的出勤一律以 attendance_days 為準。一天到幾個工地就有幾張 clock_in，不一定每張都有對應的 clock_out。",
     defaultOrder: "created_at",
     columns: [
       { name: "id", desc: "uuid" },
       { name: "user_id", desc: "→ profiles.id" },
       { name: "case_id", desc: "在哪個案件打卡 → cases.id" },
+      { name: "place_name", desc: "固定地點（辦公室、倉庫）的名稱，打在案件上的是空的" },
       { name: "event_type", desc: "clock_in 上班／clock_out 下班" },
       { name: "within_geofence", desc: "是否在工地範圍內" },
       { name: "distance_m", desc: "離工地幾公尺" },
-      { name: "source", desc: "來源：web = 手機定位打卡，其他值 = 事後補登" },
+      { name: "source", desc: "來源：manual = 辦公室事後補登，其他值 = 本人用手機打卡" },
       { name: "note", desc: "備註" },
-      { name: "created_at", desc: "打卡時間" },
+      { name: "created_at", desc: "打卡時間（按下去的那一刻）" },
+      { name: "received_at", desc: "系統收到的時間；比 created_at 晚很多 = 沒網路時打的、之後補送" },
     ],
   },
   {

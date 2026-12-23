@@ -93,7 +93,7 @@ export default async function TodayAttendancePage() {
   const eventsQuery = supabase
     .from("attendance_events")
     .select(
-      "id, user_id, case_id, event_type, distance_m, within_geofence, created_at",
+      "id, user_id, case_id, place_name, event_type, distance_m, within_geofence, created_at",
     )
     .gte("created_at", fromIso)
     .lte("created_at", toIso)
@@ -150,13 +150,13 @@ export default async function TodayAttendancePage() {
   const rows: UserRow[] = (profiles ?? []).map((p) => {
     const userEvents = eventsByUser.get(p.id as string) ?? [];
     const inEvents = userEvents.filter((e) => e.event_type === "clock_in");
-    const outEvents = userEvents.filter((e) => e.event_type === "clock_out");
     const anyOutsideGeofence = userEvents.some(
       (e) => e.within_geofence === false,
     );
-    const distinctCases = new Set(
-      userEvents.map((e) => e.case_id as string | null).filter(Boolean),
-    );
+    // 一天跑幾個地方是正常的(每到一處打一張上班卡),有沒有下班看最後一張
+    const last = userEvents[userEvents.length - 1];
+    const sites = new Set(userEvents.map((e) => (e.case_id ?? e.place_name) as string | null).filter(Boolean)).size;
+    const across = sites > 1 ? `，跑了 ${sites} 個地方` : "";
 
     let light: Light = "red";
     let summary = "今日尚未打卡";
@@ -172,15 +172,12 @@ export default async function TodayAttendancePage() {
     } else if (inEvents.length === 0) {
       light = "amber";
       summary = "只有下班，沒上班打卡";
-    } else if (outEvents.length === 0) {
+    } else if (last.event_type === "clock_in") {
       light = "amber";
-      summary = `已上班打卡（${inEvents.length} 次），尚未下班`;
-    } else if (distinctCases.size > 1) {
-      light = "amber";
-      summary = `跨 ${distinctCases.size} 個工地，請確認`;
+      summary = `已上班打卡，還沒打下班${across}`;
     } else {
       light = "green";
-      summary = `已完整打卡（上 ${inEvents.length} / 下 ${outEvents.length}）`;
+      summary = `上下班都打卡了${across}`;
     }
 
     const timeFmt = new Intl.DateTimeFormat("zh-TW", {
@@ -202,7 +199,7 @@ export default async function TodayAttendancePage() {
         time: timeFmt.format(new Date(e.created_at as string)),
         caseLabel: e.case_id
           ? caseLabelById.get(e.case_id as string) ?? "（未知案件）"
-          : null,
+          : (e.place_name as string | null),
         distance: e.distance_m as number | null,
         within: e.within_geofence as boolean | null,
       })),

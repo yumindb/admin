@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
  * 新的設定頁做好之後在這裡加一行;lib/modules.ts 還沒登記的頁不會出現。
  */
 const SETTINGS: LinkItem[] = [
+  { path: "/admin/settings/places", title: "固定打卡地點", desc: "辦公室、倉庫這種不是工地的地方，打卡時可以直接選" },
   { path: "/dashboard/reminders", title: "提醒天數", desc: "日誌、退件、案件幾天沒處理要提醒，進度落後多少算落後" },
   { path: "/payroll/settings", title: "薪資規則", desc: "月薪換算、加班倍率、結算週期" },
   { path: "/payroll/holidays", title: "假日行事曆", desc: "國定假日與補班日" },

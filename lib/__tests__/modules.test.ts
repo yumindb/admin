@@ -75,11 +75,11 @@ describe("功能清單(lib/modules.ts)", () => {
     }
   });
 
-  it("首頁導向跟原本的 app/(app)/page.tsx 一樣", () => {
-    expect(homePathFor("site_supervisor")).toBe("/logs");
+  it("首頁導向:現場人員與工地主任是大圖示首頁(2026-12-23),其他人不變", () => {
+    expect(homePathFor("site_supervisor")).toBe("/home");
     expect(homePathFor("owner")).toBe("/dashboard");
     expect(homePathFor("reviewer")).toBe("/approvals");
-    expect(homePathFor("field_assistant")).toBe("/field-reports");
+    expect(homePathFor("field_assistant")).toBe("/home");
     expect(homePathFor("office_staff")).toBe("/dashboard");
     expect(homePathFor(undefined)).toBe("/cases");
     expect(homePathFor("unknown")).toBe("/cases");
@@ -87,6 +87,7 @@ describe("功能清單(lib/modules.ts)", () => {
 
   it("每個角色的首頁,那個角色自己開得了", () => {
     for (const role of ALL_ROLES) {
+      if (homePathFor(role) === ALL_MODULES_PATH) continue; // 登入的人都開得了
       const page = ALL_PAGES.find((p) => p.path === homePathFor(role))!;
       expect(pageOpensFor(page, role, false), role).toBe(true);
     }
@@ -103,6 +104,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.attendance",
       "mod.field-reports",
       "mod.leaves",
+      "mod.me",
       "mod.messages",
       "mod.my-cases",
       "mod.payslip",
@@ -117,6 +119,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.field-reports",
       "mod.leaves",
       "mod.logs",
+      "mod.me",
       "mod.messages",
       "mod.my-cases",
       "mod.payslip",
@@ -134,6 +137,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.field-reports",
       "mod.leaves",
       "mod.logs",
+      "mod.me",
       "mod.messages",
       "mod.payroll",
       "mod.payroll-attendance",

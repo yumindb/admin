@@ -251,11 +251,11 @@
 
   <div class="rolecards">
     <div class="rolecard">
-      <div class="rc-head" style="background:#4A7C59;"><b>現場人員</b><span>你只要顧好兩件事</span></div>
+      <div class="rc-head" style="background:#4A7C59;"><b>現場人員</b><span>打開就是首頁，先打卡</span></div>
       <ul>
-        <li><span class="n" style="background:#4A7C59;">1</span><span><b>打卡</b>：到工地按底部「打卡」→ 上班；收工按下班。</span></li>
-        <li><span class="n" style="background:#4A7C59;">2</span><span><b>拍照回報</b>：按底部「回報」→ 右下角「新回報」→ 拍照、寫一句話 → 送出。</span></li>
-        <li><span class="n" style="background:#4A7C59;">3</span><span><b>請假</b>：按底部「請假」→ 新請假，系統自動往上送。</span></li>
+        <li><span class="n" style="background:#4A7C59;">1</span><span><b>打卡</b>：首頁最大的那一格 → 上班打卡；收工按下班打卡。</span></li>
+        <li><span class="n" style="background:#4A7C59;">2</span><span><b>回報</b>：按下班打卡就會問今天做了什麼，拍一張照片或寫一句話 → 送出。平常要回報，按首頁的「回報」。</span></li>
+        <li><span class="n" style="background:#4A7C59;">3</span><span><b>請假</b>：首頁下方「請假」→ 新請假，系統自動往上送。</span></li>
       </ul>
       <a class="rc-more" href="videos/field-basics.mp4" target="_blank" rel="noopener">▶ 影片：打卡與拍照回報（3 分鐘）</a>
       <a class="rc-more" href="videos/field-leave.mp4" target="_blank" rel="noopener">▶ 影片：用手機請假（1 分半）</a>
@@ -267,9 +267,9 @@
       <div class="rc-head" style="background:#2E5578;"><b>工地主任</b><span>每天五分鐘填一份日誌</span></div>
       <ul>
         <li><span class="n" style="background:#2E5578;">1</span><span><b>填日誌</b>：勾工項、按數量、簽名、送出。</span></li>
-        <li><span class="n" style="background:#2E5578;">2</span><span><b>打卡</b>：到工地按底部「打卡」。</span></li>
+        <li><span class="n" style="background:#2E5578;">2</span><span><b>打卡</b>：首頁最大的那一格。</span></li>
         <li><span class="n" style="background:#2E5578;">3</span><span><b>臨時追加</b>：填日誌時按「新增臨時項」記一筆。</span></li>
-        <li><span class="n" style="background:#2E5578;">4</span><span><b>簽假單</b>：「請假」有紅色數字時點進去核准。</span></li>
+        <li><span class="n" style="background:#2E5578;">4</span><span><b>簽假單</b>：首頁下方的「請假」有紅色數字時，點進去核准。</span></li>
       </ul>
       <a class="rc-more" href="videos/supervisor-log.mp4" target="_blank" rel="noopener">▶ 影片：施工日誌從填到送（2 分半）</a>
       <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
@@ -403,6 +403,7 @@
         <li><a href="#c-leave">請假</a></li>
         <li><a href="#c-leave-proxy">主任請假時代送日誌</a></li>
         <li><a href="#f-mycases">我的案場</a></li>
+        <li><a href="#f-me">我的資料（打卡紀錄、薪資單）</a></li>
       </ul>
     </div>
     <div class="map-col">
@@ -444,7 +445,7 @@
 
   <h3>我想要……（常用捷徑）</h3>
   <div class="quick">
-    <a href="#f-clock"><b>我要打卡</b> → 底部「打卡」</a>
+    <a href="#f-clock"><b>我要打卡</b> → 首頁第一格</a>
     <a href="#t-forgot"><b>我忘記打卡了</b> → 請辦公室補登</a>
     <a href="#f-report"><b>我要回報現場狀況</b> → 拍照送出</a>
     <a href="#s-log"><b>我要填今天的日誌</b> → 9 個步驟</a>
@@ -466,10 +467,11 @@
 
   <h3 id="f-clock"><span class="role-dot" style="background:#4A7C59;"></span>GPS 打卡<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
-    <li>到工地後，打開系統，按底部的「<b>打卡</b>」。</li>
+    <li>到工地後，打開系統，按首頁第一格「<b>打卡</b>」。<span class="then">那一格會直接寫你今天的狀態，例：還沒打卡、08:02 已上班。</span></li>
     <li>第一次會問「允許使用位置嗎？」→ 按<b>允許</b>。<span class="then">只問這一次，之後不會再吵你。</span></li>
-    <li>系統會自動推薦離你最近的案件，確認沒錯 → 按大大的「<b>上班打卡</b>」。<span class="then">畫面會顯示你離工地幾公尺。</span></li>
-    <li>收工離開前，同一頁按「<b>下班打卡</b>」。</li>
+    <li>系統會自動選你人在的工地，確認沒錯 → 按大大的「<b>上班打卡</b>」。</li>
+    <li>今天還要去別的地方？到了再打開，選新的工地 → 按「<b>到下一個工地</b>」。<span class="then">不用先打下班，前一個工地就算到這個時間。</span></li>
+    <li>收工按「<b>下班打卡</b>」，寫一句話或拍一張照片 → 「<b>送出回報並下班</b>」。<span class="then">沒空寫就按「這次先不回報，直接下班」。下班時間都是你按下去的那一刻。</span></li>
   </ol>
   <figure class="ui">
     <svg width="210" height="340" viewBox="0 0 210 340" role="img" aria-label="打卡畫面示意">
@@ -481,19 +483,18 @@
       <circle cx="105" cy="126" r="44" fill="none" stroke="#8B532F" stroke-width="1.6" stroke-dasharray="4 4"/>
       <path d="M105 111 a11 11 0 0 1 11 11 c0 9 -11 19 -11 19 s-11 -10 -11 -19 a11 11 0 0 1 11 -11 z" fill="#002B4E"/>
       <circle cx="105" cy="121" r="4.5" fill="#F8F7F5"/>
-      <text x="105" y="190" text-anchor="middle" font-size="11" fill="#26313D" font-family="sans-serif">距離工地 46 公尺・範圍內</text>
-      <rect x="36" y="206" width="138" height="34" rx="6" fill="#002B4E"/>
-      <text x="105" y="228" text-anchor="middle" font-size="13" fill="#fff" font-family="sans-serif">上班打卡</text>
-      <rect x="36" y="248" width="138" height="26" rx="6" fill="#fff" stroke="#DCE1E7"/>
-      <text x="105" y="265" text-anchor="middle" font-size="11" fill="#26313D" font-family="sans-serif">下班打卡</text>
+      <text x="105" y="190" text-anchor="middle" font-size="12" fill="#26313D" font-family="sans-serif">還沒打卡</text>
+      <rect x="30" y="208" width="150" height="54" rx="8" fill="#002B4E"/>
+      <text x="105" y="241" text-anchor="middle" font-size="17" fill="#fff" font-family="sans-serif">上班打卡</text>
       <line x1="18" y1="286" x2="192" y2="286" stroke="#DCE1E7"/>
-      <text x="105" y="302" text-anchor="middle" font-size="9.5" fill="#5A6675" font-family="sans-serif">打卡　日誌　回報　請假</text>
+      <text x="105" y="302" text-anchor="middle" font-size="9.5" fill="#5A6675" font-family="sans-serif">首頁　打卡　回報　案場</text>
     </svg>
-    <figcaption>畫面長這樣：一顆大大的「上班打卡」，上面顯示你離工地幾公尺。</figcaption>
+    <figcaption>只有一顆大按鈕，會照你現在的狀態變：上班打卡 → 下班打卡／到下一個工地。</figcaption>
   </figure>
-  <div class="tip"><b>小撇步：</b><span>人在公司或路上也可以打卡 — 案件選「無案件」，寫一句備註就好。</span></div>
+  <div class="tip"><b>小撇步：</b><span>人在公司或倉庫，工地那一格可以直接選辦公室、倉庫。清單上沒有的地方，選「不在任何工地」，寫一句在哪裡就好。</span></div>
+  <div class="tip"><b>小撇步：</b><span>昨天忘了打下班？今天照常打上班就好，再跟辦公室說昨天幾點下班，由辦公室補登。</span></div>
   <div class="tip"><b>小撇步：</b><span>站得離工地遠一點也打得進去，只是會標「超出範圍」的黃色字，方便日後對照，不影響打卡。</span></div>
-  <div class="warn"><b>注意：</b><span>山區訊號差送不出去？<b>不用重打</b>。系統會自動把這筆存在你手機裡排隊，等你回到有訊號的地方、再打開這個網頁，它會自己送出（畫面會顯示「待送 N 筆」）。</span></div>
+  <div class="warn"><b>注意：</b><span>山區訊號差送不出去？<b>不用重打</b>。系統會自動把這筆存在你手機裡排隊，等你回到有訊號的地方、再打開這個網頁，它會自己送出。<b>時間照你按下去的那一刻算</b>，辦公室那邊會標「離線補送」。超過 7 天才送的不收，要請辦公室補登。</span></div>
 
   <h3 id="f-report"><span class="role-dot" style="background:#4A7C59;"></span>現場回報（拍照回報狀況）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>看到任何值得記錄的事 — 材料到了、做到哪了、漏水裂縫、業主交代 — 拍照傳上來，主任和核定人馬上看得到。</p>
@@ -533,6 +534,9 @@
 
   <h3 id="f-mycases"><span class="role-dot" style="background:#4A7C59;"></span>我的案場<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>底部「<b>案場</b>」列出你最近打卡、回報過的工地，依最近接觸排序。每個案場旁邊就有「打卡」「新增回報」的捷徑按鈕，還有「地圖」可以導航。</p>
+
+  <h3 id="f-me"><span class="role-dot" style="background:#4A7C59;"></span>我的資料<button class="speak" type="button">🔈 朗讀</button></h3>
+  <p>首頁的「<b>我的資料</b>」放你自己的東西：這個月每天幾點上下班、薪資單、請假。只有你自己看得到。</p>
 </section>
 
 <!-- ================= 第 4 章 工地主任 ================= -->
@@ -589,7 +593,7 @@
       <text x="145" y="236" text-anchor="middle" font-size="9" fill="#5A6675" font-family="sans-serif">手寫簽名</text>
       <rect x="28" y="250" width="154" height="28" rx="6" fill="#002B4E"/>
       <text x="105" y="269" text-anchor="middle" font-size="12" fill="#fff" font-family="sans-serif">簽名並送出</text>
-      <text x="105" y="300" text-anchor="middle" font-size="9.5" fill="#5A6675" font-family="sans-serif">打卡　日誌　回報　請假</text>
+      <text x="105" y="300" text-anchor="middle" font-size="9.5" fill="#5A6675" font-family="sans-serif">首頁　打卡　日誌　回報</text>
     </svg>
     <figcaption>勾工項、按 ＋ − 填數量、簽名，就送出了。打勾的工項才會算進去。</figcaption>
   </figure>
@@ -615,7 +619,7 @@
   <div class="tip"><b>小撇步：</b><span>日誌<b>通過</b>但核定人或辦公室有交代一句話時，右上角的<b>鈴鐺</b>會亮紅點（不是退回，日誌照常往前走）。點鈴鐺就看得到那句話，也能直接跳到那份日誌。<a href="#c-messages">看「消息」怎麼用 →</a></span></div>
 
   <h3><span class="role-dot" style="background:#2E5578;"></span>幫別人簽核（假單）<button class="speak" type="button">🔈 朗讀</button></h3>
-  <p>現場人員送的<b>假單</b>第一關是你：「請假」有紅色數字時（手機在底部；電腦在上方「人事」裡），點進去看內容 → 核准或退回。你自己請假則送給辦公室和核定人簽。</p>
+  <p>現場人員送的<b>假單</b>第一關是你：「請假」有紅色數字時（手機在首頁下方；電腦在上方「人事」裡），點進去看內容 → 核准或退回。你自己請假則送給辦公室和核定人簽。</p>
 </section>
 
 <!-- ================= 第 5 章 辦公室助理 ================= -->
@@ -801,7 +805,7 @@
 
   <h3 id="c-leave"><span class="role-dot"></span>請假<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
-    <li>「<b>請假</b>」（電腦在上方「人事」裡；手機在底部，沒有的話按「全部」）→ 按「<b>新請假</b>」。</li>
+    <li>「<b>請假</b>」（電腦在上方「人事」裡；手機在首頁下方，或按底部「全部」）→ 按「<b>新請假</b>」。</li>
     <li>選假別（病假／事假／特休…）、起訖時間、寫事由 → 送出。</li>
     <li>假單會<b>自動一層層往上簽</b>：現場人員 → 主任 → 辦公室 → 核定人；主任的假 → 辦公室 → 核定人。<span class="then">走到哪一關、准了沒，在「我的請假」隨時看得到；還沒簽完的可以自己取消。</span></li>
   </ol>
@@ -832,7 +836,7 @@
   <p><b>工地主任</b>請假時，可以指定一位<b>現場人員</b>當代理人。請假那幾天，工地的施工日誌由代理人寫、簽名送出，一樣走辦公室審核 → 核定。</p>
   <ol class="bigsteps">
     <li>主任填新請假時，最下面「<b>代理人（選填）</b>」選一位現場人員 → 送出。<span class="then">送出就生效，不用等假單核准。</span></li>
-    <li>代理人會收到消息；請假那幾天，他的「打卡」「回報」頁最上面會出現「<b>寫施工日誌</b>」按鈕（手機底部也多一個「日誌」）。</li>
+    <li>代理人會收到消息；請假那幾天，他的首頁、「打卡」「回報」頁最上面會出現「<b>寫施工日誌</b>」按鈕（手機底部也多一個「日誌」）。</li>
     <li>代理人照平常方式填日誌、簽名送出。日期只能選請假那幾天；請假結束後 3 天內還能補寫。</li>
   </ol>
   <div class="tip"><b>要換人或取消：</b><span>主任本人（或辦公室、核定人）打開那張假單，在「代理人」區塊改掉按儲存就好，新舊代理人都會收到消息。假單被取消或退回，代理也自動結束。</span></div>
@@ -926,7 +930,7 @@
   <details id="t-gps"><summary>GPS 一直定位不到</summary><div class="a">
     ① 確認手機的「定位服務」有開（iPhone：設定 → 隱私權 → 定位服務；Android：下拉快捷開關）。<br>
     ② 確認有允許<b>瀏覽器</b>使用定位（iPhone：設定 → Safari → 位置；或網址列左邊的鎖頭 → 網站設定）。<br>
-    ③ 走到開闊處按「重新定位」。<br>
+    ③ 走到開闊處按「重新定位」。在室內、地下室抓不到位置也可以打，會標「沒有定位」。<br>
     ④ 還是不行 → 照常工作，請辦公室<b>補登打卡</b>（見下一條）。
   </div></details>
   <details id="t-forgot"><summary>忘記打卡／手機沒電，怎麼補？</summary><div class="a">

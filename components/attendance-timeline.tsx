@@ -1,5 +1,6 @@
 import { formatDistance, googleMapsLink } from "@/lib/geo";
 import { taipeiDate } from "@/lib/leave-proxy";
+import { isLateSync } from "@/lib/attendance/punch";
 
 const DATE_FMT = new Intl.DateTimeFormat("zh-TW", {
   month: "2-digit",
@@ -27,6 +28,8 @@ export type TimelineEvent = {
   within_geofence: boolean | null;
   /** 'manual' = 辦公室補登;顯示「補登」標籤與現場打卡區隔 */
   source?: string | null;
+  /** 伺服器收到的時間;比打卡時間晚很多 = 離線補送 */
+  received_at?: string | null;
   note: string | null;
   created_at: string;
 };
@@ -116,7 +119,12 @@ export function AttendanceTimeline({
                         )}
                       </span>
                     ) : (
-                      <span>未設座標</span>
+                      <span>{e.lat === null ? "沒有定位" : "未設座標"}</span>
+                    )}
+                    {isLateSync({ created_at: e.created_at, received_at: e.received_at, source: e.source }) && (
+                      <span className="rounded bg-background px-1.5 py-0.5 text-accent">
+                        離線補送，{DATE_FMT.format(new Date(e.received_at!))} {TIME_FMT.format(new Date(e.received_at!))} 收到
+                      </span>
                     )}
                     {e.accuracy_m !== null && (
                       <span>· 精度 ±{Math.round(e.accuracy_m)} m</span>

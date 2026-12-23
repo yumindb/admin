@@ -25,7 +25,7 @@ import { feedbackEnabled } from "@/lib/monitor/feedback";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
-import { ALL_MODULES_PATH, ALL_MODULES_TITLE } from "@/lib/modules";
+import { ALL_MODULES_PATH, ALL_MODULES_TITLE, HOME_TITLE, usesTileHome } from "@/lib/modules";
 import { buildNav } from "@/lib/nav";
 import { SIDE_MENU_COOKIE } from "@/lib/nav-locate";
 import { getPerms } from "@/lib/perms/server";
@@ -148,7 +148,7 @@ export default async function AppLayout({
 
           <div className="flex shrink-0 items-center gap-3 text-sm lg:gap-4">
             {/* 全部功能 — 電腦 / 平板的入口(手機在底部最後一格「全部」) */}
-            <AllModulesButton href={ALL_MODULES_PATH} label={ALL_MODULES_TITLE} />
+            <AllModulesButton href={ALL_MODULES_PATH} label={usesTileHome(actor.role) ? HOME_TITLE : ALL_MODULES_TITLE} />
             {/* 消息 — 簽核意見 / 退回原因的站內通道(不需綁 LINE)。
                 全角色、手機桌機都放這顆:業主 2026-08「底下的人不會跳通知出來」
                 的解法就是這個紅點。有未讀時鈴鐺會閃。 */}

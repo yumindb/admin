@@ -2,6 +2,7 @@ import type { BottomTab, IconName } from "@/components/bottom-tab-nav";
 import type { NavPage, NavZone } from "@/lib/nav-locate";
 import {
   ALL_MODULES_PATH,
+  HOME_TITLE,
   MODULES,
   modPerm,
   pageByPath,
@@ -141,8 +142,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/staff", group: "人員與設定" },
     { path: "/payroll/settings", label: "薪資規則", group: "人員與設定" },
     { path: "/payroll/holidays", group: "人員與設定" },
-    // 員工自己的(D4);會計那一頁「薪資單」看的是全部人
-    { path: "/payslip", group: "" },
+    // 員工自己的:打卡紀錄、薪資單、請假(2026-12-23;原本這一格是「我的薪資單」)
+    { path: "/me", group: "" },
   ],
   // 財務系統第 1 步:Phil 的財務系統原樣接進來,整套在一頁裡(裡面有它自己的分頁)
   finance: [{ path: "/finance" }],
@@ -162,14 +163,16 @@ type MobileSlot = Slot & { label: string; icon: IconName };
 
 /**
  * 手機底部:每個角色每天用的 4 格(最後再接一格「全部」)。
- * 現場人員的「日誌」只有請假代理期間才出現,那段時間是 5 格＋全部。
+ * 現場人員、工地主任(2026-12-23):第一格是「首頁」(/home,其他功能都收在那一頁),所以不再接「全部」。
+ * 現場人員的「日誌」只有請假代理期間才出現,那段時間多一格。
  */
 export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
   site_supervisor: [
+    // 請假收進首頁,待簽的數字跟著掛在首頁
+    { path: ALL_MODULES_PATH, label: HOME_TITLE, icon: "home", badge: "leaves" },
     { path: "/attendance", label: "打卡", icon: "clock" },
     { path: "/logs", label: "日誌", icon: "file" },
     { path: "/field-reports", label: "回報", icon: "camera" },
-    { path: "/leaves", label: "請假", icon: "check", badge: "leaves" },
   ],
   reviewer: [
     { path: "/approvals", label: "加簽", icon: "check" },
@@ -186,11 +189,11 @@ export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
     { path: "/logs", label: "日誌", icon: "file" },
   ],
   field_assistant: [
+    { path: ALL_MODULES_PATH, label: HOME_TITLE, icon: "home" },
     { path: "/attendance", label: "打卡", icon: "clock" },
     { path: "/logs", label: "日誌", icon: "file", via: "leave-proxy" },
+    { path: "/field-reports", label: "回報", icon: "camera" },
     { path: "/my-cases", label: "案場", icon: "folder" },
-    { path: "/field-reports", label: "回報", icon: "list" },
-    { path: "/leaves", label: "請假", icon: "clock" },
   ],
   office_staff: [
     { path: "/dashboard", label: "首頁", icon: "home" },
@@ -204,6 +207,7 @@ export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
 export const MOBILE_ALL_LABEL = "全部";
 
 function slotVisible(slot: Slot, input: NavInput): boolean {
+  if (slot.path === ALL_MODULES_PATH) return true; // 功能的目錄,不看權限
   const page = pageByPath(slot.path);
   if (!page) return false;
   if (slot.via === "leave-proxy") {
@@ -272,7 +276,7 @@ export function buildNav(input: NavInput): NavResult {
   const mobile = role ? (MOBILE_TABS as Record<string, readonly MobileSlot[] | undefined>)[role] : undefined;
   for (const slot of mobile ?? []) {
     if (!slotVisible(slot, input)) continue;
-    // 打卡關掉時不佔手機底部那一格;班表從「全部」進去
+    // 打卡關掉時不佔手機底部那一格;班表從「首頁」進去
     if (punchOff && slot.path === "/attendance") continue;
     const tab: BottomTab = { href: slot.path, label: slot.label, icon: slot.icon };
     const badge = badgeOf(slot, input);
@@ -280,7 +284,7 @@ export function buildNav(input: NavInput): NavResult {
     mobileTabs.push(tab);
   }
   // 「全部」:認得的角色都有,不看權限(它是功能的目錄,不是一個功能)
-  if (mobile) mobileTabs.push({ href: ALL_MODULES_PATH, label: MOBILE_ALL_LABEL, icon: "grid" });
+  if (mobile && !mobile.some((s) => s.path === ALL_MODULES_PATH)) mobileTabs.push({ href: ALL_MODULES_PATH, label: MOBILE_ALL_LABEL, icon: "grid" });
 
   return { zones, flat: total <= FLAT_MAX, mobileTabs };
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildEvidence,
   buildSiteOptions,
+  findMismatches,
+  prefillDraft,
   rollHeadcountAt,
   formatDays,
   indexAttendance,
@@ -151,5 +153,66 @@ describe("點名列的案場選單", () => {
   it("沒有線索時就是案件清單", () => {
     const cases = [s("A", "1"), s("B", "2")];
     expect(buildSiteOptions({ evidence: [], last: [], todayLogs: [], cases, used: [] })).toEqual({ likely: [], others: cases });
+  });
+});
+
+describe("出勤登記先帶好", () => {
+  it("固定地點(沒有案件)也是線索,同名的併在一起", () => {
+    const ev = buildEvidence(
+      [
+        { user_id: "u1", case_id: null, place: "倉庫", date: "2027-01-04", kind: "clock" },
+        { user_id: "u1", case_id: null, place: "倉庫", date: "2027-01-04", kind: "clock" },
+        { user_id: "u1", case_id: "c1", date: "2027-01-04", kind: "crew" },
+      ],
+      () => "許公館",
+    );
+    expect(ev["u1|2027-01-04"]).toEqual([
+      { label: "倉庫", kinds: ["clock"] },
+      { case_id: "c1", label: "許公館", kinds: ["crew"] },
+    ]);
+    expect(prefillDraft(ev["u1|2027-01-04"], undefined)?.sites).toEqual([
+      { label: "倉庫" },
+      { case_id: "c1", label: "許公館" },
+    ]);
+  });
+
+  it("沒有線索 = 不帶,留給會計點;只打上班卡、沒選地點的算有來、案場留空", () => {
+    expect(prefillDraft(undefined, undefined)).toBeNull();
+    expect(prefillDraft([], undefined)).toBeNull();
+    const clock = { in: "08:00", otHours: null };
+    expect(prefillDraft(undefined, clock)).toMatchObject({ days: 1, otHours: 0, sites: [], note: "" });
+  });
+});
+
+describe("打卡跟上工名單對不起來", () => {
+  const crews = [{ date: "2027-01-04", case_id: "c1", label: "許公館", author: "sup", crew: ["a", "b", "noacct"] }];
+  const accounts = new Set(["a", "b", "c", "sup"]);
+
+  it("名單有、沒打卡;打了卡、不在名單;寫日誌的主任與沒有帳號的人不標", () => {
+    const out = findMismatches({
+      crews,
+      accounts,
+      punches: [
+        { user_id: "a", case_id: "c1", date: "2027-01-04" },
+        { user_id: "b", case_id: "c2", date: "2027-01-04" },
+        { user_id: "c", case_id: "c1", date: "2027-01-04" },
+        { user_id: "sup", case_id: "c1", date: "2027-01-04" },
+      ],
+    });
+    expect(out).toEqual({
+      "b|2027-01-04": ["在「許公館」的上工名單，沒有在那裡打卡"],
+      "c|2027-01-04": ["在「許公館」打卡，不在上工名單"],
+    });
+  });
+
+  it("那天沒有人打卡、或工地沒有名單 → 沒得比,不標", () => {
+    expect(findMismatches({ crews, accounts, punches: [] })).toEqual({});
+    expect(
+      findMismatches({
+        crews: [{ ...crews[0], crew: [] }],
+        accounts,
+        punches: [{ user_id: "c", case_id: "c1", date: "2027-01-04" }],
+      }),
+    ).toEqual({});
   });
 });

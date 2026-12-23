@@ -134,7 +134,7 @@ export default async function CaseDetailPage({
     // migration-2.21:打卡事件 — 近 14 天此案件全部出勤
     supabase
       .from("attendance_events")
-      .select("id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, note, created_at, user_id")
+      .select("id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, received_at, note, created_at, user_id")
       .eq("case_id", id)
       .gte("created_at", since14d)
       .order("created_at", { ascending: false })

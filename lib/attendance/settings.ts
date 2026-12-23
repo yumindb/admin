@@ -2,6 +2,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { readSetting } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
+import { PLACES_SETTING_KEY, parsePlaces, type PunchPlace } from "./places";
 
 /**
  * 打卡功能的開關(app_settings 的 `attendance.punch`)。
@@ -27,4 +28,9 @@ export function parsePunchEnabled(raw: unknown): boolean {
 /** 同一個 request 只查一次(layout、頁面、server action 共用) */
 export const loadPunchEnabled = cache(async (): Promise<boolean> => {
   return parsePunchEnabled(await readSetting(await createClient(), PUNCH_SETTING_KEY));
+});
+
+/** 固定打卡地點(辦公室、倉庫);沒設 = 空的 */
+export const loadPunchPlaces = cache(async (): Promise<PunchPlace[]> => {
+  return parsePlaces(await readSetting(await createClient(), PLACES_SETTING_KEY));
 });

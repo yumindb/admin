@@ -5,6 +5,7 @@
  * 單一 sheet:時間倒序的事件列表 + 距離 + 是否在範圍。
  */
 import * as XLSX from "xlsx";
+import { isLateSync } from "@/lib/attendance/punch";
 
 export type AttendanceReportRow = {
   created_at: string;       // ISO
@@ -20,6 +21,8 @@ export type AttendanceReportRow = {
   within_geofence: boolean | null;
   /** 'manual' = 辦公室補登 */
   source?: string | null;
+  /** 伺服器收到的時間 */
+  received_at?: string | null;
   note: string | null;
 };
 
@@ -55,6 +58,7 @@ export function buildAttendanceReportXlsx(input: {
     "案件",
     "上/下班",
     "來源",
+    "系統收到時間",
     "緯度",
     "經度",
     "精度（m）",
@@ -64,6 +68,7 @@ export function buildAttendanceReportXlsx(input: {
   ]);
 
   for (const r of rows) {
+    const late = isLateSync({ created_at: r.created_at, received_at: r.received_at, source: r.source });
     const d = new Date(r.created_at);
     data.push([
       TPE_DATE.format(d),
@@ -72,7 +77,11 @@ export function buildAttendanceReportXlsx(input: {
       r.user_role,
       r.case_label,
       r.event_type === "clock_in" ? "上班" : "下班",
-      r.source === "manual" ? "補登" : "現場",
+      r.source === "manual" ? "補登" : late ? "離線補送" : "現場",
+      // 只有補登與補送的才填,其他跟打卡時間一樣
+      r.received_at && (late || r.source === "manual")
+        ? `${TPE_DATE.format(new Date(r.received_at))} ${TPE_TIME.format(new Date(r.received_at))}`
+        : "",
       r.lat ?? "",
       r.lng ?? "",
       r.accuracy_m ?? "",
@@ -85,7 +94,7 @@ export function buildAttendanceReportXlsx(input: {
   const ws = XLSX.utils.aoa_to_sheet(data);
   ws["!cols"] = [
     { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 10 }, { wch: 32 },
-    { wch: 8 }, { wch: 7 }, { wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 10 }, { wch: 8 }, { wch: 30 },
+    { wch: 8 }, { wch: 9 }, { wch: 18 }, { wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 10 }, { wch: 8 }, { wch: 30 },
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "出勤紀錄");

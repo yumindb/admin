@@ -17,13 +17,12 @@ import { toast } from "sonner";
 import { OfflineOthersNote } from "@/components/offline-others-note";
 import {
   claimPendingReports,
-  flushPendingReports,
   listPendingReports,
   removeReport,
   MAX_REPORT_ATTEMPTS,
   type PendingReport,
 } from "@/lib/offline-report-queue";
-import { createFieldReportAction } from "./actions";
+import { flushReports } from "./send-report";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function PendingReportsCard({ accountId }: { accountId: string }) {
@@ -54,22 +53,7 @@ export function PendingReportsCard({ accountId }: { accountId: string }) {
     flushingRef.current = true;
     setFlushing(true);
     try {
-      const { sent } = await flushPendingReports(accountId, (item) =>
-        createFieldReportAction({
-          accountId,
-          caseId: item.case_id,
-          note: item.note,
-          photos: item.photos,
-          submitLocation:
-            item.submit_lat !== null && item.submit_lng !== null
-              ? {
-                  lat: item.submit_lat,
-                  lng: item.submit_lng,
-                  accuracy_m: item.submit_accuracy_m,
-                }
-              : null,
-        }),
-      );
+      const { sent } = await flushReports(accountId);
       await refresh();
       if (sent > 0) {
         toast.success(`已補送 ${sent} 筆離線回報`);

@@ -27,6 +27,10 @@ type Props = {
   defaultLat?: number | null;
   defaultLng?: number | null;
   defaultRadius?: number;
+  /** 不是案件的地點(固定打卡地點)換一套說法 */
+  title?: string;
+  hint?: string;
+  addressLabel?: string;
 };
 
 const DEFAULT_RADIUS = 200;
@@ -41,6 +45,9 @@ export function CaseLocationPicker({
   defaultLat = null,
   defaultLng = null,
   defaultRadius = DEFAULT_RADIUS,
+  title = "工地座標（選填）",
+  hint = "用地址查、貼 Google Maps 連結、或直接在地圖上點，選一種就好。設好之後，人在工地附近回報或打卡，系統會自動選好這個案件。",
+  addressLabel = "施工地點",
 }: Props) {
   const initial: LatLng | null =
     defaultLat !== null && defaultLng !== null
@@ -104,7 +111,7 @@ export function CaseLocationPicker({
     const input = document.querySelector<HTMLInputElement>('input[name="location"]');
     const address = input?.value?.trim() ?? "";
     if (!address) {
-      setGeoError("請先填「施工地點」欄位的地址");
+      setGeoError(`請先填「${addressLabel}」欄位的地址`);
       setGeoResults(null);
       return;
     }
@@ -129,7 +136,7 @@ export function CaseLocationPicker({
     } finally {
       setGeocoding(false);
     }
-  }, []);
+  }, [addressLabel]);
 
   const pickGeoResult = useCallback((r: GeocodeResult) => {
     setPoint({ lat: r.lat, lng: r.lng });
@@ -142,7 +149,7 @@ export function CaseLocationPicker({
     <div className="space-y-3 rounded-md border border-border bg-surface p-4">
       <div className="flex items-baseline justify-between">
         <label className="text-sm font-medium text-primary">
-          工地座標（選填）
+          {title}
         </label>
         {point && (
           <button
@@ -156,7 +163,7 @@ export function CaseLocationPicker({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        用地址查、貼 Google Maps 連結、或直接在地圖上點，選一種就好。設好之後，人在工地附近回報或打卡，系統會自動選好這個案件。
+        {hint}
       </p>
 
       {/* 從地址查詢（Nominatim） */}
@@ -170,7 +177,7 @@ export function CaseLocationPicker({
           {geocoding ? "查詢中…" : "📍 從地址查座標"}
         </button>
         <span className="text-xs text-muted-foreground">
-          會用「施工地點」的內容查
+          會用「{addressLabel}」的內容查
         </span>
       </div>
       {geoError && (
@@ -231,7 +238,7 @@ export function CaseLocationPicker({
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="text-xs font-medium text-foreground">
-            工地範圍半徑
+            範圍半徑
           </label>
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {radius} m

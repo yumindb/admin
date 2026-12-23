@@ -181,7 +181,7 @@ export function formatDays(n: number): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* 跟施工日誌 / 現場回報 / 打卡的整合:只「提示」,不自動記                    */
+/* 跟施工日誌 / 現場回報 / 打卡的整合:先帶好,會計按儲存才算數               */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -190,7 +190,8 @@ export function formatDays(n: number): string {
  *   report 送出現場回報的人 → 那天在那個案件
  *   clock  GPS 上班打卡 → 那天在那個案件
  *   crew   施工日誌「今日上工」名單上的人(2026-12)→ 那天在那個案件
- * 點名頁把它變成一顆「＋ 許公館（日誌）」的按鈕,會計按了才算數 — 出勤是算薪水的依據,不替她決定。
+ * 點名頁照這些線索先帶好(prefillDraft),標「帶入，還沒存」;會計看過按儲存才寫進資料庫 —
+ * 出勤是算薪水的依據,不替她決定。打在固定地點(辦公室、倉庫)的沒有 case_id。
  */
 export type EvidenceKind = "log" | "report" | "clock" | "crew";
 
@@ -202,7 +203,7 @@ export const EVIDENCE_LABEL: Record<EvidenceKind, string> = {
 };
 
 export type Evidence = {
-  case_id: string;
+  case_id?: string;
   label: string;
   kinds: EvidenceKind[];
   /** 這個工地的上工名單標了半天(主任說的算;打卡、回報只代表有到) */
@@ -212,6 +213,8 @@ export type Evidence = {
 export type EvidenceSource = {
   user_id: string | null;
   case_id: string | null;
+  /** 不是案件的固定地點 */
+  place?: string | null;
   date: string;
   kind: EvidenceKind;
   /** 只有 crew 會帶:名單上標了半天 */
@@ -234,12 +237,12 @@ export function buildEvidence(
 ): Record<string, Evidence[]> {
   const out: Record<string, Evidence[]> = {};
   for (const s of sources) {
-    if (!s.user_id || !s.case_id) continue;
-    const label = caseLabel(s.case_id);
+    if (!s.user_id) continue;
+    const label = s.case_id ? caseLabel(s.case_id) : s.place;
     if (!label) continue;
     const k = `${s.user_id}|${s.date}`;
     const list = (out[k] ??= []);
-    const hit = list.find((e) => e.case_id === s.case_id);
+    const hit = list.find((e) => (s.case_id ? e.case_id === s.case_id : !e.case_id && e.label === label));
     // 同一個工地有兩份名單、一份全天一份半天 → 算全天
     const half = s.kind === "crew" ? s.half === true : undefined;
     if (hit) {
@@ -250,7 +253,7 @@ export function buildEvidence(
       }
       if (!hit.kinds.includes(s.kind)) hit.kinds.push(s.kind);
     } else {
-      list.push({ case_id: s.case_id, label, kinds: [s.kind], ...(half ? { half } : {}) });
+      list.push({ ...(s.case_id ? { case_id: s.case_id } : {}), label, kinds: [s.kind], ...(half ? { half } : {}) });
     }
   }
   return out;
@@ -334,6 +337,90 @@ export function summarizeClocks(events: readonly ClockEventLite[], rules: ClockR
       out: v.out?.hm,
       otHours: v.in && v.out && v.out.ms > v.in.ms ? suggestOtHours(v.in.ms, v.out.ms, rules) : null,
     };
+  }
+  return out;
+}
+
+/**
+ * 還沒點名的人,照線索先帶好的樣子;沒有線索 = null(留給會計自己點)。
+ * 上工名單標半天就半天;上下班卡都有才算加班,只有一張卡不猜。
+ * 打了上班卡但沒選地點(在路上)的人也算有來,案場留空。
+ */
+export function prefillDraft(evidence: readonly Evidence[] | undefined, clock: ClockDay | undefined): DayDraft | null {
+  const ev = evidence ?? [];
+  if (ev.length === 0 && !clock?.in) return null;
+  return {
+    days: ev.length > 0 ? evidenceDays(ev) : 1,
+    otHours: clock?.otHours ?? 0,
+    sites: ev.slice(0, MAX_SITES).map((e) => ({ ...(e.case_id ? { case_id: e.case_id } : {}), label: e.label })),
+    note: "",
+  };
+}
+
+/** 一個人一天最多記幾個地方(跟存檔時的檢查一致) */
+export const MAX_SITES = 8;
+
+export type CrewList = {
+  date: string;
+  case_id: string;
+  label: string;
+  /** 寫這份日誌的人(主任或代理人):自己不在名單上是正常的 */
+  author: string | null;
+  crew: readonly string[];
+};
+
+/**
+ * 打卡跟主任的上工名單對不起來的人:「人|日期」→ 說明。
+ *
+ * 只比「那天有人打卡、那個工地也有上工名單」的情況 — 還沒開始打卡的日子、主任沒填名單的工地沒得比,
+ * 全部標出來等於沒標。沒有登入帳號的人不能打卡,不標。
+ */
+export function findMismatches(input: {
+  crews: readonly CrewList[];
+  punches: readonly { user_id: string | null; case_id: string | null; date: string }[];
+  /** 有登入帳號(能打卡)的人 */
+  accounts: ReadonlySet<string>;
+}): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  const add = (user: string, date: string, text: string) => {
+    const list = (out[`${user}|${date}`] ??= []);
+    if (!list.includes(text)) list.push(text);
+  };
+
+  const punchDates = new Set<string>();
+  const punched = new Map<string, Set<string>>(); // 人|日期 → 打過卡的案件
+  for (const p of input.punches) {
+    if (!p.user_id) continue;
+    punchDates.add(p.date);
+    const k = `${p.user_id}|${p.date}`;
+    const set = punched.get(k) ?? new Set<string>();
+    if (p.case_id) set.add(p.case_id);
+    punched.set(k, set);
+  }
+
+  // 同一天同一個工地可能有兩份日誌 → 名單合起來看
+  const lists = new Map<string, { label: string; crew: Set<string>; authors: Set<string> }>();
+  for (const c of input.crews) {
+    if (!punchDates.has(c.date)) continue;
+    const k = `${c.date}|${c.case_id}`;
+    const hit = lists.get(k) ?? { label: c.label, crew: new Set<string>(), authors: new Set<string>() };
+    c.crew.forEach((id) => hit.crew.add(id));
+    if (c.author) hit.authors.add(c.author);
+    lists.set(k, hit);
+  }
+
+  for (const [k, list] of lists) {
+    if (list.crew.size === 0) continue;
+    const [date, caseId] = k.split("|");
+    for (const id of list.crew) {
+      if (!input.accounts.has(id) || punched.get(`${id}|${date}`)?.has(caseId)) continue;
+      add(id, date, `在「${list.label}」的上工名單，沒有在那裡打卡`);
+    }
+    for (const [who, cases] of punched) {
+      const [id, d] = who.split("|");
+      if (d !== date || !cases.has(caseId) || list.crew.has(id) || list.authors.has(id)) continue;
+      add(id, date, `在「${list.label}」打卡，不在上工名單`);
+    }
   }
   return out;
 }

@@ -84,7 +84,7 @@ export default async function AttendanceReportPage({
   let q = supabase
     .from("attendance_events")
     .select(
-      "id, user_id, case_id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, note, created_at",
+      "id, user_id, case_id, place_name, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, received_at, note, created_at",
     )
     .gte("created_at", fromIso)
     .lte("created_at", toIso)
@@ -120,13 +120,14 @@ export default async function AttendanceReportPage({
     user_name: userNameById.get(e.user_id as string) ?? "—",
     case_label: e.case_id
       ? caseLabelById.get(e.case_id as string) ?? "（未知案件）"
-      : null,
+      : (e.place_name as string | null),
     lat: e.lat as number | null,
     lng: e.lng as number | null,
     accuracy_m: e.accuracy_m as number | null,
     distance_m: e.distance_m as number | null,
     within_geofence: e.within_geofence as boolean | null,
     source: e.source as string | null,
+    received_at: e.received_at as string | null,
     note: e.note as string | null,
     created_at: e.created_at as string,
   }));

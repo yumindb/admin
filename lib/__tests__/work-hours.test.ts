@@ -74,6 +74,16 @@ describe("打卡配對", () => {
     expect(anomalies[1].date).toBe("2026-09-29");
   });
 
+  it("同一天到下一個工地:前一段算到換工地為止,不算漏卡", () => {
+    const { sessions, anomalies } = pairEvents([
+      ev("1", "clock_in", "2026-09-28 08:00", "c1"),
+      ev("2", "clock_in", "2026-09-28 13:00", "c2"),
+      ev("3", "clock_out", "2026-09-28 17:00", "c2"),
+    ]);
+    expect(sessions.map((s) => s.minutes)).toEqual([300, 240]);
+    expect(anomalies).toEqual([]);
+  });
+
   it("相隔超過 18 小時當成漏卡,不算工時", () => {
     const { sessions, anomalies } = pairEvents([ev("1", "clock_in", "2026-09-28 08:00"), ev("2", "clock_out", "2026-09-29 08:00")]);
     expect(sessions[0].minutes).toBe(0);

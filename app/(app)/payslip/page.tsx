@@ -29,6 +29,9 @@ export default async function MyPayslipPage({ searchParams }: { searchParams: Se
 
   const heading = (
     <header className="mb-5">
+      <nav className="mb-2 text-sm text-muted-foreground">
+        <Link href="/me" className="inline-flex min-h-11 items-center hover:text-accent">← 我的資料</Link>
+      </nav>
       <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">我的薪資單</h1>
       <p className="mt-1 text-sm text-muted-foreground">會計每個月結算之後，那個月的明細會出現在這裡。</p>
     </header>

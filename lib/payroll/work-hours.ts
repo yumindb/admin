@@ -1,4 +1,5 @@
 import type { LeaveType } from "@/lib/types";
+import { isSiteChange } from "@/lib/attendance/punch";
 import { dayTypeFor, type DayType, type Holiday } from "./holidays";
 import {
   addDays,
@@ -30,6 +31,8 @@ export type WorkEvent = {
   /** ISO timestamptz */
   created_at: string;
   case_id: string | null;
+  /** 固定地點(辦公室、倉庫) */
+  place_id?: string | null;
   source: string | null;
 };
 
@@ -163,7 +166,8 @@ export function roundDownToUnit(minutes: number, unit: number): number {
 
 /**
  * 依時間序配對:clock_in 開一段,下一個 clock_out 關掉。
- * 連兩個 clock_in → 前一段標「沒下班卡」;clock_out 沒有開著的段 → 「沒上班卡」;
+ * 連兩個 clock_in:同一天換了地方 = 轉到下一個工地,前一段算到那時候為止;
+ * 不然 → 前一段標「沒下班卡」;clock_out 沒有開著的段 → 「沒上班卡」;
  * 相隔超過 18 小時 → 當成兩邊都漏卡(不猜是誰忘了)。
  */
 export function pairEvents(events: readonly WorkEvent[]): {
@@ -174,6 +178,7 @@ export function pairEvents(events: readonly WorkEvent[]): {
   const sessions: WorkSession[] = [];
   const anomalies: Anomaly[] = [];
   let open: WorkSession | null = null;
+  let openEvent: WorkEvent | null = null;
 
   const closeAsMissingOut = (s: WorkSession) => {
     sessions.push(s);
@@ -186,7 +191,21 @@ export function pairEvents(events: readonly WorkEvent[]): {
 
   for (const e of sorted) {
     if (e.event_type === "clock_in") {
-      if (open) closeAsMissingOut(open);
+      if (open && openEvent) {
+        const change = isSiteChange(
+          { at: openEvent.created_at, case_id: openEvent.case_id, place_id: openEvent.place_id ?? null },
+          { at: e.created_at, case_id: e.case_id, place_id: e.place_id ?? null },
+        );
+        if (change) {
+          open.outAt = e.created_at;
+          open.minutes = Math.round((Date.parse(e.created_at) - Date.parse(open.inAt)) / 60_000);
+          open.outSource = e.source;
+          sessions.push(open);
+        } else {
+          closeAsMissingOut(open);
+        }
+      }
+      openEvent = e;
       open = { inAt: e.created_at, outAt: null, minutes: 0, caseId: e.case_id, inSource: e.source, outSource: null };
       continue;
     }

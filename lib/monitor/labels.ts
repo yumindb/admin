@@ -8,7 +8,8 @@
 
 export const ROUTE_LABELS: Record<string, string> = {
   "/": "首頁（自動導向）",
-  "/home": "全部功能",
+  "/home": "首頁／全部功能",
+  "/me": "我的資料",
   "/dashboard": "儀表板",
   "/dashboard/reminders": "提醒天數設定",
   "/cases": "案件總覽",
@@ -49,6 +50,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/admin/roles": "角色權限",
   "/admin/activity": "網站動態",
   "/admin/settings": "後台設定",
+  "/admin/settings/places": "固定打卡地點",
   "/admin/records": "後台紀錄",
   "/system": "系統監控",
   "/system/usage": "常用操作",
@@ -194,6 +196,8 @@ export const ACTION_LABELS: Record<string, string> = {
   exportPayMonthXlsxAction: "下載薪資 Excel",
   // 管理員後台
   setPersonPermAction: "調整個人權限",
+  savePunchPlaceAction: "儲存固定打卡地點",
+  removePunchPlaceAction: "拿掉固定打卡地點",
   setPunchEnabledAction: "開關打卡功能",
   exportActivityXlsxAction: "下載網站動態 Excel",
   // 測試站回報 / 系統監控

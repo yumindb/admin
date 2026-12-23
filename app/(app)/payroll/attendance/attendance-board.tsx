@@ -18,6 +18,7 @@ import {
   formatDays,
   monthTotals,
   normalizeOtHours,
+  prefillDraft,
   rollHeadcountAt,
   sameDraft,
   toDraft,
@@ -73,6 +74,7 @@ export function AttendanceBoard({
   evidence = {},
   clockDays = {},
   logChecks = {},
+  mismatches = {},
   roster,
   readOnly = false,
 }: {
@@ -87,12 +89,14 @@ export function AttendanceBoard({
   cases: CaseOpt[];
   holidays: Holiday[];
   leaveMarks: Record<string, string>;
-  /** 「人|日期」→ 施工日誌 / 現場回報 / 打卡顯示他那天在哪個工地(只提示,按了才記) */
+  /** 「人|日期」→ 施工日誌 / 現場回報 / 打卡顯示他那天在哪個工地(還沒點名的人照這個先帶好) */
   evidence?: Record<string, Evidence[]>;
   /** 「人|日期」→ 那天的打卡時間與建議加班(帶入時一起填) */
   clockDays?: Record<string, ClockDay>;
   /** 日期 → 那天送出的施工日誌(對照出工人數) */
   logChecks?: Record<string, LogCheck[]>;
+  /** 「人|日期」→ 打卡跟上工名單哪裡對不起來 */
+  mismatches?: Record<string, string[]>;
   roster: RosterRules;
   readOnly?: boolean;
 }) {
@@ -134,7 +138,17 @@ export function AttendanceBoard({
   const activePeople = useMemo(() => rosterPeople.filter((p) => !p.inactive), [rosterPeople]);
   const byGroup = (g: BoardGroup) => rosterPeople.filter((p) => p.group === g);
 
-  const draftOf = (userId: string): DayDraft => edits[userId] ?? toDraft(cells.get(key(userId, date)));
+  /**
+   * 照打卡、日誌先帶好的(還沒點名、會計也還沒動過的人)。跟 edits 分開放:
+   * 換日期會自動存檔,但只存 edits — 會計沒看過的帶入資料不能就這樣存進去。
+   */
+  const prefillOf = (userId: string): DayDraft | null => {
+    const k = key(userId, date);
+    if (readOnly || date > today || edits[userId] || cells.has(k)) return null;
+    return prefillDraft(evidence[k], clockDays[k]);
+  };
+  const draftOf = (userId: string): DayDraft =>
+    edits[userId] ?? prefillOf(userId) ?? toDraft(cells.get(key(userId, date)));
   const dirtyIds = Object.keys(edits).filter((id) => !sameDraft(edits[id], toDraft(cells.get(key(id, date)))));
 
   function patch(userId: string, change: Partial<DayDraft>) {
@@ -167,14 +181,19 @@ export function AttendanceBoard({
   const usedSites = useMemo(() => [...cells.values()].flatMap((r) => r.sites), [cells]);
   const caseSites = useMemo<AttendanceSite[]>(() => cases.map((c) => ({ case_id: c.id, label: c.label })), [cases]);
 
-  function save(after?: () => void) {
-    if (dirtyIds.length === 0) {
+  const prefilledIds = rosterPeople.filter((p) => prefillOf(p.id)).map((p) => p.id);
+  const unsaved = dirtyIds.length + prefilledIds.length;
+
+  /** withPrefill:按「儲存」才帶上預先帶入的人;換日期的自動存檔不帶 */
+  function save({ withPrefill, after }: { withPrefill: boolean; after?: () => void }) {
+    const ids = withPrefill ? [...dirtyIds, ...prefilledIds] : dirtyIds;
+    if (ids.length === 0) {
       after?.();
       return;
     }
     const savingDate = date;
-    const entries = dirtyIds.map((id) => {
-      const d = edits[id];
+    const entries = ids.map((id) => {
+      const d = draftOf(id);
       return { userId: id, days: d.days, otHours: d.otHours, sites: d.sites, note: d.note.trim() };
     });
     startSaving(async () => {
@@ -201,7 +220,10 @@ export function AttendanceBoard({
         }
         return next;
       });
-      setEdits({});
+      // 把帶入的清掉(這個人沒來過)的留著,不然存完又會被帶回來
+      setEdits((prev) =>
+        Object.fromEntries(Object.entries(prev).filter(([id, d]) => d.days === null && !ids.includes(id))),
+      );
       toast.success(`已儲存 ${shortDate(savingDate)} 的點名（${entries.length} 人）`);
       router.refresh();
       after?.();
@@ -209,7 +231,7 @@ export function AttendanceBoard({
   }
 
   /** 換日期 / 換月份 / 換檢視前,先把還沒存的存掉 */
-  const leaveDay = (then: () => void) => save(() => then());
+  const leaveDay = (then: () => void) => save({ withPrefill: false, after: then });
 
   function pickDate(d: string) {
     if (d === date && view === "day") return;
@@ -266,28 +288,6 @@ export function AttendanceBoard({
     setEdits(next);
   }
 
-  /** 還沒點、但施工日誌(含上工名單)/ 現場回報 / 打卡顯示有到工地的人 */
-  const evidencePending = rosterPeople.filter(
-    (p) => draftOf(p.id).days === null && (evidence[key(p.id, date)]?.length ?? 0) > 0,
-  );
-
-  function applyEvidence() {
-    const next = { ...edits };
-    for (const p of evidencePending) {
-      const ev = evidence[key(p.id, date)] ?? [];
-      const clock = clockDays[key(p.id, date)];
-      next[p.id] = {
-        ...draftOf(p.id),
-        // 上工名單標了半天就帶半天(兩個工地各半天 = 1 天)
-        days: evidenceDays(ev),
-        sites: ev.map((e) => ({ case_id: e.case_id, label: e.label })),
-        // 上下班卡都有 → 照打卡時間先填加班(會計可改);只有一張卡就不猜
-        otHours: clock?.otHours ?? 0,
-      };
-    }
-    setEdits(next);
-  }
-
   const dayLogs = logChecks[date] ?? [];
   const dayLogSites: AttendanceSite[] = dayLogs.filter((l) => !l.noWork).map((l) => ({ case_id: l.case_id, label: l.label }));
 
@@ -303,11 +303,43 @@ export function AttendanceBoard({
   }, [dates, activePeople, cells]);
 
   const dayDrafts = rosterPeople.map((p) => draftOf(p.id));
-  const recorded = activePeople.filter((p) => draftOf(p.id).days !== null).length;
+  // 帶入還沒存的不算點過
+  const isRecorded = (id: string) => !prefillOf(id) && draftOf(id).days !== null;
+  const recorded = activePeople.filter((p) => isRecorded(p.id)).length;
+  // 對不起來的人排最上面;存過就代表會計看過了,回到原本的位置
+  const flaggedOf = (id: string) => (cells.has(key(id, date)) ? undefined : mismatches[key(id, date)]);
+  const flagged = readOnly ? [] : rosterPeople.filter((p) => flaggedOf(p.id));
   const manDays = dayDrafts.reduce((s, d) => s + (d.days ?? 0), 0);
   const otSum = dayDrafts.reduce((s, d) => s + d.otHours, 0);
   const [y, mo] = month.split("-").map(Number);
   const holiday = holidayByDate.get(date);
+
+  const personRow = (p: BoardPerson) => {
+    const k = key(p.id, date);
+    return (
+      <PersonRow
+        key={`${p.id}|${date}`}
+        person={p}
+        draft={draftOf(p.id)}
+        dirty={dirtyIds.includes(p.id)}
+        prefilled={prefilledIds.includes(p.id)}
+        problems={readOnly ? undefined : flaggedOf(p.id)}
+        leaveMark={leaveMarks[k]}
+        evidence={evidence[k]}
+        clock={clockDays[k]}
+        lastSites={lastSites.get(p.id)}
+        siteOptions={buildSiteOptions({
+          evidence: evidence[k] ?? [],
+          last: lastSites.get(p.id) ?? [],
+          todayLogs: dayLogSites,
+          cases: caseSites,
+          used: usedSites,
+        })}
+        readOnly={readOnly}
+        onChange={(c) => patch(p.id, c)}
+      />
+    );
+  };
 
   return (
     <div>
@@ -315,7 +347,7 @@ export function AttendanceBoard({
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">出勤登記</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">每天點一次名。月底算薪水的出勤天數與加班，都以這裡為準。</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">打卡和日誌的上工名單會先帶好，看過按儲存才算數。月底算薪水以這裡為準。</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex h-10 items-center rounded-md border border-border bg-white">
@@ -416,16 +448,7 @@ export function AttendanceBoard({
               <Stat label="已點名" value={`${recorded}`} suffix={`／${activePeople.length} 人`} />
               <Stat label="出勤" value={formatDays(manDays)} suffix=" 人天" />
               <Stat label="加班" value={formatDays(otSum)} suffix=" 小時" />
-              {!readOnly && evidencePending.length > 0 && (
-                <button
-                  type="button"
-                  onClick={applyEvidence}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-accent/50 bg-accent/[0.06] px-3 text-sm text-accent transition-colors hover:bg-accent/10"
-                >
-                  <FileText className="size-4" /> 照日誌・打卡帶入 {evidencePending.length} 人
-                </button>
-              )}
-              {!readOnly && recorded < activePeople.length && (
+              {!readOnly && activePeople.some((p) => draftOf(p.id).days === null) && (
                 <button
                   type="button"
                   onClick={markRestAsFull}
@@ -444,41 +467,30 @@ export function AttendanceBoard({
           ) : (
             <div className="space-y-6">
               {dayLogs.length > 0 && <LogCheckCard logs={dayLogs} drafts={dayDrafts} />}
+              {flagged.length > 0 && (
+                <section className="overflow-hidden rounded-md border border-border border-l-4 border-l-warning bg-card">
+                  <header className="border-b border-border px-5 py-2.5">
+                    <h3 className="text-sm font-semibold tracking-wider text-primary">
+                      打卡跟上工名單對不起來（{flagged.length} 人）
+                    </h3>
+                  </header>
+                  <ul className="divide-y divide-divider">{flagged.map(personRow)}</ul>
+                </section>
+              )}
               {GROUPS.map((g) => {
-                const list = byGroup(g);
+                const all = byGroup(g);
+                const list = all.filter((p) => !flagged.includes(p));
                 if (list.length === 0) return null;
                 return (
                   <section key={g} className="overflow-hidden rounded-md border border-border bg-card">
                     <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-2.5">
                       <h3 className="text-sm font-semibold tracking-wider text-primary">{GROUP_LABEL[g]}</h3>
                       <span className="text-xs text-muted-foreground">
-                        {list.filter((p) => draftOf(p.id).days !== null).length}／{list.length} 人已點
+                        {all.filter((p) => isRecorded(p.id)).length}／{all.length} 人已點
                       </span>
                     </header>
                     <ul className="divide-y divide-divider">
-                      {list.map((p) => (
-                        <PersonRow
-                          key={`${p.id}|${date}`}
-                          person={p}
-                          draft={draftOf(p.id)}
-                          dirty={dirtyIds.includes(p.id)}
-                          leaveMark={leaveMarks[key(p.id, date)]}
-                          evidence={evidence[key(p.id, date)]}
-                          clock={clockDays[key(p.id, date)]}
-                          lastSites={lastSites.get(p.id)}
-                          siteOptions={
-                            buildSiteOptions({
-                              evidence: evidence[key(p.id, date)] ?? [],
-                              last: lastSites.get(p.id) ?? [],
-                              todayLogs: dayLogSites,
-                              cases: caseSites,
-                              used: usedSites,
-                            })
-                          }
-                          readOnly={readOnly}
-                          onChange={(c) => patch(p.id, c)}
-                        />
-                      ))}
+                      {list.map(personRow)}
                     </ul>
                   </section>
                 );
@@ -493,17 +505,25 @@ export function AttendanceBoard({
           </datalist>
 
           {/* 儲存列 */}
-          {dirtyIds.length > 0 && (
+          {unsaved > 0 && (
             <div className="sticky bottom-20 z-30 mt-6 md:bottom-5">
               <div className="mx-auto flex max-w-xl items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary px-4 py-3 text-primary-foreground shadow-[0_6px_24px_rgba(0,49,83,0.18)]">
                 <span className="text-sm">
-                  <span className="text-lg tabular-nums">{dirtyIds.length}</span> 人有變更，還沒儲存
+                  {[
+                    prefilledIds.length > 0 ? `帶入 ${prefilledIds.length} 人` : "",
+                    dirtyIds.length > 0 ? `改了 ${dirtyIds.length} 人` : "",
+                  ]
+                    .filter(Boolean)
+                    .join("、")}
+                  ，還沒儲存
                 </span>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setEdits({})} className="rounded-md px-3 py-1.5 text-sm text-secondary hover:bg-white/10">
-                    放棄
-                  </button>
-                  <Button type="button" onClick={() => save()} disabled={isSaving} className="bg-accent text-white hover:bg-accent/90">
+                  {dirtyIds.length > 0 && (
+                    <button type="button" onClick={() => setEdits({})} className="h-11 rounded-md px-3 text-sm text-secondary hover:bg-white/10">
+                      放棄修改
+                    </button>
+                  )}
+                  <Button type="button" onClick={() => save({ withPrefill: true })} disabled={isSaving} className="h-11 bg-accent text-white hover:bg-accent/90">
                     {isSaving ? "儲存中…" : "儲存"}
                   </Button>
                 </div>
@@ -610,6 +630,8 @@ function PersonRow({
   person,
   draft,
   dirty,
+  prefilled,
+  problems,
   leaveMark,
   evidence,
   clock,
@@ -621,6 +643,10 @@ function PersonRow({
   person: BoardPerson;
   draft: DayDraft;
   dirty: boolean;
+  /** 照打卡、日誌先帶好的,還沒存 */
+  prefilled: boolean;
+  /** 打卡跟上工名單哪裡對不起來 */
+  problems?: string[];
   leaveMark?: string;
   evidence?: Evidence[];
   clock?: ClockDay;
@@ -656,13 +682,14 @@ function PersonRow({
       className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-5 py-3 transition-colors sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-x-4 sm:gap-y-3 sm:py-3.5 ${dirty ? "bg-surface" : ""}`}
     >
       {/* 姓名 */}
-      <div className="flex h-10 items-center gap-2 self-start">
-        <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : draft.days === null ? "bg-border" : "bg-success"}`} />
+      <div className="flex min-h-10 items-center gap-2 self-start">
+        <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : prefilled ? "bg-copper" : draft.days === null ? "bg-border" : "bg-success"}`} />
         <div className="min-w-0">
           <div className="truncate text-base font-medium text-primary">{person.name}</div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{ROLE_SHORT[person.role] ?? person.role}</span>
             {person.inactive && <span className="rounded-full bg-muted px-1.5">已離職</span>}
+            {prefilled && <span className="whitespace-nowrap text-accent">帶入，還沒存</span>}
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
           </div>
           {clock && (
@@ -699,7 +726,7 @@ function PersonRow({
                 )
               }
               className={`min-w-[3rem] border-l border-border px-2.5 text-sm font-medium sm:min-w-[3.75rem] sm:px-3 transition-colors first:border-l-0 ${
-                selected ? o.active : "text-muted-foreground hover:bg-background hover:text-foreground"
+                selected ? (prefilled ? "bg-copper-soft text-accent" : o.active) : "text-muted-foreground hover:bg-background hover:text-foreground"
               }`}
             >
               {DAY_VALUE_LABEL[String(o.value)]}
@@ -752,6 +779,10 @@ function PersonRow({
           </button>
         ) : null}
       </div>
+
+      {problems && (
+        <p className="col-span-2 basis-full text-sm text-warning-strong">{problems.join("；")}</p>
+      )}
 
       {/* 日誌、打卡有線索(或上次去的地方):一鍵帶入 */}
       {hint && !readOnly && (

@@ -36,7 +36,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
   // 改 lib/modules.ts 的 roles 時這裡會失敗 — 提醒:這是不是你要每個人在首頁看到的樣子
   const expected: Record<UserRole, { open: string[]; locked: string[] }> = {
     field_assistant: {
-      open: ["my-cases", "field-reports", "attendance", "leaves", "payslip", "messages", "account"],
+      open: ["my-cases", "field-reports", "attendance", "leaves", "me", "messages", "account"],
       locked: [
         "dashboard",
         "cases",
@@ -61,7 +61,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "reports",
         "leaves",
         "schedule",
-        "payslip",
+        "me",
         "messages",
         "account",
       ],
@@ -82,7 +82,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "staff",
         "payroll:/payroll/settings",
         "payroll:/payroll/holidays",
-        "payslip",
+        "me",
         "messages",
         "account",
         "accounts",
@@ -103,7 +103,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "schedule",
         "payroll",
         "staff",
-        "payslip", // 核定人、審閱人通常不在點名名單上 → 沒有入口(頁面本身不擋)
+        "me", // 核定人、審閱人通常不打卡、不在點名名單上 → 沒有入口(頁面本身不擋)
       ],
     },
     owner: {
@@ -132,7 +132,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "admin",
         "roadmap",
       ],
-      locked: ["my-cases", "attendance", "payslip"],
+      locked: ["my-cases", "attendance", "me"],
     },
   };
 
@@ -216,7 +216,7 @@ describe("全部功能:子頁的小連結", () => {
       ["人員與設定", "薪資規則", "/payroll/settings"],
       ["人員與設定", "假日行事曆", "/payroll/holidays"],
     ];
-    const own = [undefined, "我的薪資單", "/payslip"];
+    const own = [undefined, "我的資料", "/me"];
     expect(hr(cardsFor("owner"))).toEqual([...daily, ...monthly, ...setup]);
     expect(hr(cardsFor("office_staff"))).toEqual([...daily, ...setup, own]);
     expect(

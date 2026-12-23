@@ -490,6 +490,16 @@ export const MODULES: readonly ModuleDef[] = [
     roles: MANAGERS,
   },
   {
+    key: "me",
+    title: "我的資料",
+    icon: "IdCard",
+    path: "/me",
+    desc: "自己這個月的打卡紀錄、薪資單和請假，都在這一頁。只看得到自己的。",
+    zone: "hr",
+    roles: [FIELD, SUP, OFFICE],
+    alsoOpenTo: [REVIEWER, OWNER],
+  },
+  {
     key: "payslip",
     title: "我的薪資單",
     icon: "ReceiptText",
@@ -500,6 +510,7 @@ export const MODULES: readonly ModuleDef[] = [
     roles: [FIELD, SUP, OFFICE],
     alsoOpenTo: [REVIEWER, OWNER],
     note: "只看得到自己的、而且是已結算鎖定的月份（資料庫規則 pay_slips_self_read）。",
+    nav: false, // 從「我的資料」進去(2026-12-23)
   },
   {
     key: "bid",
@@ -561,6 +572,7 @@ export const MODULES: readonly ModuleDef[] = [
     pages: [
       { path: "/admin/roles", title: "角色權限" },
       { path: "/admin/settings", title: "設定" },
+      { path: "/admin/settings/places", title: "固定打卡地點" },
       { path: "/admin/records", title: "紀錄" },
     ],
   },
@@ -608,10 +620,10 @@ export const MODULES: readonly ModuleDef[] = [
  * 不認得的角色 → /cases(跟原本的最後一行 redirect 一樣)。
  */
 export const ROLE_HOME: Record<UserRole, string> = {
-  site_supervisor: "/logs",
+  site_supervisor: "/home",
   owner: "/dashboard",
   reviewer: "/approvals",
-  field_assistant: "/field-reports",
+  field_assistant: "/home",
   office_staff: "/dashboard",
 };
 export const DEFAULT_HOME = "/cases";
@@ -623,10 +635,17 @@ export function homePathFor(role: string | null | undefined): string {
 /**
  * 「全部功能」頁(2026-12-08)— 把這份清單畫成一張張卡片的那一頁(lib/module-cards.ts)。
  * 它是清單的目錄,不是清單裡的一個功能:登入的人都看得到、沒有自己的權限 key
- * (所以不用動資料庫的 role_perm_defaults),也不是任何角色登入後的首頁(那是上面的 ROLE_HOME)。
+ * (所以不用動資料庫的 role_perm_defaults)。
+ * 2026-12-23 起,現場人員與工地主任登入後的首頁就是它,畫成大圖示(lib/home-tiles.ts);其他角色仍是卡片目錄。
  */
 export const ALL_MODULES_PATH = "/home";
 export const ALL_MODULES_TITLE = "全部功能";
+export const HOME_TITLE = "首頁";
+
+/** 這個角色登入後的首頁是不是 /home(大圖示版) */
+export function usesTileHome(role: string | null | undefined): boolean {
+  return homePathFor(role) === ALL_MODULES_PATH;
+}
 
 /* ------------------------------------------------------------------ */
 /* 權限 key                                                             */

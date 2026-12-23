@@ -8,19 +8,25 @@ import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { buildModuleCards, type ModuleCardModel } from "@/lib/module-cards";
 import { moduleIcon } from "@/lib/module-icons";
-import { ALL_MODULES_TITLE } from "@/lib/modules";
+import { ALL_MODULES_TITLE, HOME_TITLE, usesTileHome } from "@/lib/modules";
 import { isSystemAdmin } from "@/lib/monitor/access";
 import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { TileHome } from "./tile-home";
 
-export const metadata: Metadata = { title: ALL_MODULES_TITLE };
+export async function generateMetadata(): Promise<Metadata> {
+  const actor = await tryGetActor();
+  return { title: usesTileHome(actor?.role) ? HOME_TITLE : ALL_MODULES_TITLE };
+}
 
 /**
  * 全部功能(2026-12-08)— 功能清單(lib/modules.ts)畫成一張張卡片:
  * 這個人可以用的依分區排,沒開通的收在最下面(鎖頭、不能點)。
  *
  * 登入的人都看得到;每個人看到的卡片由自己的有效權限決定(lib/module-cards.ts)。
- * 這一頁**不多查資料庫**:
+ * 現場人員、工地主任看到的是大圖示版(tile-home.tsx)— 他們登入後的首頁。
+ *
+ * 卡片版**不多查資料庫**:
  *   - 有效權限、請假代理:layout 本來就查,這裡是同一個 request 的 cache 命中
  *   - 待辦數字:layout 算好的那三個,經 <NavCountsProvider> 傳下來(<NavCountBadge>)
  */
@@ -28,23 +34,24 @@ export default async function AllModulesPage() {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
 
-  const [perms, proxyActive, punchOn] = await Promise.all([
+  const [perms, delegations, punchOn] = await Promise.all([
     getPerms(actor),
-    actor.role === "field_assistant"
-      ? loadMyDelegations(actor.id).then(
-          (list) => splitDelegations(list, todayLocalDate()).active.length > 0,
-        )
-      : Promise.resolve(false),
+    actor.role === "field_assistant" ? loadMyDelegations(actor.id) : Promise.resolve([]),
     loadPunchEnabled(),
   ]);
+  const proxyActive = splitDelegations(delegations, todayLocalDate()).active.length > 0;
 
-  const { groups, locked, openCount } = buildModuleCards({
+  const cards = buildModuleCards({
     role: actor.role,
     perms,
     systemAdmin: isSystemAdmin(actor),
     proxyActive,
     punchOn,
   });
+  if (usesTileHome(actor.role)) {
+    return <TileHome actor={actor} cards={cards} delegations={delegations} punchOn={punchOn} />;
+  }
+  const { groups, locked, openCount } = cards;
 
   return (
     <div className="mx-auto max-w-7xl">

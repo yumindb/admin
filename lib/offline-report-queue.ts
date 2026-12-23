@@ -2,23 +2,23 @@
  * 離線現場回報排隊(對應 attendance 的 offline-clock-queue.ts)
  *
  * 設計與 clock queue 同邏輯:純前景 IndexedDB,不做 Service Worker。
- * 唯一差別:photos[] 只存「已上傳到 Supabase Storage 的 path」,
- * 不存 File blob — 因為上傳已成功的照片在 Storage 端持久,
- * 重送出 report 只是把這些 paths 寫進 DB。
+ * 照片有兩種:`photos` 是已經傳到 Storage 的,`files` 是還在手機裡、還沒傳的原圖。
+ * 補送時先傳 files,每傳好一張就記一次(saveReportProgress)— 傳到一半斷線,下次從剩下的接著傳。
  *
+ * id 同時是 client_id:同一則回報重送幾次,伺服器都只會有一筆。
  * 每一筆都記 account_id,只列、只送自己的(理由見 offline-clock-queue.ts)。
- *
- * 如果 user 在「照片上傳途中」就斷網,那些照片不會進 queue;
- * 等使用者回到表單後可以重新加照片(可選自動還原草稿)。
  */
 
 import type { FieldReportPhoto } from "@/lib/types";
 import { splitByAccount, type AccountSplit } from "@/lib/offline-account";
-import { isOfflineErrorMessage } from "@/lib/offline-clock-queue";
+import { newClientId } from "@/lib/offline-clock-queue";
 
 const DB_NAME = "yumin-offline-field-reports";
 const DB_VERSION = 1;
 const STORE = "pending_reports";
+
+/** Blob 而不是 File:舊版 Safari 存 File 進 IndexedDB 會掉檔名 */
+export type PendingFile = { blob: Blob; name: string };
 
 export type PendingReport = {
   id: string;                  // 本機 uuid
@@ -26,6 +26,7 @@ export type PendingReport = {
   case_id: string;
   note: string;
   photos: FieldReportPhoto[];  // 已上傳到 Storage 的 path + caption
+  files?: PendingFile[];       // 還沒上傳的照片(壓縮過)
   submit_lat: number | null;
   submit_lng: number | null;
   submit_accuracy_m: number | null;
@@ -69,23 +70,16 @@ function tx<T>(
   );
 }
 
-function genId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
 export async function enqueueReport(
   accountId: string,
   payload: Omit<
     PendingReport,
     "id" | "account_id" | "client_created_at" | "attempts" | "last_error"
-  >,
+  > & { id?: string },
 ): Promise<PendingReport> {
   const row: PendingReport = {
     ...payload,
-    id: genId(),
+    id: payload.id ?? newClientId(),
     account_id: accountId,
     client_created_at: new Date().toISOString(),
     attempts: 0,
@@ -99,6 +93,16 @@ export async function enqueueReport(
     });
   });
   return row;
+}
+
+/** 補送到一半:已經傳好的照片、剩下還沒傳的,寫回去(那一筆已經不在就不寫) */
+export async function saveReportProgress(row: PendingReport): Promise<void> {
+  await tx("readwrite", (store) => {
+    const req = store.get(row.id);
+    req.onsuccess = () => {
+      if (req.result) store.put({ ...req.result, photos: row.photos, files: row.files });
+    };
+  });
 }
 
 /** 這台裝置上所有還沒送出的,依「我的／不知道是誰的／別人的」分開 */
@@ -163,42 +167,37 @@ export async function bumpReportAttempts(id: string, errMsg: string): Promise<vo
 
 export const MAX_REPORT_ATTEMPTS = 5;
 
+/** retry = 沒送到或伺服器一時寫不進去,不是內容不對 */
+export type SendReportResult =
+  | { ok: true; reportId: string }
+  | { ok: false; error: string; accountMismatch?: boolean; retry?: boolean };
+
 /**
- * 共用的補送迴圈 — 「新增回報」表單頁與 /field-reports 列表頁的待送卡片
- * 都走這裡,重試語意只有一份。
+ * 共用的補送迴圈。真正怎麼送在 app/(app)/field-reports/send-report.ts。
  *
  * 規則:
- *   - 離線時直接不試:fetch 失敗會 bump attempts,五次後被當死信,
- *     但 server 根本沒收到過 — 純網路問題不該燒重試次數
- *   - send() throw 且訊息像網路錯誤 → 不 bump、中斷整輪(斷網了)
- *   - send() 回 accountMismatch(頁面開著時換人登入)→ 不 bump、中斷整輪
- *   - send() 回 ok:false(server 驗證拒絕)→ bump(這筆重試也不會過)
+ *   - 離線時直接不試
+ *   - 沒送到(retry、丟例外)→ 不算次數、中斷整輪,下次連線再試
+ *   - 頁面開著時換人登入(accountMismatch)→ 不算次數、中斷整輪
+ *   - 伺服器看過、不收 → 算一次(再送也不會過),滿 5 次停止重試
  */
 export async function flushPendingReports(
   accountId: string,
-  send: (
-    item: PendingReport,
-  ) => Promise<{ ok: boolean; error?: string; accountMismatch?: boolean }>,
+  send: (item: PendingReport) => Promise<SendReportResult>,
 ): Promise<{ sent: number }> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return { sent: 0 };
   const { mine: list } = await listPendingReports(accountId);
   let sent = 0;
   for (const item of list) {
     if (item.attempts >= MAX_REPORT_ATTEMPTS) continue;
-    try {
-      const res = await send(item);
-      if (res.ok) {
-        await removeReport(item.id);
-        sent += 1;
-      } else if (res.accountMismatch) {
-        break;
-      } else {
-        await bumpReportAttempts(item.id, res.error ?? "未知錯誤");
-      }
-    } catch (e) {
-      const msg = (e as Error).message ?? "未知錯誤";
-      if (isOfflineErrorMessage(msg)) break; // 網路問題:不 bump,下次連線再試
-      await bumpReportAttempts(item.id, msg);
+    const res = await send(item).catch(() => ({ ok: false as const, error: "", retry: true }));
+    if (res.ok) {
+      await removeReport(item.id);
+      sent += 1;
+    } else if (("accountMismatch" in res && res.accountMismatch) || res.retry) {
+      break;
+    } else {
+      await bumpReportAttempts(item.id, res.error);
     }
   }
   return { sent };

@@ -9,13 +9,13 @@ import { PhotoAnnotator } from "@/components/photo-annotator";
 import { Pencil } from "lucide-react";
 import { deletePhotoAction, uploadPhotoAction } from "../logs/[id]/photo-actions";
 import { createFieldReportAction, updateFieldReportAction } from "./actions";
+import { flushReports } from "./send-report";
 import { NextStepHint } from "@/components/next-step-hint";
 import { useSilentLocationOnce } from "@/lib/use-geolocation";
 import { evaluateGeofence } from "@/lib/geo";
-import { isOfflineErrorMessage } from "@/lib/offline-clock-queue";
+import { isOfflineErrorMessage, newClientId } from "@/lib/offline-clock-queue";
 import { preparePhotoForUpload } from "@/lib/compress-photo";
 import {
-  flushPendingReports,
   enqueueReport,
   listPendingReports,
   MAX_REPORT_ATTEMPTS,
@@ -92,6 +92,8 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
   const [autosaved, setAutosaved] = useState(false);
   // 本次階段上傳到 Storage 的 path,使用者按 × 時要連 Storage 一起刪。
   const sessionUploadsRef = useRef<Set<string>>(new Set());
+  // 這一則的編號:送出去但沒收到回覆、改成離線存檔時沿用同一個,伺服器才不會多一則
+  const clientIdRef = useRef<string | null>(null);
   // 隱式 GPS 戳記:已授權才靜默取(未授權不彈視窗、不擋送出)
   const silentLoc = useSilentLocationOnce();
 
@@ -151,29 +153,14 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
   }, [accountId]);
 
   // 補送語意(離線守門、重試上限、網路錯誤不 bump)統一在
-  // lib/offline-report-queue.flushPendingReports — 與列表頁的待送卡片共用
+  // send-report.ts 的 flushReports — 與列表頁的待送卡片、打卡頁共用
   const flushingRef = useRef(false);
   const flushQueue = useCallback(async () => {
     if (flushingRef.current) return;
     flushingRef.current = true;
     setFlushing(true);
     try {
-      const { sent } = await flushPendingReports(accountId, (item) =>
-        createFieldReportAction({
-          accountId,
-          caseId: item.case_id,
-          note: item.note,
-          photos: item.photos,
-          submitLocation:
-            item.submit_lat !== null && item.submit_lng !== null
-              ? {
-                  lat: item.submit_lat,
-                  lng: item.submit_lng,
-                  accuracy_m: item.submit_accuracy_m,
-                }
-              : null,
-        }),
-      );
+      const { sent } = await flushReports(accountId);
       await refreshPending();
       // 真的有補送成功才重抓頁面 — 以前每次打開這頁都無條件 refresh,
       // 整個頁面(含 layout 的待辦數字)在伺服器上多跑一遍,手機上等於每次都載兩次
@@ -354,6 +341,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
   async function queueOffline(reason: string) {
     try {
       await enqueueReport(accountId, {
+        id: clientIdRef.current ?? undefined,
         case_id: caseId,
         note,
         photos,
@@ -370,6 +358,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       setCaseId("");
       setNote("");
       setPhotos([]);
+      clientIdRef.current = null;
       sessionUploadsRef.current.clear();
     } catch {
       toast.error("離線排隊失敗", {
@@ -400,10 +389,16 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
         ? { lat: silentLoc.lat, lng: silentLoc.lng, accuracy_m: silentLoc.accuracy_m }
         : null;
       const payload = { caseId, note, photos };
+      clientIdRef.current ??= newClientId();
       try {
         const res = reportId
           ? await updateFieldReportAction({ ...payload, reportId })
-          : await createFieldReportAction({ ...payload, submitLocation, accountId });
+          : await createFieldReportAction({
+              ...payload,
+              submitLocation,
+              accountId,
+              clientId: clientIdRef.current,
+            });
         if (!res.ok) {
           toast.error(res.error ?? "送出失敗");
           return;
@@ -599,7 +594,8 @@ function PendingReportsCard({
             hour12: false,
             timeZone: "Asia/Taipei",
           });
-          const photosLabel = p.photos.length > 0 ? `,${p.photos.length} 張照片` : "";
+          const photoCount = p.photos.length + (p.files?.length ?? 0);
+          const photosLabel = photoCount > 0 ? `，${photoCount} 張照片` : "";
           return (
             <li key={p.id} className="break-words">
               · {time} 建立{photosLabel}
