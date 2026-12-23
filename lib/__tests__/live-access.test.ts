@@ -127,7 +127,29 @@ type RenderedCard = { key: string; locked: boolean; hrefs: string[] };
  * 頁面內容是版面送出去之後才補上的(不在 <main> 的原始位置),所以整份 HTML 都找;
  * 一張卡片的範圍 = 到下一張卡片為止,最後一張到它那一區的 </section>。
  */
-function renderedCards(html: string, tileHome = false): RenderedCard[] {
+/**
+ * 伺服器把長頁面分段送:先留 <template id="P:1">,內容之後才在 <div hidden id="S:1"> 送到,瀏覽器再搬回去。
+ * 分幾段每次不一定,不接回去的話卡片和它的連結會散在不同段。這裡照瀏覽器的做法接好再比。
+ */
+function stitch(html: string): string {
+  const parts = new Map<string, string>();
+  let out = html.replace(
+    /<div hidden id="S:([0-9a-f]+)">([\s\S]*?)<\/div>(?=<div hidden id="S:|<script[^>]*>\$R)/g,
+    (_, id: string, body: string) => {
+      parts.set(id, body);
+      return "";
+    },
+  );
+  for (let i = 0; i <= parts.size; i++) {
+    const next = out.replace(/<template id="[PB]:([0-9a-f]+)"><\/template>/g, (m, id: string) => parts.get(id) ?? m);
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+function renderedCards(raw: string, tileHome = false): RenderedCard[] {
+  const html = stitch(raw);
   const marks = [...html.matchAll(/data-module="([^"]+)" data-state="(open|locked)"/g)];
   if (tileHome) {
     // 大圖示的 data-module 就寫在 <a> 上;小清單寫在外面那一格 → 這一格附近的第一個連結就是它的
