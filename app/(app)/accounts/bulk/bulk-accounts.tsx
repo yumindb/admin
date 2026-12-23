@@ -101,14 +101,21 @@ export function BulkAccounts({
     [accounts, made],
   );
   const takenAll = useMemo(() => [...taken, ...made.map((m) => m.username)], [taken, made]);
-  const usernames = assignUsernames(rows, takenAll);
-  const view = rows.map((row, i) => {
+  const checked = rows.map((row, i) => {
     const match: Match = !row.name.trim()
       ? { kind: "new" }
       : matchPerson(row, known, employees, rows.slice(0, i).filter((r) => r.name.trim()));
     const blocked = !row.different && match.kind !== "new" && match.kind !== "employee";
-    return { row, match, blocked, username: usernames[i], ready: row.name.trim() !== "" && !blocked };
+    return { row, match, blocked };
   });
+  // 不會建的人不佔號碼,ym01、ym02 才會連著
+  const usernames = assignUsernames(checked.filter((v) => !v.blocked).map((v) => v.row), takenAll);
+  let nth = 0;
+  const view = checked.map((v) => ({
+    ...v,
+    username: v.blocked ? "" : usernames[nth++],
+    ready: v.row.name.trim() !== "" && !v.blocked,
+  }));
   const ready = view.filter((v) => v.ready);
 
   const inList = new Set(rows.map((r) => r.name.trim()));
