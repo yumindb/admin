@@ -36,7 +36,8 @@ export function ClockOutSheet({
   intent: ClockOutIntent;
   reportedCount: number;
   punch: (clock: NewClock) => Promise<boolean>;
-  onClose: () => void;
+  /** reportSent = 這次有回報送到伺服器 */
+  onClose: (reportSent: boolean) => void;
 }) {
   const { clock } = intent;
   const [text, setText] = useState("");
@@ -80,6 +81,7 @@ export function ClockOutSheet({
 
   async function finish(withReport: boolean) {
     setStep(punched ? "reporting" : "punching");
+    let reportSent = false;
     try {
       const report = withReport
         ? await storeReport(accountId, {
@@ -109,10 +111,11 @@ export function ClockOutSheet({
           toast.error("下班卡已經打了，回報沒送出去", { description: res.error });
           return;
         }
-        if (res.status === "sent") toast.success("回報送出了");
+        reportSent = res.status === "sent";
+        if (reportSent) toast.success("回報送出了");
         else toast.success("回報先存在手機裡", { description: "有網路會自動送出" });
       }
-      onClose();
+      onClose(reportSent);
     } finally {
       setStep("idle");
     }
@@ -139,7 +142,7 @@ export function ClockOutSheet({
           {!punched && (
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => onClose(false)}
               disabled={busy}
               aria-label="還沒要下班，關掉"
               className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background disabled:opacity-50"
@@ -217,7 +220,7 @@ export function ClockOutSheet({
           type="button"
           variant="outline"
           disabled={busy}
-          onClick={() => (punched ? onClose() : void finish(false))}
+          onClick={() => (punched ? onClose(false) : void finish(false))}
           className="mt-3 h-14 w-full rounded-lg text-lg"
         >
           {punched ? "不回報了" : "這次先不回報，直接下班"}

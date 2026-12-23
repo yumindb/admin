@@ -334,15 +334,7 @@ export function PunchPanel({
             placeholder={selectedKey === NO_SITE ? "現在在哪裡？例：回公司的路上" : "備註"}
             className="mt-3 text-base"
           />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setNoteOpen(true)}
-            className="mt-1 inline-flex min-h-11 items-center text-sm text-accent underline-offset-2 hover:underline"
-          >
-            ＋ 加備註
-          </button>
-        )}
+        ) : null}
 
         <Button
           type="button"
@@ -364,6 +356,16 @@ export function PunchPanel({
             {a.label}
           </Button>
         ))}
+        {/* 放在按鈕下面:小手機上「下班打卡」才不會被底部列蓋住 */}
+        {!showNote && (
+          <button
+            type="button"
+            onClick={() => setNoteOpen(true)}
+            className="mt-2 inline-flex min-h-11 items-center text-sm text-accent underline-offset-2 hover:underline"
+          >
+            ＋ 加備註
+          </button>
+        )}
       </section>
 
       <PendingClocks
@@ -401,10 +403,12 @@ export function PunchPanel({
             if (ok) rememberIntent(null);
             return ok;
           }}
-          onClose={() => {
+          onClose={(reportSent) => {
             rememberIntent(null);
             setIntent(null);
-            router.refresh();
+            // 只有回報真的送到了才重新整理(更新「今天回報過幾則」)。
+            // 沒網路時重新整理會變成瀏覽器的錯誤頁,看起來像沒打到卡
+            if (reportSent) router.refresh();
           }}
         />
       )}

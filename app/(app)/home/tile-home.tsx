@@ -107,10 +107,10 @@ export async function TileHome({
                 <li key={c.key} data-module={c.key} data-state="open" className="bg-card">
                   <Link
                     href={c.href!}
-                    className="flex min-h-14 items-center gap-2.5 px-3.5 py-2 text-base text-primary transition-colors hover:bg-surface active:bg-surface-hover"
+                    className="flex min-h-14 items-center gap-2 px-3 py-2 sm:gap-2.5 sm:px-3.5 text-base text-primary transition-colors hover:bg-surface active:bg-surface-hover"
                   >
                     <Icon className="size-5 shrink-0 text-copper" strokeWidth={1.75} aria-hidden />
-                    <span className="min-w-0 flex-1 break-words">
+                    <span className="min-w-0 flex-1 break-keep">
                       {c.key === "logs" ? "代理日誌" : c.title}
                     </span>
                     {c.badge && <NavCountBadge source={c.badge.source} label={c.badge.label} />}
