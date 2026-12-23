@@ -75,13 +75,13 @@ export async function enqueueReport(
   payload: Omit<
     PendingReport,
     "id" | "account_id" | "client_created_at" | "attempts" | "last_error"
-  > & { id?: string },
+  > & { id?: string; client_created_at?: string },
 ): Promise<PendingReport> {
   const row: PendingReport = {
     ...payload,
     id: payload.id ?? newClientId(),
     account_id: accountId,
-    client_created_at: new Date().toISOString(),
+    client_created_at: payload.client_created_at ?? new Date().toISOString(),
     attempts: 0,
     last_error: null,
   };

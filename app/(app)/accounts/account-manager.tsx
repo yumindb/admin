@@ -8,6 +8,7 @@ import {
   ClipboardList,
   HardHat,
   UserCog,
+  Users,
   Plus,
   Pencil,
   KeyRound,
@@ -137,7 +138,7 @@ function useStaffButtons(staff: StaffRow, isSelf: boolean) {
 
 /** 最後登入時間 → 給人看的相對標籤。詳細逐筆紀錄在 /reports/logins。 */
 function lastLoginLabel(iso: string | null): string {
-  if (!iso) return "從未登入";
+  if (!iso) return "還沒登入過";
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "—";
   const days = Math.floor((Date.now() - then) / (24 * 60 * 60 * 1000));
@@ -169,6 +170,7 @@ export function AccountManager({
   canSeePerms,
   freeEmployees,
   newFor,
+  initialNever,
 }: {
   currentUserId: string;
   currentUserRole: UserRole;
@@ -181,6 +183,8 @@ export function AccountManager({
   freeEmployees: LinkOption[];
   /** 從人員管理按「開帳號」過來的那位員工 */
   newFor: string | null;
+  /** 打開就先篩「還沒登入過」(?show=never) */
+  initialNever: boolean;
 }) {
   // 系統管理者不是核定人 / 助理時看得到名單,但不能改
   const canManage = currentUserRole === "owner" || currentUserRole === "office_staff";
@@ -190,6 +194,7 @@ export function AccountManager({
   const [disabledOpen, setDisabledOpen] = useState(false);
   // 辦公室助理視角:三家公司加起來幾十人，沒搜尋只能滾。
   // 支援姓名 / 帳號 / 電話模糊搜尋。
+  const [onlyNever, setOnlyNever] = useState(initialNever);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const activeCount = Object.values(staffByRole).flat().filter((s) => s.is_active).length;
@@ -210,7 +215,9 @@ export function AccountManager({
 
   // 攤平所有人員，依角色階層排序；已停用的另外放一組，不混在名單裡
   const allStaff = ROLES.flatMap((r) => filteredStaffByRole[r.key] ?? []);
-  const activeList = allStaff.filter((s) => s.is_active);
+  const neverIn = (s: StaffRow) => s.is_active && !s.last_sign_in_at;
+  const neverCount = Object.values(staffByRole).flat().filter(neverIn).length;
+  const activeList = allStaff.filter((s) => s.is_active && (!onlyNever || neverIn(s)));
   const disabledList = allStaff.filter((s) => !s.is_active);
   // 搜尋時自動打開，才看得到停用的帳號有沒有符合
   const showDisabled = disabledOpen || q !== "";
@@ -228,9 +235,16 @@ export function AccountManager({
           </p>
         </div>
         {canManage && (
-          <Button size="lg" onClick={() => setModal({ kind: "create", forEmployee: null })}>
-            <Plus className="size-4" /> 新增帳號
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button size="lg" onClick={() => setModal({ kind: "create", forEmployee: null })}>
+              <Plus className="size-4" /> 新增帳號
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/accounts/bulk">
+                <Users className="size-4" /> 一次建多人
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
 
@@ -278,8 +292,24 @@ export function AccountManager({
       )}
 
       {/* 檢視模式切換 */}
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-primary">帳號名單</h2>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 className="text-base font-semibold text-primary">帳號名單</h2>
+          {(neverCount > 0 || onlyNever) && (
+            <button
+              type="button"
+              aria-pressed={onlyNever}
+              onClick={() => setOnlyNever((v) => !v)}
+              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm ${
+                onlyNever
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-white text-foreground hover:border-accent hover:text-accent"
+              }`}
+            >
+              還沒登入過 {neverCount} 人
+            </button>
+          )}
+        </div>
         <div className="inline-flex rounded-md border border-border bg-white p-0.5">
           <ViewModeButton
             active={viewMode === "table"}
@@ -302,7 +332,9 @@ export function AccountManager({
         {viewMode === "table" ? (
           <StaffTable
             staff={activeList}
-            emptyText={q ? "使用中的帳號裡沒有符合的人" : "還沒有任何帳號"}
+            emptyText={
+              q ? "使用中的帳號裡沒有符合的人" : onlyNever ? "使用中的帳號都登入過了" : "還沒有任何帳號"
+            }
             currentUserId={currentUserId}
             canManage={canManage}
             onEdit={(s) => setModal({ kind: "edit", staff: s })}
@@ -656,6 +688,11 @@ function StaffTableRow({
           {isSelf && (
             <span className="rounded-full border border-accent/40 bg-background px-1.5 py-0 text-xs text-accent">
               你
+            </span>
+          )}
+          {!staff.last_sign_in_at && (
+            <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-foreground">
+              還沒登入過
             </span>
           )}
         </div>

@@ -138,6 +138,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/my-cases` | field_assistant / supervisor 的個人案件視角 |
 | `/reports/*` | 出勤、簽核延遲、未簽約、工項、案件總覽等報表 + xlsx 匯出 |
 | `/accounts` `/accounts/[id]` | **帳號管理**（系統，office_staff / owner，系統管理者唯讀）：新增帳號、角色、改密碼、LINE 通知、停用、連到哪位員工；「權限」進到某個人的權限（核定人＋系統管理者）。老闆編輯助理時可勾「可處理薪資」。舊網址 `/admin`、`/admin/people/[id]` 轉到這裡（`next.config.ts`） |
+| `/accounts/bulk` | **一次建多人**（2026-12-23，office_staff / owner）：貼上名單或逐列填，一次建好幾個帳號並連到員工名冊。見「員工與帳號」節 |
+| `/staff/places` | **打卡地點**（2026-12-23，office_staff / owner）：辦公室、倉庫這種不是案件的地方。見「打卡」節 |
 | `/staff` | **人員管理**（人事，office_staff / owner）：全部員工，**不管有沒有登入帳號**；職務、公司、到職／離職、連到哪個帳號。見下方「員工與帳號」節。**薪制（月薪／日薪＋生效日）只在這裡設定**：有薪資權限的人多一欄「薪制」，按「設定／調整」（`components/payroll/pay-modal.tsx`）；`?show=no-pay` 只看還沒設定的人 |
 | `/payroll/settings` `/payroll/holidays` | 薪資規則、假日行事曆（2026-09 Phase A，office_staff / owner）；每個人的薪制在 `/staff`。`/payroll` 本身沒有畫面（2026-12-21），看得到金額的人轉到月結、其他人轉到薪資規則。見下方「人事／薪資」節 |
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
@@ -150,7 +152,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
 | `/roadmap` | **預計時程**（2026-12，給 Phil）：選單沒有連結、只有 owner 看得到（其他人 404）。地基時程、Phil 排功能先後並存檔（`app_settings` 的 `roadmap.ranking`，service role 寫入）、照排序推估預計月份、已完成的工作。內容在 `app/(app)/roadmap/content.ts`，**頁面不顯示時數**；repo 公開，不放金額與內部細節 |
 | `/ask` `/api/ask` | **AI 問答**（2026-12-13，只在測試站）：用講的問資料庫，也能叫它準備確認卡（按了才執行）。只開給核定人。見下方「AI 問答」節 |
-| `/admin/roles` `/admin/activity` `/admin/settings` `/admin/records` | **管理員後台**（2026-12-21，核定人＋系統管理者）：角色權限、網站動態、設定、紀錄，直接排在選單「系統」的第二排。見下方「管理員後台」節。`/admin/settings/places` 是固定打卡地點（辦公室、倉庫） |
+| `/admin/roles` `/admin/activity` `/admin/settings` `/admin/records` | **管理員後台**（2026-12-21，核定人＋系統管理者）：角色權限、網站動態、設定、紀錄，直接排在選單「系統」的第二排。見下方「管理員後台」節。打卡地點在人事的 `/staff/places` |
 | `/system/timeline` `/system/timeline/[id]` `/system/feedback` | **使用足跡／問題回報**（2026-12，只有系統管理者）：誰用過、最後停在哪、被擋住幾次；點進去看某個人一步一步做了什麼；測試站「回報問題」送來的內容。見下方「系統監控」節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
 | `/home` | **全部功能**（2026-12-08；2026-12-13 起正式站也有）：功能清單畫成一張張卡片，依分區排；每個人只看到自己能用的，沒開通的收在最下面（鎖頭、不能點）。入口：桌機頂部列右邊的九宮格圖示、手機底部導覽列最後一格「全部」。**現場人員、工地主任登入後的首頁就是這一頁**，畫成大圖示（2026-12-23，見「大圖示首頁」）；其他角色仍是卡片目錄。見「功能清單、權限、站內連結」節 |
@@ -329,10 +331,14 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - **時間**：`attendance_events.created_at` = **按下去的時間**（所有報表、計算都看它），`received_at` = 系統收到的時間。
   差 5 分鐘以上標「離線補送」。未來、7 天前的由伺服器與資料庫 trigger（`guard_attendance_event`）兩層擋；更早的請辦公室補登。
 - **重送不重複**：手機產生 `client_event_id`（打卡）、`client_id`（回報），資料庫唯一索引擋第二筆，伺服器當作成功回。
-- **下班先回報**：順序固定「回報存進手機 → 打卡 → 送回報」，任何一步失敗都不影響卡。寫到一半關掉，再打開會接回同一張（時間仍是第一次按的）。
-  不在案件上（固定地點、不在工地）下班不問回報。
+- **每離開一個工地都先回報**（下班、到下一個工地都算）：順序固定「回報存進手機 → 打卡 → 送回報」，任何一步失敗都不影響卡。寫到一半關掉，再打開會接回同一張（時間仍是第一次按的）。
+  不在案件上（固定地點、不在工地）不問回報。
+- **哪個工地哪天回報了沒**：`lib/attendance/site-report.ts`（`reportedBy()`、`siteDays()`，純函式有測試）— 本人那天那一案有現場回報，
+  或本人寫的那一天那一案施工日誌已送出（草稿不算）。過夜的班算在上班那天。主任的日誌寫好了就不問、直接打卡；還沒寫就先給「寫施工日誌」、下面才是簡單回報。
+  打卡頁「今天的紀錄」列出離開了還沒回報的工地，可以補。回報的 `created_at` 也是寫的當下（離線補送不會算到隔天）。
 - **定位**：沒允許定位 → 不能打，畫面教怎麼打開；允許了但抓不到（室內）→ 可以打，標「沒有定位」。
-- **固定地點**：`app_settings` 的 `attendance.places`（`lib/attendance/places.ts`），核定人在「系統 → 設定 → 固定打卡地點」加；
+- **打卡地點**（辦公室、倉庫）：`app_settings` 的 `attendance.places`（`lib/attendance/places.ts`），辦公室助理與核定人在「人事 → 打卡地點」（`/staff/places`）加；
+  名稱、地址、位置、範圍。**只停用不刪除**，停用的打卡時選不到、舊紀錄照樣看得懂。系統不預先放任何地點，**地址與座標不寫進程式或 repo**。
   打卡時把當下的名字存進 `place_name`，之後改名不影響舊紀錄。沒設就是「不在任何工地」＋打字說明。
 - `attendance_events` 只增不改沒有變；打錯就再打一張或請辦公室補登。
 
@@ -472,6 +478,12 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   員工名下已經有薪資資料時，只有看得到薪資的人可以連（連了對方就看得到薪資單，`linkBlock()`）。
 - **停用帳號 ≠ 離職**：能不能登入看 `profiles.is_active`；點名、排班、薪資、今日上工的名單看 `employees.is_active`。標離職時可以順便停用帳號。
 - 角色分開：`profiles.role` 決定能用什麼功能；`employees.role` 是職務，決定點名表排在哪一組。姓名、電話兩邊用 trigger 同步；公司只在人員管理改，帶到帳號。
+- **建帳號只有一條路**：`lib/staff/create-account.ts` 的 `createAccount()`（單筆與一次建多人共用，裡面會驗 `canAssignRole`）。
+- **一次建多人**（`/accounts/bulk`，規則在 `lib/staff/bulk.ts`，有測試）：只收現場人員、工地主任、辦公室助理；核定人、審閱人回帳號管理一個一個建。
+  已經有帳號的不建、名冊上沒帳號的直接連、離職或同名的要人看過；同名不同人可以勾「照樣建」。伺服器每一列都重新比對一次。
+  沒填帳號時用電話號碼，沒電話就 `ym01` 往下編。初始密碼由瀏覽器產生、每人不同、**不存**，離開頁面就看不到（回應斷線時畫面上還有，不會變成沒人知道的密碼）。
+  分批送（`BULK_CHUNK`），做到一半斷線只停在那一批。
+- 帳號管理的「還沒登入過 N 人」＝啟用中、`last_sign_in_at` 是空的（`/accounts?show=never`）。
 - **寫新的人事功能時，名單一律從 `employees` 撈**，不要用 `profiles`；打卡與請假要登入才能做，維持看 `profiles`。
 
 ### 使用足跡與問題回報（2026-12-07，migration-2.47）

@@ -1506,6 +1506,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -1631,6 +1636,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -1752,6 +1762,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -1880,6 +1895,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -2001,6 +2021,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -2149,6 +2174,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -2290,6 +2320,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -2435,6 +2470,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -3300,6 +3340,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -3481,6 +3526,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -3658,6 +3708,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -3842,6 +3897,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -4019,6 +4079,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -4207,6 +4272,11 @@
             "group": "人員與設定"
           },
           {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
             "href": "/payroll/settings",
             "label": "薪資規則",
             "group": "人員與設定"
@@ -4388,6 +4458,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {
@@ -4573,6 +4648,11 @@
           {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
             "group": "人員與設定"
           },
           {

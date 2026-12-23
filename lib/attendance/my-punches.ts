@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { startOfRecentDaysTaipei } from "@/lib/datetime";
-import type { PunchEvent } from "./punch";
+import { taipeiDay, type PunchEvent } from "./punch";
+import type { ReportSources } from "./site-report";
 
 /** 打卡頁與首頁要看的天數:今天 + 前兩天(昨天的夜班、前天忘了打下班) */
 const RECENT_DAYS = 3;
@@ -54,6 +55,35 @@ export async function loadMyPunches(
 
 export function loadRecentPunches(supabase: SupabaseClient, userId: string): Promise<PunchEvent[]> {
   return loadMyPunches(supabase, userId, startOfRecentDaysTaipei(RECENT_DAYS).toISOString());
+}
+
+/** 本人這幾天送過的現場回報、寫過的施工日誌(判斷每個工地有沒有回報用),天數跟 loadRecentPunches 一樣 */
+export async function loadReportSources(supabase: SupabaseClient, userId: string): Promise<ReportSources> {
+  const since = startOfRecentDaysTaipei(RECENT_DAYS);
+  const [reports, logs] = await Promise.all([
+    supabase
+      .from("field_reports")
+      .select("case_id, created_at")
+      .eq("author_id", userId)
+      .gte("created_at", since.toISOString())
+      .limit(200),
+    supabase
+      .from("daily_logs")
+      .select("id, case_id, log_date, status")
+      .eq("supervisor_id", userId)
+      .gte("log_date", taipeiDay(since))
+      .limit(100),
+  ]);
+  // 讀不到就當沒有:頂多多問一次回報,不能擋打卡
+  return {
+    reports: (reports.data ?? []).map((r) => ({ case_id: r.case_id as string, at: r.created_at as string })),
+    logs: (logs.data ?? []).map((l) => ({
+      id: l.id as string,
+      case_id: l.case_id as string,
+      log_date: l.log_date as string,
+      status: l.status as string,
+    })),
+  };
 }
 
 /** 這個 request 的現在(交給瀏覽器當第一次畫的時間,兩邊畫出來才會一樣) */

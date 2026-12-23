@@ -128,14 +128,19 @@ describe("我的資料:一天一列", () => {
 });
 
 describe("固定打卡地點", () => {
-  const ok = { id: "a", name: "辦公室", lat: 25, lng: 121, radius_m: 200 };
+  const ok = { id: "a", name: "辦公室", address: "", lat: 25, lng: 121, radius_m: 200, active: true };
   it("沒設、壞掉 → 沒有固定地點;一個壞的不影響其他的", () => {
     expect(parsePlaces(null)).toEqual([]);
     expect(parsePlaces([ok, { id: "b", name: "" }])).toEqual([ok]);
-    expect(parsePlaces([{ id: "c", name: "倉庫" }])).toEqual([{ id: "c", name: "倉庫", lat: null, lng: null, radius_m: 200 }]);
+    // 停用、地址是後來加的欄位:以前存的照樣讀得到,算啟用中
+    expect(parsePlaces([{ id: "c", name: "倉庫" }])).toEqual([
+      { id: "c", name: "倉庫", address: "", lat: null, lng: null, radius_m: 200, active: true },
+    ]);
   });
   it("同名、只有一半座標的不能存", () => {
     expect(PlacesSchema.safeParse([ok, { ...ok, id: "b" }]).success).toBe(false);
     expect(PlacesSchema.safeParse([{ ...ok, lng: null }]).success).toBe(false);
+    // 停用的不佔名字
+    expect(PlacesSchema.safeParse([{ ...ok, active: false }, { ...ok, id: "b" }]).success).toBe(true);
   });
 });

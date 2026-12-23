@@ -140,6 +140,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/payroll/close", group: "每月薪資" },
     { path: "/payroll/slips", group: "每月薪資" },
     { path: "/staff", group: "人員與設定" },
+    { path: "/staff/places", group: "人員與設定" },
     { path: "/payroll/settings", label: "薪資規則", group: "人員與設定" },
     { path: "/payroll/holidays", group: "人員與設定" },
     // 員工自己的:打卡紀錄、薪資單、請假(2026-12-23;原本這一格是「我的薪資單」)

@@ -254,7 +254,7 @@
       <div class="rc-head" style="background:#4A7C59;"><b>現場人員</b><span>打開就是首頁，先打卡</span></div>
       <ul>
         <li><span class="n" style="background:#4A7C59;">1</span><span><b>打卡</b>：首頁最大的那一格 → 上班打卡；收工按下班打卡。</span></li>
-        <li><span class="n" style="background:#4A7C59;">2</span><span><b>回報</b>：按下班打卡就會問今天做了什麼，拍一張照片或寫一句話 → 送出。平常要回報，按首頁的「回報」。</span></li>
+        <li><span class="n" style="background:#4A7C59;">2</span><span><b>回報</b>：離開工地打卡時會先問在這裡做了什麼，拍一張照片或寫一句話 → 送出。平常要回報，按首頁的「回報」。</span></li>
         <li><span class="n" style="background:#4A7C59;">3</span><span><b>請假</b>：首頁下方「請假」→ 新請假，系統自動往上送。</span></li>
       </ul>
       <a class="rc-more" href="videos/field-basics.mp4" target="_blank" rel="noopener">▶ 影片：打卡與拍照回報（3 分鐘）</a>
@@ -267,7 +267,7 @@
       <div class="rc-head" style="background:#2E5578;"><b>工地主任</b><span>每天五分鐘填一份日誌</span></div>
       <ul>
         <li><span class="n" style="background:#2E5578;">1</span><span><b>填日誌</b>：勾工項、按數量、簽名、送出。</span></li>
-        <li><span class="n" style="background:#2E5578;">2</span><span><b>打卡</b>：首頁最大的那一格。</span></li>
+        <li><span class="n" style="background:#2E5578;">2</span><span><b>打卡</b>：首頁最大的那一格。離開工地時，那天的施工日誌已經送出就不用再回報。</span></li>
         <li><span class="n" style="background:#2E5578;">3</span><span><b>臨時追加</b>：填日誌時按「新增臨時項」記一筆。</span></li>
         <li><span class="n" style="background:#2E5578;">4</span><span><b>簽假單</b>：首頁下方的「請假」有紅色數字時，點進去核准。</span></li>
       </ul>
@@ -470,8 +470,8 @@
     <li>到工地後，打開系統，按首頁第一格「<b>打卡</b>」。<span class="then">那一格會直接寫你今天的狀態，例：還沒打卡、08:02 已上班。</span></li>
     <li>第一次會問「允許使用位置嗎？」→ 按<b>允許</b>。<span class="then">只問這一次，之後不會再吵你。</span></li>
     <li>系統會自動選你人在的工地，確認沒錯 → 按大大的「<b>上班打卡</b>」。</li>
-    <li>今天還要去別的地方？到了再打開，選新的工地 → 按「<b>到下一個工地</b>」。<span class="then">不用先打下班，前一個工地就算到這個時間。</span></li>
-    <li>收工按「<b>下班打卡</b>」，寫一句話或拍一張照片 → 「<b>送出回報並下班</b>」。<span class="then">沒空寫就按「這次先不回報，直接下班」。下班時間都是你按下去的那一刻。</span></li>
+    <li>今天還要去別的地方？到了再打開，選新的工地 → 按「<b>到下一個工地</b>」。<span class="then">會先問前一個工地做了什麼，寫一句話或拍一張照片就好。不用先打下班。</span></li>
+    <li>收工按「<b>下班打卡</b>」，寫一句話或拍一張照片 → 「<b>送出回報並下班</b>」。<span class="then">沒空寫就按「這次先不回報」，卡照打，之後在打卡頁按「補回報」。打卡時間都是你按下去的那一刻。</span></li>
   </ol>
   <figure class="ui">
     <svg width="210" height="340" viewBox="0 0 210 340" role="img" aria-label="打卡畫面示意">
@@ -706,6 +706,8 @@
   <p>員工和登入帳號分兩個地方管，互相連結；員工不一定要有帳號。</p>
   <p>上方「人事」→「人員管理」：<b>全部員工的名冊</b>，沒有登入帳號的也在。新增員工、改職務和公司、記到職日；有人離職就在這裡改成<b>離職</b>，可以順便停用他的帳號。點名、排班、薪資、日誌的今日上工都用這份名冊。看得到薪資金額的人，每個人的<b>月薪或日薪</b>也在這頁的「薪制」欄設定。</p>
   <p>上方「系統」→「帳號管理」：<b>新增帳號</b>（設帳號、姓名、角色、初始密碼）、<b>重設密碼</b>（有人忘記時）、<b>停用</b>（立刻不能登入，過去的紀錄、出勤與薪資都不受影響）。每個人的「最後登入」時間也在這頁。</p>
+  <p>要幫很多人開帳號：「帳號管理」→「<b>一次建多人</b>」。把名單貼上去，一行一個人（姓名、職務、電話），確認後一次建好，也會加進人員管理。<b>初始密碼只在那一頁看得到</b>，先複製給本人再離開。誰還沒登入過，在帳號管理按「還沒登入過」。</p>
+  <p>上方「人事」→「打卡地點」：加<b>辦公室、倉庫</b>這種不是工地的地方。人在那裡時按「用我現在的位置」最快，也可以用地址查或在地圖上點。不用的按「停用」，以前的打卡紀錄不會變。</p>
   <h3 id="reviewer"><span class="role-dot" style="background:#2E5578;"></span>審閱人（加簽，跟流程無關）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>「審閱人」是一種帳號角色：日誌<b>通過辦公室審核之後</b>（不管核定人簽了沒），他隨時可以在系統上<b>加簽</b>。加簽<b>不影響流程</b> —— 不擋核定、簽不簽都可以；<b>他的簽名和意見只留在系統裡</b>（簽核歷程、「我簽過的」看得到），<b>不會印在 PDF 上</b>。</p>
   <ol class="bigsteps">

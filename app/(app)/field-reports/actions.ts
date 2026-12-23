@@ -10,6 +10,7 @@ import { accountMismatch } from "@/lib/offline-account";
 import { normalizePhotoPaths } from "@/lib/supabase/storage";
 import type { FieldReportPhoto, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
+import { resolvePressedAt } from "@/lib/attendance/punch";
 
 const PHOTO_BUCKET = "daily-photos";
 
@@ -48,6 +49,12 @@ type ReportPayload = {
   accountId?: string;
   /** 手機產生的編號 — 同一則回報重送(沒收到回覆、離線補送)只會有一筆 */
   clientId?: string;
+  /**
+   * 寫的那一刻與送出的那一刻(手機的時間)。離線的回報可能隔天才送到,
+   * created_at 要記寫的那天,「那天那個工地有沒有回報」才算得對(lib/attendance/site-report.ts)。
+   */
+  pressedAt?: string;
+  sentAt?: string;
 };
 
 /** retry = 伺服器一時寫不進去(不是內容不對),可以晚點再送 */
@@ -82,6 +89,9 @@ export async function createFieldReportAction(
   };
   const clientId = payload.clientId && UUID.test(payload.clientId) ? payload.clientId : null;
   if (clientId) insertPayload.client_id = clientId;
+  // 換算不出來、太久以前的照收,時間就記收到的這一刻
+  const written = resolvePressedAt(payload.pressedAt, payload.sentAt, Date.now());
+  if (payload.pressedAt && written.ok) insertPayload.created_at = written.at.toISOString();
   if (payload.submitLocation) {
     const loc = payload.submitLocation;
     const { data: caseRow } = await supabase

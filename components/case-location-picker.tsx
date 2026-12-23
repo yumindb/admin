@@ -8,6 +8,8 @@ import {
   parseGoogleMapsUrl,
   type LatLng,
 } from "@/lib/geo";
+import { LocateFixed } from "lucide-react";
+import { useGeolocation } from "@/lib/use-geolocation";
 import { geocodeAddress, type GeocodeResult } from "@/lib/geocode";
 
 const MapPicker = dynamic(() => import("./map-picker"), {
@@ -31,6 +33,8 @@ type Props = {
   title?: string;
   hint?: string;
   addressLabel?: string;
+  /** 多一顆「用我現在的位置」(人就在那裡設定的時候) */
+  withCurrentPosition?: boolean;
 };
 
 const DEFAULT_RADIUS = 200;
@@ -48,6 +52,7 @@ export function CaseLocationPicker({
   title = "工地座標（選填）",
   hint = "用地址查、貼 Google Maps 連結、或直接在地圖上點，選一種就好。設好之後，人在工地附近回報或打卡，系統會自動選好這個案件。",
   addressLabel = "施工地點",
+  withCurrentPosition = false,
 }: Props) {
   const initial: LatLng | null =
     defaultLat !== null && defaultLng !== null
@@ -143,6 +148,16 @@ export function CaseLocationPicker({
     setGeoResults(null);
   }, []);
 
+  const here = useGeolocation();
+  const [herePressed, setHerePressed] = useState(false);
+  const fix = here.status === "ok" ? here.fix : null;
+  useEffect(() => {
+    if (!herePressed || here.status === "idle" || here.status === "locating") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 定位(外部系統)回來了才放進地圖
+    setHerePressed(false);
+    if (fix) setPoint({ lat: fix.lat, lng: fix.lng });
+  }, [herePressed, here.status, fix]);
+
   const radiusPresets = [100, 200, 500, 1000];
 
   return (
@@ -165,6 +180,29 @@ export function CaseLocationPicker({
       <p className="text-xs text-muted-foreground">
         {hint}
       </p>
+
+      {withCurrentPosition && (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              setHerePressed(true);
+              here.refresh();
+            }}
+            disabled={here.status === "locating"}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-white px-3 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <LocateFixed className="size-4" aria-hidden />
+            {here.status === "locating" ? "定位中…" : "用我現在的位置"}
+          </button>
+          {fix && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              這次定位的誤差約 {Math.round(fix.accuracy_m)} 公尺，不準的話在地圖上點一下修正。
+            </p>
+          )}
+          {here.status === "error" && <p className="mt-1 text-xs text-destructive">{here.message}</p>}
+        </div>
+      )}
 
       {/* 從地址查詢（Nominatim） */}
       <div className="flex flex-wrap items-center gap-2">

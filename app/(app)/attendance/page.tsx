@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { startOfTodayTaipei } from "@/lib/datetime";
-import { loadRecentPunches, requestNow } from "@/lib/attendance/my-punches";
+import { loadRecentPunches, loadReportSources, requestNow } from "@/lib/attendance/my-punches";
 import { PunchPanel, type CaseOption } from "./punch-panel";
 import { WeekScheduleCard } from "@/components/week-schedule-card";
 import { DayOffSection } from "@/components/day-off-section";
@@ -27,7 +26,7 @@ export default async function AttendancePage({
   const supabase = await createClient();
   const canReport = ["site_supervisor", "field_assistant", "owner"].includes(actor.role);
 
-  const [{ data: caseRows }, places, events, reportRows] = await Promise.all([
+  const [{ data: caseRows }, places, events, sources] = await Promise.all([
     // active + paused 案件給打卡選擇(closed 案件不該再打卡)
     supabase
       .from("cases")
@@ -38,14 +37,7 @@ export default async function AttendancePage({
       .limit(200),
     loadPunchPlaces(),
     loadRecentPunches(supabase, actor.id),
-    canReport
-      ? supabase
-          .from("field_reports")
-          .select("case_id")
-          .eq("author_id", actor.id)
-          .gte("created_at", startOfTodayTaipei().toISOString())
-          .limit(50)
-      : Promise.resolve({ data: [] as { case_id: string }[] }),
+    canReport ? loadReportSources(supabase, actor.id) : Promise.resolve({ reports: [], logs: [] }),
   ]);
 
   const cases: CaseOption[] = (caseRows ?? []).map((c) => ({
@@ -57,11 +49,6 @@ export default async function AttendancePage({
     geofence_radius_m: (c.geofence_radius_m as number | null) ?? 200,
     status: c.status as "active" | "paused",
   }));
-  const reportedToday: Record<string, number> = {};
-  for (const r of reportRows.data ?? []) {
-    const id = r.case_id as string;
-    reportedToday[id] = (reportedToday[id] ?? 0) + 1;
-  }
 
   // 請假代理人(現場人員):打卡是每天一定會開的頁,代理任務放最上面
   // (layout 已查過,cache 命中不再多打)
@@ -89,13 +76,14 @@ export default async function AttendancePage({
       <PunchPanel
         accountId={actor.id}
         cases={cases}
-        places={places}
+        places={places.filter((p) => p.active)}
+        canSetPlaces={(actor.role === "office_staff" || actor.role === "owner") && !places.some((p) => p.active)}
         initialEvents={events}
         serverNow={requestNow()}
         initialCaseId={sp.case}
         canReport={canReport}
         canWriteLog={actor.role === "site_supervisor" || actor.role === "owner"}
-        reportedToday={reportedToday}
+        sources={sources}
       />
       </div>
       <div className="lg:-mt-6 lg:w-[26rem] lg:shrink-0 lg:empty:hidden">

@@ -37,7 +37,7 @@ const ROLE_ORDER: UserRole[] = [
   "field_assistant",
 ];
 
-type SearchParams = Promise<{ new?: string }>;
+type SearchParams = Promise<{ new?: string; show?: string }>;
 
 /**
  * /accounts 帳號管理(系統)— 登入用的帳號:角色、密碼、停用、LINE 通知、個人權限。
@@ -47,7 +47,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (!(await hasPerm(actor, modPerm("accounts")))) notFound();
-  const { new: newFor } = await searchParams;
+  const { new: newFor, show } = await searchParams;
 
   const admin = createServiceClient();
   const canSeePerms = await hasPerm(actor, modPerm("admin"));
@@ -125,6 +125,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
         payrollAccess={payrollAccess}
         canSeePerms={canSeePerms}
         freeEmployees={freeEmployees}
+        initialNever={show === "never"}
         newFor={freeEmployees.some((e) => e.id === newFor) ? newFor! : null}
       />
     </div>

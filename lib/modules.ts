@@ -488,6 +488,13 @@ export const MODULES: readonly ModuleDef[] = [
     desc: "全部員工的名冊，沒有登入帳號的也在：職務、公司、到職與離職、連到哪個帳號；有薪資金額權限的人可以在這裡設每個人的薪制。",
     zone: "hr",
     roles: MANAGERS,
+    pages: [
+      {
+        path: "/staff/places",
+        title: "打卡地點",
+        desc: "辦公室、倉庫這種不是工地的地方，設好之後打卡可以直接選。",
+      },
+    ],
   },
   {
     key: "me",
@@ -550,6 +557,11 @@ export const MODULES: readonly ModuleDef[] = [
     systemAdmin: "also",
     pages: [
       {
+        path: "/accounts/bulk",
+        title: "一次建多人",
+        desc: "貼上名單，一次建好幾個人的帳號，同時加進人員管理。",
+      },
+      {
         path: "/accounts/[id]",
         title: "某個人的權限",
         roles: [OWNER],
@@ -572,7 +584,6 @@ export const MODULES: readonly ModuleDef[] = [
     pages: [
       { path: "/admin/roles", title: "角色權限" },
       { path: "/admin/settings", title: "設定" },
-      { path: "/admin/settings/places", title: "固定打卡地點" },
       { path: "/admin/records", title: "紀錄" },
     ],
   },

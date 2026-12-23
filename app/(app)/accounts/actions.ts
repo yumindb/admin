@@ -7,18 +7,19 @@ import { after } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { usernameSchema, usernameToEmail } from "@/lib/auth/username";
+import { usernameSchema } from "@/lib/auth/username";
 import { CATEGORY_KEYS } from "@/lib/notifications/prefs";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import {
   STAFF_RULE_MESSAGE,
-  canAssignRole,
   canChangeRole,
   canResetPassword,
   type StaffTarget,
 } from "@/lib/staff/manage-rules";
 import { setAccountActive } from "@/lib/staff/account-active";
-import { isJobRole } from "@/lib/staff/employees";
+import { BULK_CHUNK, matchPerson, type KnownAccount, type KnownEmployee } from "@/lib/staff/bulk";
+import { createAccount } from "@/lib/staff/create-account";
+import { JOB_ROLES } from "@/lib/staff/employees";
 import type { StaffActionResult } from "./types";
 
 /**
@@ -102,73 +103,112 @@ export async function createStaffAction(
     };
   }
   const data = parsed.data;
-  // 助理不能自己生出一個核定人帳號(lib/staff/manage-rules.ts)
-  if (!canAssignRole(auth.role, data.role)) {
-    return { ok: false, error: STAFF_RULE_MESSAGE.assignOwner };
+  const res = await createAccount(createServiceClient(), auth.role, {
+    username: data.username,
+    password: data.password,
+    fullName: data.full_name,
+    role: data.role,
+    phone: data.phone ?? "",
+    employee: data.employee,
+  });
+  if (!res.ok) {
+    return res.usernameTaken
+      ? { ok: false, fieldErrors: { username: [res.error] } }
+      : { ok: false, error: res.error };
+  }
+  void noteActivity({ target: links.adminPerson(res.id) });
+  revalidateAccounts();
+  return res.warning ? { ok: false, error: res.warning } : { ok: true };
+}
+
+const BulkRow = z.object({
+  /** 畫面上那一列的編號,原樣帶回去 */
+  key: z.string().max(60),
+  name: z.string().trim().min(1, "姓名必填").max(60, "姓名太長"),
+  role: z.enum(JOB_ROLES),
+  phone: z.string().trim().max(40, "電話太長"),
+  username: usernameSchema,
+  password: z.string().min(6, "密碼至少 6 碼").max(72),
+  /** 連到名冊上的哪位員工;null = 新的人 */
+  employeeId: z.string().uuid().nullable(),
+  /** 使用者看過提示,說跟系統裡同名的不是同一個人 */
+  different: z.boolean(),
+});
+export type BulkRowInput = z.input<typeof BulkRow>;
+export type BulkRowResult = { key: string; ok: boolean; message?: string };
+
+/**
+ * 一次建幾個人的帳號(畫面分批呼叫,一次最多 BULK_CHUNK 個)。
+ * 每一列各自成功或失敗;每一列都重新比對一次現在的帳號與名冊,畫面開著的時候別人建過的不會重複建。
+ */
+export async function createAccountsAction(
+  rows: BulkRowInput[],
+): Promise<{ ok: true; results: BulkRowResult[] } | { ok: false; error: string }> {
+  const auth = await requireManager();
+  if (!auth.ok) return { ok: false, error: auth.error };
+  if (!Array.isArray(rows) || rows.length === 0 || rows.length > BULK_CHUNK) {
+    return { ok: false, error: "資料格式不對，請重新整理再試" };
   }
 
   const admin = createServiceClient();
-  const existing = data.employee !== "new" && data.employee !== "none" ? data.employee : null;
-  let company: string | null = null;
-  if (existing) {
-    const [emp, acc] = await Promise.all([
-      admin.from("employees").select("id, company").eq("id", existing).maybeSingle(),
-      admin.from("profiles").select("id").eq("id", existing).maybeSingle(),
-    ]);
-    if (emp.error || !emp.data) return { ok: false, error: "找不到這位員工，請重新整理頁面" };
-    if (acc.error || acc.data) return { ok: false, error: "這位員工已經有帳號了，請重新整理頁面" };
-    company = (emp.data.company as string | null) ?? null;
-  }
-  const created = await admin.auth.admin.createUser({
-    // 幫已經有的員工開帳號:帳號直接用員工的 id,出勤與薪資就對得上(lib/staff/employees.ts)
-    ...(existing ? { id: existing } : {}),
-    email: usernameToEmail(data.username),
-    password: data.password,
-    email_confirm: true,
-    user_metadata: { full_name: data.full_name, role: data.role },
-  });
-  if (created.error || !created.data.user) {
-    const msg = created.error?.message ?? "建立失敗";
-    if (/already.*registered|exists/i.test(msg)) {
-      return { ok: false, fieldErrors: { username: ["此帳號已建立過"] } };
-    }
-    return { ok: false, error: msg };
-  }
+  const [profiles, employees] = await Promise.all([
+    admin.from("profiles").select("id, full_name, phone, is_active"),
+    admin.from("employees").select("id, full_name, phone, is_active"),
+  ]);
+  if (profiles.error || employees.error) return { ok: false, error: "讀取現在的名單失敗，請再試一次" };
+  const accountIds = new Set((profiles.data ?? []).map((p) => p.id as string));
+  const accounts: KnownAccount[] = (profiles.data ?? []).map((p) => ({
+    name: p.full_name as string,
+    phone: p.phone as string | null,
+    username: null,
+    active: p.is_active !== false,
+  }));
+  const free: KnownEmployee[] = (employees.data ?? [])
+    .filter((e) => !accountIds.has(e.id as string))
+    .map((e) => ({
+      id: e.id as string,
+      name: e.full_name as string,
+      phone: e.phone as string | null,
+      active: e.is_active === true,
+    }));
 
-  void noteActivity({ target: links.adminPerson(created.data.user.id) });
-  // handle_new_user trigger 已寫入 profiles。再覆寫一次以確保 role/full_name/phone 落地。
-  const upd = await admin
-    .from("profiles")
-    .update({
-      full_name: data.full_name,
-      role: data.role,
-      phone: data.phone || null,
-      is_active: true,
-      // 沒有就留資料庫的預設值
-      ...(company ? { company } : {}),
-    })
-    .eq("id", created.data.user.id)
-    .select("company")
-    .maybeSingle();
-  if (upd.error) {
-    return { ok: false, error: "帳號已建立但 profile 寫入失敗：" + upd.error.message };
-  }
-  if (data.employee === "new") {
-    const emp = await admin.from("employees").insert({
-      id: created.data.user.id,
-      full_name: data.full_name,
-      role: isJobRole(data.role) ? data.role : "office_staff",
-      phone: data.phone || null,
-      company: (upd.data?.company as string | null) ?? null,
+  const results: BulkRowResult[] = [];
+  for (const raw of rows) {
+    const key = String(raw?.key ?? "");
+    const parsed = BulkRow.safeParse(raw);
+    if (!parsed.success) {
+      results.push({ key, ok: false, message: parsed.error.issues[0]?.message ?? "有欄位填得不對" });
+      continue;
+    }
+    const d = parsed.data;
+    if (!d.different) {
+      const found = matchPerson(d, accounts, free);
+      const agreed = found.kind === "new" ? null : found.kind === "employee" ? found.id : undefined;
+      if (agreed !== d.employeeId) {
+        results.push({ key, ok: false, message: "名單剛剛有變動，這個人已經在系統裡了，請重新整理再看一次" });
+        continue;
+      }
+    }
+    const res = await createAccount(admin, auth.role, {
+      username: d.username,
+      password: d.password,
+      fullName: d.name,
+      role: d.role,
+      phone: d.phone,
+      employee: d.different ? "new" : (d.employeeId ?? "new"),
     });
-    if (emp.error) {
-      revalidateAccounts();
-      return { ok: false, error: "帳號已建立，但沒有加進員工名冊：" + emp.error.message };
+    if (!res.ok) {
+      results.push({ key, ok: false, message: res.usernameTaken ? "這個帳號有人用了，換一個" : res.error });
+      continue;
     }
+    accounts.push({ name: d.name, phone: d.phone, username: d.username, active: true });
+    results.push({ key, ok: true, message: res.warning });
   }
 
-  revalidateAccounts();
-  return { ok: true };
+  const made = results.filter((r) => r.ok).length;
+  void noteActivity({ target: "/accounts", detail: `一次建多人：${made} 個` });
+  if (made > 0) revalidateAccounts();
+  return { ok: true, results };
 }
 
 const UpdateSchema = z.object({

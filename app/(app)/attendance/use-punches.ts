@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { claimPending, listPending, remove, type PendingClock } from "@/lib/offline-clock-queue";
 import { mergePunches, punchState, type PunchEvent } from "@/lib/attendance/punch";
+import type { ReportRow } from "@/lib/attendance/site-report";
+import { listPendingReports } from "@/lib/offline-report-queue";
 import { flushReports } from "../field-reports/send-report";
 import { flushPunches } from "./send-punch";
 
@@ -40,6 +42,8 @@ export function usePunches({
   const [now, setNow] = useState(serverNow);
   const [justSent, setJustSent] = useState<PunchEvent[]>([]);
   const [pending, setPending] = useState<PendingClock[]>([]);
+  /** 手機裡還沒送出的回報 — 已經寫了,不要再說他沒回報 */
+  const [pendingReports, setPendingReports] = useState<ReportRow[]>([]);
   const [unclaimedIds, setUnclaimedIds] = useState<string[]>([]);
   const [othersCount, setOthersCount] = useState(0);
 
@@ -49,6 +53,8 @@ export function usePunches({
       setPending(mine);
       setUnclaimedIds(unclaimed.map((r) => r.id));
       setOthersCount(others.length);
+      const reports = await listPendingReports(accountId);
+      setPendingReports(reports.mine.map((r) => ({ case_id: r.case_id, at: r.client_created_at })));
     } catch {
       // IndexedDB 不可用(無痕視窗、舊瀏覽器)→ 不能離線存,照樣能直接打卡
     }
@@ -92,9 +98,11 @@ export function usePunches({
   const state = useMemo(() => punchState(events, now), [events, now]);
 
   return {
+    events,
     state,
     now,
     pending,
+    pendingReports,
     unclaimedIds,
     othersCount,
     refreshPending,

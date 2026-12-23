@@ -19,7 +19,7 @@ const ClockSchema = z.object({
   case_id: z.string().uuid().nullable().or(Blank),
   /** 固定地點(辦公室、倉庫);跟案件二選一 */
   place_id: z.string().max(60).nullable().or(Blank),
-  /** 地點的名字 — 只在那個地點已經被拿掉時當備註用 */
+  /** 地點的名字 — 只在名單上找不到那個地點時當備註用 */
   place_name: z.string().trim().max(60).nullable(),
   // 空字串要先擋:z.coerce.number("") 是 0,會變成打在非洲外海
   lat: Blank.or(z.coerce.number().min(-90).max(90)),
@@ -106,7 +106,7 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
   if (caseRes?.error) return { ok: false, error: "讀取案件失敗：" + caseRes.error.message, retry: true };
   if (caseRes && !caseRes.data) return { ok: false, error: "找不到此案件" };
 
-  // 離線期間地點被拿掉了:卡照收,名字當備註
+  // 離線期間地點被停用了照樣算打在那裡;名單上找不到的:卡照收,名字當備註
   const place = places.find((p) => p.id === data.place_id) ?? null;
   const note = data.note || (!data.case_id && !place ? data.place_name : null) || null;
   if (!data.case_id && !place && !note) {

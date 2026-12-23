@@ -45,6 +45,8 @@ export async function sendPendingReport(
         caseId: row.case_id,
         note: row.note,
         photos: row.photos,
+        pressedAt: row.client_created_at,
+        sentAt: new Date().toISOString(),
         submitLocation:
           row.submit_lat !== null && row.submit_lng !== null
             ? { lat: row.submit_lat, lng: row.submit_lng, accuracy_m: row.submit_accuracy_m }
@@ -71,7 +73,10 @@ export function flushReports(accountId: string): Promise<{ sent: number }> {
 type NewReport = Omit<
   PendingReport,
   "id" | "account_id" | "client_created_at" | "attempts" | "last_error"
->;
+> & {
+  /** 哪一刻的回報;沒給 = 現在。離開工地時給按下去的時間,跟那張卡對得起來 */
+  client_created_at?: string;
+};
 
 /** 先存進手機。stored = false:這個瀏覽器不能存(無痕視窗之類),只能直接送 */
 export async function storeReport(
@@ -86,7 +91,7 @@ export async function storeReport(
         ...payload,
         id: newClientId(),
         account_id: accountId,
-        client_created_at: new Date().toISOString(),
+        client_created_at: payload.client_created_at ?? new Date().toISOString(),
         attempts: 0,
         last_error: null,
       },
