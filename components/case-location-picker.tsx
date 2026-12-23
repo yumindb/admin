@@ -162,7 +162,7 @@ export function CaseLocationPicker({
 
   return (
     <div className="space-y-3 rounded-md border border-border bg-surface p-4">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-center justify-between">
         <label className="text-sm font-medium text-primary">
           {title}
         </label>
@@ -170,7 +170,7 @@ export function CaseLocationPicker({
           <button
             type="button"
             onClick={clear}
-            className="text-xs text-muted-foreground underline-offset-2 hover:text-accent hover:underline"
+            className="-my-2 inline-flex min-h-11 items-center px-1 text-xs text-muted-foreground underline-offset-2 hover:text-accent hover:underline"
           >
             清除座標
           </button>

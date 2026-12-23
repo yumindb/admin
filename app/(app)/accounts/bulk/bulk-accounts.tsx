@@ -48,7 +48,7 @@ const ROLE_OPTIONS: { value: JobRole; label: string }[] = [
   { value: "office_staff", label: "辦公室助理" },
 ];
 
-const SELECT = "h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent";
+const SELECT = "block h-11 w-full rounded-md border border-border bg-white px-2 text-base outline-none focus-visible:border-accent";
 
 let seq = 0;
 const makeRow = (p: Partial<PersonDraft> = {}): Row => ({

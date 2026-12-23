@@ -19,11 +19,13 @@ export type PersonDraft = {
   username: string;
 };
 
+/** 整個詞就是職務才算 — 「○○主任」可能是人家的稱呼,不能把整行的名字吃掉 */
 const ROLE_WORDS: [RegExp, JobRole][] = [
-  [/主任/, "site_supervisor"],
-  [/助理|辦公|會計|行政|內勤/, "office_staff"],
-  [/現場|工人|師傅|工班|外勤/, "field_assistant"],
+  [/^(工地|現場)?主任$/, "site_supervisor"],
+  [/^(辦公室|會計|行政|工務)?助理$|^辦公室(人員)?$|^會計(人員)?$|^行政(人員)?$|^內勤$/, "office_staff"],
+  [/^現場(人員|助理|師傅)?$|^工人$|^(水電)?師傅$|^工班$|^外勤$/, "field_assistant"],
 ];
+const roleOf = (t: string) => ROLE_WORDS.find(([re]) => re.test(t))?.[1] ?? null;
 
 const CJK = /[㐀-鿿豈-﫿]/;
 const digitsOf = (s: string) => s.replace(/\D/g, "");
@@ -45,11 +47,11 @@ export function parsePeople(text: string): PersonDraft[] {
     let phone = "";
     let username = "";
     const rest: string[] = [];
-    const chinese = tokens.some((t) => CJK.test(t) && !ROLE_WORDS.some(([re]) => re.test(t)));
+    const chinese = tokens.some((t) => CJK.test(t) && !roleOf(t));
     for (const t of tokens) {
-      const word = ROLE_WORDS.find(([re]) => re.test(t));
+      const word = roleOf(t);
       if (isPhone(t)) phone ||= t;
-      else if (word && !role) role = word[1];
+      else if (word && !role) role = word;
       else if (chinese && USERNAME_PATTERN.test(t.toLowerCase())) username ||= t.toLowerCase();
       else rest.push(t);
     }

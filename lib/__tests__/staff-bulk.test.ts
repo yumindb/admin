@@ -26,6 +26,14 @@ describe("一次建多人:看懂貼上的名單", () => {
     ]);
   });
 
+  it("名字裡有職務的字,整行不會不見", () => {
+    expect(brief("測試現場C\n王師傅 工地主任\n會計\n測試主任A 0900000003")).toEqual([
+      ["測試現場C", "field_assistant", "", ""],
+      ["王師傅", "site_supervisor", "", ""],
+      ["測試主任A", "field_assistant", "0900000003", ""],
+    ]);
+  });
+
   it("英文名字不會被當成帳號", () => {
     expect(brief("Nguyen Van An 現場")).toEqual([["Nguyen Van An", "field_assistant", "", ""]]);
   });
