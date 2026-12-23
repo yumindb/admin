@@ -686,8 +686,8 @@ function PersonRow({
         <span aria-hidden className={`h-8 w-0.5 rounded-full ${dirty ? "bg-accent" : prefilled ? "bg-copper" : draft.days === null ? "bg-border" : "bg-success"}`} />
         <div className="min-w-0">
           <div className="truncate text-base font-medium text-primary">{person.name}</div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{ROLE_SHORT[person.role] ?? person.role}</span>
+          <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            <span className="whitespace-nowrap">{ROLE_SHORT[person.role] ?? person.role}</span>
             {person.inactive && <span className="rounded-full bg-muted px-1.5">已離職</span>}
             {prefilled && <span className="whitespace-nowrap text-accent">帶入，還沒存</span>}
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
