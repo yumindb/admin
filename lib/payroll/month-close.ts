@@ -1,8 +1,20 @@
 import type { RosterGroup } from "./attendance-days";
 import { insuranceBreakdown, type EmployeeInsurance, type InsuranceMode } from "./insurance";
+import {
+  isComp,
+  isNewPayMonth,
+  minMonthlyOn,
+  monthlyBase,
+  monthlyOtPay,
+  newDailyMonth,
+  roundHalfUp,
+  type AttendanceInput,
+  type NewDailyExtra,
+  type QuarterInput,
+} from "./new-pay";
 import { payLineTotals, type PayItemKind, type PayLine, type PayLineScope } from "./pay-items";
 import { payProfileOn, type EmploymentType, type PayProfile } from "./pay-profiles";
-import type { InsuranceRules } from "./settings";
+import type { InsuranceRules, NewPayRules } from "./settings";
 
 /**
  * 月結(D3,migration-2.46):把一個薪資月份的出勤、薪制、加減項、勞健保算成每人一張薪資單。
@@ -11,6 +23,9 @@ import type { InsuranceRules } from "./settings";
  *   日薪人員  實領 = 出勤天數 × 日薪 + 加班費 + 加項 − 扣項 − 勞健保
  *   月薪人員  實領 = 月薪            + 加班費 + 加項 − 扣項 − 勞健保
  *   加班費    = 無條件進位( 日薪 ÷ 8 ÷ 1.33 × 1.67 × 加班小時 )
+ *
+ * 2027-01 起(formula.newPay.start_month)走新制,規則在 ./new-pay.ts:
+ *   日薪再加 假日工資補差額 + 回報獎金 + 績效獎金,加班費改照勞基法;月薪的加班換補休。
  *
  * 純函式:結算前畫面上的試算、按下「確認鎖定」時 server 重算、單元測試,都走這一支。
  * 鎖定後畫面讀的是存下來的快照(pay_slips.detail = 這裡的 Slip),不再重算 —
@@ -24,6 +39,10 @@ export type PayFormula = {
   monthlyDivisorDays: number;
   otDivisor: number;
   otMultiplier: number;
+  /** 2027 新制;沒給 = 每個月都照舊制 */
+  newPay?: NewPayRules;
+  /** 每月加班上限(小時),超過只提醒;0 或沒給 = 不提醒 */
+  otMonthCap?: number;
 };
 
 /**
@@ -34,10 +53,6 @@ export function overtimePay(dayRate: number, hours: number, f: PayFormula): numb
   if (!(dayRate > 0) || !(hours > 0) || !(f.dailyHours > 0) || !(f.otDivisor > 0)) return 0;
   const raw = (dayRate / f.dailyHours / f.otDivisor) * f.otMultiplier * hours;
   return Math.max(0, Math.ceil(raw - 1e-6));
-}
-
-function roundHalfUp(n: number): number {
-  return Math.floor(n + 0.5 + 1e-7);
 }
 
 /** 同一個月裡用同一個日薪算的那幾天(月中調薪時會有兩列) */
@@ -74,13 +89,25 @@ export type SlipFlag =
   /** 日薪人員這個月沒有任何出勤 */
   | "no_attendance"
   /** 實領是負的 */
-  | "negative";
+  | "negative"
+  /** 月薪人員月中到職或離職 */
+  | "part_month"
+  /** 日薪 / 月薪低於最低工資 */
+  | "below_min"
+  /** 例假(一週第 7 天)有上班 */
+  | "weekly_work"
+  /** 加班超過每月上限 */
+  | "over_cap";
 
 export const SLIP_FLAG_LABEL: Record<SlipFlag, string> = {
   insurance_unset: "勞健保還沒設定，先以 0 計",
-  monthly_ot: "月薪人員的加班費：用月薪 ÷ 30 當日薪套同一條公式",
+  monthly_ot: "月薪人員有加班費",
   no_attendance: "這個月沒有出勤紀錄",
   negative: "實領是負的，請確認扣項",
+  part_month: "月中到職或離職，底薪照在職天數算",
+  below_min: "薪水低於最低工資",
+  weekly_work: "一週第 7 天有上班，照休息日的方式計算",
+  over_cap: "加班超過每月上限（休息日的時數也算）",
 };
 
 export type Slip = {
@@ -92,7 +119,12 @@ export type Slip = {
   rate: number;
   /** 出勤天數(半天 0.5) */
   days: number;
+  /** 算加班費的時數 */
   ot_hours: number;
+  /** 換補休的時數(月薪);舊快照沒有 */
+  comp_hours?: number;
+  /** 月薪人員月中到離職時,這個月在職幾天;整月都在 = null */
+  pay_days?: number | null;
   /** 已點名的天數(含記沒來的) */
   recorded_days: number;
   rate_rows: SlipRateRow[];
@@ -102,18 +134,36 @@ export type Slip = {
   add_total: number;
   deduct_total: number;
   insurance: SlipInsurance;
-  /** 本薪 + 加班費 + 加項 */
+  /** 日薪新制多出來的部分;舊制與月薪 = null,舊快照沒有這一欄 */
+  extra?: NewDailyExtra | null;
+  /** 補差額 + 回報獎金 + 績效獎金 */
+  extra_total?: number;
+  /** 本薪 + 加班費 + 新制多出來的 + 加項 */
   gross: number;
   net_pay: number;
   flags: SlipFlag[];
 };
 
 export type SlipInput = {
-  user: { id: string; name: string; group: RosterGroup };
+  user: {
+    id: string;
+    name: string;
+    group: RosterGroup;
+    hired_on?: string | null;
+    left_on?: string | null;
+    /** 有沒有季績效獎金;沒給 = 有 */
+    perf_bonus?: boolean;
+  };
   /** 這個人全部的薪制列(月中調薪要逐日查) */
   payProfiles: readonly PayProfile[];
   /** 這個月的出勤登記 */
-  attendance: readonly { work_date: string; days: number; ot_hours: number }[];
+  attendance: readonly AttendanceInput[];
+  /** 含前後 6 天的出勤(跨月那一週才判斷得出第幾天上班);沒給就只看這個月 */
+  around?: readonly AttendanceInput[];
+  /** 放假的國定假日(YYYY-MM-DD) */
+  holidays?: readonly string[];
+  /** 發績效獎金的月份才有:上一季的出勤 */
+  quarter?: QuarterInput | null;
   /** 這個月的加減項(每月固定 + 當月單筆,已對到名稱與方向) */
   lines: readonly PayLine[];
   insurance: EmployeeInsurance | null;
@@ -132,13 +182,18 @@ export function computeSlip(
   const current = payProfileOn(input.payProfiles, monthEnd);
   if (!current) return null;
   const type = current.employment_type;
+  const month = monthEnd.slice(0, 7);
+  const newPay = formula.newPay && formula.dailyHours > 0 && isNewPayMonth(formula.newPay, month) ? formula.newPay : null;
+  const employment = { hired_on: input.user.hired_on, left_on: input.user.left_on };
 
   let days = 0;
   let otHours = 0;
+  let compHours = 0;
   const byRate = new Map<number, { days: number; otHours: number }>();
   for (const a of input.attendance) {
     days += a.days;
-    otHours += a.ot_hours;
+    if (type === "monthly" && newPay && isComp(a, newPay)) compHours += a.ot_hours;
+    else otHours += a.ot_hours;
     // 日薪:那一天生效的日薪(月中調薪前後分開算);那天還沒有日薪制就用月底的
     let rate = current.amount;
     if (type === "daily") {
@@ -154,6 +209,8 @@ export function computeSlip(
   const rate_rows: SlipRateRow[] = [];
   let base_pay = 0;
   let ot_pay = 0;
+  let pay_days: number | null = null;
+  let extra: NewDailyExtra | null = null;
   if (type === "daily") {
     for (const [rate, g] of [...byRate.entries()].sort((a, b) => a[0] - b[0])) {
       if (g.days === 0 && g.otHours === 0) continue;
@@ -163,11 +220,41 @@ export function computeSlip(
       base_pay += base;
       ot_pay += otPay;
     }
+    if (newPay) {
+      const r = newDailyMonth({
+        month,
+        monthEnd,
+        payProfiles: input.payProfiles,
+        employment,
+        perfEligible: input.user.perf_bonus !== false,
+        attendance: input.attendance,
+        around: input.around,
+        holidays: input.holidays ?? [],
+        quarter: input.quarter,
+        rules: newPay,
+        dailyHours: formula.dailyHours,
+      });
+      ot_pay = r.otPay;
+      extra = r.extra;
+    }
   } else {
-    base_pay = current.amount;
-    const dayRate = formula.monthlyDivisorDays > 0 ? current.amount / formula.monthlyDivisorDays : 0;
-    ot_pay = overtimePay(dayRate, otHours, formula);
+    const divisor = formula.monthlyDivisorDays;
+    const b = monthlyBase({ payProfiles: input.payProfiles, employment, current: current.amount, monthEnd, divisor });
+    base_pay = b.base;
+    pay_days = b.payDays;
+    if (newPay) {
+      ot_pay = monthlyOtPay({
+        rows: input.attendance.filter((a) => !isComp(a, newPay)),
+        payProfiles: input.payProfiles,
+        current: current.amount,
+        divisor,
+        dailyHours: formula.dailyHours,
+      });
+    } else {
+      ot_pay = overtimePay(divisor > 0 ? current.amount / divisor : 0, otHours, formula);
+    }
   }
+  const extra_total = extra ? extra.topup + extra.report_pay + extra.perf_pay : 0;
 
   const lines: SlipLine[] = input.lines.map((l) => ({
     name: l.name,
@@ -187,7 +274,7 @@ export function computeSlip(
     total: ins.total,
   };
 
-  const gross = base_pay + ot_pay + totals.add;
+  const gross = base_pay + ot_pay + extra_total + totals.add;
   const net_pay = gross - totals.deduct - insurance.total;
 
   const flags: SlipFlag[] = [];
@@ -195,6 +282,13 @@ export function computeSlip(
   if (type === "monthly" && ot_pay > 0) flags.push("monthly_ot");
   if (type === "daily" && days === 0) flags.push("no_attendance");
   if (net_pay < 0) flags.push("negative");
+  if (pay_days !== null) flags.push("part_month");
+  if (extra?.below_min || (type === "monthly" && formula.newPay && current.amount < minMonthlyOn(formula.newPay, monthEnd))) {
+    flags.push("below_min");
+  }
+  if (extra && extra.weekly_dates.length > 0) flags.push("weekly_work");
+  const capHours = extra ? extra.ot_cap_hours : type === "monthly" ? otHours + compHours : 0;
+  if (formula.otMonthCap && capHours > formula.otMonthCap) flags.push("over_cap");
 
   return {
     user_id: input.user.id,
@@ -204,6 +298,8 @@ export function computeSlip(
     rate: current.amount,
     days,
     ot_hours: otHours,
+    comp_hours: compHours,
+    pay_days,
     recorded_days: input.attendance.length,
     rate_rows,
     base_pay,
@@ -212,6 +308,8 @@ export function computeSlip(
     add_total: totals.add,
     deduct_total: totals.deduct,
     insurance,
+    extra,
+    extra_total,
     gross,
     net_pay,
     flags,
@@ -222,6 +320,8 @@ export type RunTotals = {
   people: number;
   base: number;
   ot: number;
+  /** 新制的補差額 + 回報獎金 + 績效獎金 */
+  extra: number;
   add: number;
   deduct: number;
   insurance: number;
@@ -229,10 +329,11 @@ export type RunTotals = {
 };
 
 export function runTotals(slips: readonly Slip[]): RunTotals {
-  const t: RunTotals = { people: slips.length, base: 0, ot: 0, add: 0, deduct: 0, insurance: 0, net: 0 };
+  const t: RunTotals = { people: slips.length, base: 0, ot: 0, extra: 0, add: 0, deduct: 0, insurance: 0, net: 0 };
   for (const s of slips) {
     t.base += s.base_pay;
     t.ot += s.ot_pay;
+    t.extra += s.extra_total ?? 0;
     t.add += s.add_total;
     t.deduct += s.deduct_total;
     t.insurance += s.insurance.total;
@@ -253,8 +354,9 @@ export type CloseCheck = {
 
 /**
  * 結算前的檢查。today / monthEnd 都是 YYYY-MM-DD。
- *   擋:月份還沒過完、沒有人可以結、有人有出勤或加減項卻沒設薪制
- *   提醒:已離職但這個月要結、勞健保沒設定、日薪人員整月沒出勤、實領為負、月薪人員加班
+ *   擋:月份還沒過完、沒有人可以結、有人有出勤或加減項卻沒設薪制、薪水低於最低工資、實領為負、
+ *      有沒有出勤紀錄的日子還沒確認(確認在鎖定的視窗裡做,見 needsMissingAck)
+ *   提醒:已離職但這個月要結、勞健保沒設定、日薪人員整月沒出勤、月中到離職、第 7 天上班、加班超過上限、月薪人員加班
  */
 export function checkBeforeClose(input: {
   today: string;
@@ -263,6 +365,8 @@ export function checkBeforeClose(input: {
   unpaid: readonly UnpaidPerson[];
   /** 已離職、但這個月有出勤或加減項的人(月中離職)*/
   inactiveNames?: readonly string[];
+  /** 照新制算的月份:月薪的加班換補休,提醒的文字不一樣 */
+  newPay?: boolean;
 }): CloseCheck {
   const { today, monthEnd, slips, unpaid, inactiveNames = [] } = input;
   const blockers: string[] = [];
@@ -275,20 +379,38 @@ export function checkBeforeClose(input: {
     blockers.push(`${missing.map((u) => u.name).join("、")} 這個月有出勤或加減項，但還沒設定薪制（到「人事 → 人員管理」設定）`);
   }
 
-  if (inactiveNames.length > 0) {
-    warnings.push(`${inactiveNames.join("、")} 已離職，但這個月有出勤或加減項，所以照樣列入。月薪人員月中離職的話，底薪要用扣項調整`);
+  const names = (flag: SlipFlag) => slips.filter((s) => s.flags.includes(flag)).map((s) => s.name);
+  const belowMin = names("below_min");
+  if (belowMin.length > 0) {
+    blockers.push(`${belowMin.join("、")} 的薪水低於最低工資，先到「人事 → 人員管理」調整薪制`);
+  }
+  const negative = names("negative");
+  if (negative.length > 0) {
+    blockers.push(`${negative.join("、")} 的實領是負的，先到「加減項與勞健保」調整扣項（扣不完的留到下個月再扣）`);
   }
 
-  const names = (flag: SlipFlag) => slips.filter((s) => s.flags.includes(flag)).map((s) => s.name);
+  if (inactiveNames.length > 0) {
+    warnings.push(`${inactiveNames.join("、")} 已離職，但這個月有出勤或加減項，所以照樣列入。月薪人員要填離職日，底薪才會照在職天數算`);
+  }
+  const weekly = names("weekly_work");
+  if (weekly.length > 0) warnings.push(`${weekly.join("、")} 有一週第 7 天上班，照休息日的方式計算，請主管確認原因`);
+  const part = names("part_month");
+  if (part.length > 0) {
+    warnings.push(`${part.join("、")} 月中到職或離職，底薪用月薪 ÷ 30 × 在職天數；每月固定的津貼和勞健保沒有照天數算，請看一下`);
+  }
+  const over = names("over_cap");
+  if (over.length > 0) warnings.push(`${over.join("、")} 這個月的加班超過上限（休息日的時數也算）`);
   const unset = names("insurance_unset");
   if (unset.length > 0) warnings.push(`${unset.join("、")} 還沒設定勞健保，先以 0 計`);
-  const negative = names("negative");
-  if (negative.length > 0) warnings.push(`${negative.join("、")} 的實領是負的`);
   const idle = names("no_attendance");
   if (idle.length > 0) warnings.push(`${idle.join("、")} 是日薪但這個月沒有出勤紀錄，本薪是 0`);
   const monthlyOt = names("monthly_ot");
   if (monthlyOt.length > 0) {
-    warnings.push(`${monthlyOt.join("、")} 是月薪但有加班，加班費用月薪 ÷ 30 當日薪計算`);
+    warnings.push(
+      input.newPay
+        ? `${monthlyOt.join("、")} 是月薪，有加班選了給加班費（月薪 ÷ 30 ÷ 8，照平日加班計算）`
+        : `${monthlyOt.join("、")} 是月薪但有加班，加班費用月薪 ÷ 30 當日薪計算`,
+    );
   }
   const skipped = unpaid.filter((u) => !u.hasData);
   if (skipped.length > 0) {
@@ -305,10 +427,10 @@ export function checkBeforeClose(input: {
 }
 
 /** 「17 天 × 2,450」「月薪」這種一句話(表格用) */
-export function describeBase(s: Pick<Slip, "employment_type" | "rate" | "days" | "rate_rows">): string {
+export function describeBase(s: Pick<Slip, "employment_type" | "rate" | "days" | "rate_rows" | "pay_days">): string {
   const n = (v: number) => Math.round(v).toLocaleString("zh-TW");
   const d = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-  if (s.employment_type === "monthly") return "月薪";
+  if (s.employment_type === "monthly") return typeof s.pay_days === "number" ? `月薪，在職 ${s.pay_days} 天` : "月薪";
   if (s.rate_rows.length > 1) return s.rate_rows.map((r) => `${d(r.days)} 天 × ${n(r.rate)}`).join(" + ");
   return `${d(s.days)} 天 × ${n(s.rate)}`;
 }
