@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isIsoDate } from "@/lib/payroll/schedule";
 import { MAX_SITES, normalizeOtHours } from "@/lib/payroll/attendance-days";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
 import type { PayrollActionResult } from "../types";
 
 /**
@@ -30,6 +31,10 @@ const EntrySchema = z.object({
   otHours: z.number().min(0).max(24).default(0),
   sites: z.array(SiteSchema).max(MAX_SITES).default([]),
   note: z.string().trim().max(60).optional().or(z.literal("")),
+  /** 回報合格;沒給 = 不動(這個人不適用、或資料庫還沒有這一欄) */
+  reported: z.boolean().optional(),
+  /** 月薪人員的加班:null 照規則、true 換補休、false 給加班費;沒給 = 不動 */
+  otComp: z.boolean().nullable().optional(),
 });
 
 const SaveSchema = z.object({
@@ -61,6 +66,10 @@ export async function saveDayAttendanceAction(
   const knownIds = new Set((known ?? []).map((p) => p.id as string));
   if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的員工，請重新整理頁面" };
 
+  if (entries.some((e) => e.otComp === false) && !(await loadPayrollSettings(admin)).new_pay.monthly_ot_payable) {
+    return { ok: false, error: "月薪人員的加班現在只能換補休，請重新整理頁面" };
+  }
+
   const upserts = entries
     .filter((e) => e.days !== null)
     .map((e) => ({
@@ -73,11 +82,19 @@ export async function saveDayAttendanceAction(
       note: e.note ? e.note : null,
       source: "manual",
       updated_by: actorId,
+      ...(e.reported === undefined ? {} : { reported: e.days !== 0 && e.reported }),
+      ...(e.otComp === undefined ? {} : { ot_comp: e.days !== 0 && normalizeOtHours(e.otHours) > 0 ? e.otComp : null }),
     }));
   const clears = entries.filter((e) => e.days === null).map((e) => e.userId);
 
-  if (upserts.length > 0) {
-    const { error } = await admin.from("attendance_days").upsert(upserts, { onConflict: "user_id,work_date" });
+  // 一次寫入的每一列欄位要一樣,少的會被清成預設值 → 照「有哪些欄位」分批,沒給的那一欄才不會被動到
+  const batches = new Map<string, typeof upserts>();
+  for (const u of upserts) {
+    const shape = Object.keys(u).join();
+    batches.set(shape, [...(batches.get(shape) ?? []), u]);
+  }
+  for (const batch of batches.values()) {
+    const { error } = await admin.from("attendance_days").upsert(batch, { onConflict: "user_id,work_date" });
     if (error) {
       if (error.code === "42P01" || error.code === "PGRST205") {
         return { ok: false, error: "出勤登記的資料表還沒建立，請先跟系統管理員說" };

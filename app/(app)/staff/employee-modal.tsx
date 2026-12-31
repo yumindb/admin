@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Modal } from "@/components/payroll/modal";
@@ -10,7 +11,24 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COMPANIES, getCompanyShort } from "@/lib/companies";
-import { JOB_LABEL, JOB_ROLES, isJobRole, type JobRole } from "@/lib/staff/employees";
+import { ROLE_LABEL } from "@/lib/monitor/labels";
+import { payProfileOn } from "@/lib/payroll/pay-profiles";
+import {
+  DUTIES,
+  DUTY_LABEL,
+  JOB_LABEL,
+  JOB_ROLES,
+  SUPERVISOR_ISSUE_LABEL,
+  TIERS,
+  TIER_CAN,
+  isJobRole,
+  makesSupervisorLoop,
+  parseTier,
+  supervisorIssue,
+  type Duty,
+  type JobRole,
+  type Tier,
+} from "@/lib/staff/employees";
 import { createEmployeeAction, deleteEmployeeAction, updateEmployeeAction } from "./actions";
 import type { AccountOption, EmployeeRow } from "./employee-list";
 
@@ -20,10 +38,24 @@ const SELECT =
 /** 新增 / 編輯員工。row = null 是新增。 */
 export function EmployeeModal({
   row,
+  people,
+  orgReady,
+  tierReady,
+  canEditTier,
+  payrollAccess,
   freeAccounts,
   onClose,
 }: {
   row: EmployeeRow | null;
+  /** 全部員工(選直屬主管用) */
+  people: EmployeeRow[];
+  /** 直屬主管、協理、會計的欄位建好了沒 */
+  orgReady: boolean;
+  /** 系統權限級別的欄位建好了沒 */
+  tierReady: boolean;
+  /** 只有核定人能改級別,其他人看得到 */
+  canEditTier: boolean;
+  payrollAccess: boolean;
   freeAccounts: AccountOption[];
   onClose: () => void;
 }) {
@@ -40,6 +72,23 @@ export function EmployeeModal({
   const [isActive, setIsActive] = useState(row?.isActive ?? true);
   const [leftOn, setLeftOn] = useState(row?.leftOn ?? todayTaipei());
   const [alsoAccount, setAlsoAccount] = useState(true);
+
+  const [duties, setDuties] = useState<Duty[]>(row?.duties ?? []);
+  const [supervisorId, setSupervisorId] = useState(row?.supervisorId ?? "");
+  const [perfBonus, setPerfBonus] = useState(row?.perfBonus ?? true);
+
+  const [tier, setTier] = useState<Tier>(row?.tier ?? 1);
+  // 選著的帳號是什麼角色(現在真正決定能用哪些功能的是它,不是級別)
+  const accountRole =
+    accountId === "" ? null : row?.account && accountId === row.id ? row.account.role : freeAccounts.find((a) => a.id === accountId)?.role;
+
+  // 可以選的主管:在職、不是自己、選了不會繞成一圈
+  const bosses = people.filter((p) => p.isActive && p.id !== row?.id && !(row && makesSupervisorLoop(people, row.id, p.id)));
+  const currentBoss = people.find((p) => p.id === supervisorId);
+  const bossIssue = supervisorId ? supervisorIssue(currentBoss) : null;
+  // 季績效獎金只有日薪人員會算:知道他是月薪就不問(看不到薪制的人照樣看到這一格,不透露誰是哪一種)
+  const askPerfBonus =
+    !payrollAccess || payProfileOn(row?.payHistory ?? [], todayTaipei())?.employment_type !== "monthly";
 
   const companies = company && !(COMPANIES as readonly string[]).includes(company) ? [company, ...COMPANIES] : COMPANIES;
   const statusChanged = row !== null && row.isActive !== isActive;
@@ -67,6 +116,11 @@ export function EmployeeModal({
         hiredOn: hiredOn || null,
         note,
         accountId: accountId || null,
+        ...(orgReady
+          ? { org: { duties, supervisorId: supervisorId || null, ...(askPerfBonus ? { perfBonus } : {}) } }
+          : {}),
+        // 有改才送;伺服器只收核定人的
+        ...(tierReady && canEditTier && tier !== (row?.tier ?? 1) ? { tier } : {}),
       };
       const res = row
         ? await updateEmployeeAction({
@@ -188,6 +242,101 @@ export function EmployeeModal({
             <p className="text-sm text-warning-strong sm:col-span-2">
               出勤與薪資會留在這位員工這邊，原本的帳號之後看不到這些資料。
             </p>
+          )}
+          {orgReady && (
+            <>
+              <div>
+                <Label htmlFor="emp-boss">直屬主管</Label>
+                <select id="emp-boss" className={SELECT} value={supervisorId} onChange={(e) => setSupervisorId(e.target.value)}>
+                  <option value="">沒有設定</option>
+                  {supervisorId && !bosses.some((p) => p.id === supervisorId) && (
+                    <option value={supervisorId}>{currentBoss?.name ?? "找不到這個人"}</option>
+                  )}
+                  {bosses.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}（{[...p.duties.map((d) => DUTY_LABEL[d]), JOB_LABEL[p.role]].join("、")}）
+                    </option>
+                  ))}
+                </select>
+                {bossIssue && (
+                  <p className="mt-1 text-sm text-warning-strong">{SUPERVISOR_ISSUE_LABEL[bossIssue]}，請改選</p>
+                )}
+              </div>
+              <fieldset>
+                <legend className="text-sm font-medium">另外擔任</legend>
+                <div className="mt-1 flex flex-wrap gap-x-5">
+                  {DUTIES.map((d) => (
+                    <label key={d} className="flex min-h-11 items-center gap-2.5 text-sm md:min-h-10">
+                      <input
+                        type="checkbox"
+                        className="size-5 accent-primary"
+                        checked={duties.includes(d)}
+                        onChange={(e) => setDuties(e.target.checked ? [...duties, d] : duties.filter((x) => x !== d))}
+                      />
+                      {DUTY_LABEL[d]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="-mt-2 text-sm text-muted-foreground sm:col-span-2">
+                之後加班單、請假簽核會用到；現在只是登記，不會多開權限。
+              </p>
+              {askPerfBonus && (
+                <label className="flex min-h-11 items-center gap-2.5 text-sm sm:col-span-2 md:min-h-8">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-primary"
+                    checked={perfBonus}
+                    onChange={(e) => setPerfBonus(e.target.checked)}
+                  />
+                  <span>
+                    有季績效獎金<span className="ml-1.5 text-muted-foreground">只有日薪人員會算</span>
+                  </span>
+                </label>
+              )}
+            </>
+          )}
+          {tierReady && (
+            <div className="border-t border-divider pt-4 sm:col-span-2">
+              {canEditTier ? (
+                <>
+                  <Label htmlFor="emp-tier">系統權限</Label>
+                  <select id="emp-tier" className={SELECT} value={tier} onChange={(e) => setTier(parseTier(Number(e.target.value)))}>
+                    {TIERS.map((t) => (
+                      <option key={t} value={t}>
+                        權限 {t}：{TIER_CAN[t]}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm font-medium">系統權限</span>
+                  <p className="mt-1 text-sm">
+                    權限 {tier}：{TIER_CAN[tier]}
+                    <span className="ml-2 text-muted-foreground">只有核定人可以改</span>
+                  </p>
+                </>
+              )}
+              <p className="mt-2 text-sm text-muted-foreground">收據、財務、AI 助理開放時會照這個級別，現在只是登記。</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                {accountRole ? (
+                  <span>
+                    現在能用哪些功能，看帳號角色：<span className="text-foreground">{ROLE_LABEL[accountRole] ?? accountRole}</span>
+                  </span>
+                ) : (
+                  "還沒有登入帳號。"
+                )}
+                {/* 開新分頁:這裡填到一半的不會不見 */}
+                <Link
+                  href="/accounts"
+                  target="_blank"
+                  className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:text-accent hover:underline md:min-h-0"
+                >
+                  到帳號管理{accountRole ? "改角色" : "開帳號"}
+                </Link>
+              </p>
+            </div>
           )}
           <div className="sm:col-span-2">
             <Label htmlFor="emp-note">備註（選填）</Label>

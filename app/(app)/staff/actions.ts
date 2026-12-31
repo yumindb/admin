@@ -6,7 +6,7 @@ import { requireRole, type Actor } from "@/lib/auth/require-role";
 import { noteActivity } from "@/lib/monitor/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { setAccountActive } from "@/lib/staff/account-active";
-import { JOB_ROLES, LINK_BLOCK_MESSAGE, linkBlock } from "@/lib/staff/employees";
+import { DUTIES, JOB_ROLES, LINK_BLOCK_MESSAGE, linkBlock, makesSupervisorLoop, TIERS } from "@/lib/staff/employees";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -32,7 +32,19 @@ const Fields = z.object({
   note: z.string().trim().max(500, "備註太長"),
   /** 連到哪個登入帳號;null = 沒有帳號 */
   accountId: z.string().uuid().nullable(),
+  /** 協理、會計、直屬主管、季績效獎金。沒給 = 不動(資料庫還沒有這些欄位的環境,畫面不會送) */
+  org: z
+    .object({
+      duties: z.array(z.enum(DUTIES)).max(DUTIES.length),
+      supervisorId: z.string().uuid().nullable(),
+      /** 沒給 = 不動(月薪人員不適用,畫面不顯示) */
+      perfBonus: z.boolean().optional(),
+    })
+    .optional(),
+  /** 系統權限級別,只有核定人能改。沒給 = 不動 */
+  tier: z.literal(TIERS).optional(),
 });
+type Org = NonNullable<z.output<typeof Fields>["org"]>;
 const Update = Fields.extend({
   id: z.string().uuid(),
   isActive: z.boolean(),
@@ -58,6 +70,7 @@ async function manager() {
 function dbMessage(e: { code?: string; message: string }): string {
   if (e.code === "42P01" || e.code === "PGRST205") return "員工名冊的資料表還沒建立，請先跟系統管理員說";
   if (e.code === "23505" || e.code === "YM012") return "這個帳號已經連到別的員工";
+  if (e.code === "42703" || e.code === "PGRST204") return "這裡有欄位還沒建立，請先跟系統管理員說";
   if (e.code === "23514") return "離職日不能早於到職日";
   if (e.code === "YM010") return "找不到這位員工，請重新整理頁面";
   if (e.code === "YM011") return "找不到這個帳號，請重新整理頁面";
@@ -94,9 +107,40 @@ async function relink(
   return { ok: true, id: data as string };
 }
 
+/** 直屬主管能不能這樣設;回傳要給使用者看的原因,null = 可以。employeeId = null 是新增 */
+async function supervisorProblem(admin: Admin, employeeId: string | null, supervisorId: string): Promise<string | null> {
+  if (supervisorId === employeeId) return "直屬主管不能是自己";
+  const { data, error } = await admin.from("employees").select("id, full_name, is_active, supervisor_id");
+  if (error) return dbMessage(error);
+  const people = data ?? [];
+  const boss = people.find((p) => p.id === supervisorId);
+  if (!boss) return "找不到這位直屬主管，請重新整理頁面";
+  // 本來就是這個人、後來離職了:先讓其他欄位存得進去,名單上會一直標「要改選」
+  const unchanged = employeeId !== null && people.find((p) => p.id === employeeId)?.supervisor_id === supervisorId;
+  if (boss.is_active === false && !unchanged) return `${boss.full_name}已經離職，請選別的直屬主管`;
+  const links = people.map((p) => ({ id: p.id as string, supervisorId: (p.supervisor_id as string | null) ?? null }));
+  if (employeeId !== null && makesSupervisorLoop(links, employeeId, supervisorId)) {
+    return `${boss.full_name}的主管往上找會回到這位員工，兩邊不能互為主管`;
+  }
+  return null;
+}
+
+/** 要寫進 employees 的欄位;沒給就什麼都不寫 */
+function orgColumns(org: Org | undefined) {
+  if (!org) return {};
+  return {
+    duties: DUTIES.filter((d) => org.duties.includes(d)),
+    supervisor_id: org.supervisorId,
+    ...(org.perfBonus === undefined ? {} : { perf_bonus: org.perfBonus }),
+  };
+}
+
+const TIER_OWNER_ONLY = "系統權限只有核定人可以改";
+
 export async function createEmployeeAction(input: z.input<typeof Fields>): Promise<EmployeeActionResult> {
+  let actor;
   try {
-    await manager();
+    actor = await manager();
   } catch (e) {
     return fail(e instanceof Error ? e.message : "權限不足");
   }
@@ -104,12 +148,17 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
   const d = parsed.data;
   if (!d.role) return fail("請選職務");
+  if (d.tier !== undefined && actor.role !== "owner") return fail(TIER_OWNER_ONLY);
 
   void noteActivity({ target: "/staff", detail: d.fullName });
   const admin = createServiceClient();
   if (d.accountId) {
     const acc = await admin.from("profiles").select("id").eq("id", d.accountId).maybeSingle();
     if (acc.error || !acc.data) return fail("找不到這個帳號，請重新整理頁面");
+  }
+  if (d.org?.supervisorId) {
+    const problem = await supervisorProblem(admin, null, d.org.supervisorId);
+    if (problem) return fail(problem);
   }
   const { data, error } = await admin
     .from("employees")
@@ -122,6 +171,8 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
       phone: d.phone || null,
       hired_on: d.hiredOn,
       note: d.note || null,
+      ...orgColumns(d.org),
+      ...(d.tier === undefined ? {} : { tier: d.tier }),
     })
     .select("id")
     .single();
@@ -141,6 +192,7 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
   const d = parsed.data;
   if (d.hiredOn && d.leftOn && d.leftOn < d.hiredOn) return fail("離職日不能早於到職日");
+  if (d.tier !== undefined && actor.role !== "owner") return fail(TIER_OWNER_ONLY);
 
   const admin = createServiceClient();
   const cur = await admin.from("employees").select("id, is_active").eq("id", d.id).maybeSingle();
@@ -148,6 +200,10 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
   if (!cur.data) return fail("找不到這位員工，請重新整理頁面");
   const account = await admin.from("profiles").select("id").eq("id", d.id).maybeSingle();
   if (account.error) return fail("讀取帳號失敗：" + account.error.message);
+  if (d.org?.supervisorId) {
+    const problem = await supervisorProblem(admin, d.id, d.org.supervisorId);
+    if (problem) return fail(problem);
+  }
 
   void noteActivity({ target: "/staff", detail: d.fullName });
   // 先換連結:這一步可能被擋,擋下來時其他欄位都還沒動
@@ -169,6 +225,8 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
       left_on: d.isActive ? null : d.leftOn,
       note: d.note || null,
       is_active: d.isActive,
+      ...orgColumns(d.org),
+      ...(d.tier === undefined ? {} : { tier: d.tier }),
     })
     .eq("id", id);
   if (error) return fail(dbMessage(error));

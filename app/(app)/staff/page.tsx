@@ -5,6 +5,7 @@ import { hasPayrollAccess } from "@/lib/payroll/access";
 import type { PayProfile } from "@/lib/payroll/pay-profiles";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { parseDuties, parseTier } from "@/lib/staff/employees";
 import type { UserRole } from "@/lib/types";
 import { EmployeeList, type AccountOption, type EmployeeRow } from "./employee-list";
 
@@ -24,11 +25,15 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const admin = createServiceClient();
   const payrollAccess = await hasPayrollAccess(actor);
-  const [employeesRes, profilesRes, usersRes, payRes] = await Promise.all([
+  const [employeesRes, orgRes, tierRes, profilesRes, usersRes, payRes] = await Promise.all([
     supabase
       .from("employees")
       .select("id, full_name, role, company, phone, hired_on, left_on, note, is_active")
       .order("full_name"),
+    // 分開讀:這幾欄還沒建立的環境(migration-2.57 沒套)只是不顯示,名單照常
+    supabase.from("employees").select("id, duties, supervisor_id, perf_bonus"),
+    // 系統權限級別(migration-2.58),同上
+    supabase.from("employees").select("id, tier"),
     admin.from("profiles").select("id, full_name, role, phone, company, is_active").order("full_name"),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
     // 用 RLS 生效的 client 讀,看不到金額的人自然拿到空的
@@ -42,11 +47,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   for (const p of (payRes.data ?? []) as PayProfile[]) {
     (payByUser.get(p.user_id) ?? payByUser.set(p.user_id, []).get(p.user_id)!).push(p);
   }
+  const orgById = new Map((orgRes.data ?? []).map((o) => [o.id as string, o]));
+  const tierById = new Map((tierRes.data ?? []).map((t) => [t.id as string, t.tier]));
   const usernameById = new Map((usersRes.data?.users ?? []).map((u) => [u.id, emailToUsername(u.email) ?? u.email ?? ""]));
   const accountById = new Map(
     (profilesRes.data ?? []).map((p) => [
       p.id as string,
-      { username: usernameById.get(p.id as string) ?? "", isActive: p.is_active !== false },
+      { username: usernameById.get(p.id as string) ?? "", isActive: p.is_active !== false, role: p.role as UserRole },
     ]),
   );
 
@@ -62,6 +69,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     isActive: e.is_active !== false,
     account: accountById.get(e.id as string) ?? null,
     payHistory: payByUser.get(e.id as string) ?? [],
+    duties: parseDuties(orgById.get(e.id as string)?.duties),
+    supervisorId: (orgById.get(e.id as string)?.supervisor_id as string | null | undefined) ?? null,
+    perfBonus: orgById.get(e.id as string)?.perf_bonus !== false,
+    tier: parseTier(tierById.get(e.id as string)),
   }));
 
   // 還沒連到員工的啟用中帳號(核定人、審閱人通常不在員工名冊裡)
@@ -82,6 +93,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       rows={rows}
       freeAccounts={freeAccounts}
       payrollAccess={payrollAccess}
+      orgReady={!orgRes.error}
+      tierReady={!tierRes.error}
+      canEditTier={actor.role === "owner"}
       initialPick={payrollAccess && show === "no-pay" ? "no-pay" : ""}
       loadError={employeesRes.error ? "員工名冊的資料表還沒建立，請先跟系統管理員說。" : null}
     />

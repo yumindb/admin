@@ -46,3 +46,75 @@ export function linkBlock(input: { hasPayData: boolean; managerHasPayroll: boole
 export const LINK_BLOCK_MESSAGE: Record<Exclude<LinkBlock, null>, string> = {
   "no-payroll": "這位員工已經有薪資資料，連到帳號後對方看得到薪資單，要由核定人或可處理薪資的人來連",
 };
+
+/* ------------------------------------------------------------------ */
+/* 協理、會計、直屬主管、季績效獎金(migration-2.57)                          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 公司職務(可以都沒有,也可以兩個都是)。
+ * **只是登記「誰是什麼」,不會多給任何權限** — 權限看帳號的角色與 lib/perms。
+ */
+export const DUTIES = ["deputy", "accountant"] as const;
+export type Duty = (typeof DUTIES)[number];
+
+export const DUTY_LABEL: Record<Duty, string> = { deputy: "協理", accountant: "會計" };
+
+/** 資料庫讀出來的 → 認得的職務,照固定順序 */
+export function parseDuties(raw: unknown): Duty[] {
+  return Array.isArray(raw) ? DUTIES.filter((d) => raw.includes(d)) : [];
+}
+
+/**
+ * 系統權限級別(employees.tier,migration-2.58),分法照 Phil 的人事系統。
+ * **現在只是登記,不要拿它判斷權限** — 收據、財務、AI 助理開放時才接;
+ * 級別 4 也不等於核定人(核定看帳號的角色)。
+ */
+export const TIERS = [1, 2, 3, 4] as const;
+export type Tier = (typeof TIERS)[number];
+
+export const TIER_CAN: Record<Tier, string> = {
+  1: "打卡、回報、個人資料、材料簽收",
+  2: "同 1，加上收據上傳、AI 助理",
+  3: "同 2，加上財務",
+  4: "全部功能",
+};
+
+/** 資料庫讀出來的 → 1–4;認不得的當 1 */
+export function parseTier(raw: unknown): Tier {
+  return TIERS.find((t) => t === raw) ?? 1;
+}
+
+export type SupervisorLink = { id: string; supervisorId: string | null };
+
+/** 把 employeeId 的直屬主管設成 supervisorId 會不會繞成一圈(A 的主管是 B、B 的主管又是 A) */
+export function makesSupervisorLoop(
+  links: readonly SupervisorLink[],
+  employeeId: string,
+  supervisorId: string,
+): boolean {
+  const next = new Map(links.map((l) => [l.id, l.supervisorId]));
+  const seen = new Set<string>();
+  for (let at: string | null = supervisorId; at && !seen.has(at); at = next.get(at) ?? null) {
+    if (at === employeeId) return true;
+    seen.add(at);
+  }
+  return false;
+}
+
+/** 直屬主管現在能不能當主管:離職、帳號停用、資料不見了,都要請人改選 */
+export type SupervisorIssue = "missing" | "left" | "account-off" | null;
+
+export function supervisorIssue(
+  supervisor: { isActive: boolean; account: { isActive: boolean } | null } | undefined,
+): SupervisorIssue {
+  if (!supervisor) return "missing";
+  if (!supervisor.isActive) return "left";
+  return supervisor.account && !supervisor.account.isActive ? "account-off" : null;
+}
+
+export const SUPERVISOR_ISSUE_LABEL: Record<Exclude<SupervisorIssue, null>, string> = {
+  missing: "找不到這個人",
+  left: "已離職",
+  "account-off": "帳號已停用",
+};
