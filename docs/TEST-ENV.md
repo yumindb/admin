@@ -67,7 +67,10 @@ Preview 不能帶 LINE 與排程金鑰。對不上就**建置失敗**，勾錯�
 ## 測試帳號
 
 下面九個假帳號共用一組密碼，寫在本機 `.env.development.local` 的 `TEST_ACCOUNT_PASSWORD`（不放 repo — repo 是公開的）。
-密碼外流時（貼進對話、截圖、被印進工具輸出）跑 `node scripts/rotate-test-password.mjs` 換一組新的：它會設到九個假帳號上並寫回那個檔，不會顯示在畫面上。
+要換密碼一律跑腳本，**只改那個檔案沒有用**（真正的密碼在測試站資料庫）；兩種跑法都會設到九個假帳號上，並同步各個 worktree 裡的副本，密碼不會顯示在畫面上：
+- `node scripts/rotate-test-password.mjs` — 產生一組新的隨機密碼（密碼外流時用這個）。
+- `node scripts/rotate-test-password.mjs --from-file` — 用自己取的密碼：先在**主資料夾**的 `.env.development.local` 寫好、存檔再跑。至少 8 個字、要有英文和數字。
+
 （2026-12-07 換過一次：舊密碼曾被印進一個開發 session 的工具輸出，測試網址公開前先換掉。）
 **真實員工用他們在正式站的帳號密碼登入測試站**（2026-12-07，Evelyn：員工要一起測試，不想讓他們多記一組密碼）：
 密碼搬不過來，所以測試站在登入失敗時會向正式站的登入服務確認一次，對了就把測試站這個帳號的密碼設成同一組
