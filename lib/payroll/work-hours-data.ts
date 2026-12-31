@@ -65,7 +65,7 @@ export async function loadWorkHours(
   const eventQuery = (lo: number, hi: number) => {
     let q = supabase
       .from("attendance_events")
-      .select("id, user_id, event_type, created_at, case_id, source")
+      .select("id, user_id, event_type, created_at, case_id, place_id, source")
       .gte("created_at", fromIso)
       .lte("created_at", toIsoWide)
       .order("created_at", { ascending: true })
@@ -93,7 +93,7 @@ export async function loadWorkHours(
   const [settings, profilesRes, eventsRes, scheduleRes, templatesRes, holidaysRes, leavesRes] = await Promise.all([
     loadPayrollSettings(supabase),
     profileQuery,
-    fetchAllRows<{ id: string; user_id: string; event_type: "clock_in" | "clock_out"; created_at: string; case_id: string | null; source: string | null }>(eventQuery),
+    fetchAllRows<{ id: string; user_id: string; event_type: "clock_in" | "clock_out"; created_at: string; case_id: string | null; place_id: string | null; source: string | null }>(eventQuery),
     scheduleQuery,
     supabase
       .from("shift_templates")
@@ -124,7 +124,7 @@ export async function loadWorkHours(
   const eventsByUser = new Map<string, WorkEvent[]>();
   for (const e of eventsRes.data) {
     const list = eventsByUser.get(e.user_id) ?? [];
-    list.push({ id: e.id, event_type: e.event_type, created_at: e.created_at, case_id: e.case_id, source: e.source });
+    list.push({ id: e.id, event_type: e.event_type, created_at: e.created_at, case_id: e.case_id, place_id: e.place_id, source: e.source });
     eventsByUser.set(e.user_id, list);
   }
   const scheduleByUser = new Map<string, ScheduleEntry[]>();

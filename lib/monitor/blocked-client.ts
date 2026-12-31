@@ -145,7 +145,7 @@ function actionIdOf(input: RequestInfo | URL, init?: RequestInit): string | null
 
 async function inspectActionResponse(response: Response, actionId: string, path: string, at: number) {
   try {
-    if (!response.ok) return; // 500 = 真的錯誤,伺服器那邊(onRequestError)已經記了
+    if (!response.ok) return; // 500 = 真的錯誤，伺服器那邊（onRequestError）已經記了
     if (!(response.headers.get("content-type") ?? "").includes("text/x-component")) return;
     const requestId = response.headers.get(REQUEST_ID_HEADER);
     const text = await response.text();

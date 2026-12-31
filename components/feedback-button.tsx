@@ -17,7 +17,9 @@ import { submitFeedbackAction } from "@/app/(app)/feedback/actions";
 /**
  * 測試站的「回報問題」— 只在連到測試站資料庫時由 app/(app)/layout.tsx 掛上。
  *
- * 位置:貼在畫面右緣、高度大約六成的地方的直式小標籤。
+ * 位置(電腦):貼在畫面右緣、高度大約六成的地方的直式小標籤。
+ * 位置(手機):放在最上面的測試站色條右邊(色條在手機固定不捲走,components/env-ribbon.tsx)。
+ *   直式標籤在手機會蓋住清單右側的按鈕,2026-12-21 改掉。
  *   - 不放右下角:那裡有「新增日誌 / 新增回報」的圓鈕、表單的送出列、手機底部分頁列
  *   - 不放頂端:頁首會跟著捲走,填到一半卡住時看不到
  *   標籤本身寬 36px,左邊多 8px 的透明感應區 → 觸控目標 44px。層級在對話框之下。
@@ -72,7 +74,7 @@ export function FeedbackButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="fixed right-0 top-[58%] z-30 flex min-h-[6.5rem] w-9 -translate-y-1/2 items-center justify-center rounded-l-md border border-r-0 border-copper-line bg-copper-soft text-sm font-semibold tracking-[0.2em] text-accent transition-colors [writing-mode:vertical-rl] before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-[''] hover:border-copper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden"
+        className="fixed right-0 top-0 z-30 flex h-11 items-center justify-center border-l border-copper-line bg-copper-soft px-4 text-sm font-semibold text-accent transition-colors md:top-[58%] md:h-auto md:min-h-[6.5rem] md:w-9 md:-translate-y-1/2 md:rounded-l-md md:border md:border-r-0 md:px-0 md:tracking-[0.2em] md:[writing-mode:vertical-rl] md:before:absolute md:before:inset-y-0 md:before:-left-2 md:before:w-2 md:before:content-[''] hover:border-copper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent print:hidden"
       >
         回報問題
       </button>

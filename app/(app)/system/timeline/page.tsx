@@ -65,7 +65,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
   } catch (e) {
     if (e instanceof MonitorNotReadyError || e instanceof FootprintNotReadyError) {
       return (
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <MonitorHeader active="timeline" subtitle={SUBTITLE} />
           <NotReadyNotice migration={e instanceof FootprintNotReadyError ? "2.47" : "2.39"} />
         </div>
@@ -81,7 +81,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Sea
   const newFeedback = activity.reduce((n, a) => n + a.feedback_new, 0);
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <MonitorHeader active="timeline" subtitle={SUBTITLE} />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">

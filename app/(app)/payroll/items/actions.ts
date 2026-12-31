@@ -25,12 +25,12 @@ function errorMessage(e: unknown, fallback: string): string {
 /** 表還沒建(migration-2.45 沒跑)→ 給看得懂的中文,不要丟 PostgREST 原文 */
 function dbError(error: { code?: string; message: string }, what: string): PayrollActionResult {
   if (error.code === "42P01" || error.code === "PGRST205") {
-    return fail("薪資項目的資料表還沒建立(migration-2.45 尚未執行),請先跟 Evelyn 說");
+    return fail("薪資項目的資料表還沒建立，請先跟系統管理員說");
   }
   if (error.code === "YM001") return fail("這個月的薪資已經結算鎖定，要改請先到月結頁重新開啟");
   if (error.code === "23505") return fail("已經有同名的項目了");
-  if (error.code === "23503") return fail("找不到對應的人員或項目,請重新整理頁面再試");
-  return fail(`${what}失敗:${error.message}`);
+  if (error.code === "23503") return fail("找不到對應的人員或項目，請重新整理頁面再試");
+  return fail(`${what}失敗：${error.message}`);
 }
 
 async function actorId(): Promise<string | PayrollActionResult> {
@@ -51,7 +51,7 @@ const Amount = z
   .number({ message: "請填金額" })
   .int("金額要是整數")
   .min(1, "金額要大於 0")
-  .max(10_000_000, "金額太大了,請再確認");
+  .max(10_000_000, "金額太大了，請再確認");
 const Note = z.string().trim().max(60, "備註最多 60 個字").optional().or(z.literal(""));
 
 /* ------------------------------------------------------------------ */
@@ -76,7 +76,7 @@ export async function savePayItemAction(input: z.input<typeof PayItemSchema>): P
   }
   const data = parsed.data;
   if (data.name.includes("勞健保") || data.name === "勞保" || data.name === "健保") {
-    return fail("勞健保不用加在這裡 — 在每個人的「勞健保」那一行設定,系統會自動算");
+    return fail("勞健保不用加在這裡 — 在每個人的「勞健保」那一行設定，系統會自動算");
   }
 
   const admin = createServiceClient();
@@ -143,7 +143,7 @@ export async function savePayLineAction(input: z.input<typeof PayLineSchema>): P
         .eq("id", data.id)
         .eq("user_id", data.userId);
       if (error) {
-        if (error.code === "23505") return fail("這個人已經有這個固定項目了,直接改那一筆的金額就好");
+        if (error.code === "23505") return fail("這個人已經有這個固定項目了，直接改那一筆的金額就好");
         return dbError(error, "儲存");
       }
     } else {

@@ -13,7 +13,7 @@ import {
   type ShiftTemplate,
 } from "@/lib/payroll/schedule";
 import type { Holiday } from "@/lib/payroll/holidays";
-import { loadStaffDirectory } from "@/lib/staff-directory";
+import { loadEmployeeDirectory } from "@/lib/employees";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ScheduleGrid, type CaseOpt } from "./schedule-grid";
 
@@ -39,12 +39,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 
   const supabase = await createClient();
   const [staff, tplRes, entryRes, caseRes, holidayRes, dayOffRes] = await Promise.all([
-    // 人員列走 service role(上面已擋掉其他角色):主任讀不到別人的 profile(RLS),
-    // 用一般 client 撈,主任的唯讀班表只剩自己一列。班表 / 排休本身主任讀得到全部。
-    loadStaffDirectory({
-      roles: ["site_supervisor", "field_assistant", "office_staff", "owner"],
-      activeOnly: true,
-    }),
+    // 在職員工,沒有登入帳號的也列。走 service role(上面已擋掉其他角色):主任讀不到員工名冊(RLS)。
+    // 班表 / 排休本身主任讀得到全部。
+    loadEmployeeDirectory({ activeOnly: true }),
     supabase
       .from("shift_templates")
       .select("id, name, short_name, start_time, end_time, break_minutes, company, sort_order, is_active")
@@ -112,17 +109,12 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 
   return (
     <div className="mx-auto max-w-7xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/payroll" className="hover:text-accent">薪資</Link>
-        <span className="mx-1.5">／</span>
-        <span>排班</span>
-      </nav>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">排班表</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {canEdit
-              ? "點格子排班。遲到判定與季獎金的滿勤天數都以這張表為準。"
+              ? "點格子排班。算薪水看的是出勤登記，不是這張表。"
               : "唯讀。工班的排班由辦公室安排。"}
           </p>
         </div>
@@ -138,7 +130,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
 
       {tableMissing ? (
         <NextStepHint tone="warning" title="排班資料表還沒建立">
-          migration-2.41 尚未在資料庫執行,先跟 Evelyn 說一聲。
+          資料庫還沒更新，先跟系統管理員說一聲。
         </NextStepHint>
       ) : (
         <ScheduleGrid

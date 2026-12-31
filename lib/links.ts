@@ -40,6 +40,8 @@ export const links = {
   /* ---------- 簽核 ---------- */
   /** 某份日誌的簽核頁(審核 / 核定 / 加簽共用) */
   approval: (logId: string) => `/approvals/${logId}`,
+  /** 待簽清單，先勾好這幾份(AI 問答整理好的批簽;id 以逗號分隔) */
+  approvalsPreselect: (logIds: string[]) => `/approvals?select=${logIds.join(",")}`,
 
   /* ---------- 現場回報 ---------- */
   fieldReport: (reportId: string) => `/field-reports/${reportId}`,
@@ -57,11 +59,16 @@ export const links = {
 
   /* ---------- 薪資(month = YYYY-MM) ---------- */
   payrollClose: (month: string) => `/payroll/close?month=${month}`,
+  /** 會計看每個人的薪資單;不帶人 = 名單上第一位 */
+  payrollSlips: (month: string, userId?: string) =>
+    userId ? `/payroll/slips?month=${month}&user=${userId}` : `/payroll/slips?month=${month}`,
   payrollItems: (month: string) => `/payroll/items?month=${month}`,
   /** 出勤登記;view = "month" 是整月總表,不帶是每日點名 */
   payrollAttendance: (month: string, view?: "month") =>
     view ? `/payroll/attendance?month=${month}&view=${view}` : `/payroll/attendance?month=${month}`,
   payrollHolidays: (year: number | string) => `/payroll/holidays?year=${year}`,
+  /** 員工自己的薪資單;不帶月份 = 最新一張 */
+  payslip: (month?: string) => (month ? `/payslip?month=${month}` : "/payslip"),
 
   /* ---------- 報表 ---------- */
   /** 出勤報表:某個案件,或某個人的一段日期 */
@@ -72,6 +79,21 @@ export const links = {
   /** 工時對帳:某個月,可以再指定一個人 */
   reportWorkHours: (month: string, userId?: string | null) =>
     userId ? `/reports/work-hours?month=${month}&user=${userId}` : `/reports/work-hours?month=${month}`,
+
+  /* ---------- 財務系統(第 1 步:原樣接進來的那一版,見 docs/FINANCE.md) ---------- */
+  /** 某一版財務系統的畫面(放在 iframe 裡;version 例 phil-2026-12-07) */
+  financeApp: (version: string, opts?: { embed?: boolean }) =>
+    `/api/finance/app/${version}/index${opts?.embed ? "?embed=1" : ""}`,
+  /** 財務系統的一個附件(請款單、發票照片、合約 PDF);開的時候才換成有時效的下載網址 */
+  financeFile: (assetId: string) => `/api/finance/file/${assetId}`,
+
+  /* ---------- 投標估價(第 1 步:Phil 版接進來,見 docs/BID.md) ---------- */
+  /** 某一版投標估價的畫面(放在 iframe 裡;version 例 yumin-2026-12-20) */
+  bidApp: (version: string) => `/api/bid/app/${version}/index`,
+
+  /* ---------- 帳號管理 ---------- */
+  /** 某個人的權限 */
+  adminPerson: (userId: string) => `/accounts/${userId}`,
 
   /* ---------- 系統監控 ---------- */
   /** 某個人的使用足跡 */

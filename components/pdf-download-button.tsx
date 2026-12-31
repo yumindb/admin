@@ -99,7 +99,7 @@ export function PdfDownloadButton({
           {pending ? "產生中…" : "重新產生 PDF"}
         </Button>
         <span className="max-w-[16rem] text-right text-[11px] text-destructive">
-          生成失敗:{pdfError ?? "未知原因"}
+          生成失敗：{pdfError ?? "未知原因"}
         </span>
         {error && <span className="text-xs text-destructive">{error}</span>}
       </div>

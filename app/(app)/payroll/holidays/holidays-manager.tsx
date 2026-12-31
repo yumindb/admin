@@ -83,8 +83,8 @@ export function HolidaysManager({
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">日期</th>
@@ -101,7 +101,7 @@ export function HolidaysManager({
                 <td className="px-4 py-2.5 text-muted-foreground">
                   {WEEKDAY_LABEL[isoWeekday(r.holiday_date)]}
                 </td>
-                <td className="px-4 py-2.5 text-foreground">{r.name}</td>
+                <td className="min-w-[8rem] whitespace-normal px-4 py-2.5 text-foreground">{r.name}</td>
                 <td className="px-4 py-2.5">
                   {r.is_workday ? (
                     <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
@@ -148,7 +148,7 @@ export function HolidaysManager({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                  {year} 年還沒有任何假日,從下面加。
+                  {year} 年還沒有任何假日，從下面加。
                 </td>
               </tr>
             )}
@@ -174,7 +174,7 @@ export function HolidaysManager({
             <Input
               id="holiday-name"
               value={name}
-              placeholder="例:端午節、國慶日補假"
+              placeholder="例：端午節、國慶日補假"
               maxLength={60}
               onChange={(e) => setName(e.target.value)}
               className="mt-1 h-10 md:h-10"
@@ -191,7 +191,7 @@ export function HolidaysManager({
             onChange={(e) => setIsWorkday(e.target.checked)}
             className="size-4 accent-primary"
           />
-          這天是補班日(週六日要上班,當平日算)
+          這天是補班日（週六日要上班，當平日算）
         </label>
         <p className="mt-2 text-xs text-muted-foreground">同一天再填一次會直接覆蓋名稱與類型。</p>
       </div>

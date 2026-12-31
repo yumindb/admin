@@ -346,7 +346,7 @@ export function DailyLogPdf({ data }: { data: PdfData }) {
             <Text style={styles.headerMetaItem}>表報編號：{reportNumber}</Text>
             <Text style={styles.headerMetaItem}>{dateLabel}</Text>
             <Text style={styles.headerMetaItem}>
-              天氣:{formatWeatherSummary(log.weather)}
+              天氣：{formatWeatherSummary(log.weather)}
             </Text>
             {isBackfill && (
               <Text style={styles.headerMetaItem}>（補件）</Text>
@@ -745,7 +745,7 @@ const STAGE_LABEL: Record<string, string> = {
   fill: "填表（工地主任）",
   review: "審閱（審閱人）", // 實際不會印:omitReviewStage 已濾掉,留著只為型別完整
   audit: "審核（辦公室助理）",
-  approve: "核定（老闆）",
+  approve: "核定",
 };
 /** 簽章欄固定順序(有該關紀錄才出格) */
 const STAGE_ORDER = ["fill", "review", "audit", "approve"] as const;

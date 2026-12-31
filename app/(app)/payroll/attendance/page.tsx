@@ -9,13 +9,18 @@ import type { LeaveType } from "@/lib/types";
 import { addDays, isIsoDate } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
+import { hasPayrollAccess } from "@/lib/payroll/access";
+import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import {
   buildEvidence,
+  findMismatches,
   isDayValue,
-  isOnRoster,
+  isOnMonthRoster,
   parseSites,
+  payGroupOf,
   rosterGroupOf,
+  summarizeClocks,
   type AttendanceDay,
   type EvidenceSource,
   type LogCheck,
@@ -24,8 +29,12 @@ import type { Holiday } from "@/lib/payroll/holidays";
 import { NextStepHint } from "@/components/next-step-hint";
 import { AttendanceBoard, type BoardPerson } from "./attendance-board";
 import { links } from "@/lib/links";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 
 export const dynamic = "force-dynamic";
+
+type PayTypeRow = Pick<PayProfile, "user_id" | "employment_type" | "effective_from" | "created_at">;
 
 type SearchParams = Promise<{ month?: string; date?: string; view?: string }>;
 
@@ -55,10 +64,13 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const supabase = await createClient();
   const fromIso = `${from}T00:00:00+08:00`;
   const toIsoEnd = `${addDays(to, 1)}T00:00:00+08:00`;
-  const [settings, monthLocked, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes] = await Promise.all([
+  const canSeePay = await hasPayrollAccess(actor);
+  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn] = await Promise.all([
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
-    supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
+    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
+    // 寫日誌、送回報的人不一定在員工名冊裡(例:核定人),名字另外查
+    supabase.from("profiles").select("id, full_name"),
     fetchAllRows<{ user_id: string; work_date: string; days: number; ot_hours: number; sites: unknown; note: string | null; source: string }>(
       (lo, hi) =>
         supabase
@@ -79,7 +91,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .eq("status", "approved")
       .lt("start_at", toIsoEnd)
       .gt("end_at", fromIso),
-    // ↓ 系統裡已經有的出勤線索(只拿來提示,不自動記):送出的施工日誌、現場回報、GPS 上班打卡
+    // ↓ 系統裡已經有的出勤線索(先帶好,會計按儲存才算):送出的施工日誌(含上工名單)、現場回報、GPS 打卡
     supabase
       .from("daily_logs")
       .select("id, case_id, supervisor_id, log_date, manpower")
@@ -88,18 +100,40 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .neq("status", "draft")
       .order("log_date")
       .limit(1000),
-    supabase.from("field_reports").select("author_id, case_id, created_at").gte("created_at", fromIso).lt("created_at", toIsoEnd).limit(1000),
-    supabase
-      .from("attendance_events")
-      .select("user_id, case_id, created_at")
-      .eq("event_type", "clock_in")
-      .gte("created_at", fromIso)
-      .lt("created_at", toIsoEnd)
-      .limit(1000),
+    // 每天兩張以上的卡、下班又會回報,一個月會超過單次 1000 筆的上限 → 分頁撈完
+    fetchAllRows<{ author_id: string | null; case_id: string | null; created_at: string }>((lo, hi) =>
+      supabase
+        .from("field_reports")
+        .select("id, author_id, case_id, created_at")
+        .gte("created_at", fromIso)
+        .lt("created_at", toIsoEnd)
+        .order("created_at")
+        .order("id")
+        .range(lo, hi),
+    ),
+    fetchAllRows<{ user_id: string | null; case_id: string | null; place_name: string | null; event_type: string; created_at: string }>(
+      (lo, hi) =>
+        supabase
+          .from("attendance_events")
+          .select("id, user_id, case_id, place_name, event_type, created_at")
+          .in("event_type", ["clock_in", "clock_out"])
+          .gte("created_at", fromIso)
+          .lt("created_at", toIsoEnd)
+          .order("created_at")
+          .order("id")
+          .range(lo, hi),
+    ),
+    // 只拿來分組(日薪 / 月薪),不撈金額;沒有薪資權限的人不查
+    canSeePay
+      ? supabase.from("employee_pay_profiles").select("user_id, employment_type, effective_from, created_at")
+      : null,
+    loadPunchEnabled(),
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
-  const nameById = new Map((profilesRes.data ?? []).map((p) => [p.id as string, p.full_name as string]));
+  const nameById = new Map(
+    [...(profilesRes.data ?? []), ...(employeesRes.data ?? [])].map((p) => [p.id as string, p.full_name as string]),
+  );
   const tpeDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
 
   const sources: EvidenceSource[] = [
@@ -115,14 +149,57 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       date: tpeDate(r.created_at as string),
       kind: "report" as const,
     })),
-    ...(clocksRes.data ?? []).map((c) => ({
+    // 日誌「今日上工」名單上的每個人(主任本人上面已經算了)
+    ...(logsRes.data ?? []).flatMap((l) =>
+      crewOf(l.manpower).map((uid) => ({
+        user_id: uid,
+        case_id: (l.case_id as string | null) ?? null,
+        date: l.log_date as string,
+        kind: "crew" as const,
+        half: crewHalfOf(l.manpower).includes(uid),
+      })),
+    ),
+    ...(clocksRes.data ?? []).filter((c) => c.event_type === "clock_in").map((c) => ({
       user_id: (c.user_id as string | null) ?? null,
       case_id: (c.case_id as string | null) ?? null,
+      place: c.place_name,
       date: tpeDate(c.created_at as string),
       kind: "clock" as const,
     })),
   ];
   const evidence = buildEvidence(sources, (id) => caseLabelById.get(id));
+  // 打卡時間:上班卡 = 有來、下班卡 = 建議的加班小時(帶入時一起填,會計可改)
+  const clockDays = summarizeClocks(
+    (clocksRes.data ?? []).map((c) => ({
+      user_id: (c.user_id as string | null) ?? null,
+      event_type: c.event_type as string,
+      created_at: c.created_at as string,
+    })),
+    settings.work_rules,
+  );
+
+  // 打卡跟主任的上工名單對不起來的人(排最上面);打卡功能關掉就不比
+  const mismatches = punchOn
+    ? findMismatches({
+        crews: (logsRes.data ?? []).flatMap((l) => {
+          const label = l.case_id ? caseLabelById.get(l.case_id as string) : undefined;
+          if (!label) return [];
+          return [
+            {
+              date: l.log_date as string,
+              case_id: l.case_id as string,
+              label,
+              author: (l.supervisor_id as string | null) ?? null,
+              crew: crewOf(l.manpower),
+            },
+          ];
+        }),
+        punches: clocksRes.data
+          .filter((c) => c.event_type === "clock_in")
+          .map((c) => ({ user_id: c.user_id, case_id: c.case_id, date: tpeDate(c.created_at) })),
+        accounts: new Set((profilesRes.data ?? []).map((p) => p.id as string)),
+      })
+    : {};
 
   // 每天有哪些施工日誌(日誌上的出工人數 vs 點名在那個工地的人數)
   const logChecks: Record<string, LogCheck[]> = {};
@@ -142,15 +219,28 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     });
   }
 
-  const tableMissing = !!rowsRes.error;
+  // 看得到薪制的人照那個月最後一天生效的薪制分組;其他人(或查不到時)照職務分
+  const payRows = payRes && !payRes.error ? (payRes.data as PayTypeRow[]) : null;
+  const groupOf = (id: string, role: string) =>
+    payRows ? payGroupOf(payProfileOn(payRows.filter((r) => r.user_id === id), to)?.employment_type) : rosterGroupOf(role);
 
-  const people: BoardPerson[] = (profilesRes.data ?? []).map((p) => ({
-    id: p.id as string,
-    name: p.full_name as string,
-    role: p.role as string,
-    group: rosterGroupOf(p.role as string),
-    onRoster: isOnRoster({ id: p.id as string, role: p.role as string }, settings.roster),
-  }));
+  const tableMissing = !!(rowsRes.error || employeesRes.error);
+
+  // 離職的員工:這個月點過名才列(月中離職的人,前面的出勤要看得到、改得到)
+  const recordedIds = new Set(rowsRes.data.map((r) => r.user_id));
+  const people: BoardPerson[] = (employeesRes.data ?? [])
+    .filter((p) => p.is_active !== false || recordedIds.has(p.id as string))
+    .map((p) => {
+      const isActive = p.is_active !== false;
+      return {
+        id: p.id as string,
+        name: p.full_name as string,
+        role: p.role as string,
+        group: groupOf(p.id as string, p.role as string),
+        onRoster: isOnMonthRoster({ id: p.id as string, role: p.role as string, isActive }, settings.roster, recordedIds.has(p.id as string)),
+        inactive: !isActive,
+      };
+    });
 
   const rows: AttendanceDay[] = rowsRes.data
     .filter((r) => isDayValue(Number(r.days)))
@@ -176,16 +266,10 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <nav className="mb-3 text-sm text-muted-foreground">
-        <Link href="/payroll" className="hover:text-accent">薪資</Link>
-        <span className="mx-1.5">／</span>
-        <span>出勤登記</span>
-      </nav>
-
+    <div className="mx-auto max-w-7xl">
       {tableMissing && (
         <NextStepHint tone="warning" title="出勤登記的資料表還沒建立" className="mb-5">
-          migration-2.44 尚未在資料庫執行,現在看得到畫面但存不進去。先跟 Evelyn 說一聲。
+          資料庫還沒更新，現在看得到畫面但存不進去。先跟系統管理員說一聲。
         </NextStepHint>
       )}
 
@@ -211,7 +295,9 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
           .filter((c) => c.status === "active" || c.status === "paused")
           .map((c) => ({ id: c.id as string, label: c.name as string, code: (c.code as string | null) ?? null }))}
         evidence={evidence}
+        clockDays={clockDays}
         logChecks={logChecks}
+        mismatches={mismatches}
         holidays={(holidaysRes.data ?? []) as Holiday[]}
         leaveMarks={leaveMarks}
         roster={settings.roster}

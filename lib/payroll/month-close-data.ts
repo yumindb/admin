@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
-import { isOnRoster, rosterGroupOf } from "./attendance-days";
+import { isOnMonthRoster, rosterGroupOf } from "./attendance-days";
 import { isInsuranceMode, type EmployeeInsurance } from "./insurance";
 import {
   checkBeforeClose,
@@ -52,6 +52,20 @@ export async function loadPayRun(
   return { run: data as PayRun, missing: false };
 }
 
+/** 已鎖定的月份,新的在前(薪資單頁的月份選單);讀不到 → 空 */
+export async function listClosedMonths(
+  supabase: SupabaseClient,
+): Promise<{ id: string; pay_month: string; closed_at: string | null }[]> {
+  const { data, error } = await supabase
+    .from("pay_runs")
+    .select("id, pay_month, closed_at")
+    .eq("status", "closed")
+    .order("pay_month", { ascending: false })
+    .limit(24);
+  if (error) return [];
+  return (data ?? []) as { id: string; pay_month: string; closed_at: string | null }[];
+}
+
 /** 這個月是不是已經結算鎖定(查不到一律當沒鎖 — 鎖定另有 DB trigger 把關) */
 export async function isMonthClosed(supabase: SupabaseClient, month: string): Promise<boolean> {
   const { run } = await loadPayRun(supabase, month);
@@ -81,9 +95,10 @@ export type LiveMonth = {
 export async function loadLiveSlips(supabase: SupabaseClient, month: string, today: string): Promise<LiveMonth> {
   const { from, to } = monthRange(month);
 
-  const [settings, profilesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes] = await Promise.all([
+  const [settings, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes] = await Promise.all([
     loadPayrollSettings(supabase),
-    supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name"),
+    // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
+    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -110,6 +125,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   ]);
 
   const missingTables = !!(
+    employeesRes.error ||
     payRes.error ||
     itemsRes.error ||
     recurringRes.error ||
@@ -168,11 +184,16 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const formula = formulaFrom(settings);
   const slips: Slip[] = [];
   const unpaid: UnpaidPerson[] = [];
+  const inactiveNames: string[] = [];
+  const monthItemUsers = new Set(monthItems.map((i) => i.user_id));
 
-  for (const p of profilesRes.data ?? []) {
+  for (const p of employeesRes.data ?? []) {
     const id = p.id as string;
-    if (!isOnRoster({ id, role: p.role as string }, settings.roster)) continue;
+    const isActive = p.is_active !== false;
     const attendance = attendanceByUser.get(id) ?? [];
+    const hasMonthData = attendance.some((a) => a.days > 0 || a.ot_hours > 0) || monthItemUsers.has(id);
+    if (!isOnMonthRoster({ id, role: p.role as string, isActive }, settings.roster, hasMonthData)) continue;
+    if (!isActive) inactiveNames.push(p.full_name as string);
     const lines = buildPayLines(id, items, recurring, monthItems);
     const slip = computeSlip(
       {
@@ -197,13 +218,13 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     }
   }
 
-  // 工地在前、辦公室在後(跟出勤登記、加減項頁同一個順序)
-  slips.sort((a, b) => (a.group === b.group ? 0 : a.group === "site" ? -1 : 1));
+  // 日薪在前、月薪在後(跟出勤登記、加減項頁同一個順序)
+  slips.sort((a, b) => (a.employment_type === b.employment_type ? 0 : a.employment_type === "daily" ? -1 : 1));
 
   return {
     slips,
     unpaid,
-    check: checkBeforeClose({ today, monthEnd: to, slips, unpaid }),
+    check: checkBeforeClose({ today, monthEnd: to, slips, unpaid, inactiveNames }),
     formula,
     settings,
     missingTables,
@@ -220,7 +241,7 @@ export async function loadClosedSlips(supabase: SupabaseClient, runId: string): 
   if (error) return [];
   const slips = (data ?? []).map((r) => parseSlip(r.detail)).filter((s): s is Slip => s !== null);
   slips.sort((a, b) =>
-    a.group === b.group ? a.name.localeCompare(b.name, "zh-Hant") : a.group === "site" ? -1 : 1,
+    a.employment_type === b.employment_type ? a.name.localeCompare(b.name, "zh-Hant") : a.employment_type === "daily" ? -1 : 1,
   );
   return slips;
 }

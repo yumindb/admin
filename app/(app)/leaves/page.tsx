@@ -4,7 +4,6 @@ import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatTW } from "@/lib/datetime";
-import { NextStepHint } from "@/components/next-step-hint";
 import {
   LEAVE_STATUS_CLS,
   LEAVE_STATUS_LABEL,
@@ -58,22 +57,17 @@ export default async function LeavesPage() {
   const canCreate = canApplyLeave(me.role);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-7 flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">
             請假
           </h1>
-          <p className="mt-1.5 text-base text-muted-foreground">
-            {canCreate
-              ? "送出後會自動依層級往上送簽。可隨時取消尚未完成的申請。"
-              : "下面是等您簽核的請假申請。"}
-          </p>
         </div>
         {canCreate && (
           <Link
             href="/leaves/new"
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-accent-hover bg-accent px-5 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97]"
+            className="inline-flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-accent-hover bg-accent px-5 text-base font-medium tracking-wider text-white shadow-sm transition-all duration-150 hover:bg-accent-hover active:scale-[0.97]"
           >
             <Plus className="size-5" strokeWidth={2.25} aria-hidden />
             <span>新請假</span>
@@ -81,6 +75,7 @@ export default async function LeavesPage() {
         )}
       </div>
 
+      <div className={canCreate ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-10" : ""}>
       {/* 待我簽核 — 永遠擺在最上面，有就最優先處理 */}
       <section className="mb-9">
         <div className="mb-3 flex items-center gap-2">
@@ -99,7 +94,7 @@ export default async function LeavesPage() {
             目前沒有等你簽的請假
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className={`grid grid-cols-1 gap-3 ${canCreate ? "" : "lg:grid-cols-2"}`}>
             {pending.map((r) => (
               <li key={r.id}>
                 <RequestCard row={r} names={names} highlight />
@@ -117,11 +112,8 @@ export default async function LeavesPage() {
             <div className="rounded-lg border border-dashed border-border bg-card px-5 py-12 text-center">
               <p className="text-base text-foreground">尚無請假紀錄</p>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                按右上「新請假」開始填單
+                要請假按「新請假」
               </p>
-              <NextStepHint tone="muted" className="mt-4 text-left">
-                送出後會自動依層級往上簽，你會在這裡看到每一關進度。
-              </NextStepHint>
             </div>
           ) : (
             <ul className="space-y-3">
@@ -134,6 +126,7 @@ export default async function LeavesPage() {
           )}
         </section>
       )}
+      </div>
     </div>
   );
 }

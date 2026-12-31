@@ -39,6 +39,9 @@ type Trace = {
   role: string | null;
   device: string;
   coldStart: boolean;
+  /** 這次操作動到哪一筆(站內路徑)與補充說明 — noteActivity() 填的,migration-2.53 */
+  target: string | null;
+  detail: string | null;
 };
 
 type ErrorSource = "server" | "db" | "client";
@@ -151,6 +154,31 @@ async function insertRow(table: MonitorTable, row: Record<string, unknown> | Rec
   }
 }
 
+/** migration-2.53 還沒跑的環境沒有 target / detail 兩欄 → 拿掉再寫一次,紀錄本身不能掉 */
+async function insertRequestRow(row: Record<string, unknown>) {
+  const s = state();
+  if (s.missingTableWarned.has("request_logs.target")) {
+    delete row.target;
+    delete row.detail;
+  }
+  if (!("target" in row) && !("detail" in row)) return insertRow("request_logs", row);
+  if (!writeEnabled()) return;
+  try {
+    const { createServiceClient } = await import("@/lib/supabase/server");
+    const { error } = await createServiceClient().from("request_logs").insert(row);
+    if (!error) return;
+    if (error.code === "PGRST204" || error.code === "42703") {
+      s.missingTableWarned.add("request_logs.target");
+    }
+  } catch {
+    // 下面照舊的寫法再試一次
+  }
+  const rest = { ...row };
+  delete rest.target;
+  delete rest.detail;
+  return insertRow("request_logs", rest);
+}
+
 /** 監控紀錄現在會不會寫(本機開發預設不寫)— 給 /api/monitor/blocked 先判斷,省一次查詢 */
 export function monitorWriteEnabled(): boolean {
   return writeEnabled();
@@ -239,6 +267,8 @@ export async function trackRequest(): Promise<void> {
       role: null,
       device: deviceLabel(h.get("user-agent")),
       coldStart,
+      target: null,
+      detail: null,
     };
     s.traces.set(h, trace);
 
@@ -246,7 +276,7 @@ export async function trackRequest(): Promise<void> {
       const durationMs = Math.max(0, Date.now() - trace.startedAt);
       const errored = s.errored.has(trace.requestId);
       s.errored.delete(trace.requestId);
-      await insertRow("request_logs", {
+      await insertRequestRow({
         request_id: trace.requestId,
         user_id: trace.userId,
         role: trace.role,
@@ -258,6 +288,8 @@ export async function trackRequest(): Promise<void> {
         status: errored ? "error" : "ok",
         cold_start: trace.coldStart,
         device: trace.device,
+        ...(trace.target ? { target: trace.target } : {}),
+        ...(trace.detail ? { detail: trace.detail } : {}),
       });
     });
   } catch {
@@ -273,6 +305,23 @@ export async function annotateRequest(info: { userId: string; role: string }): P
     if (!trace) return;
     trace.role = info.role;
     if (!trace.userId) trace.userId = info.userId;
+  } catch {
+    // 不在 request 裡 — 略過
+  }
+}
+
+/**
+ * server action 裡呼叫:記下「這次動到哪一筆」,給管理員後台的「網站動態」顯示。
+ *   target = 站內路徑(links.log(id)…),顯示時才換成案名、日期、姓名
+ *   detail = 一句補充(「送出」「3 份」)。**不要放金額、密碼、薪資內容**
+ * 網址裡本來就有 id 的操作(/logs/xxx、/cases/xxx)不用呼叫,新增、批次這類才需要。
+ */
+export async function noteActivity(info: { target?: string | null; detail?: string | null }): Promise<void> {
+  try {
+    const trace = state().traces.get(await headers());
+    if (!trace) return;
+    if (info.target !== undefined) trace.target = clip(info.target, 300);
+    if (info.detail !== undefined) trace.detail = clip(info.detail, 200);
   } catch {
     // 不在 request 裡 — 略過
   }

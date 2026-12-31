@@ -4,6 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { formatDistance } from "@/lib/geo";
 import { todayLocalDate } from "@/lib/daily-log";
+import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import type { LeaveType } from "@/lib/types";
+import { loadOnLeave } from "@/lib/alerts/on-leave";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -22,15 +26,17 @@ export const dynamic = "force-dynamic";
  *     ✗ 紅 — 今天沒打卡
  *   - 顯示最近一筆事件的時間 + 案件 + 距離
  *
- * 預設按紅 > 黃 > 綠排序(老闆早上看「誰沒打卡」優先)。
+ *     — 灰 — 今天請假(假單已核准)而且沒打卡
+ *
+ * 預設按紅 > 黃 > 綠 > 請假排序(早上看「誰沒打卡」優先)。
  */
 
-type Light = "red" | "amber" | "green";
+type Light = "red" | "amber" | "green" | "leave";
 
 const ROLE_LABEL: Record<string, string> = {
   site_supervisor: "工地主任",
   field_assistant: "現場人員",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   office_staff: "辦公室助理",
 };
@@ -51,6 +57,11 @@ const LIGHT_META: Record<Light, { label: string; cls: string; sort: number }> = 
     cls: "border-success-line bg-success-soft text-success-strong",
     sort: 2,
   },
+  leave: {
+    label: "請假",
+    cls: "border-border bg-muted text-muted-foreground",
+    sort: 3,
+  },
 };
 
 export default async function TodayAttendancePage() {
@@ -59,6 +70,7 @@ export default async function TodayAttendancePage() {
   if (actor.role !== "owner" && actor.role !== "office_staff") {
     redirect("/");
   }
+  if (!(await loadPunchEnabled())) redirect("/reports");
 
   const supabase = await createClient();
 
@@ -69,7 +81,7 @@ export default async function TodayAttendancePage() {
   const toIso = `${ymd}T23:59:59+08:00`;
 
   // 撈所有 active 主任 + 現場人員
-  const { data: profiles } = await supabase
+  const profilesQuery = supabase
     .from("profiles")
     .select("id, full_name, role, company")
     .in("role", ["site_supervisor", "field_assistant"])
@@ -78,14 +90,20 @@ export default async function TodayAttendancePage() {
     .order("full_name", { ascending: true });
 
   // 撈今日所有打卡事件
-  const { data: events } = await supabase
+  const eventsQuery = supabase
     .from("attendance_events")
     .select(
-      "id, user_id, case_id, event_type, distance_m, within_geofence, created_at",
+      "id, user_id, case_id, place_name, event_type, distance_m, within_geofence, created_at",
     )
     .gte("created_at", fromIso)
     .lte("created_at", toIso)
     .order("created_at", { ascending: true });
+
+  const [{ data: profiles }, { data: events }, onLeave] = await Promise.all([
+    profilesQuery,
+    eventsQuery,
+    loadOnLeave(supabase, fromIso, toIso),
+  ]);
 
   // 撈所有用到的 case 名字
   const caseIds = Array.from(
@@ -132,34 +150,34 @@ export default async function TodayAttendancePage() {
   const rows: UserRow[] = (profiles ?? []).map((p) => {
     const userEvents = eventsByUser.get(p.id as string) ?? [];
     const inEvents = userEvents.filter((e) => e.event_type === "clock_in");
-    const outEvents = userEvents.filter((e) => e.event_type === "clock_out");
     const anyOutsideGeofence = userEvents.some(
       (e) => e.within_geofence === false,
     );
-    const distinctCases = new Set(
-      userEvents.map((e) => e.case_id as string | null).filter(Boolean),
-    );
+    // 一天跑幾個地方是正常的(每到一處打一張上班卡),有沒有下班看最後一張
+    const last = userEvents[userEvents.length - 1];
+    const sites = new Set(userEvents.map((e) => (e.case_id ?? e.place_name) as string | null).filter(Boolean)).size;
+    const across = sites > 1 ? `，跑了 ${sites} 個地方` : "";
 
     let light: Light = "red";
     let summary = "今日尚未打卡";
     if (userEvents.length === 0) {
-      light = "red";
-      summary = "今日尚未打卡";
+      const leave = onLeave.get(p.id as string);
+      if (leave) {
+        light = "leave";
+        summary = `今天請假（${LEAVE_TYPE_LABEL[leave as LeaveType] ?? "已核准"}）`;
+      }
     } else if (anyOutsideGeofence) {
       light = "amber";
       summary = "有打卡，但部分位置超出工地範圍";
     } else if (inEvents.length === 0) {
       light = "amber";
       summary = "只有下班，沒上班打卡";
-    } else if (outEvents.length === 0) {
+    } else if (last.event_type === "clock_in") {
       light = "amber";
-      summary = `已上班打卡（${inEvents.length} 次），尚未下班`;
-    } else if (distinctCases.size > 1) {
-      light = "amber";
-      summary = `跨 ${distinctCases.size} 個工地，請確認`;
+      summary = `已上班打卡，還沒打下班${across}`;
     } else {
       light = "green";
-      summary = `已完整打卡（上 ${inEvents.length} / 下 ${outEvents.length}）`;
+      summary = `上下班都打卡了${across}`;
     }
 
     const timeFmt = new Intl.DateTimeFormat("zh-TW", {
@@ -181,7 +199,7 @@ export default async function TodayAttendancePage() {
         time: timeFmt.format(new Date(e.created_at as string)),
         caseLabel: e.case_id
           ? caseLabelById.get(e.case_id as string) ?? "（未知案件）"
-          : null,
+          : (e.place_name as string | null),
         distance: e.distance_m as number | null,
         within: e.within_geofence as boolean | null,
       })),
@@ -201,11 +219,11 @@ export default async function TodayAttendancePage() {
       acc[r.light]++;
       return acc;
     },
-    { red: 0, amber: 0, green: 0 } as Record<Light, number>,
+    { red: 0, amber: 0, green: 0, leave: 0 } as Record<Light, number>,
   );
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/reports" className="hover:text-accent">
           報表
@@ -217,7 +235,7 @@ export default async function TodayAttendancePage() {
         今日打卡儀表板
       </h1>
       <p className="mb-4 text-sm text-muted-foreground">
-        每位主任 / 現場人員今天的打卡狀態。紅燈優先排在最上面。
+        每位主任、現場人員今天的打卡狀態，還沒打卡的排在最上面。
       </p>
 
       {/* 紅綠燈統計列 */}
@@ -231,6 +249,11 @@ export default async function TodayAttendancePage() {
         <span className={`rounded-md border px-3 py-1.5 ${LIGHT_META.green.cls}`}>
           ✓ 正常 <span className="ml-1 font-semibold tabular-nums">{counts.green}</span>
         </span>
+        {counts.leave > 0 && (
+          <span className={`rounded-md border px-3 py-1.5 ${LIGHT_META.leave.cls}`}>
+            請假 <span className="ml-1 font-semibold tabular-nums">{counts.leave}</span>
+          </span>
+        )}
         <span className="ml-auto text-xs text-muted-foreground">
           共 {rows.length} 人
         </span>
@@ -238,10 +261,10 @@ export default async function TodayAttendancePage() {
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
-          目前沒有任何 active 主任或現場人員
+          目前沒有啟用中的主任或現場人員
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (
             <li
               key={r.id}

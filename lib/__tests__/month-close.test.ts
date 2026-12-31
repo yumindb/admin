@@ -236,6 +236,13 @@ describe("結算前檢查", () => {
     expect(checkBeforeClose({ today: "2026-10-30", monthEnd: END, slips: [ok], unpaid: [] }).blockers).toHaveLength(1);
   });
 
+  it("帳號停用但這個月有資料 → 只提醒,不擋", () => {
+    const r = checkBeforeClose({ today: "2026-11-03", monthEnd: END, slips: [ok], unpaid: [], inactiveNames: ["離職的人"] });
+    expect(r.blockers).toEqual([]);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toContain("離職的人");
+  });
+
   it("有出勤卻沒設薪制 → 擋;完全沒資料的只提醒", () => {
     const r = checkBeforeClose({
       today: "2026-11-03",

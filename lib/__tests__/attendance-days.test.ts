@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildEvidence,
+  buildSiteOptions,
+  findMismatches,
+  prefillDraft,
   rollHeadcountAt,
   formatDays,
   indexAttendance,
@@ -8,6 +11,7 @@ import {
   monthTotals,
   normalizeOtHours,
   parseSites,
+  payGroupOf,
   rosterGroupOf,
   sameDraft,
   toDraft,
@@ -68,6 +72,10 @@ describe("出勤登記", () => {
     expect(rosterGroupOf("field_assistant")).toBe("site");
     expect(rosterGroupOf("office_staff")).toBe("office");
     expect(rosterGroupOf("owner")).toBe("office");
+    // 薪資頁照薪制分,沒設的另外一組
+    expect(payGroupOf("daily")).toBe("daily");
+    expect(payGroupOf("monthly")).toBe("monthly");
+    expect(payGroupOf(undefined)).toBe("unset");
   });
 
   it("沒有列 = 還沒點名(days null);days 0 = 明確沒來 — 兩者不相等", () => {
@@ -119,5 +127,92 @@ describe("出勤登記", () => {
     expect(m.get("u1")?.get("2026-10-01")?.days).toBe(1);
     expect(m.get("u2")?.get("2026-10-01")?.days).toBe(0.5);
     expect(m.get("u2")?.get("2026-10-02")).toBeUndefined();
+  });
+});
+
+describe("點名列的案場選單", () => {
+  const s = (label: string, case_id?: string) => (case_id ? { case_id, label } : { label });
+
+  it("有線索的、上次去的、今天有日誌的排最上面並寫原因;其餘在下面,不重複", () => {
+    const got = buildSiteOptions({
+      evidence: [{ case_id: "c1", label: "許公館", kinds: ["log", "clock"] }],
+      last: [s("大園", "c2"), s("許公館", "c1")],
+      todayLogs: [s("天母", "c3")],
+      cases: [s("新案", "c5"), s("北投", "c4"), s("天母", "c3")],
+      used: [s("20號倉庫"), s("北投", "c4"), s("20號倉庫")],
+    });
+    expect(got.likely.map((x) => [x.label, x.tag])).toEqual([
+      ["許公館", "日誌・打卡"],
+      ["大園", "上次"],
+      ["天母", "今天有日誌"],
+    ]);
+    expect(got.likely[0].case_id).toBe("c1");
+    expect(got.others).toEqual([s("新案", "c5"), s("北投", "c4"), s("20號倉庫")]);
+  });
+
+  it("沒有線索時就是案件清單", () => {
+    const cases = [s("A", "1"), s("B", "2")];
+    expect(buildSiteOptions({ evidence: [], last: [], todayLogs: [], cases, used: [] })).toEqual({ likely: [], others: cases });
+  });
+});
+
+describe("出勤登記先帶好", () => {
+  it("固定地點(沒有案件)也是線索,同名的併在一起", () => {
+    const ev = buildEvidence(
+      [
+        { user_id: "u1", case_id: null, place: "倉庫", date: "2027-01-04", kind: "clock" },
+        { user_id: "u1", case_id: null, place: "倉庫", date: "2027-01-04", kind: "clock" },
+        { user_id: "u1", case_id: "c1", date: "2027-01-04", kind: "crew" },
+      ],
+      () => "許公館",
+    );
+    expect(ev["u1|2027-01-04"]).toEqual([
+      { label: "倉庫", kinds: ["clock"] },
+      { case_id: "c1", label: "許公館", kinds: ["crew"] },
+    ]);
+    expect(prefillDraft(ev["u1|2027-01-04"], undefined)?.sites).toEqual([
+      { label: "倉庫" },
+      { case_id: "c1", label: "許公館" },
+    ]);
+  });
+
+  it("沒有線索 = 不帶,留給會計點;只打上班卡、沒選地點的算有來、案場留空", () => {
+    expect(prefillDraft(undefined, undefined)).toBeNull();
+    expect(prefillDraft([], undefined)).toBeNull();
+    const clock = { in: "08:00", otHours: null };
+    expect(prefillDraft(undefined, clock)).toMatchObject({ days: 1, otHours: 0, sites: [], note: "" });
+  });
+});
+
+describe("打卡跟上工名單對不起來", () => {
+  const crews = [{ date: "2027-01-04", case_id: "c1", label: "許公館", author: "sup", crew: ["a", "b", "noacct"] }];
+  const accounts = new Set(["a", "b", "c", "sup"]);
+
+  it("名單有、沒打卡;打了卡、不在名單;寫日誌的主任與沒有帳號的人不標", () => {
+    const out = findMismatches({
+      crews,
+      accounts,
+      punches: [
+        { user_id: "a", case_id: "c1", date: "2027-01-04" },
+        { user_id: "b", case_id: "c2", date: "2027-01-04" },
+        { user_id: "c", case_id: "c1", date: "2027-01-04" },
+        { user_id: "sup", case_id: "c1", date: "2027-01-04" },
+      ],
+    });
+    expect(out).toEqual({
+      "b|2027-01-04": ["在「許公館」的上工名單，沒有在那裡打卡"],
+      "c|2027-01-04": ["在「許公館」打卡，不在上工名單"],
+    });
+  });
+
+  it("那天沒有人打卡、或工地沒有名單 → 沒得比,不標", () => {
+    expect(findMismatches({ crews, accounts, punches: [] })).toEqual({});
+    expect(
+      findMismatches({
+        crews: [{ ...crews[0], crew: [] }],
+        accounts,
+        punches: [{ user_id: "c", case_id: "c1", date: "2027-01-04" }],
+      }),
+    ).toEqual({});
   });
 });

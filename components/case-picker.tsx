@@ -42,6 +42,8 @@ export function CasePicker({
   sortByDistance = true,
   extraOptions,
   placeholder = "👉 點這裡選案場",
+  open: openProp,
+  onOpenChange,
 }: {
   cases: CasePickerOption[];
   value: string;
@@ -50,8 +52,13 @@ export function CasePicker({
   sortByDistance?: boolean;
   extraOptions?: CasePickerExtraOption[];
   placeholder?: string;
+  /** 不帶 = 自己管;帶了就由外面控制(打卡頁的「到下一個工地」直接打開清單) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const selected = cases.find((c) => c.id === value);
   const selectedExtra = extraOptions?.find((e) => e.id === value);
 

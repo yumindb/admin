@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/require-role";
 import { createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isIsoDate } from "@/lib/payroll/schedule";
-import { normalizeOtHours } from "@/lib/payroll/attendance-days";
+import { MAX_SITES, normalizeOtHours } from "@/lib/payroll/attendance-days";
 import type { PayrollActionResult } from "../types";
 
 /**
@@ -19,7 +20,7 @@ const LOCKED_MESSAGE = "這個月的薪資已經結算鎖定，出勤不能再�
 
 const SiteSchema = z.object({
   case_id: z.string().uuid().optional(),
-  label: z.string().trim().min(1).max(40),
+  label: z.string().trim().min(1).max(120), // 案件名稱有的很長
 });
 
 const EntrySchema = z.object({
@@ -27,7 +28,7 @@ const EntrySchema = z.object({
   /** null = 取消點名(把那一列刪掉,回到「還沒點」) */
   days: z.union([z.literal(0), z.literal(0.5), z.literal(1), z.null()]),
   otHours: z.number().min(0).max(24).default(0),
-  sites: z.array(SiteSchema).max(8).default([]),
+  sites: z.array(SiteSchema).max(MAX_SITES).default([]),
   note: z.string().trim().max(60).optional().or(z.literal("")),
 });
 
@@ -47,18 +48,18 @@ export async function saveDayAttendanceAction(
   }
 
   const parsed = SaveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "有欄位填得不對,請再檢查一次" };
+  if (!parsed.success) return { ok: false, error: "有欄位填得不對，請再檢查一次" };
   const { date, entries } = parsed.data;
   if (date > todayLocalDate()) return { ok: false, error: "還沒到的日子不能先點名" };
 
   const admin = createServiceClient();
 
-  // 只收真的存在的帳號(防止寫進不存在的 user_id)
+  // 只收員工名冊裡的人(防止寫進不存在的 user_id)
   const ids = Array.from(new Set(entries.map((e) => e.userId)));
-  const { data: known, error: knownErr } = await admin.from("profiles").select("id").in("id", ids);
-  if (knownErr) return { ok: false, error: "讀取人員失敗:" + knownErr.message };
+  const { data: known, error: knownErr } = await admin.from("employees").select("id").in("id", ids);
+  if (knownErr) return { ok: false, error: "讀取人員失敗：" + knownErr.message };
   const knownIds = new Set((known ?? []).map((p) => p.id as string));
-  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的帳號,請重新整理頁面" };
+  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的員工，請重新整理頁面" };
 
   const upserts = entries
     .filter((e) => e.days !== null)
@@ -79,17 +80,18 @@ export async function saveDayAttendanceAction(
     const { error } = await admin.from("attendance_days").upsert(upserts, { onConflict: "user_id,work_date" });
     if (error) {
       if (error.code === "42P01" || error.code === "PGRST205") {
-        return { ok: false, error: "出勤登記的資料表還沒建立(migration-2.44 尚未執行),請先跟 Evelyn 說" };
+        return { ok: false, error: "出勤登記的資料表還沒建立，請先跟系統管理員說" };
       }
       if (error.code === "YM001") return { ok: false, error: LOCKED_MESSAGE };
-      return { ok: false, error: "儲存失敗:" + error.message };
+      return { ok: false, error: "儲存失敗：" + error.message };
     }
   }
   if (clears.length > 0) {
     const { error } = await admin.from("attendance_days").delete().eq("work_date", date).in("user_id", clears);
-    if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗:" + error.message };
+    if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗：" + error.message };
   }
 
+  void noteActivity({ detail: `${date} 的點名，${entries.length} 人` });
   revalidatePath("/payroll/attendance");
   revalidatePath("/payroll/close");
   return { ok: true, saved: entries.length };

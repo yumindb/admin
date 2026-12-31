@@ -1,19 +1,18 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { toast } from "sonner";
-import { getCompanyShort } from "@/lib/companies";
 import {
   Crown,
   ClipboardList,
   HardHat,
   UserCog,
+  Users,
   Plus,
   Pencil,
   KeyRound,
   Power,
-  X,
   Check,
   ChevronDown,
   ChevronRight,
@@ -21,7 +20,7 @@ import {
   Rows3,
   Bell,
   FileSearch,
-  Banknote,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,22 +49,11 @@ import {
 } from "@/lib/staff/manage-rules";
 import type { StaffActionResult } from "./types";
 import type { StaffRow } from "./page";
-import { savePayProfileAction } from "../payroll/actions";
-import {
-  AMOUNT_UNIT_LABEL,
-  EMPLOYMENT_TYPE_LABEL,
-  describePayProfile,
-  formatNTD,
-  payProfileOn,
-  sortPayProfilesDesc,
-  type EmploymentType,
-} from "@/lib/payroll/pay-profiles";
+import { linkEmployeeAction } from "../staff/actions";
+import { joinsEmployeesByDefault, type LinkOption } from "@/lib/staff/employees";
+import { links } from "@/lib/links";
+import { Modal } from "@/components/payroll/modal";
 import { BRAND } from "@/lib/brand-colors";
-
-/** 台灣今天的 YYYY-MM-DD(client 端;薪制「目前生效」與生效日預設值用) */
-function todayTaipei(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
-}
 
 type RoleMeta = {
   key: UserRole;
@@ -80,8 +68,8 @@ type RoleMeta = {
 const ROLES: RoleMeta[] = [
   {
     key: "owner",
-    label: "老闆",
-    shortLabel: "老闆",
+    label: "核定人",
+    shortLabel: "核定人",
     icon: Crown,
     tint: BRAND.deepCopper,
     permission: "工作日誌填表、現場回報、最終核定、全公司可見、管理人員",
@@ -128,23 +116,29 @@ const ROLES: RoleMeta[] = [
 const ROLE_BY_KEY = new Map(ROLES.map((r) => [r.key, r]));
 
 /**
- * 正在看這一頁的人(角色、有沒有薪資權限)。按鈕要不要出現照 lib/staff/manage-rules.ts:
+ * 正在看這一頁的人(角色、有沒有薪資權限、看不看得到權限頁)。按鈕要不要出現照 lib/staff/manage-rules.ts:
  * 不能動權限比自己大的帳號。真正的防線在 server action,這裡只是不讓人按了才被擋。
  */
-const ViewerContext = createContext<StaffViewer>({ role: "", hasPayroll: false });
+const ViewerContext = createContext<StaffViewer & { canSeePerms: boolean }>({
+  role: "",
+  hasPayroll: false,
+  canSeePerms: false,
+});
 
 function useStaffButtons(staff: StaffRow, isSelf: boolean) {
   const viewer = useContext(ViewerContext);
   const target = { role: staff.role as string, canManagePayroll: staff.can_manage_payroll };
+  const canManage = viewer.role === "owner" || viewer.role === "office_staff";
   return {
-    canReset: canResetPassword(viewer, target, isSelf),
-    canToggle: canToggleActive(viewer.role, target.role),
+    canReset: canManage && canResetPassword(viewer, target, isSelf),
+    canToggle: canManage && canToggleActive(viewer.role, target.role),
+    canSeePerms: viewer.canSeePerms,
   };
 }
 
 /** 最後登入時間 → 給人看的相對標籤。詳細逐筆紀錄在 /reports/logins。 */
 function lastLoginLabel(iso: string | null): string {
-  if (!iso) return "從未登入";
+  if (!iso) return "還沒登入過";
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "—";
   const days = Math.floor((Date.now() - then) / (24 * 60 * 60 * 1000));
@@ -160,54 +154,51 @@ function lastLoginLabel(iso: string | null): string {
 }
 
 type ModalMode =
-  | { kind: "create" }
+  | { kind: "create"; forEmployee: string | null }
   | { kind: "edit"; staff: StaffRow }
   | { kind: "reset"; staff: StaffRow }
   | { kind: "notify"; staff: StaffRow }
-  | { kind: "pay"; staff: StaffRow }
   | null;
 
 type ViewMode = "card" | "table";
 
-export function StaffManager({
+export function AccountManager({
   currentUserId,
   currentUserRole,
   staffByRole,
   payrollAccess,
+  canSeePerms,
+  freeEmployees,
+  newFor,
+  initialNever,
 }: {
   currentUserId: string;
   currentUserRole: UserRole;
   staffByRole: Record<UserRole, StaffRow[]>;
-  /** 看得到薪資金額、可設定薪制(owner 或被授權的助理;lib/payroll/access.ts) */
+  /** 看得到薪資金額(owner 或被授權的助理)— 決定能不能重設同樣有薪資權限的人的密碼 */
   payrollAccess: boolean;
+  /** 打得開每個人的權限頁(核定人與系統管理者) */
+  canSeePerms: boolean;
+  /** 還沒有帳號的在職員工 */
+  freeEmployees: LinkOption[];
+  /** 從人員管理按「開帳號」過來的那位員工 */
+  newFor: string | null;
+  /** 打開就先篩「還沒登入過」(?show=never) */
+  initialNever: boolean;
 }) {
-  const [modal, setModal] = useState<ModalMode>(null);
+  // 系統管理者不是核定人 / 助理時看得到名單,但不能改
+  const canManage = currentUserRole === "owner" || currentUserRole === "office_staff";
+  const [modal, setModal] = useState<ModalMode>(newFor && canManage ? { kind: "create", forEmployee: newFor } : null);
   const [hierarchyOpen, setHierarchyOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("table");
-  const [companyFilter, setCompanyFilter] = useState<string>("all");
+  const [disabledOpen, setDisabledOpen] = useState(false);
   // 辦公室助理視角:三家公司加起來幾十人，沒搜尋只能滾。
   // 支援姓名 / 帳號 / 電話模糊搜尋。
+  const [onlyNever, setOnlyNever] = useState(initialNever);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // 動態撈 distinct company（避免 hardcode）；保留出現順序
-  const allStaffRaw = ROLES.flatMap((r) => staffByRole[r.key] ?? []);
-  const companies = (() => {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const s of allStaffRaw) {
-      const v = (s.company ?? "").trim();
-      if (!v) continue;
-      if (seen.has(v)) continue;
-      seen.add(v);
-      out.push(v);
-    }
-    return out;
-  })();
-
-  // 套 company filter + 搜尋:重組 staffByRole 與 allStaff
+  const activeCount = Object.values(staffByRole).flat().filter((s) => s.is_active).length;
   const q = searchQuery.trim().toLowerCase();
-  const matchCompany = (s: StaffRow) =>
-    companyFilter === "all" ? true : (s.company ?? "") === companyFilter;
   const matchSearch = (s: StaffRow) => {
     if (!q) return true;
     const hay = [s.full_name, s.username, s.email, s.phone]
@@ -218,50 +209,48 @@ export function StaffManager({
   };
   const filteredStaffByRole = Object.fromEntries(
     (Object.entries(staffByRole) as [UserRole, StaffRow[]][]).map(
-      ([k, list]) => [k, (list ?? []).filter((s) => matchCompany(s) && matchSearch(s))],
+      ([k, list]) => [k, (list ?? []).filter((s) => matchSearch(s))],
     ),
   ) as Record<UserRole, StaffRow[]>;
 
-  const totalStaff = Object.values(filteredStaffByRole).reduce(
-    (sum, list) => sum + (list?.length ?? 0),
-    0,
-  );
-  const activeStaff = Object.values(filteredStaffByRole).reduce(
-    (sum, list) => sum + (list?.filter((s) => s.is_active).length ?? 0),
-    0,
-  );
-
-  // 攤平所有人員，依角色階層排序，給表格模式用
+  // 攤平所有人員，依角色階層排序；已停用的另外放一組，不混在名單裡
   const allStaff = ROLES.flatMap((r) => filteredStaffByRole[r.key] ?? []);
-
-  const canManage =
-    currentUserRole === "owner" || currentUserRole === "office_staff";
+  const neverIn = (s: StaffRow) => s.is_active && !s.last_sign_in_at;
+  const neverCount = Object.values(staffByRole).flat().filter(neverIn).length;
+  const activeList = allStaff.filter((s) => s.is_active && (!onlyNever || neverIn(s)));
+  const disabledList = allStaff.filter((s) => !s.is_active);
+  // 搜尋時自動打開，才看得到停用的帳號有沒有符合
+  const showDisabled = disabledOpen || q !== "";
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div>
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">
-            人員管理
+            帳號管理
           </h1>
           <p className="mt-1.5 text-base text-muted-foreground">
-            建立帳號、指派角色、停用離職人員。共 {totalStaff} 個帳號（啟用中{" "}
-            {activeStaff}）。
+            登入用的帳號，使用中 {activeCount} 個。
           </p>
         </div>
-        <Button
-          size="lg"
-          onClick={() => setModal({ kind: "create" })}
-          className="bg-primary text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="size-4" /> 新增帳號
-        </Button>
+        {canManage && (
+          <div className="flex flex-wrap gap-3">
+            <Button size="lg" onClick={() => setModal({ kind: "create", forEmployee: null })}>
+              <Plus className="size-4" /> 新增帳號
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/accounts/bulk">
+                <Users className="size-4" /> 一次建多人
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className="mb-4">
         <NextStepHint tone="muted">
-          停用後該員無法登入，歷史簽核記錄保留。改密碼後請當面／LINE 告知本人。
+          停用只是不能登入，簽核紀錄、出勤與薪資都不受影響；員工離職請到「人事 → 人員管理」設定。
         </NextStepHint>
       </div>
 
@@ -289,49 +278,38 @@ export function StaffManager({
         </label>
         {q && (
           <p className="mt-1.5 text-xs text-muted-foreground">
-            搜尋「{searchQuery}」找到 {totalStaff} 人
+            搜尋「{searchQuery}」找到 {allStaff.length} 人
           </p>
         )}
       </div>
 
-      {/* 公司 tab（動態；空時隱藏） */}
-      {companies.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
-          <span className="text-xs uppercase tracking-wider text-muted-foreground">
-            公司
-          </span>
-          <CompanyTab
-            label="全部"
-            count={allStaffRaw.length}
-            active={companyFilter === "all"}
-            onClick={() => setCompanyFilter("all")}
-          />
-          {companies.map((co) => {
-            const count = allStaffRaw.filter(
-              (s) => (s.company ?? "") === co,
-            ).length;
-            return (
-              <CompanyTab
-                key={co}
-                label={getCompanyShort(co)}
-                count={count}
-                active={companyFilter === co}
-                onClick={() => setCompanyFilter(co)}
-              />
-            );
-          })}
-        </div>
+      {/* 角色說明（可收合）:看得到「角色權限」頁的人在那裡看 */}
+      {!canSeePerms && (
+        <HierarchyOverview
+          open={hierarchyOpen}
+          onToggle={() => setHierarchyOpen((v) => !v)}
+        />
       )}
 
-      {/* 權限階層（可收合） */}
-      <HierarchyOverview
-        open={hierarchyOpen}
-        onToggle={() => setHierarchyOpen((v) => !v)}
-      />
-
       {/* 檢視模式切換 */}
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-primary">人員名單</h2>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h2 className="text-base font-semibold text-primary">帳號名單</h2>
+          {(neverCount > 0 || onlyNever) && (
+            <button
+              type="button"
+              aria-pressed={onlyNever}
+              onClick={() => setOnlyNever((v) => !v)}
+              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm ${
+                onlyNever
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-white text-foreground hover:border-accent hover:text-accent"
+              }`}
+            >
+              還沒登入過 {neverCount} 人
+            </button>
+          )}
+        </div>
         <div className="inline-flex rounded-md border border-border bg-white p-0.5">
           <ViewModeButton
             active={viewMode === "table"}
@@ -349,18 +327,19 @@ export function StaffManager({
       </div>
 
       {/* 名單 */}
-      <ViewerContext.Provider value={{ role: currentUserRole, hasPayroll: payrollAccess }}>
+      <ViewerContext.Provider value={{ role: currentUserRole, hasPayroll: payrollAccess, canSeePerms }}>
       <div className="mt-3">
         {viewMode === "table" ? (
           <StaffTable
-            staff={allStaff}
+            staff={activeList}
+            emptyText={
+              q ? "使用中的帳號裡沒有符合的人" : onlyNever ? "使用中的帳號都登入過了" : "還沒有任何帳號"
+            }
             currentUserId={currentUserId}
             canManage={canManage}
-            payrollAccess={payrollAccess}
             onEdit={(s) => setModal({ kind: "edit", staff: s })}
             onReset={(s) => setModal({ kind: "reset", staff: s })}
             onNotify={(s) => setModal({ kind: "notify", staff: s })}
-            onPay={(s) => setModal({ kind: "pay", staff: s })}
           />
         ) : (
           <div className="space-y-6">
@@ -368,29 +347,80 @@ export function StaffManager({
               <RoleSection
                 key={role.key}
                 role={role}
-                staff={filteredStaffByRole[role.key] ?? []}
+                staff={activeList.filter((s) => s.role === role.key)}
                 currentUserId={currentUserId}
                 currentUserRole={currentUserRole}
-                payrollAccess={payrollAccess}
                 onEdit={(s) => setModal({ kind: "edit", staff: s })}
                 onReset={(s) => setModal({ kind: "reset", staff: s })}
                 onNotify={(s) => setModal({ kind: "notify", staff: s })}
-                onPay={(s) => setModal({ kind: "pay", staff: s })}
               />
             ))}
           </div>
         )}
       </div>
+
+      {/* 已停用的帳號 */}
+      {disabledList.length > 0 && (
+        <section className="mt-8">
+          <button
+            type="button"
+            aria-expanded={showDisabled}
+            onClick={() => setDisabledOpen((v) => !v)}
+            disabled={q !== ""}
+            className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-primary"
+          >
+            {showDisabled ? (
+              <ChevronDown className="size-4 text-muted-foreground" />
+            ) : (
+              <ChevronRight className="size-4 text-muted-foreground" />
+            )}
+            已停用
+            <span className="text-sm font-normal text-muted-foreground">{disabledList.length} 個帳號</span>
+          </button>
+          {showDisabled &&
+            (viewMode === "table" ? (
+              <StaffTable
+                staff={disabledList}
+                currentUserId={currentUserId}
+                canManage={canManage}
+                onEdit={(s) => setModal({ kind: "edit", staff: s })}
+                onReset={(s) => setModal({ kind: "reset", staff: s })}
+                onNotify={(s) => setModal({ kind: "notify", staff: s })}
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {disabledList.map((s) => (
+                  <StaffCard
+                    key={s.id}
+                    staff={s}
+                    role={ROLE_BY_KEY.get(s.role as UserRole) ?? ROLES[ROLES.length - 1]}
+                    isSelf={s.id === currentUserId}
+                    canManage={canManage}
+                    onEdit={() => setModal({ kind: "edit", staff: s })}
+                    onReset={() => setModal({ kind: "reset", staff: s })}
+                    onNotify={() => setModal({ kind: "notify", staff: s })}
+                  />
+                ))}
+              </div>
+            ))}
+        </section>
+      )}
       </ViewerContext.Provider>
 
       {/* Modal */}
       {modal?.kind === "create" && (
-        <CreateModal currentUserRole={currentUserRole} onClose={() => setModal(null)} />
+        <CreateModal
+          currentUserRole={currentUserRole}
+          freeEmployees={freeEmployees}
+          forEmployee={modal.forEmployee}
+          onClose={() => setModal(null)}
+        />
       )}
       {modal?.kind === "edit" && (
         <EditModal
           staff={modal.staff}
           currentUserRole={currentUserRole}
+          freeEmployees={freeEmployees}
           onClose={() => setModal(null)}
         />
       )}
@@ -400,43 +430,7 @@ export function StaffManager({
       {modal?.kind === "notify" && (
         <NotifyModal staff={modal.staff} onClose={() => setModal(null)} />
       )}
-      {modal?.kind === "pay" && (
-        <PayModal staff={modal.staff} onClose={() => setModal(null)} />
-      )}
     </div>
-  );
-}
-
-function CompanyTab({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors ${
-        active
-          ? "border-accent bg-background text-primary"
-          : "border-border bg-white text-foreground hover:border-accent"
-      }`}
-    >
-      <span>{label}</span>
-      <span
-        className={`tabular-nums ${
-          active ? "text-primary/80" : "text-muted-foreground"
-        }`}
-      >
-        {count}
-      </span>
-    </button>
   );
 }
 
@@ -570,7 +564,7 @@ function HierarchyOverview({
 
           <div className="mt-5 rounded-md border border-dashed border-border bg-background/60 px-4 py-3 text-sm text-muted-foreground">
             <span className="font-medium text-foreground">流程：</span>
-            現場回報（現場人員／工地主任／老闆，前置）→ 工作日誌填表（工地主任／老闆）→ 審核（辦公室助理）→ 核定（老闆）
+            現場回報（現場人員／工地主任／核定人，前置）→ 工作日誌填表（工地主任／核定人）→ 審核（辦公室助理）→ 核定（核定人）
           </div>
         </div>
       )}
@@ -584,27 +578,26 @@ function HierarchyOverview({
 
 function StaffTable({
   staff,
+  emptyText = "還沒有任何帳號",
   currentUserId,
   canManage,
-  payrollAccess,
   onEdit,
   onReset,
   onNotify,
-  onPay,
 }: {
   staff: StaffRow[];
+  emptyText?: string;
   currentUserId: string;
   canManage: boolean;
-  payrollAccess: boolean;
   onEdit: (s: StaffRow) => void;
   onReset: (s: StaffRow) => void;
   onNotify: (s: StaffRow) => void;
-  onPay: (s: StaffRow) => void;
 }) {
+  const { canSeePerms } = useContext(ViewerContext);
   if (staff.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-        還沒有任何帳號
+        {emptyText}
       </div>
     );
   }
@@ -612,22 +605,20 @@ function StaffTable({
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="overflow-x-auto">
-        {/* 整張表不換行：欄位寬度不夠時整張表橫向捲動，不要把「啟用中」「改密碼」拆成兩行 */}
+        {/* 整張表不換行：欄位寬度不夠時整張表橫向捲動，不要把「改密碼」拆成兩行 */}
         <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
-              <th className="px-4 py-3 font-medium">姓名</th>
-              <th className="px-4 py-3 font-medium">帳號</th>
-              <th className="px-4 py-3 font-medium">電話</th>
-              <th className="px-4 py-3 font-medium">角色</th>
-              <th className="px-4 py-3 font-medium">狀態</th>
-              <th className="px-4 py-3 font-medium">LINE</th>
-              {payrollAccess && (
-                <th className="px-4 py-3 font-medium">薪制</th>
-              )}
-              <th className="px-4 py-3 font-medium">最後登入</th>
-              {canManage && (
-                <th className="px-4 py-3 text-right font-medium">操作</th>
+              <th className="px-3 py-3 font-medium">姓名</th>
+              <th className="px-3 py-3 font-medium">帳號／電話</th>
+              <th className="px-3 py-3 font-medium">角色</th>
+              <th className="px-3 py-3 font-medium">LINE</th>
+              <th className="px-3 py-3 font-medium">員工資料</th>
+              <th className="px-3 py-3 font-medium">最後登入</th>
+              {(canManage || canSeePerms) && (
+                <th className="border-border bg-surface px-3 py-3 text-right font-medium md:sticky md:right-0 md:border-l">
+                  操作
+                </th>
               )}
             </tr>
           </thead>
@@ -638,11 +629,9 @@ function StaffTable({
                 staff={s}
                 isSelf={s.id === currentUserId}
                 canManage={canManage}
-                payrollAccess={payrollAccess}
                 onEdit={() => onEdit(s)}
                 onReset={() => onReset(s)}
                 onNotify={() => onNotify(s)}
-                onPay={() => onPay(s)}
               />
             ))}
           </tbody>
@@ -656,25 +645,21 @@ function StaffTableRow({
   staff,
   isSelf,
   canManage,
-  payrollAccess,
   onEdit,
   onReset,
   onNotify,
-  onPay,
 }: {
   staff: StaffRow;
   isSelf: boolean;
   canManage: boolean;
-  payrollAccess: boolean;
   onEdit: () => void;
   onReset: () => void;
   onNotify: () => void;
-  onPay: () => void;
 }) {
   const role = ROLE_BY_KEY.get(staff.role as UserRole);
   const Icon = role?.icon ?? UserCog;
   const [isPending, startTransition] = useTransition();
-  const { canReset, canToggle } = useStaffButtons(staff, isSelf);
+  const { canReset, canToggle, canSeePerms } = useStaffButtons(staff, isSelf);
   const [confirmingToggle, setConfirmingToggle] = useState(false);
 
   function performToggle() {
@@ -692,25 +677,31 @@ function StaffTableRow({
 
   return (
     <tr
-      className={`transition-colors hover:bg-background/40 ${
-        staff.is_active ? "" : "opacity-60"
+      className={`group transition-colors hover:bg-background/40 ${
+        // 操作欄蓋在別的欄位上面,不能半透明,所以只淡化其他格
+        staff.is_active ? "" : "[&>td:not(:last-child)]:opacity-60"
       }`}
     >
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <div className="flex items-center gap-2">
           <span className="font-medium text-primary">{staff.full_name}</span>
           {isSelf && (
             <span className="rounded-full border border-accent/40 bg-background px-1.5 py-0 text-xs text-accent">
-              您
+              你
+            </span>
+          )}
+          {!staff.last_sign_in_at && (
+            <span className="rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-foreground">
+              還沒登入過
             </span>
           )}
         </div>
       </td>
-      <td className="px-4 py-3 font-mono text-muted-foreground">
-        {staff.username ?? staff.email ?? "—"}
+      <td className="px-3 py-3 text-muted-foreground">
+        <div className="font-mono">{staff.username ?? staff.email ?? "—"}</div>
+        {staff.phone && <div className="mt-0.5 text-xs">{staff.phone}</div>}
       </td>
-      <td className="px-4 py-3 text-muted-foreground">{staff.phone || "—"}</td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <span
           className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs"
           style={{
@@ -721,19 +712,9 @@ function StaffTableRow({
           <Icon className="size-3" />
           L{role?.level ?? "-"}．{role?.label ?? staff.role}
         </span>
+        {staff.adjusted && <div className="mt-1 text-xs text-accent">{staff.adjusted}</div>}
       </td>
-      <td className="px-4 py-3">
-        <span
-          className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${
-            staff.is_active
-              ? "border-success-line bg-success-soft text-success"
-              : "border-border bg-muted text-muted-foreground"
-          }`}
-        >
-          {staff.is_active ? "啟用中" : "已停用"}
-        </span>
-      </td>
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         {staff.line_bound ? (
           <span className="inline-flex rounded-full border border-success-line bg-success-soft px-2 py-0.5 text-xs text-success">
             已綁定
@@ -742,36 +723,36 @@ function StaffTableRow({
           <span className="text-xs text-muted-foreground">未綁定</span>
         )}
       </td>
-      {payrollAccess && (
-        <td className="whitespace-nowrap px-4 py-3">
-          <PaySummary staff={staff} compact />
-        </td>
-      )}
-      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+      <td className="px-3 py-3 text-muted-foreground">
+        {staff.employee_name ? "已連結" : <span className="text-xs">沒有</span>}
+      </td>
+      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
         {lastLoginLabel(staff.last_sign_in_at)}
       </td>
-      {canManage && (
-        <td className="px-4 py-3">
-          <div className="flex items-center justify-end gap-1">
-            <button
-              type="button"
-              onClick={onEdit}
-              title="編輯"
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
-            >
-              <Pencil className="size-3" />
-              編輯
-            </button>
-            {payrollAccess && staff.role !== "reviewer" && (
+      {(canManage || canSeePerms) && (
+        // 操作欄固定在右邊:表格比畫面寬的時候,按鈕不會被切掉(手機照舊左右滑)
+        <td className="border-border bg-card px-3 py-3 group-hover:bg-background md:sticky md:right-0 md:border-l">
+          <div className="flex items-center justify-end gap-1 md:max-xl:ml-auto md:max-xl:w-[13rem] md:max-xl:flex-wrap md:max-xl:justify-start">
+            {canManage && (
               <button
                 type="button"
-                onClick={onPay}
-                title="薪制設定"
+                onClick={onEdit}
+                title="編輯"
                 className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
               >
-                <Banknote className="size-3" />
-                薪制
+                <Pencil className="size-3" />
+                編輯
               </button>
+            )}
+            {canSeePerms && (
+              <Link
+                href={links.adminPerson(staff.id)}
+                title="能用哪些功能"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              >
+                <ShieldCheck className="size-3" />
+                權限
+              </Link>
             )}
             {canReset && (
               <button
@@ -784,15 +765,17 @@ function StaffTableRow({
                 改密碼
               </button>
             )}
-            <button
-              type="button"
-              onClick={onNotify}
-              title="LINE 通知設定"
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
-            >
-              <Bell className="size-3" />
-              通知
-            </button>
+            {canManage && (
+              <button
+                type="button"
+                onClick={onNotify}
+                title="LINE 通知設定"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
+              >
+                <Bell className="size-3" />
+                通知
+              </button>
+            )}
             {!isSelf && canToggle && (
               <button
                 type="button"
@@ -815,7 +798,7 @@ function StaffTableRow({
               title={staff.is_active ? "停用帳號" : "啟用帳號"}
               message={
                 staff.is_active
-                  ? `要停用「${staff.full_name}」的帳號嗎？停用後將無法登入，但歷史簽核記錄會保留。`
+                  ? `要停用「${staff.full_name}」的帳號嗎？停用後無法登入，簽核紀錄、出勤與薪資不受影響。`
                   : `要重新啟用「${staff.full_name}」的帳號嗎？啟用後可以重新登入。`
               }
               confirmText={staff.is_active ? "停用" : "啟用"}
@@ -839,24 +822,19 @@ function RoleSection({
   staff,
   currentUserId,
   currentUserRole,
-  payrollAccess,
   onEdit,
   onReset,
   onNotify,
-  onPay,
 }: {
   role: RoleMeta;
   staff: StaffRow[];
   currentUserId: string;
   currentUserRole: UserRole;
-  payrollAccess: boolean;
   onEdit: (s: StaffRow) => void;
   onReset: (s: StaffRow) => void;
   onNotify: (s: StaffRow) => void;
-  onPay: (s: StaffRow) => void;
 }) {
   const Icon = role.icon;
-  const activeCount = staff.filter((s) => s.is_active).length;
   return (
     <section>
       <div className="mb-3 flex items-center gap-3">
@@ -868,7 +846,7 @@ function RoleSection({
         </div>
         <h3 className="text-base font-semibold text-primary">{role.label}</h3>
         <span className="text-sm text-muted-foreground">
-          {activeCount} / {staff.length}
+          {staff.length} 人
         </span>
       </div>
 
@@ -887,11 +865,9 @@ function RoleSection({
               canManage={
                 currentUserRole === "owner" || currentUserRole === "office_staff"
               }
-              payrollAccess={payrollAccess}
               onEdit={() => onEdit(s)}
               onReset={() => onReset(s)}
               onNotify={() => onNotify(s)}
-              onPay={() => onPay(s)}
             />
           ))}
         </div>
@@ -905,25 +881,21 @@ function StaffCard({
   role,
   isSelf,
   canManage,
-  payrollAccess,
   onEdit,
   onReset,
   onNotify,
-  onPay,
 }: {
   staff: StaffRow;
   role: RoleMeta;
   isSelf: boolean;
   canManage: boolean;
-  payrollAccess: boolean;
   onEdit: () => void;
   onReset: () => void;
   onNotify: () => void;
-  onPay: () => void;
 }) {
   const [isPending, startTransition] = useTransition();
   const [confirmingToggle, setConfirmingToggle] = useState(false);
-  const { canReset, canToggle } = useStaffButtons(staff, isSelf);
+  const { canReset, canToggle, canSeePerms } = useStaffButtons(staff, isSelf);
 
   function performToggle() {
     const next = !staff.is_active;
@@ -952,7 +924,7 @@ function StaffCard({
             </span>
             {isSelf && (
               <span className="shrink-0 rounded-full border border-accent/40 bg-background px-2 py-0.5 text-xs text-accent">
-                您
+                你
               </span>
             )}
           </div>
@@ -970,11 +942,9 @@ function StaffCard({
           <div className="mt-0.5 text-sm text-muted-foreground">
             LINE：{staff.line_bound ? "已綁定" : "未綁定"}
           </div>
-          {payrollAccess && staff.role !== "reviewer" && (
-            <div className="mt-0.5 text-sm text-muted-foreground">
-              薪制：<PaySummary staff={staff} />
-            </div>
-          )}
+          <div className="mt-0.5 text-sm text-muted-foreground">
+            員工資料：{staff.employee_name ? "已連結" : "沒有"}
+          </div>
         </div>
         <span
           className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${
@@ -995,6 +965,7 @@ function StaffCard({
         }}
       >
         L{role.level}．{role.label}
+        {staff.adjusted && `・${staff.adjusted}`}
       </div>
 
       {canManage && (
@@ -1022,14 +993,13 @@ function StaffCard({
           >
             <Bell className="size-3" /> 通知
           </button>
-          {payrollAccess && staff.role !== "reviewer" && (
-            <button
-              type="button"
-              onClick={onPay}
+          {canSeePerms && (
+            <Link
+              href={links.adminPerson(staff.id)}
               className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground transition-colors hover:border-accent hover:text-accent"
             >
-              <Banknote className="size-3" /> 薪制
-            </button>
+              <ShieldCheck className="size-3" /> 權限
+            </Link>
           )}
           {!isSelf && canToggle && (
             <button
@@ -1053,7 +1023,7 @@ function StaffCard({
           title={staff.is_active ? "停用帳號" : "啟用帳號"}
           message={
             staff.is_active
-              ? `要停用「${staff.full_name}」的帳號嗎？停用後將無法登入，但歷史簽核記錄會保留。`
+              ? `要停用「${staff.full_name}」的帳號嗎？停用後無法登入，簽核紀錄、出勤與薪資不受影響。`
               : `要重新啟用「${staff.full_name}」的帳號嗎？啟用後可以重新登入。`
           }
           confirmText={staff.is_active ? "停用" : "啟用"}
@@ -1132,38 +1102,8 @@ function ConfirmDialog({
 /* Modal 共用                                                          */
 /* ------------------------------------------------------------------ */
 
-function ModalShell({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg rounded-lg border border-border bg-card shadow-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <h2 className="text-base font-semibold text-primary">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-muted-foreground hover:bg-background hover:text-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-        <div className="px-5 py-4">{children}</div>
-      </div>
-    </div>
-  );
+function ModalShell(props: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return <Modal wide {...props} />;
 }
 
 function FieldError({ msg }: { msg?: string }) {
@@ -1228,14 +1168,36 @@ function RoleSelector({
 /* 新增帳號                                                            */
 /* ------------------------------------------------------------------ */
 
+const SELECT_CLASS =
+  "mt-1 h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 md:h-10 md:text-sm";
+
 function CreateModal({
   currentUserRole,
+  freeEmployees,
+  forEmployee,
   onClose,
 }: {
   currentUserRole: UserRole;
+  freeEmployees: LinkOption[];
+  forEmployee: string | null;
   onClose: () => void;
 }) {
-  const [role, setRole] = useState<UserRole>("site_supervisor");
+  const preset = freeEmployees.find((e) => e.id === forEmployee) ?? null;
+  const [role, setRole] = useState<UserRole>((preset?.role as UserRole | undefined) ?? "site_supervisor");
+  const [name, setName] = useState(preset?.name ?? "");
+  const [phone, setPhone] = useState(preset?.phone ?? "");
+  // null = 沒動過,跟著角色走:現場、主任、助理預設一起加進員工名冊,核定人與審閱人預設不加
+  const [picked, setPicked] = useState<string | null>(preset?.id ?? null);
+  const employee = picked ?? (joinsEmployeesByDefault(role) ? "new" : "none");
+
+  function pickEmployee(value: string) {
+    setPicked(value);
+    const e = freeEmployees.find((x) => x.id === value);
+    if (!e) return;
+    setName(e.name);
+    setPhone(e.phone ?? "");
+    setRole(e.role as UserRole);
+  }
   const [state, setState] = useState<StaffActionResult | undefined>(undefined);
   const [isPending, startTransition] = useTransition();
 
@@ -1247,6 +1209,7 @@ function CreateModal({
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     fd.set("role", role);
+    fd.set("employee", employee);
     startTransition(async () => {
       const res = await createStaffAction(undefined, fd);
       setState(res);
@@ -1261,8 +1224,36 @@ function CreateModal({
     <ModalShell title="新增帳號" onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
+          <Label htmlFor="employee">這個帳號是誰的</Label>
+          <select
+            id="employee"
+            value={employee}
+            onChange={(e) => pickEmployee(e.target.value)}
+            className={SELECT_CLASS}
+          >
+            <option value="new">新員工（同時加進人員管理）</option>
+            <option value="none">不是員工（只開帳號）</option>
+            {freeEmployees.length > 0 && (
+              <optgroup label="還沒有帳號的員工">
+                {freeEmployees.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}（{e.hint}）
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </div>
+        <div>
           <Label htmlFor="full_name">姓名</Label>
-          <Input id="full_name" name="full_name" required maxLength={60} />
+          <Input
+            id="full_name"
+            name="full_name"
+            required
+            maxLength={60}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
           <FieldError msg={state?.fieldErrors?.full_name?.[0]} />
         </div>
         <div>
@@ -1300,7 +1291,7 @@ function CreateModal({
         </div>
         <div>
           <Label htmlFor="phone">電話（選填）</Label>
-          <Input id="phone" name="phone" />
+          <Input id="phone" name="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <div>
           <Label>角色</Label>
@@ -1340,12 +1331,16 @@ function CreateModal({
 function EditModal({
   staff,
   currentUserRole,
+  freeEmployees,
   onClose,
 }: {
   staff: StaffRow;
   currentUserRole: UserRole;
+  freeEmployees: LinkOption[];
   onClose: () => void;
 }) {
+  const linked = staff.employee_name !== null;
+  const [employee, setEmployee] = useState(linked ? staff.id : "");
   const [role, setRole] = useState<UserRole>(staff.role as UserRole);
   const [canManagePayroll, setCanManagePayroll] = useState<boolean>(
     staff.can_manage_payroll,
@@ -1374,6 +1369,17 @@ function EditModal({
     startTransition(async () => {
       const res = await updateStaffAction(undefined, fd);
       setState(res);
+      if (res.ok && employee !== (linked ? staff.id : "")) {
+        // 選了別的員工 = 連過去;改成「沒有」= 解除(出勤與薪資留在員工那邊)
+        const link = await linkEmployeeAction(
+          linked ? { employeeId: staff.id, accountId: null } : { employeeId: employee, accountId: staff.id },
+        );
+        if (!link.ok) {
+          setEmployee(linked ? staff.id : "");
+          toast.error(`其他欄位已儲存，但沒有${linked ? "解除連結" : "連結"}：${link.error}`);
+          return;
+        }
+      }
       if (res.ok) {
         toast.success("已儲存");
         onClose();
@@ -1401,6 +1407,27 @@ function EditModal({
         <div>
           <Label htmlFor="phone">電話</Label>
           <Input id="phone" name="phone" defaultValue={staff.phone ?? ""} />
+        </div>
+        <div>
+          <Label htmlFor="employee">員工資料</Label>
+          <select
+            id="employee"
+            value={employee}
+            onChange={(e) => setEmployee(e.target.value)}
+            className={SELECT_CLASS}
+          >
+            {linked && <option value={staff.id}>{staff.employee_name}</option>}
+            <option value="">{linked ? "解除連結" : "沒有（這個帳號不是員工）"}</option>
+            {!linked &&
+              freeEmployees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}（{e.hint}）
+                </option>
+              ))}
+          </select>
+          {!linked && employee !== "" && (
+            <p className="mt-1 text-xs text-muted-foreground">連結後，姓名會改成員工資料上的名字。</p>
+          )}
         </div>
         <div>
           <Label>角色</Label>
@@ -1435,7 +1462,7 @@ function EditModal({
             <span className="min-w-0">
               <span className="block text-sm font-medium text-foreground">可處理薪資</span>
               <span className="block text-xs text-muted-foreground">
-                看得到每個人的薪資金額、可以設定薪制與做月結。薪資規則與假日行事曆不需要這個授權,助理本來就能改。
+                看得到每個人的薪資金額、可以設定薪制與做月結。薪資規則與假日行事曆不需要這個授權，助理本來就能改。
               </span>
             </span>
           </label>
@@ -1449,207 +1476,6 @@ function EditModal({
           </Button>
         </div>
       </form>
-    </ModalShell>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* 薪制(月薪 / 日薪 + 生效日;append-only,調薪就是再加一筆)              */
-/* ------------------------------------------------------------------ */
-
-function PaySummary({ staff, compact = false }: { staff: StaffRow; compact?: boolean }) {
-  const today = todayTaipei();
-  const current = payProfileOn(staff.pay_history, today);
-  if (current) {
-    return (
-      <span className="text-foreground">
-        {compact
-          ? `${EMPLOYMENT_TYPE_LABEL[current.employment_type]} ${formatNTD(current.amount)}`
-          : describePayProfile(current)}
-      </span>
-    );
-  }
-  const upcoming = sortPayProfilesDesc(staff.pay_history).filter(
-    (p) => p.effective_from > today,
-  );
-  if (upcoming.length > 0) {
-    const next = upcoming[upcoming.length - 1];
-    return (
-      <span className="text-muted-foreground">
-        {next.effective_from} 起 {EMPLOYMENT_TYPE_LABEL[next.employment_type]}{" "}
-        {formatNTD(next.amount)}
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex rounded-full border border-warning-line bg-warning-soft px-2 py-0.5 text-xs text-warning-strong">
-      未設定
-    </span>
-  );
-}
-
-function PayModal({ staff, onClose }: { staff: StaffRow; onClose: () => void }) {
-  const router = useRouter();
-  const today = todayTaipei();
-  const history = sortPayProfilesDesc(staff.pay_history);
-  const current = payProfileOn(staff.pay_history, today);
-
-  const [employmentType, setEmploymentType] = useState<EmploymentType>(
-    current?.employment_type ?? "daily",
-  );
-  const [amount, setAmount] = useState<string>(current ? String(current.amount) : "");
-  const [effectiveFrom, setEffectiveFrom] = useState<string>(today);
-  const [note, setNote] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | undefined>();
-  const [isPending, startTransition] = useTransition();
-
-  function save() {
-    const n = Number(amount);
-    startTransition(async () => {
-      const res = await savePayProfileAction({
-        userId: staff.id,
-        employmentType,
-        amount: Number.isFinite(n) ? n : -1,
-        effectiveFrom,
-        note,
-      });
-      if (res.ok) {
-        toast.success(`已設定「${staff.full_name}」的薪制`);
-        onClose();
-        router.refresh();
-      } else {
-        setFieldErrors(res.fieldErrors);
-        toast.error(res.error);
-      }
-    });
-  }
-
-  return (
-    <ModalShell title={`薪制設定：${staff.full_name}`} onClose={onClose}>
-      <div className="space-y-4">
-        <div className="rounded-md border border-border bg-background/40 px-3 py-2 text-sm">
-          目前生效：
-          {current ? (
-            <span className="font-medium text-foreground">
-              {describePayProfile(current)}（{current.effective_from} 起）
-            </span>
-          ) : (
-            <span className="text-muted-foreground">還沒設定</span>
-          )}
-        </div>
-
-        <div>
-          <Label>雇用類型</Label>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {(["monthly", "daily"] as const).map((t) => {
-              const active = employmentType === t;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setEmploymentType(t)}
-                  className={`flex items-center justify-between rounded-md border p-3 text-left text-sm transition-colors ${
-                    active
-                      ? "border-accent bg-background font-medium text-foreground"
-                      : "border-border bg-white text-foreground hover:border-accent/50"
-                  }`}
-                >
-                  {EMPLOYMENT_TYPE_LABEL[t]}
-                  {active && <Check className="size-3.5 text-accent" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div>
-            <Label htmlFor="pay-amount">
-              {employmentType === "monthly" ? "月薪" : "日薪"}
-            </Label>
-            <div className="mt-1 flex items-center gap-2">
-              <Input
-                id="pay-amount"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder={employmentType === "monthly" ? "例:36000" : "例:1800"}
-                className={fieldErrors?.amount ? "border-danger-line" : ""}
-              />
-              <span className="shrink-0 text-sm text-muted-foreground">
-                {AMOUNT_UNIT_LABEL[employmentType]}
-              </span>
-            </div>
-            <FieldError msg={fieldErrors?.amount?.[0]} />
-          </div>
-          <div>
-            <Label htmlFor="pay-effective">生效日</Label>
-            <Input
-              id="pay-effective"
-              type="date"
-              value={effectiveFrom}
-              onChange={(e) => setEffectiveFrom(e.target.value)}
-              className={`mt-1 ${fieldErrors?.effectiveFrom ? "border-danger-line" : ""}`}
-            />
-            <FieldError msg={fieldErrors?.effectiveFrom?.[0]} />
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="pay-note">備註（選填）</Label>
-          <Input
-            id="pay-note"
-            value={note}
-            maxLength={200}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="例:年度調薪、轉正職"
-            className="mt-1"
-          />
-        </div>
-
-        <NextStepHint tone="muted">
-          調薪不會改掉舊的,是「從生效日起用新的」— 算以前月份的薪水時仍用當時的金額。
-          填錯了就用同一個生效日再填一次,新的會蓋掉舊的。
-        </NextStepHint>
-
-        {history.length > 0 && (
-          <div>
-            <div className="mb-1.5 text-xs font-medium text-muted-foreground">歷史紀錄</div>
-            <div className="max-h-40 divide-y divide-divider overflow-y-auto rounded-md border border-border bg-white text-sm">
-              {history.map((p) => (
-                <div key={p.id} className="flex flex-wrap items-baseline gap-x-3 px-3 py-1.5">
-                  <span className="font-mono text-xs text-muted-foreground">{p.effective_from}</span>
-                  <span className={p.id === current?.id ? "font-medium text-foreground" : "text-muted-foreground"}>
-                    {describePayProfile(p)}
-                  </span>
-                  {p.note && <span className="text-xs text-muted-foreground">{p.note}</span>}
-                  {p.id === current?.id && (
-                    <span className="rounded-full border border-success-line bg-success-soft px-1.5 text-[11px] text-success">
-                      目前
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <Button type="button" variant="outline" onClick={onClose}>
-            取消
-          </Button>
-          <Button
-            type="button"
-            onClick={save}
-            disabled={isPending || amount.trim() === "" || effectiveFrom.length !== 10}
-          >
-            {isPending ? "儲存中…" : "儲存"}
-          </Button>
-        </div>
-      </div>
     </ModalShell>
   );
 }
@@ -1836,7 +1662,7 @@ function NotifyModal({
         </div>
 
         <NextStepHint tone="muted">
-          沒設定過的人走角色預設：老闆、助理只開職責相關項目；工地主任、現場人員全關（要收通知得在這裡開）。「套用建議值」會帶入這個角色最合理的組合。本人也可以在「我的帳號」暫停全部通知。
+          沒設定過的人走角色預設：核定人、助理只開職責相關項目；工地主任、現場人員全關（要收通知得在這裡開）。「套用建議值」會帶入這個角色最合理的組合。本人也可以在「我的帳號」暫停全部通知。
         </NextStepHint>
 
         <div className="flex items-center justify-between gap-2 pt-1">

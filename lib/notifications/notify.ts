@@ -156,7 +156,7 @@ export async function sendNotification(input: NotifyInput): Promise<void> {
           alt_text: input.altText,
           message: input.message,
           status: configured ? "pending" : "skipped",
-          error: configured ? null : "LINE 金鑰未設定,通知未送出",
+          error: configured ? null : "LINE 金鑰未設定，通知未送出",
         })),
       )
       .select("id, profile_id");

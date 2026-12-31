@@ -98,6 +98,47 @@ describe("讀有效權限(migration-2.48 已套)", () => {
   });
 });
 
+describe("財務系統只在測試站:沒開的環境,mod.finance 一律當作沒有", () => {
+  const TEST_URL = "https://kpvszdxejuhtvmuifhdd.supabase.co";
+  const PROD_URL = "https://sgeuznnfasrgxlsqzxpc.supabase.co";
+  const owner = { id: "u2", role: "owner" } as const;
+  const granted = { id: "u1", role: "office_staff" } as const;
+
+  it("連著測試站資料庫:核定人有;被開通的助理有;沒開通的助理沒有", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", TEST_URL);
+    vi.stubEnv("FINANCE_ENABLED", "");
+    expect(await hasPerm(owner, "mod.finance")).toBe(true);
+    expect(await hasPerm(granted, "mod.finance")).toBe(false);
+    db.overrides = { data: [{ perm_key: "mod.finance", effect: "grant" }], error: null };
+    expect(await hasPerm(granted, "mod.finance")).toBe(true);
+    vi.unstubAllEnvs();
+  });
+
+  it("連著正式站(或認不出來的)資料庫:核定人與被開通的人都沒有,其他權限不受影響", async () => {
+    db.overrides = { data: [{ perm_key: "mod.finance", effect: "grant" }], error: null };
+    for (const url of [PROD_URL, "https://something-else.supabase.co", ""]) {
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", url);
+      vi.stubEnv("FINANCE_ENABLED", "");
+      const perms = await getPerms(owner);
+      expect(perms.has("mod.finance"), url).toBe(false);
+      expect(perms.has("payroll.money"), url).toBe(true);
+      expect(perms.has("mod.dashboard"), url).toBe(true);
+      expect(await hasPerm(granted, "mod.finance"), url).toBe(false);
+    }
+    vi.unstubAllEnvs();
+  });
+
+  it("FINANCE_ENABLED=1 在正式站打開;=0 在測試站關掉", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", PROD_URL);
+    vi.stubEnv("FINANCE_ENABLED", "1");
+    expect(await hasPerm(owner, "mod.finance")).toBe(true);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", TEST_URL);
+    vi.stubEnv("FINANCE_ENABLED", "0");
+    expect(await hasPerm(owner, "mod.finance")).toBe(false);
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("migration-2.48 還沒跑:退回「角色預設 + can_manage_payroll 欄位」", () => {
   beforeEach(() => {
     db.overrides = MISSING;

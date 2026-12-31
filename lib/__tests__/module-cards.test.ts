@@ -36,17 +36,18 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
   // 改 lib/modules.ts 的 roles 時這裡會失敗 — 提醒:這是不是你要每個人在首頁看到的樣子
   const expected: Record<UserRole, { open: string[]; locked: string[] }> = {
     field_assistant: {
-      open: ["my-cases", "field-reports", "attendance", "leaves", "messages", "account"],
+      open: ["my-cases", "field-reports", "attendance", "leaves", "me", "messages", "account"],
       locked: [
         "dashboard",
         "cases",
         "logs",
         "approvals",
         "reports",
+        "ask",
         "payroll-attendance",
+        "schedule",
         "payroll",
         "staff",
-        "schedule",
       ],
     },
     site_supervisor: {
@@ -60,10 +61,11 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "reports",
         "leaves",
         "schedule",
+        "me",
         "messages",
         "account",
       ],
-      locked: ["dashboard", "payroll-attendance", "payroll", "staff"],
+      locked: ["dashboard", "ask", "payroll-attendance", "payroll", "staff"],
     },
     office_staff: {
       open: [
@@ -73,15 +75,20 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "cases",
         "approvals",
         "reports",
-        "leaves",
+        // 人事照左側選單的順序;薪資一頁一張,沒有薪資金額權限的助理只有規則與假日
         "payroll-attendance",
-        "payroll",
-        "staff",
+        "leaves",
         "schedule",
+        "staff",
+        "payroll:/payroll/settings",
+        "payroll:/payroll/holidays",
+        "me",
         "messages",
         "account",
+        "accounts",
       ],
-      locked: ["my-cases", "attendance"],
+      // 投標估價、財務系統:可以開給辦公室助理,所以沒開通的助理看得到上鎖的卡片(主任、現場人員、審閱人看不到)
+      locked: ["my-cases", "attendance", "ask", "bid", "finance"],
     },
     reviewer: {
       open: ["logs", "cases", "approvals", "leaves", "messages", "account"],
@@ -91,30 +98,41 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "field-reports",
         "attendance",
         "reports",
+        "ask",
         "payroll-attendance",
+        "schedule",
         "payroll",
         "staff",
-        "schedule",
+        "me", // 核定人、審閱人通常不打卡、不在點名名單上 → 沒有入口(頁面本身不擋)
       ],
     },
     owner: {
       open: [
+        "ask",
         "logs",
         "field-reports",
         "dashboard",
         "cases",
         "approvals",
         "reports",
-        "leaves",
+        "bid",
         "payroll-attendance",
-        "payroll",
-        "staff",
+        "leaves",
         "schedule",
+        "payroll:/payroll/items",
+        "payroll:/payroll/close",
+        "payroll:/payroll/slips",
+        "staff",
+        "payroll:/payroll/settings",
+        "payroll:/payroll/holidays",
+        "finance",
         "messages",
         "account",
+        "accounts",
+        "admin",
         "roadmap",
       ],
-      locked: ["my-cases", "attendance"],
+      locked: ["my-cases", "attendance", "me"],
     },
   };
 
@@ -180,31 +198,35 @@ describe("全部功能:卡片上的每一個連結,這個人都點得進去", ()
 });
 
 describe("全部功能:子頁的小連結", () => {
-  it("薪資:有薪資金額權限的助理列的是「加減項與勞健保」「月結」,沒有的助理看不到這兩個", () => {
-    const without = findCard(cardsFor("office_staff"), "payroll")!;
-    expect(without.locked).toBe(false);
-    expect(without.links.map((l) => l.href)).toEqual(["/payroll/settings", "/payroll/holidays"]);
-    expect(without.moreLinks).toBe(0);
-
-    const withMoney = findCard(
-      cardsFor("office_staff", { overrides: [{ perm_key: "payroll.money", effect: "grant" }] }),
-      "payroll",
-    )!;
-    // 位置只有兩個:要個人開通才有的頁排前面,規則設定與假日行事曆算進「＋2」
-    expect(withMoney.links.map((l) => l.href)).toEqual(["/payroll/items", "/payroll/close"]);
-    expect(withMoney.moreLinks).toBe(2);
-
-    const owner = findCard(cardsFor("owner"), "payroll")!;
-    expect(owner.links.map((l) => l.href)).toEqual(withMoney.links.map((l) => l.href));
-  });
-
-  it("核定人被關掉薪資金額:那兩個小連結消失,卡片還在", () => {
-    const card = findCard(
-      cardsFor("owner", { overrides: [{ perm_key: "payroll.money", effect: "deny" }] }),
-      "payroll",
-    )!;
-    expect(card.locked).toBe(false);
-    expect(card.links.map((l) => l.href)).toEqual(["/payroll/settings", "/payroll/holidays"]);
+  it("人事:跟左側選單同一份分組與順序,薪資一頁一張;沒有薪資金額權限的看不到「每月薪資」", () => {
+    const hr = (c: ModuleCards) =>
+      c.groups.find((g) => g.zone === "hr")!.cards.map((k) => [k.group, k.title, k.href]);
+    const daily = [
+      ["出勤", "出勤登記", "/payroll/attendance"],
+      ["出勤", "請假", "/leaves"],
+      ["出勤", "排班", "/schedule"],
+    ];
+    const monthly = [
+      ["每月薪資", "加減項與勞健保", "/payroll/items"],
+      ["每月薪資", "月結", "/payroll/close"],
+      ["每月薪資", "薪資單", "/payroll/slips"],
+    ];
+    const setup = [
+      ["人員與設定", "人員管理", "/staff"],
+      ["人員與設定", "薪資規則", "/payroll/settings"],
+      ["人員與設定", "假日行事曆", "/payroll/holidays"],
+    ];
+    const own = [undefined, "我的資料", "/me"];
+    expect(hr(cardsFor("owner"))).toEqual([...daily, ...monthly, ...setup]);
+    expect(hr(cardsFor("office_staff"))).toEqual([...daily, ...setup, own]);
+    expect(
+      hr(cardsFor("office_staff", { overrides: [{ perm_key: "payroll.money", effect: "grant" }] })),
+    ).toEqual([...daily, ...monthly, ...setup, own]);
+    expect(
+      hr(cardsFor("owner", { overrides: [{ perm_key: "payroll.money", effect: "deny" }] })),
+    ).toEqual([...daily, ...setup]);
+    // 工地主任只有出勤那一組的兩頁 → 不分組
+    expect(hr(cardsFor("site_supervisor")).map((x) => x[0])).toEqual([undefined, undefined, undefined]);
   });
 
   it("有權限但頁面自己會擋的不列:核定人沒有「申請請假」、工地主任沒有「簽核延遲分析」", () => {
@@ -219,7 +241,7 @@ describe("全部功能:子頁的小連結", () => {
 
   it("小連結上的字:最後面重複功能名稱的拿掉(報表卡片裡不用每個都寫「報表」),剩不到三個字的不縮", () => {
     const reports = findCard(cardsFor("owner"), "reports")!;
-    expect(reports.links.map((l) => l.title)).toEqual(["工項累計", "超工／未簽約"]);
+    expect(reports.links.map((l) => l.title)).toEqual(["工項累計", "合約外／未簽約"]);
     expect(findCard(cardsFor("site_supervisor"), "logs")!.links).toEqual([
       { href: "/logs/new", title: "寫施工日誌" },
     ]);

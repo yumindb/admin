@@ -60,11 +60,11 @@ export function PhotoGallery({
   if (layout === "row") {
     return (
       <>
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {visible.map((p, idx) => (
             <li
               key={p.path + idx}
-              className="grid grid-cols-[8rem_1fr] items-start gap-3 rounded-md border border-border bg-card p-3"
+              className="grid grid-cols-[8rem_1fr] items-start gap-3 lg:grid-cols-[13rem_1fr] rounded-md border border-border bg-card p-3"
             >
               <button
                 type="button"
@@ -96,7 +96,7 @@ export function PhotoGallery({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {visible.map((p, i) => (
           <figure
             key={`${p.path}-${i}`}

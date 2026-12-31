@@ -14,12 +14,13 @@ import {
   Clock3,
 } from "lucide-react";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { isSystemAdmin } from "@/lib/monitor/access";
 
 /**
  * /reports 入口頁。提供 4 張 card link:
  *   - 跨案工項累計
- *   - 本月超工 / 未簽約
+ *   - 合約外／未簽約
  *   - 案件進度總覽
  *   - 簽核延遲分析(coming soon)
  *
@@ -31,9 +32,10 @@ export default async function ReportsHomePage() {
   if (actor.role === "field_assistant") redirect("/");
   // 卡片跟著各報表頁自己的角色限制走 — 點得到卻被踢回首頁的卡片不要出現
   const isManager = actor.role === "office_staff" || actor.role === "owner";
+  const punchOn = await loadPunchEnabled();
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">報表</h1>
         <p className="mt-1.5 text-base text-muted-foreground">
@@ -41,7 +43,7 @@ export default async function ReportsHomePage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ReportCard
           href="/reports/work-items"
           title="工項累計（跨案）"
@@ -50,7 +52,7 @@ export default async function ReportsHomePage() {
         />
         <ReportCard
           href="/reports/unsigned"
-          title="本月超工 / 未簽約"
+          title="合約外／未簽約"
           description="日誌中登記的合約外、未簽約項目清單。月底用來核對追加報價"
           icon={<FileWarning className="size-6" strokeWidth={1.75} />}
         />
@@ -60,11 +62,11 @@ export default async function ReportsHomePage() {
           description="所有案件的進度 %、累計日誌、落後標記。可依進度、開工日期排序"
           icon={<ListChecks className="size-6" strokeWidth={1.75} />}
         />
-        {isManager && (
+        {isManager && punchOn && (
           <ReportCard
             href="/reports/today-attendance"
             title="今日打卡儀表板"
-            description="每位主任 / 現場人員今天的打卡紅綠燈。紅燈優先,老闆 9 點看誰沒打"
+            description="每位主任 / 現場人員今天的打卡紅綠燈，還沒打卡的排最上面"
             icon={<Activity className="size-6" strokeWidth={1.75} />}
           />
         )}
@@ -88,12 +90,14 @@ export default async function ReportsHomePage() {
         )}
         {isManager && (
           <>
-            <ReportCard
-              href="/reports/work-hours"
-              title="工時對帳"
-              description="打卡配對成工時,對排班算正常 / 加班 / 假日時數與遲到缺勤;漏卡列在最上面,月結前先對這張"
-              icon={<Clock3 className="size-6" strokeWidth={1.75} />}
-            />
+            {punchOn && (
+              <ReportCard
+                href="/reports/work-hours"
+                title="工時對帳"
+                description="打卡配對成工時，對排班算正常／加班／假日時數與遲到缺勤，漏卡列在最上面。算薪水看的是出勤登記，這張只供參考"
+                icon={<Clock3 className="size-6" strokeWidth={1.75} />}
+              />
+            )}
             <ReportCard
               href="/reports/logins"
               title="登入紀錄"

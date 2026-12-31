@@ -34,16 +34,16 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md border border-border bg-card">
+        <table className="w-full whitespace-nowrap text-sm">
           <thead className="bg-background/60 text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-2.5 font-medium">短名</th>
               <th className="px-4 py-2.5 font-medium">名稱</th>
-              <th className="px-4 py-2.5 font-medium">時間</th>
-              <th className="px-4 py-2.5 font-medium">休息</th>
-              <th className="px-4 py-2.5 font-medium">工時</th>
-              <th className="px-4 py-2.5 font-medium">狀態</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">時間</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">休息</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">工時</th>
+              <th className="hidden px-4 py-2.5 font-medium md:table-cell">狀態</th>
               <th className="px-4 py-2.5" />
             </tr>
           </thead>
@@ -55,28 +55,35 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
                   <td className="px-4 py-2.5">
                     <span className="inline-flex min-w-6 items-center justify-center rounded bg-primary/10 px-1.5 font-medium text-primary">{t.short_name}</span>
                   </td>
-                  <td className="px-4 py-2.5 font-medium text-foreground">{t.name}</td>
-                  <td className="px-4 py-2.5 font-mono text-foreground">
+                  <td className="px-4 py-2.5 font-medium text-foreground">
+                    {t.name}
+                    {/* 手機:時間接在名稱下面,右邊的按鈕才不用左右滑 */}
+                    <div className="text-xs font-normal text-muted-foreground md:hidden">
+                      {t.start_time}–{t.end_time}
+                      <br />休 {t.break_minutes} 分{t.is_active ? "" : "・已停用"}
+                    </div>
+                  </td>
+                  <td className="hidden px-4 py-2.5 font-mono text-foreground md:table-cell">
                     {t.start_time}–{t.end_time}
                     {crossesMidnight(t.start_time, t.end_time) && <span className="ml-1 text-xs text-muted-foreground">跨日</span>}
                   </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{t.break_minutes} 分</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{(minutes / 60).toFixed(1).replace(/\.0$/, "")} 小時</td>
-                  <td className="px-4 py-2.5">
+                  <td className="hidden px-4 py-2.5 text-muted-foreground md:table-cell">{t.break_minutes} 分</td>
+                  <td className="hidden px-4 py-2.5 text-muted-foreground md:table-cell">{(minutes / 60).toFixed(1).replace(/\.0$/, "")} 小時</td>
+                  <td className="hidden px-4 py-2.5 md:table-cell">
                     <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${t.is_active ? "border-success-line bg-success-soft text-success" : "border-border bg-muted text-muted-foreground"}`}>
                       {t.is_active ? "啟用中" : "已停用"}
                     </span>
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center justify-end gap-1">
-                      <button type="button" onClick={() => setEditing(t)} className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground hover:border-accent hover:text-accent">
+                      <button type="button" onClick={() => setEditing(t)} className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2 py-1 text-xs text-foreground max-md:min-h-11 max-md:px-3 hover:border-accent hover:text-accent">
                         <Pencil className="size-3" /> 編輯
                       </button>
                       <button
                         type="button"
                         onClick={() => toggle(t)}
                         disabled={isPending}
-                        className={`inline-flex items-center gap-1 rounded-md border bg-white px-2 py-1 text-xs disabled:opacity-50 ${t.is_active ? "border-danger-line text-destructive hover:bg-danger-soft" : "border-success-line text-success hover:bg-success-soft"}`}
+                        className={`inline-flex items-center gap-1 rounded-md border bg-white px-2 py-1 text-xs max-md:min-h-11 max-md:px-3 disabled:opacity-50 ${t.is_active ? "border-danger-line text-destructive hover:bg-danger-soft" : "border-success-line text-success hover:bg-success-soft"}`}
                       >
                         <Power className="size-3" /> {t.is_active ? "停用" : "啟用"}
                       </button>
@@ -95,7 +102,7 @@ export function TemplatesManager({ rows }: { rows: ShiftTemplate[] }) {
       </div>
 
       <NextStepHint tone="muted">
-        班別不能刪,只能停用 — 舊班表還指著它。停用後排班時選不到,已排的照舊顯示。
+        班別不能刪，只能停用 — 舊班表還指著它。停用後排班時選不到，已排的照舊顯示。
       </NextStepHint>
 
       {editing && (
@@ -164,7 +171,7 @@ function TemplateModal({
           <div className="grid grid-cols-[1fr_5rem] gap-3">
             <div>
               <Label htmlFor="tpl-name">名稱</Label>
-              <Input id="tpl-name" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="例:日班、早班、晚班" className="mt-1 h-10 md:h-10" />
+              <Input id="tpl-name" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="例：日班、早班、晚班" className="mt-1 h-10 md:h-10" />
               {errors?.name && <p className="mt-1 text-xs text-destructive">{errors.name[0]}</p>}
             </div>
             <div>

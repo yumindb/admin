@@ -74,6 +74,13 @@ export type DailyLogManpower = {
   day_labor_accumulated?: number;
   /** 這些點工今天做什麼 — 請款時要有依據 */
   day_labor_note?: string;
+  /**
+   * 今日上工名單(2026-12):今天在這個工地上工的員工 id。打卡的人自動勾好、主任補漏;
+   * 出勤登記頁拿來當線索。點工沒有帳號,不在這裡。見 lib/logs/crew.ts
+   */
+  crew?: string[];
+  /** 今日上工名單裡只上半天的人(crew 的子集;2026-12-22)。沒有 = 全部全天 */
+  crew_half?: string[];
   subcontractors?: DailyLogSubcontractor[];
   machines?: DailyLogMachine[];
   /**
@@ -405,7 +412,8 @@ export type AppMessageEvent =
   | "log_revoked" // 撤回核定
   | "log_edited" // 送出後被修改(含退回改完重送)
   | "leave_proxy_assigned" // 被指定為請假代理人(migration-2.43)
-  | "leave_proxy_ended"; // 請假代理取消(假單取消 / 退回、換人)
+  | "leave_proxy_ended" // 請假代理取消(假單取消 / 退回、換人)
+  | "payslip_ready"; // 月結鎖定 → 薪資單可以看了(migration-2.50)
 
 export type AppMessage = {
   id: string;

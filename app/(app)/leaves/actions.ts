@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -9,7 +10,7 @@ import {
   canActOnLeave,
   canApplyLeave,
   getApprovalChain,
-  hoursBetween,
+  leaveHours,
   nextStep,
 } from "@/lib/leave";
 import { canBeProxy, canDesignateProxy, isLeaveOver } from "@/lib/leave-proxy";
@@ -99,7 +100,7 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   ]);
 
   if (!canApplyLeave(me.role)) {
-    return { ok: false, error: "您的角色沒有可簽核的上層，無法送請假" };
+    return { ok: false, error: "你的角色沒有可簽核的上層，無法送請假" };
   }
 
   const raw = {
@@ -135,9 +136,12 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   if (!startISO || !endISO) {
     return { ok: false, error: "時間格式錯誤" };
   }
-  const total = hoursBetween(startISO, endISO);
-  if (total <= 0) {
+  if (new Date(endISO).getTime() <= new Date(startISO).getTime()) {
     return { ok: false, error: "結束時間必須晚於起始時間" };
+  }
+  const total = leaveHours(startISO, endISO);
+  if (total <= 0) {
+    return { ok: false, error: "這段時間是午休，不用請假" };
   }
   // 用原始時間差比,不用四捨五入後的時數 — 資料庫的請假單守門(migration-2.43)也是這樣算,
   // 不然 30 天又幾分鐘會這裡放行、資料庫擋下
@@ -175,6 +179,7 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
 
   // LINE 通知第一關簽核角色(不阻塞、失敗不影響請假)
   const newRequestId = data.id as string;
+  void noteActivity({ target: links.leave(newRequestId) });
   after(async () => {
     const { notifyLeaveSubmitted } = await import("@/lib/notifications/events");
     await notifyLeaveSubmitted(newRequestId);
@@ -233,7 +238,7 @@ export async function approveLeaveAction(input: {
       me.id,
     )
   ) {
-    return { ok: false, error: "目前不是您的簽核關卡" };
+    return { ok: false, error: "目前不是你的簽核關卡" };
   }
 
   const { error: insErr } = await supabase.from("leave_approvals").insert({
@@ -315,7 +320,7 @@ export async function rejectLeaveAction(input: {
       me.id,
     )
   ) {
-    return { ok: false, error: "目前不是您的簽核關卡" };
+    return { ok: false, error: "目前不是你的簽核關卡" };
   }
 
   const { error: insErr } = await supabase.from("leave_approvals").insert({

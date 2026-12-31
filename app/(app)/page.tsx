@@ -3,10 +3,10 @@ import { tryGetActor } from "@/lib/auth/require-role";
 import { homePathFor } from "@/lib/modules";
 
 // 角色導向首頁(也是手機加到主畫面後的啟動頁,每次開 App 都會經過):
-//   site_supervisor → /logs
+//   site_supervisor → /home(大圖示首頁)
 //   owner          → /dashboard
 //   reviewer       → /approvals(加簽清單)
-//   field_assistant → /field-reports(現場回報清單)
+//   field_assistant → /home(大圖示首頁)
 //   office_staff   → /dashboard
 //   未登入或未知   → /cases(案件總覽,layout 已擋未登入)
 // 對照表在 lib/modules.ts 的 ROLE_HOME(lib/__tests__/modules.test.ts 釘住上面這張表)。

@@ -75,11 +75,11 @@ describe("功能清單(lib/modules.ts)", () => {
     }
   });
 
-  it("首頁導向跟原本的 app/(app)/page.tsx 一樣", () => {
-    expect(homePathFor("site_supervisor")).toBe("/logs");
+  it("首頁導向:現場人員與工地主任是大圖示首頁(2026-12-23),其他人不變", () => {
+    expect(homePathFor("site_supervisor")).toBe("/home");
     expect(homePathFor("owner")).toBe("/dashboard");
     expect(homePathFor("reviewer")).toBe("/approvals");
-    expect(homePathFor("field_assistant")).toBe("/field-reports");
+    expect(homePathFor("field_assistant")).toBe("/home");
     expect(homePathFor("office_staff")).toBe("/dashboard");
     expect(homePathFor(undefined)).toBe("/cases");
     expect(homePathFor("unknown")).toBe("/cases");
@@ -87,6 +87,7 @@ describe("功能清單(lib/modules.ts)", () => {
 
   it("每個角色的首頁,那個角色自己開得了", () => {
     for (const role of ALL_ROLES) {
+      if (homePathFor(role) === ALL_MODULES_PATH) continue; // 登入的人都開得了
       const page = ALL_PAGES.find((p) => p.path === homePathFor(role))!;
       expect(pageOpensFor(page, role, false), role).toBe(true);
     }
@@ -103,8 +104,10 @@ describe("角色預設權限(現況快照)", () => {
       "mod.attendance",
       "mod.field-reports",
       "mod.leaves",
+      "mod.me",
       "mod.messages",
       "mod.my-cases",
+      "mod.payslip",
     ],
     site_supervisor: [
       "approvals.history",
@@ -116,8 +119,10 @@ describe("角色預設權限(現況快照)", () => {
       "mod.field-reports",
       "mod.leaves",
       "mod.logs",
+      "mod.me",
       "mod.messages",
       "mod.my-cases",
+      "mod.payslip",
       "mod.reports",
       "mod.schedule",
     ],
@@ -125,15 +130,18 @@ describe("角色預設權限(現況快照)", () => {
       "approvals.history",
       "cases.manage",
       "mod.account",
+      "mod.accounts",
       "mod.approvals",
       "mod.cases",
       "mod.dashboard",
       "mod.field-reports",
       "mod.leaves",
       "mod.logs",
+      "mod.me",
       "mod.messages",
       "mod.payroll",
       "mod.payroll-attendance",
+      "mod.payslip",
       "mod.reports",
       "mod.schedule",
       "mod.staff",
@@ -155,10 +163,15 @@ describe("角色預設權限(現況快照)", () => {
       "field-reports.create",
       "logs.write",
       "mod.account",
+      "mod.accounts",
+      "mod.admin",
       "mod.approvals",
+      "mod.ask",
+      "mod.bid",
       "mod.cases",
       "mod.dashboard",
       "mod.field-reports",
+      "mod.finance",
       "mod.leaves",
       "mod.logs",
       "mod.messages",
@@ -186,8 +199,8 @@ describe("角色預設權限(現況快照)", () => {
     expect(roleDefaultPerms(undefined)).toEqual([]);
   });
 
-  it("系統管理者名單帶來的權限:系統監控 + 看預計時程", () => {
-    expect([...SYSTEM_ADMIN_PERMS].sort()).toEqual(["mod.roadmap", "mod.system"]);
+  it("系統管理者名單帶來的權限:系統監控 + 看預計時程 + 管理員後台 + 帳號管理", () => {
+    expect([...SYSTEM_ADMIN_PERMS].sort()).toEqual(["mod.accounts", "mod.admin", "mod.roadmap", "mod.system"]);
   });
 });
 
@@ -251,10 +264,11 @@ describe("有效權限 = (角色預設 ∪ 個人開通) − 個人關閉", () =
     ).toBe(true);
   });
 
-  it("系統管理者不會因此多出薪資金額或其他業務權限", () => {
+  it("系統管理者不會因此多出薪資金額、AI 問答或其他業務權限", () => {
     const perms = effectivePerms({ role: "office_staff", systemAdmin: true });
     expect(perms.has("payroll.money")).toBe(false);
     expect([...perms].filter((k) => !roleDefaultPerms("office_staff").includes(k)).sort()).toEqual([
+      "mod.admin",
       "mod.roadmap",
       "mod.system",
     ]);

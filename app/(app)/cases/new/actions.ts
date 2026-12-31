@@ -7,6 +7,8 @@ import { requireRole } from "@/lib/auth/require-role";
 import { confirmImportAction } from "@/app/(app)/cases/[id]/import/actions";
 import { getNextCaseCode } from "@/lib/case-codes";
 import { COMPANIES } from "@/lib/companies";
+import { links } from "@/lib/links";
+import { noteActivity } from "@/lib/monitor/server";
 
 // 座標欄(migration-2.20):lat / lng 必須同時有值或同時空;半徑 10-5000 m
 const LatLngSchema = z
@@ -232,6 +234,7 @@ export async function createCaseAction(
     return { error: "建立失敗：" + (lastError?.message ?? "未知錯誤") };
   }
   const caseId = row.id;
+  void noteActivity({ target: links.case(caseId) });
 
   // 有標單 → 一併匯入工項
   if (tender) {

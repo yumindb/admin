@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isMonthKey, loadWorkHours, monthRange } from "@/lib/payroll/work-hours-data";
@@ -19,6 +20,7 @@ export default async function WorkHoursReportPage({ searchParams }: { searchPara
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  if (!(await loadPunchEnabled())) redirect("/reports");
 
   const sp = await searchParams;
   const month = isMonthKey(sp.month) ? sp.month : todayLocalDate().slice(0, 7);
@@ -30,7 +32,7 @@ export default async function WorkHoursReportPage({ searchParams }: { searchPara
   const selected = userId ? report.people.find((p) => p.user.id === userId) ?? null : null;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/reports" className="hover:text-accent">報表</Link>
         <span className="mx-1.5">／</span>
@@ -38,18 +40,18 @@ export default async function WorkHoursReportPage({ searchParams }: { searchPara
       </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">工時對帳</h1>
       <p className="mb-5 text-sm text-muted-foreground">
-        把打卡配對成工作段,扣休息、對排班,拆成正常工時、分段加班、假日出勤;漏卡與缺勤列在最上面。
-        這裡只有時數,金額在月結。
+        把打卡配對成工作段，扣休息、對排班，拆成正常工時、分段加班、假日出勤；漏卡與缺勤列在最上面。
+        這裡只有時數，金額在月結。
       </p>
 
       {report.missingTables.length > 0 && (
         <NextStepHint tone="warning" title="部分資料表還沒建立" className="mb-4">
-          {report.missingTables.join("、")} 不存在(migration 尚未執行),先當作沒有排班 / 假日來算。
+          {report.missingTables.join("、")} 的資料還沒建立，先當作沒有排班 / 假日來算。
         </NextStepHint>
       )}
       {report.truncated && (
         <NextStepHint tone="warning" title="打卡筆數超過上限" className="mb-4">
-          這個月的打卡超過 5 萬筆,只算了前面的部分。請縮小範圍或跟 Evelyn 說。
+          這個月的打卡超過 5 萬筆，只算了前面的部分。請縮小範圍或跟系統管理員說。
         </NextStepHint>
       )}
 

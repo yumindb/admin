@@ -66,7 +66,7 @@ async function callLineApi(
     return { ok: false, error: `LINE API ${res.status}: ${text.slice(0, 300)}` };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: `LINE API 連線失敗: ${msg}` };
+    return { ok: false, error: `LINE API 連線失敗：${msg}` };
   }
 }
 

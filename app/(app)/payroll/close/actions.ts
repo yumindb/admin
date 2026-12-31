@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePayrollAccess } from "@/lib/payroll/access";
@@ -9,6 +10,7 @@ import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import { runTotals } from "@/lib/payroll/month-close";
 import { loadClosedSlips, loadLiveSlips, loadPayRun } from "@/lib/payroll/month-close-data";
 import { buildPayrollMonthXlsx } from "@/lib/excel/payroll-month";
+import { messagePayslipReady } from "@/lib/notifications/events";
 import type { ExcelDownloadResult } from "@/app/(app)/cases/[id]/excel-actions";
 import type { PayrollActionResult } from "../types";
 
@@ -26,7 +28,7 @@ function fail(error: string): PayrollActionResult {
 
 function dbMessage(error: { code?: string; message: string }, what: string): string {
   if (error.code === "42P01" || error.code === "PGRST205" || error.code === "PGRST202" || error.code === "42883") {
-    return "月結的資料表還沒建立（migration-2.46 尚未執行），請先跟 Evelyn 說";
+    return "月結的資料表還沒建立，請先跟系統管理員說";
   }
   if (error.code === "YM002") return "這個月已經結算鎖定了，重新整理頁面看看";
   if (error.code === "YM003") return "這個月目前沒有鎖定，重新整理頁面看看";
@@ -43,6 +45,7 @@ async function actorId(): Promise<string | PayrollActionResult> {
 
 function refresh() {
   revalidatePath("/payroll/close");
+  revalidatePath("/payroll/slips");
   revalidatePath("/payroll/items");
   revalidatePath("/payroll/attendance");
   revalidatePath("/payroll");
@@ -66,7 +69,7 @@ export async function closePayMonthAction(input: z.input<typeof CloseSchema>): P
 
   const admin = createServiceClient();
   const live = await loadLiveSlips(admin, month, todayLocalDate());
-  if (live.missingTables) return fail("薪資的資料表還沒建齊（migration 尚未執行），請先跟 Evelyn 說");
+  if (live.missingTables) return fail("薪資的資料表還沒建齊，請先跟系統管理員說");
   if (live.check.blockers.length > 0) return fail(live.check.blockers[0]);
 
   const totals = runTotals(live.slips);
@@ -74,7 +77,10 @@ export async function closePayMonthAction(input: z.input<typeof CloseSchema>): P
     return fail("數字在你看的這段時間有變動（有人改了出勤或加減項）。請重新整理頁面，確認後再鎖定");
   }
 
-  const { error } = await admin.rpc("close_pay_month", {
+  // 之前鎖過又重新開啟 → 通知寫「已更新」
+  const { run: before } = await loadPayRun(admin, month);
+
+  const { data: runId, error } = await admin.rpc("close_pay_month", {
     p_month: month,
     p_actor: actor,
     p_rules: { formula: live.formula, insurance: live.settings.insurance },
@@ -82,7 +88,16 @@ export async function closePayMonthAction(input: z.input<typeof CloseSchema>): P
   });
   if (error) return fail(dbMessage(error, "鎖定"));
 
+  // 員工的薪資單(/payslip)現在看得到了 → 站內消息(不阻塞回應;發不出去不影響鎖定)
+  if (typeof runId === "string") {
+    const userIds = live.slips.map((s) => s.user_id);
+    after(() =>
+      messagePayslipReady({ runId, month, userIds, actorId: actor, updated: before?.status === "reopened" }),
+    );
+  }
+
   refresh();
+  revalidatePath("/payslip");
   return { ok: true };
 }
 
@@ -101,6 +116,7 @@ export async function reopenPayMonthAction(input: z.input<typeof MonthSchema>): 
   if (error) return fail(dbMessage(error, "重新開啟"));
 
   refresh();
+  revalidatePath("/payslip");
   return { ok: true };
 }
 

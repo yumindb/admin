@@ -38,9 +38,9 @@ const CARDS: Record<Role, CardDef> = {
     color: BRAND.success,
     line: "你只要顧好兩件事：打卡、拍照回報。",
     items: [
-      ["到工地", "按底部「打卡」→ 上班打卡；收工按下班打卡。"],
-      ["看到狀況", "按底部「回報」→ 右下角「新回報」→ 拍照、寫一句話 → 送出。"],
-      ["要請假", "按底部「請假」→ 新請假，系統會自動往上送。"],
+      ["到工地", "首頁按「打卡」→ 上班打卡；到下一個工地再打一次；收工按下班打卡，順便拍張照回報。"],
+      ["看到狀況", "首頁按「回報」→ 拍照、寫一句話 → 送出。"],
+      ["要請假", "首頁下面的「請假」→ 新請假，系統會自動往上送。"],
     ],
     manualHash: "field",
     videos: [
@@ -55,9 +55,9 @@ const CARDS: Record<Role, CardDef> = {
     line: "每天收工花五分鐘填一份日誌，就完成大半工作。",
     items: [
       ["填日誌", "「日誌」→ 新日誌：勾工項、按數量、簽名、送出。"],
-      ["打卡", "到工地按底部「打卡」。"],
+      ["打卡", "首頁按「打卡」；到下一個工地再打一次。"],
       ["臨時追加的工作", "填日誌時按「新增臨時項」記一筆。"],
-      ["幫忙簽假單", "「請假」出現紅色數字時，點進去核准。"],
+      ["幫忙簽假單", "首頁的「請假」出現紅色數字時，點進去核准。"],
     ],
     manualHash: "supervisor",
     videos: [
@@ -96,7 +96,7 @@ const CARDS: Record<Role, CardDef> = {
     ],
   },
   owner: {
-    title: "老闆",
+    title: "核定人",
     color: BRAND.navy,
     line: "綠色不用管，黃色瞄一眼，紅色點進去。",
     items: [
@@ -112,6 +112,16 @@ const CARDS: Record<Role, CardDef> = {
   },
 };
 
+/** 打卡功能關掉時,拿掉教打卡的那幾條與影片名稱裡的「打卡」 */
+function withoutPunch(c: CardDef): CardDef {
+  return {
+    ...c,
+    line: c.line.replace("你只要顧好兩件事：打卡、拍照回報。", "你只要顧好一件事：拍照回報。"),
+    items: c.items.filter(([label, desc]) => !`${label}${desc}`.includes("打卡")),
+    videos: c.videos.map((v) => ({ ...v, label: v.label.replace("打卡與拍照回報", "拍照回報") })),
+  };
+}
+
 // 記憶鑰匙「依帳號」分開 —— 同一台裝置換不同帳號登入,各自都會看到自己的卡一次。
 // (共用電腦、或切換角色測試時才不會被別人關過的狀態蓋掉)
 const keyFor = (userId: string) => `yumin_welcome_v1_${userId}`;
@@ -120,15 +130,19 @@ export function RoleWelcomeCard({
   role,
   fullName,
   userId,
+  punchOn,
 }: {
   role: string;
+  /** 打卡功能開著沒;關掉時不教打卡 */
+  punchOn: boolean;
   fullName: string;
   userId: string;
 }) {
   const [open, setOpen] = useState(false);
   const [dontShow, setDontShow] = useState(true);
 
-  const card = CARDS[role as Role];
+  const base = CARDS[role as Role];
+  const card = base && !punchOn ? withoutPunch(base) : base;
   const storageKey = keyFor(userId);
 
   useEffect(() => {
@@ -141,7 +155,8 @@ export function RoleWelcomeCard({
       // 隱私模式等 storage 不可用 → 就當作沒關過,顯示一次(不會壞)
       setOpen(true);
     }
-  }, [card, storageKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- card 每次都是新物件,只看有沒有
+  }, [!!card, storageKey]);
 
   useBodyScrollLock(open && !!card);
 

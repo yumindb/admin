@@ -32,10 +32,6 @@ import type { ApprovalStage, DailyLog, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
 import { BRAND } from "@/lib/brand-colors";
 
-// 卡住日誌門檻(配 actions.ts FORCE_REJECT_MIN_DAYS / FORCE_DELETE_MIN_DAYS)
-const STUCK_WARN_DAYS = 7;
-const STUCK_DELETABLE_DAYS = 30;
-
 type LogRow = DailyLog & {
   cases: { name: string; code: string | null } | null;
   profiles: { full_name: string } | null;
@@ -59,6 +55,9 @@ export function BatchApprovalsList({
   role,
   stampUrl,
   officeEditedIds,
+  initialSelected,
+  accountId,
+  stuckDays: stuckLimit,
 }: {
   logs: LogRow[];
   stage: ApprovalStage;
@@ -67,13 +66,19 @@ export function BatchApprovalsList({
   stampUrl?: string | null;
   /** 送出後被辦公室助理改過的日誌 id — 列表掛「經助理修改」標籤 */
   officeEditedIds?: string[];
+  /** 一進來就勾好的日誌(AI 問答整理的批簽,?select=) */
+  initialSelected?: string[];
+  /** 登入中的帳號 — 記住的簽名依帳號分開存 */
+  accountId: string;
+  /** 卡幾天可以強制退回 / 刪除(提醒設定) */
+  stuckDays: { reject: number; remove: number };
 }) {
   const officeEdited = useMemo(
     () => new Set(officeEditedIds ?? []),
     [officeEditedIds],
   );
   const router = useRouter();
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(initialSelected ?? []));
   const [showModal, setShowModal] = useState(false);
   // 強制處理 modal:點到哪份日誌就跳出
   const [forceTarget, setForceTarget] = useState<LogRow | null>(null);
@@ -99,7 +104,7 @@ export function BatchApprovalsList({
     if (quickFilter === "stuck_7d") {
       if (!l.submitted_at) return false;
       const ageMs = now - new Date(l.submitted_at).getTime();
-      if (ageMs < STUCK_WARN_DAYS * 24 * 60 * 60 * 1000) return false;
+      if (ageMs < stuckLimit.reject * 24 * 60 * 60 * 1000) return false;
     }
     return true;
   });
@@ -138,14 +143,14 @@ export function BatchApprovalsList({
     no_items: logs.filter((l) => (l.work_items?.length ?? 0) === 0).length,
     stuck_7d: logs.filter((l) => {
       const d = daysSinceSubmit(l);
-      return d !== null && d >= STUCK_WARN_DAYS;
+      return d !== null && d >= stuckLimit.reject;
     }).length,
   };
 
   return (
     <>
       {/* 搜尋 + Quick filter chips */}
-      <div className="mb-3 space-y-2 rounded-md border border-border bg-card px-3 py-2.5 md:px-4">
+      <div className="mb-3 space-y-2 rounded-md border border-border bg-card px-3 py-2.5 md:px-4 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
         <input
           type="search"
           value={search}
@@ -153,14 +158,14 @@ export function BatchApprovalsList({
           placeholder="案件名稱、案號、工地主任"
           className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs lg:shrink-0">
           <span className="text-muted-foreground">快速篩選：</span>
           {(
             [
               ["all", "全部"],
               ["no_photos", "無照片"],
               ["no_items", "無工項"],
-              ["stuck_7d", `卡 ≥ ${STUCK_WARN_DAYS} 天`],
+              ["stuck_7d", `卡 ${stuckLimit.reject} 天以上`],
             ] as [QuickFilter, string][]
           ).map(([key, label]) => {
             const active = quickFilter === key;
@@ -219,11 +224,11 @@ export function BatchApprovalsList({
 
       {filteredLogs.length === 0 && (
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-          沒有符合篩選的日誌。試試清除條件或切換 quick filter。
+          沒有符合篩選的日誌。換個篩選或清除條件試試。
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {filteredLogs.map((l) => {
           const checked = selected.has(l.id);
           return (
@@ -294,7 +299,7 @@ export function BatchApprovalsList({
                   {(() => {
                     const d = daysSinceSubmit(l);
                     if (d === null || d < 1) return null;
-                    const stuck = d >= STUCK_WARN_DAYS;
+                    const stuck = d >= stuckLimit.reject;
                     const urgent = d >= 2;
                     if (stuck) {
                       return (
@@ -325,13 +330,13 @@ export function BatchApprovalsList({
                     href={links.logEdit(l.id)}
                     className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent hover:underline"
                   >
-                    ✎ 直接修改這份（不用退回，改動會留紀錄）
+                    ✎ 直接修改
                   </Link>
                 </div>
               )}
               {(() => {
                 const d = daysSinceSubmit(l);
-                if (!canForceAction || d === null || d < STUCK_WARN_DAYS) return null;
+                if (!canForceAction || d === null || d < stuckLimit.reject) return null;
                 return (
                   <div className="border-t border-border bg-surface px-5 py-2 md:px-6">
                     <button
@@ -343,7 +348,7 @@ export function BatchApprovalsList({
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive hover:underline"
                     >
-                      🔥 卡 {d} 天 — 強制處理（退回 / 刪除）
+                      強制處理（退回／刪除）
                     </button>
                   </div>
                 );
@@ -357,6 +362,7 @@ export function BatchApprovalsList({
         <ForceActionModal
           log={forceTarget}
           stuckDays={daysSinceSubmit(forceTarget) ?? 0}
+          deletableDays={stuckLimit.remove}
           onClose={() => setForceTarget(null)}
           onDone={() => {
             setForceTarget(null);
@@ -370,6 +376,7 @@ export function BatchApprovalsList({
           logIds={Array.from(selected)}
           stage={stage}
           stampUrl={stampUrl}
+          accountId={accountId}
           onClose={() => setShowModal(false)}
           onDone={(result) => {
             // 成功的清掉勾選,並 refresh server data
@@ -392,12 +399,14 @@ function BatchApprovalModal({
   logIds,
   stage,
   stampUrl,
+  accountId,
   onClose,
   onDone,
 }: {
   logIds: string[];
   stage: ApprovalStage;
   stampUrl?: string | null;
+  accountId: string;
   onClose: () => void;
   onDone: (result: {
     ok: string[];
@@ -424,7 +433,7 @@ function BatchApprovalModal({
   // signMethod 進 deps:預設蓋章時 canvas 沒 mount,切到手寫才套
   useEffect(() => {
     if (signMethod !== "draw") return;
-    const stored = readRememberedSig();
+    const stored = readRememberedSig(accountId);
     if (stored && sigRef.current) {
       // SignatureCanvas 提供 fromDataURL
       try {
@@ -434,7 +443,7 @@ function BatchApprovalModal({
         // ignore
       }
     }
-  }, [signMethod]);
+  }, [signMethod, accountId]);
 
   function clearSig() {
     sigRef.current?.clear();
@@ -471,8 +480,8 @@ function BatchApprovalModal({
           return;
         }
         // 記住或清除暫存(只有手寫需要)
-        if (remember) writeRememberedSig(dataUrl!);
-        else clearRememberedSig();
+        if (remember) writeRememberedSig(accountId, dataUrl!);
+        else clearRememberedSig(accountId);
         signatureUrl = upload.path;
       }
 
@@ -701,18 +710,21 @@ function BatchResultView({
 
 /**
  * 卡住日誌強制處理 modal:
- *   - 卡 ≥ 7 天:可「強制退回填表人」(寫原因,日誌回到 draft 讓填表人重整 / 刪除)
- *   - 卡 ≥ 30 天:另開「直接刪除」(極端情況,audit trigger 留證)
+ *   - 卡得夠久(提醒設定的天數):可「強制退回填表人」(寫原因,日誌回到 draft 讓填表人重整 / 刪除)
+ *   - 卡得更久:另開「直接刪除」(極端情況,audit trigger 留證)
  * 兩個動作都要求二次確認,避免誤刪。
  */
 function ForceActionModal({
   log,
   stuckDays,
+  deletableDays,
   onClose,
   onDone,
 }: {
   log: LogRow;
   stuckDays: number;
+  /** 卡幾天才能刪除 */
+  deletableDays: number;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -723,7 +735,7 @@ function ForceActionModal({
   // 鎖背景捲動 + ESC 關閉(pending 中不關)
   useBodyScrollLock(true);
   useEscToClose(true, onClose, !isPending);
-  const canDelete = stuckDays >= STUCK_DELETABLE_DAYS;
+  const canDelete = stuckDays >= deletableDays;
   const caseLabel = log.cases?.name ?? "（未命名案件）";
   const dateLabel = formatDateTW(log.log_date);
 
@@ -750,7 +762,7 @@ function ForceActionModal({
           toast.error(r.error);
           return;
         }
-        toast.success("已刪除日誌（已留 audit 紀錄）");
+        toast.success("已刪除日誌（有留操作紀錄）");
         onDone();
       }
     });
@@ -815,8 +827,8 @@ function ForceActionModal({
             disabled={!canDelete}
             title={
               canDelete
-                ? "整份刪除(留 audit 紀錄)"
-                : `卡 ≥ ${STUCK_DELETABLE_DAYS} 天才能刪除`
+                ? "整份刪除（會留操作紀錄）"
+                : `卡 ${deletableDays} 天以上才能刪除`
             }
             className={`flex-1 rounded-[5px] px-3 py-1.5 text-sm font-medium ${
               mode === "delete"
@@ -837,7 +849,7 @@ function ForceActionModal({
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="退回原因（必填，例：超過 7 天未處理，請填表人確認後重送）"
+              placeholder="退回原因（必填，例：放太久沒處理，請填表人確認後重送）"
               className="mb-4"
             />
             <div className="flex flex-wrap justify-end gap-2">
@@ -864,7 +876,7 @@ function ForceActionModal({
           <>
             <div className="mb-3 rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2.5 text-sm text-destructive">
               ⚠ 此動作會 <strong>永久刪除整份日誌</strong>（含照片、簽名、簽核紀錄）。
-              系統會在 audit_logs 留下完整紀錄（誰、何時、刪了什麼）。
+              系統會留下完整的操作紀錄（誰、何時、刪了什麼）。
               一般情況請選「退回填表人」。
             </div>
             <p className="mb-2 text-sm text-muted-foreground">

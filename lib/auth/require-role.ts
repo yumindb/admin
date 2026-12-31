@@ -70,7 +70,7 @@ async function loadProfile(
     if (!error) return (data as ProfileRow | null) ?? null;
     lastMessage = error.message;
     console.error(
-      `[require-role] 讀 profile 失敗(第 ${attempt} 次) user=${userId} code=${error.code ?? "-"}: ${error.message}`,
+      `[require-role] 讀 profile 失敗（第 ${attempt} 次） user=${userId} code=${error.code ?? "-"}: ${error.message}`,
     );
     const clockSkew = error.code === "PGRST303";
     if (!clockSkew && attempt >= 2) break;
@@ -80,7 +80,7 @@ async function loadProfile(
   }
   throw authError(
     ERROR_DIGEST.profileLoadFailed,
-    `讀取帳號資料失敗:${lastMessage}`,
+    `讀取帳號資料失敗：${lastMessage}`,
   );
 }
 

@@ -4,7 +4,7 @@
  */
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-5xl animate-pulse" aria-label="載入中" role="status">
+    <div className="mx-auto max-w-7xl animate-pulse" aria-label="載入中" role="status">
       <div className="mb-3 h-4 w-28 rounded bg-border/70" />
       <div className="mb-6 h-8 w-64 rounded bg-border" />
       {[0, 1, 2].map((i) => (

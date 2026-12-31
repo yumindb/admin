@@ -1,7 +1,9 @@
 "use server";
 
+import { normalizeCrew, normalizeCrewHalf } from "@/lib/logs/crew";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -82,7 +84,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
   const isProxyFiller = role === "field_assistant";
   if (payload.intent === "draft" || payload.intent === "submit") {
     if (role !== "site_supervisor" && role !== "owner" && !isProxyFiller) {
-      return { ok: false, error: "只有工地主任或老闆可以填寫日誌" };
+      return { ok: false, error: "只有工地主任或核定人可以填寫日誌" };
     }
   } else if (payload.intent === "post_edit") {
     if (
@@ -90,7 +92,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
       role !== "office_staff" &&
       role !== "owner"
     ) {
-      return { ok: false, error: "您的角色無法編輯日誌" };
+      return { ok: false, error: "你的角色無法編輯日誌" };
     }
     if (!payload.logId) {
       return { ok: false, error: "缺少 logId" };
@@ -118,6 +120,17 @@ export async function saveLogAction(payload: SaveLogPayload) {
   // 「本日無施工」(2026-09 業主要求):沒施工的日子也要送日誌走簽核,
   // 所以放行零工項;但反過來「標了無施工卻還帶工項」是矛盾資料,擋掉。
   const noWork = payload.manpower?.no_work === true;
+  // 今日上工名單:只留 uuid、去重(client 傳什麼都不直接信);沒勾人就不存這個鍵
+  {
+    // 只上半天的人(crew_half)一定要在名單裡;沒有人半天就不存這個鍵
+    const { crew: rawCrew, crew_half: rawHalf, ...rest } = payload.manpower ?? {};
+    const crew = noWork ? [] : normalizeCrew(rawCrew);
+    const crewHalf = normalizeCrewHalf(rawHalf, crew);
+    payload = {
+      ...payload,
+      manpower: crew.length > 0 ? { ...rest, crew, ...(crewHalf.length > 0 ? { crew_half: crewHalf } : {}) } : rest,
+    };
+  }
   if (noWork && hasContent) {
     return {
       ok: false,
@@ -160,7 +173,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
       role === "site_supervisor" &&
       existing.supervisor_id !== user.id
     ) {
-      return { ok: false, error: "只有此日誌的工地主任本人或助理 / 老闆可以編輯" };
+      return { ok: false, error: "只有此日誌的工地主任本人或助理 / 核定人可以編輯" };
     }
 
     const snapshot: DailyLogSnapshot = {
@@ -498,6 +511,11 @@ export async function saveLogAction(payload: SaveLogPayload) {
     logId = data.id;
   }
 
+  void noteActivity({
+    target: logId ? links.log(logId) : null,
+    detail: payload.intent === "submit" ? "送出" : "存草稿",
+  });
+
   // ⚠ Phase 2.3 起取消 auto-pass。三關都要對應角色的人手動點通過。
   // Phase 2.5:送出時填表人也要簽名 → 寫一筆 stage='fill' 的 log_approvals 紀錄,
   // 跟其他三關一致地進入 PDF 簽核紀錄區。重送被退回的日誌也會再寫一筆。
@@ -555,7 +573,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
       return {
         ok: true,
         logId,
-        warning: "日誌已存，但讀取現場回報狀態失敗:" + readErr.message,
+        warning: "日誌已存，但讀取現場回報狀態失敗：" + readErr.message,
       };
     }
 
@@ -604,7 +622,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
         return {
           ok: true,
           logId,
-          warning: "日誌已存，但部分現場回報狀態更新失敗:" + mergeErr.message,
+          warning: "日誌已存，但部分現場回報狀態更新失敗：" + mergeErr.message,
         };
       }
       if ((updRows?.length ?? 0) < idsToMerge.length) {

@@ -14,7 +14,7 @@ import type { UserRole } from "@/lib/types";
  *   roles      = 這個功能現在是給哪些角色用的(有入口、頁面也放行)
  *   alsoOpenTo = 沒有入口、但頁面本身沒擋,直接打網址進得來的角色(現況的寬鬆處,要不要收是待決定事項)
  *   改這裡的 roles **不會**改變誰進得了頁面 — 頁面、操作(server action)、資料庫規則(RLS)
- *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前只有 payroll.money)。
+ *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前是 payroll.money、mod.finance、mod.bid)。
  *
  * 這個檔是純資料,不 import 任何伺服器端的東西(client component、測試、腳本都能用)。
  */
@@ -34,12 +34,15 @@ const REVIEWER: UserRole = "reviewer";
 const OWNER: UserRole = "owner";
 
 /** 分區(之後首頁卡片 / 導覽分組用) */
-export type ModuleZone = "field" | "office" | "hr" | "personal" | "system";
+/** ai = AI 助理(2026-12-16 Evelyn:Phil 會常用,獨立一區,不放在工務裡) */
+export type ModuleZone = "ai" | "field" | "office" | "hr" | "finance" | "personal" | "system";
 
 export const ZONE_LABEL: Record<ModuleZone, string> = {
+  ai: "AI 助理",
   field: "工地現場",
   office: "工務管理",
   hr: "人事",
+  finance: "財務",
   personal: "個人",
   system: "系統",
 };
@@ -73,6 +76,8 @@ export type ModulePage = {
   path: string;
   title: string;
   desc?: string;
+  /** 「全部功能」頁的圖示(只有 cardPerPage 的功能用得到;沒寫 = 跟功能一樣) */
+  icon?: string;
   /** 這一頁現在放行的角色;沒寫 = 跟模組的 roles 一樣 */
   roles?: readonly UserRole[];
   /** 這一頁對應的細項權限(ModuleAction.key);導覽列用它判斷要不要顯示 */
@@ -110,9 +115,21 @@ export type ModuleDef = {
   systemAdmin?: "only" | "also";
   /** false = 不放進導覽列(例:右上角圖示進入的消息 / 我的帳號、不公開的預計時程) */
   nav?: false;
+  /**
+   * true = 這個功能的頁面、路由、資料三層都只看 `mod.<key>` 這個權限(不直接看角色),
+   * 所以可以放心對個人開通 / 關閉。沒寫 = `mod.<key>` 只決定導覽列出不出現(見檔頭說明)。
+   */
+  wired?: boolean;
+  /** 誰可以把這個功能開給別人、可以開給哪些角色(要先 wired)。沒寫 = 不開放個人開通。 */
+  grant?: ModuleAction["grant"];
   actions?: readonly ModuleAction[];
   /** 入口頁以外的子頁 */
   pages?: readonly ModulePage[];
+  /**
+   * true = 入口只負責轉址,沒有自己的畫面 → 「全部功能」頁不畫這個功能,
+   * 改成底下每一頁各一張卡片,跟左側選單一致(目前只有薪資)。
+   */
+  cardPerPage?: boolean;
   /** 補充:入口頁的放行條件裡,角色以外的部分 */
   note?: string;
 };
@@ -129,6 +146,14 @@ export const MODULES: readonly ModuleDef[] = [
     desc: "一眼看完今天要處理的事：待簽的日誌、各案件進度的紅黃綠燈、需要注意的警示。",
     zone: "office",
     roles: MANAGERS,
+    pages: [
+      {
+        path: "/dashboard/reminders",
+        title: "提醒天數",
+        desc: "幾天沒處理要提醒、進度落後多少算落後。",
+        roles: [OWNER],
+      },
+    ],
   },
   {
     key: "cases",
@@ -333,7 +358,7 @@ export const MODULES: readonly ModuleDef[] = [
     ],
     pages: [
       { path: "/reports/work-items", title: "工項累計報表", roles: NOT_FIELD },
-      { path: "/reports/unsigned", title: "超工／未簽約報表", roles: NOT_FIELD },
+      { path: "/reports/unsigned", title: "合約外／未簽約報表", roles: NOT_FIELD },
       { path: "/reports/cases-overview", title: "案件進度總覽", roles: NOT_FIELD },
       { path: "/reports/attendance", title: "出勤明細報表", roles: NOT_FIELD },
       { path: "/reports/sign-delays", title: "簽核延遲分析", roles: [OFFICE, REVIEWER, OWNER] },
@@ -351,60 +376,21 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "ask",
+    title: "AI 問答",
+    icon: "Sparkles",
+    path: "/ask",
+    desc: "用講的問系統、叫它準備要做的事：哪些日誌等我核定、把這份退回、下載月報。都要你按確認才執行，薪資與個資不提供給 AI。",
+    zone: "ai",
+    // 只開給核定人（2026-12-18 Evelyn：「目前只能讓老闆身分用」；原本系統管理者也可以）。頁面另外在 lib/ask/access.ts 擋角色
+    roles: [OWNER],
+  },
+  {
     key: "payroll-attendance",
     title: "出勤登記",
     icon: "ListChecks",
     path: "/payroll/attendance",
     desc: "會計每天點名：每個人今天全天、半天還是沒來，在哪個工地、加班幾小時。月底算薪水只看這張表。",
-    zone: "hr",
-    roles: MANAGERS,
-  },
-  {
-    key: "payroll",
-    title: "薪資",
-    icon: "Wallet",
-    path: "/payroll",
-    desc: "薪資規則、假日行事曆、每個人的薪制、加減項與勞健保、每月月結。金額的部分要另外授權才看得到。",
-    zone: "hr",
-    roles: MANAGERS,
-    actions: [
-      {
-        key: "payroll.money",
-        label: "薪資金額",
-        desc: "看與改薪資金額：每個人的薪制、加減項、勞健保，做月結與重新開啟。核定人預設就有；辦公室助理要核定人在人員管理勾「可處理薪資」。",
-        roles: [OWNER],
-        wired: true,
-        grant: { by: [OWNER], to: [OFFICE] },
-        legacyColumn: "can_manage_payroll",
-      },
-    ],
-    pages: [
-      { path: "/payroll/settings", title: "薪資規則設定" },
-      { path: "/payroll/holidays", title: "假日行事曆" },
-      {
-        path: "/payroll/items",
-        title: "加減項與勞健保",
-        perm: "payroll.money",
-        roles: [OWNER],
-        alsoOpenTo: [OFFICE],
-        note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
-      },
-      {
-        path: "/payroll/close",
-        title: "月結",
-        perm: "payroll.money",
-        roles: [OWNER],
-        alsoOpenTo: [OFFICE],
-        note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
-      },
-    ],
-  },
-  {
-    key: "staff",
-    title: "人員管理",
-    icon: "Users",
-    path: "/staff",
-    desc: "員工帳號：新增、改角色、重設密碼、停用、LINE 通知設定；有薪資金額權限的人可以在這裡設每個人的薪制。",
     zone: "hr",
     roles: MANAGERS,
   },
@@ -427,6 +413,178 @@ export const MODULES: readonly ModuleDef[] = [
     ],
     pages: [
       { path: "/schedule/templates", title: "班別範本", perm: "schedule.edit", roles: MANAGERS },
+    ],
+  },
+  {
+    key: "payroll",
+    title: "薪資",
+    icon: "Wallet",
+    path: "/payroll",
+    desc: "每個月三步：加減項與勞健保、月結、薪資單。薪資規則和假日行事曆也在這裡。金額的部分要另外授權才看得到。",
+    zone: "hr",
+    roles: MANAGERS,
+    cardPerPage: true,
+    actions: [
+      {
+        key: "payroll.money",
+        label: "薪資金額",
+        desc: "看與改薪資金額：每個人的薪制、加減項、勞健保，做月結與重新開啟。核定人預設就有，也可以開給辦公室助理。",
+        roles: [OWNER],
+        wired: true,
+        grant: { by: [OWNER], to: [OFFICE] },
+        legacyColumn: "can_manage_payroll",
+      },
+    ],
+    pages: [
+      {
+        path: "/payroll/settings",
+        title: "薪資規則設定",
+        desc: "工時、加班費怎麼算、勞健保費率與投保級距、發薪日。",
+        icon: "SlidersHorizontal",
+      },
+      {
+        path: "/payroll/holidays",
+        title: "假日行事曆",
+        desc: "國定假日、補假、補班日。點名和排班會標出這些日子。",
+        icon: "CalendarHeart",
+      },
+      {
+        path: "/payroll/items",
+        title: "加減項與勞健保",
+        desc: "每個人的津貼、獎金、代墊、扣款，還有勞健保自付額。",
+        icon: "ListPlus",
+        perm: "payroll.money",
+        roles: [OWNER],
+        alsoOpenTo: [OFFICE],
+        note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
+      },
+      {
+        path: "/payroll/close",
+        title: "月結",
+        desc: "看這個月每個人實領多少、怎麼算出來的，確認後鎖定，可以下載 Excel。",
+        icon: "Calculator",
+        perm: "payroll.money",
+        roles: [OWNER],
+        alsoOpenTo: [OFFICE],
+        note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
+      },
+      {
+        path: "/payroll/slips",
+        title: "薪資單",
+        desc: "已經結算的月份，每個人一張薪資單。",
+        icon: "ReceiptText",
+        perm: "payroll.money",
+        roles: [OWNER],
+        alsoOpenTo: [OFFICE],
+        note: "每個人已結算的薪資單。沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
+      },
+    ],
+  },
+  {
+    key: "staff",
+    title: "人員管理",
+    icon: "Users",
+    path: "/staff",
+    desc: "全部員工的名冊，沒有登入帳號的也在：職務、公司、到職與離職、連到哪個帳號；有薪資金額權限的人可以在這裡設每個人的薪制。",
+    zone: "hr",
+    roles: MANAGERS,
+    pages: [
+      {
+        path: "/staff/places",
+        title: "打卡地點",
+        desc: "辦公室、倉庫這種不是工地的地方，設好之後打卡可以直接選。",
+      },
+    ],
+  },
+  {
+    key: "me",
+    title: "我的資料",
+    icon: "IdCard",
+    path: "/me",
+    desc: "自己這個月的打卡紀錄、薪資單和請假，都在這一頁。只看得到自己的。",
+    zone: "hr",
+    roles: [FIELD, SUP, OFFICE],
+    alsoOpenTo: [REVIEWER, OWNER],
+  },
+  {
+    key: "payslip",
+    title: "我的薪資單",
+    icon: "ReceiptText",
+    path: "/payslip",
+    desc: "看自己每個月的薪資明細：出勤天數、加班費、加減項、勞健保、實領。會計結算鎖定後才會出現。",
+    // 2026-12-17 D4。核定人、審閱人通常不在點名名單上(沒有薪資單),所以不放入口;頁面不擋任何登入者
+    zone: "hr",
+    roles: [FIELD, SUP, OFFICE],
+    alsoOpenTo: [REVIEWER, OWNER],
+    note: "只看得到自己的、而且是已結算鎖定的月份（資料庫規則 pay_slips_self_read）。",
+    nav: false, // 從「我的資料」進去(2026-12-23)
+  },
+  {
+    key: "bid",
+    title: "投標估價",
+    icon: "Calculator",
+    path: "/bid",
+    desc: "從業主標單到簽約：拆包詢價、查材料價格、加成報價、議價、簽約標單。目前是 Phil 版接進來的第一版，先在測試系統試用。",
+    zone: "office",
+    roles: [OWNER],
+    // 頁面、/api/bid/* 路由都只問 mod.bid;資料表只有伺服器(service role)碰得到
+    wired: true,
+    grant: { by: [OWNER], to: [OFFICE] },
+    note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
+  },
+  {
+    key: "finance",
+    title: "財務系統",
+    icon: "Landmark",
+    path: "/finance",
+    desc: "付款給廠商、日常支出、收款與發票、報表與主檔。目前是原樣接進來的第一版，先在測試系統試用。",
+    zone: "finance",
+    roles: [OWNER],
+    // 頁面、/api/finance/* 路由都只問 mod.finance;資料表只有伺服器(service role)碰得到
+    wired: true,
+    grant: { by: [OWNER], to: [OFFICE] },
+    note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
+  },
+  {
+    key: "accounts",
+    title: "帳號管理",
+    icon: "KeyRound",
+    path: "/accounts",
+    desc: "登入用的帳號：新增、改角色、重設密碼、停用、LINE 通知設定。員工資料在人事的人員管理，兩邊可以互相連結。",
+    zone: "system",
+    roles: MANAGERS,
+    // 系統管理者不是核定人 / 助理時看得到,但不能改(app/(app)/accounts/actions.ts)
+    systemAdmin: "also",
+    pages: [
+      {
+        path: "/accounts/bulk",
+        title: "一次建多人",
+        desc: "貼上名單，一次建好幾個人的帳號，同時加進人員管理。",
+      },
+      {
+        path: "/accounts/[id]",
+        title: "某個人的權限",
+        roles: [OWNER],
+        note: "放行條件跟管理員後台一樣（mod.admin），辦公室助理打網址是 404。",
+      },
+    ],
+  },
+  {
+    key: "admin",
+    title: "管理員後台",
+    // 沒有自己的首頁:每一頁都直接排在導覽列的「系統」底下,入口就是最常看的網站動態
+    short: "網站動態",
+    icon: "ShieldCheck",
+    path: "/admin/activity",
+    desc: "網站動態、每個角色能用什麼、系統設定與各種紀錄集中在這裡。",
+    zone: "system",
+    roles: [OWNER],
+    // 系統管理者不是核定人時看得到,但不能改權限(lib/perms/rules.ts)
+    systemAdmin: "also",
+    pages: [
+      { path: "/admin/roles", title: "角色權限" },
+      { path: "/admin/settings", title: "設定" },
+      { path: "/admin/records", title: "紀錄" },
     ],
   },
   {
@@ -473,10 +631,10 @@ export const MODULES: readonly ModuleDef[] = [
  * 不認得的角色 → /cases(跟原本的最後一行 redirect 一樣)。
  */
 export const ROLE_HOME: Record<UserRole, string> = {
-  site_supervisor: "/logs",
+  site_supervisor: "/home",
   owner: "/dashboard",
   reviewer: "/approvals",
-  field_assistant: "/field-reports",
+  field_assistant: "/home",
   office_staff: "/dashboard",
 };
 export const DEFAULT_HOME = "/cases";
@@ -488,10 +646,17 @@ export function homePathFor(role: string | null | undefined): string {
 /**
  * 「全部功能」頁(2026-12-08)— 把這份清單畫成一張張卡片的那一頁(lib/module-cards.ts)。
  * 它是清單的目錄,不是清單裡的一個功能:登入的人都看得到、沒有自己的權限 key
- * (所以不用動資料庫的 role_perm_defaults),也不是任何角色登入後的首頁(那是上面的 ROLE_HOME)。
+ * (所以不用動資料庫的 role_perm_defaults)。
+ * 2026-12-23 起,現場人員與工地主任登入後的首頁就是它,畫成大圖示(lib/home-tiles.ts);其他角色仍是卡片目錄。
  */
 export const ALL_MODULES_PATH = "/home";
 export const ALL_MODULES_TITLE = "全部功能";
+export const HOME_TITLE = "首頁";
+
+/** 這個角色登入後的首頁是不是 /home(大圖示版) */
+export function usesTileHome(role: string | null | undefined): boolean {
+  return homePathFor(role) === ALL_MODULES_PATH;
+}
 
 /* ------------------------------------------------------------------ */
 /* 權限 key                                                             */
@@ -526,7 +691,8 @@ export const PERMS: readonly PermDef[] = MODULES.flatMap((m) => [
     module: m.key,
     kind: "module" as const,
     roles: m.roles,
-    wired: false,
+    wired: m.wired === true,
+    grant: m.grant,
     envOnly: m.systemAdmin === "only",
   },
   ...(m.actions ?? []).map((a) => ({

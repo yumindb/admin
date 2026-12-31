@@ -191,8 +191,8 @@ export function ExtraContractsSection({
       {confirmTarget?.kind === "delete-item" && (
         <ConfirmDialog
           open
-          title={`刪除「${confirmTarget.item.name}」?`}
-          description="此動作無法復原。歷史日誌如有引用此工項,進度紀錄仍會保留。"
+          title={`刪除「${confirmTarget.item.name}」？`}
+          description="此動作無法復原。歷史日誌如有引用此工項，進度紀錄仍會保留。"
           confirmText="確認刪除"
           danger
           pending={isPending}
@@ -203,8 +203,8 @@ export function ExtraContractsSection({
       {confirmTarget?.kind === "unbundle" && (
         <ConfirmDialog
           open
-          title={`拆解追加合約「${confirmTarget.contract.name}」?`}
-          description="合約本身會刪除,合約內工項會退回到「未簽約」區。歷史日誌的進度仍會保留。"
+          title={`拆解追加合約「${confirmTarget.contract.name}」？`}
+          description="合約本身會刪除，合約內工項會退回到「未簽約」區。歷史日誌的進度仍會保留。"
           details={[
             {
               label: "合約內工項",

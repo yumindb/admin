@@ -13,6 +13,7 @@
  * Note:這裡用 createClient(anon),由 RLS / supervisor_id 判斷可讀;若未來 RLS 鎖緊,
  * site_supervisor 取自己以外案件會撈不到資料而 throw。
  */
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { requireRole } from "@/lib/auth/require-role";
@@ -85,7 +86,7 @@ export async function getCaseWorkItemsXlsxAction(
         .from("daily_logs")
         .select("id, work_items")
         .eq("case_id", caseId)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("id", { ascending: true })
         .range(from, to),
     ),
@@ -167,7 +168,7 @@ export async function getCaseMonthlyReportXlsxAction(
         .eq("case_id", caseId)
         .gte("log_date", monthStart)
         .lt("log_date", nextMonth)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("log_date", { ascending: true })
         .order("id", { ascending: true })
         .range(from, to),

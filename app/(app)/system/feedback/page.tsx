@@ -48,7 +48,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Sea
   } catch (e) {
     if (e instanceof FootprintNotReadyError) {
       return (
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-7xl">
           <MonitorHeader active="feedback" subtitle={SUBTITLE} />
           <NotReadyNotice migration="2.47" />
         </div>
@@ -60,7 +60,7 @@ export default async function FeedbackPage({ searchParams }: { searchParams: Sea
   const total = counts.new + counts.seen + counts.done;
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <MonitorHeader active="feedback" subtitle={SUBTITLE} />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">

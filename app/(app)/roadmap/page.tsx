@@ -25,7 +25,7 @@ export default async function RoadmapPage() {
   const saved = parseSavedRanking(await readSetting(supabase, ROADMAP_RANKING_KEY));
 
   return (
-    <div className="mx-auto max-w-5xl pb-16">
+    <div className="mx-auto max-w-7xl pb-16">
       <header className="-mx-4 rounded-none bg-primary px-5 py-8 text-primary-foreground sm:mx-0 sm:rounded-lg md:px-8 md:py-10">
         <p className="text-sm opacity-80">裕民系統預計時程 · 2026 年 12 月版</p>
         {/* globals.css 的 h1 規則（沒有 layer）會蓋過 utility，所以這裡要 important */}

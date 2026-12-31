@@ -1,14 +1,17 @@
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { CaseStatusTabs } from "@/components/case-status-tabs";
+import { countByStatus, parseCaseStatusFilter } from "@/lib/reports/case-status-filter";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import {
   computeCrossCaseSummaryRows,
   type CrossCaseSummaryRow,
 } from "@/lib/excel/cross-case-summary";
 import type { Case, CaseWorkItem, DailyLogWorkItem } from "@/lib/types";
-import { WorkItemsReportClient } from "./client";
+import { WorkItemsReportClient, type CompactRow } from "./client";
 
 /**
  * 跨案工項累計報表。
@@ -18,7 +21,7 @@ import { WorkItemsReportClient } from "./client";
  * server side:撈出該角色可看的所有 cases 與其 work items + log work_items,
  * 算出 row 後丟給 client component 做篩選顯示。
  */
-type Search = Promise<{ all?: string }>;
+type Search = Promise<{ all?: string; status?: string }>;
 
 // 防爆上限,同 /cases 邏輯
 const CASE_HARD_LIMIT = 200;
@@ -28,25 +31,29 @@ export default async function WorkItemsReportPage({
 }: {
   searchParams: Search;
 }) {
-  const params = await searchParams;
-  const showAll = params.all === "1";
+  const status = parseCaseStatusFilter(await searchParams);
 
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role === "field_assistant") redirect("/");
 
   const supabase = await createClient();
-  // 預設只看 active + paused;showAll=1 才撈 closed;再加 HARD_LIMIT 防爆
+  // 預設只看進行中;再加 HARD_LIMIT 防爆
   let caseQuery = supabase
     .from("cases")
     .select("*")
     .order("started_at", { ascending: false, nullsFirst: false })
     .limit(CASE_HARD_LIMIT);
-  if (!showAll) {
-    caseQuery = caseQuery.in("status", ["active", "paused"]);
+  if (status !== "all") {
+    caseQuery = caseQuery.eq("status", status);
   }
-  const { data: allCases } = await caseQuery;
+  // 每個狀態各幾件(篩選上的數字)
+  const tallyQuery = fetchAllRows<Pick<Case, "id" | "status">>((from, to) =>
+    supabase.from("cases").select("id, status").order("id", { ascending: true }).range(from, to),
+  );
+  const [{ data: allCases }, { data: tallyRows }] = await Promise.all([caseQuery, tallyQuery]);
   let cases = (allCases ?? []) as Case[];
+  let tally = tallyRows ?? [];
   const hitLimit = cases.length >= CASE_HARD_LIMIT;
 
   if (actor.role === "site_supervisor") {
@@ -58,12 +65,14 @@ export default async function WorkItemsReportPage({
       (myLogs ?? []).map((l: { case_id: string }) => l.case_id),
     );
     cases = cases.filter((c) => allowed.has(c.id));
+    tally = tally.filter((c) => allowed.has(c.id));
   }
 
   if (cases.length === 0) {
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-7xl">
         <Header />
+        <CaseStatusTabs basePath="/reports/work-items" current={status} counts={countByStatus(tally)} />
         <div className="rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center text-sm text-muted-foreground">
           目前沒有可顯示的案件
         </div>
@@ -88,7 +97,7 @@ export default async function WorkItemsReportPage({
         .from("daily_logs")
         .select("case_id, work_items")
         .in("case_id", caseIds)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("id")
         .range(from, to),
     ),
@@ -121,40 +130,30 @@ export default async function WorkItemsReportPage({
     logWorkItems,
   });
 
+  const caseIndex = new Map(cases.map((c, i) => [c.id, i]));
+  const compactRows: CompactRow[] = rows.map((r) => [
+    caseIndex.get(r.caseId) ?? 0,
+    r.workItemId,
+    r.workItemCode,
+    r.workItemName,
+    r.workItemUnit,
+    r.contractQty,
+    r.doneQty,
+    r.donePct,
+  ]);
+
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <Header />
       {hitLimit && (
         <div className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
           <strong>已達顯示上限：</strong>目前只顯示前 {CASE_HARD_LIMIT} 筆案件
-          （依開工日排序）。案件總數已超出，請通知開發者升級為真正的分頁。
+          （依開工日排序）。其餘案件的工項請到各案件頁看。
         </div>
       )}
-      <div className="mb-4 flex items-center justify-end gap-3 text-sm">
-        {showAll ? (
-          <>
-            <span className="text-muted-foreground">顯示全部（含已結案）</span>
-            <Link
-              href="/reports/work-items"
-              className="text-accent underline-offset-2 hover:underline"
-            >
-              只看進行中
-            </Link>
-          </>
-        ) : (
-          <>
-            <span className="text-muted-foreground">只看進行中</span>
-            <Link
-              href="/reports/work-items?all=1"
-              className="text-accent underline-offset-2 hover:underline"
-            >
-              顯示全部（含已結案）
-            </Link>
-          </>
-        )}
-      </div>
+      <CaseStatusTabs basePath="/reports/work-items" current={status} counts={countByStatus(tally)} />
       <WorkItemsReportClient
-        rows={rows}
+        compactRows={compactRows}
         cases={cases.map((c) => ({
           id: c.id,
           name: c.name,

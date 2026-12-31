@@ -108,7 +108,7 @@ export function HistoryFilters({ rows }: { rows: HistoryRow[] }) {
           沒有符合篩選條件的紀錄
         </div>
       ) : (
-        <ul className="space-y-2.5">
+        <ul className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
           {filtered.map((r) => (
             <li
               key={r.id}

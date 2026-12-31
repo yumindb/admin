@@ -8,18 +8,25 @@ import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { buildModuleCards, type ModuleCardModel } from "@/lib/module-cards";
 import { moduleIcon } from "@/lib/module-icons";
-import { ALL_MODULES_TITLE } from "@/lib/modules";
+import { ALL_MODULES_TITLE, HOME_TITLE, usesTileHome } from "@/lib/modules";
 import { isSystemAdmin } from "@/lib/monitor/access";
 import { getPerms } from "@/lib/perms/server";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { TileHome } from "./tile-home";
 
-export const metadata: Metadata = { title: ALL_MODULES_TITLE };
+export async function generateMetadata(): Promise<Metadata> {
+  const actor = await tryGetActor();
+  return { title: usesTileHome(actor?.role) ? HOME_TITLE : ALL_MODULES_TITLE };
+}
 
 /**
  * 全部功能(2026-12-08)— 功能清單(lib/modules.ts)畫成一張張卡片:
  * 這個人可以用的依分區排,沒開通的收在最下面(鎖頭、不能點)。
  *
  * 登入的人都看得到;每個人看到的卡片由自己的有效權限決定(lib/module-cards.ts)。
- * 這一頁**不多查資料庫**:
+ * 現場人員、工地主任看到的是大圖示版(tile-home.tsx)— 他們登入後的首頁。
+ *
+ * 卡片版**不多查資料庫**:
  *   - 有效權限、請假代理:layout 本來就查,這裡是同一個 request 的 cache 命中
  *   - 待辦數字:layout 算好的那三個,經 <NavCountsProvider> 傳下來(<NavCountBadge>)
  */
@@ -27,24 +34,27 @@ export default async function AllModulesPage() {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
 
-  const [perms, proxyActive] = await Promise.all([
+  const [perms, delegations, punchOn] = await Promise.all([
     getPerms(actor),
-    actor.role === "field_assistant"
-      ? loadMyDelegations(actor.id).then(
-          (list) => splitDelegations(list, todayLocalDate()).active.length > 0,
-        )
-      : Promise.resolve(false),
+    actor.role === "field_assistant" ? loadMyDelegations(actor.id) : Promise.resolve([]),
+    loadPunchEnabled(),
   ]);
+  const proxyActive = splitDelegations(delegations, todayLocalDate()).active.length > 0;
 
-  const { groups, locked, openCount } = buildModuleCards({
+  const cards = buildModuleCards({
     role: actor.role,
     perms,
     systemAdmin: isSystemAdmin(actor),
     proxyActive,
+    punchOn,
   });
+  if (usesTileHome(actor.role)) {
+    return <TileHome actor={actor} cards={cards} delegations={delegations} punchOn={punchOn} />;
+  }
+  const { groups, locked, openCount } = cards;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <header className="mb-8 md:mb-10">
         <span aria-hidden className="block h-0.5 w-10 bg-copper" />
         <h1 className="mt-4 font-serif text-3xl font-bold text-primary md:text-4xl">
@@ -63,13 +73,20 @@ export default async function AllModulesPage() {
             <ZoneHeading id={`zone-${group.zone}`} count={group.cards.length}>
               {group.label}
             </ZoneHeading>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {group.cards.map((card) => (
-                <li key={card.key}>
-                  <Card card={card} />
-                </li>
+            <div className="space-y-6">
+              {bySubgroup(group.cards).map(({ label, cards }) => (
+                <div key={label ?? ""}>
+                  {label && <h3 className="mb-2.5 text-sm font-semibold text-accent!">{label}</h3>}
+                  <ul className={GRID}>
+                    {cards.map((card) => (
+                      <li key={card.key}>
+                        <Card card={card} />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         ))}
 
@@ -81,7 +98,7 @@ export default async function AllModulesPage() {
             <p className="-mt-1 mb-4 text-sm text-muted-foreground">
               下面這些系統裡有，但目前沒有開給你的帳號，所以點不進去。
             </p>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul className={GRID}>
               {locked.map((card) => (
                 <li key={card.key}>
                   <Card card={card} />
@@ -93,6 +110,19 @@ export default async function AllModulesPage() {
       </div>
     </div>
   );
+}
+
+const GRID = "grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3";
+
+/** 分區裡再分組(人事:出勤、每月薪資、人員與設定 — 跟左側選單一樣);沒分組的整區一組 */
+function bySubgroup(cards: ModuleCardModel[]) {
+  const out: { label?: string; cards: ModuleCardModel[] }[] = [];
+  for (const card of cards) {
+    const last = out[out.length - 1];
+    if (last && last.label === card.group) last.cards.push(card);
+    else out.push({ label: card.group, cards: [card] });
+  }
+  return out;
 }
 
 function ZoneHeading({

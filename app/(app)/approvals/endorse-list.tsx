@@ -20,7 +20,7 @@ type LogRow = DailyLog & {
  */
 export function EndorseList({ logs }: { logs: LogRow[] }) {
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">加簽</h1>
         <p className="mt-1.5 text-base text-muted-foreground">
@@ -48,12 +48,12 @@ export function EndorseList({ logs }: { logs: LogRow[] }) {
           </p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {logs.map((l) => (
             <li key={l.id}>
               <Link
                 href={links.approval(l.id)}
-                className="block rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent md:p-5"
+                className="block h-full rounded-lg border border-border bg-card p-4 transition-colors hover:border-accent md:p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

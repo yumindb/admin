@@ -129,7 +129,7 @@ export function AddTempWorkItemDialog({
           {/* 主角：名稱欄 + 大送出鈕。屋主臨時加項，現場 supervisor 直接打名字就好。 */}
           <div>
             <p className="mb-2 text-sm font-medium text-primary">
-              屋主臨時加項嗎？打個名字就好，其他欄位辦公室之後幫您補。
+              屋主臨時加項嗎？打個名字就好，其他欄位辦公室之後幫你補。
             </p>
             <input
               type="text"

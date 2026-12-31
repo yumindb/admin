@@ -100,7 +100,7 @@ export function AttendanceReportClient({
   return (
     <div className="space-y-4">
       <section className="rounded-md border border-border bg-card p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4 lg:grid-cols-[1fr_1fr_1.4fr_1.4fr_auto]">
           <div>
             <label className="mb-1 block text-xs text-muted-foreground">起始日</label>
             <input
@@ -149,7 +149,7 @@ export function AttendanceReportClient({
               ))}
             </select>
           </div>
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-2 md:col-span-4 lg:col-span-1">
             <Button onClick={applyFilter} className="h-10 flex-1 bg-primary text-primary-foreground hover:bg-primary/90">
               套用
             </Button>

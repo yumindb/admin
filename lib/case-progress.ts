@@ -43,9 +43,13 @@ const PROGRESS_ITEM_TYPES = new Set(["item", "spec", "manual"]);
  *   把退回的日誌當成零產值，會讓一份 92 項的日誌被退回時整案進度瞬間掉到 0，
  *   修好重送又跳回來 —— 對老闆來說那是雜訊不是資訊。
  *
+ * 查日誌時直接 `.in("status", COUNTED_LOG_STATUS_LIST)`，全站（案件頁、報表、Excel、日誌表單的累計）
+ * 同一個定義 — 2026-12 前案件頁與報表漏了 rejected，同一案的日誌數跟總覽對不起來。
+ *
  * （以前三個頁面各行其是：案件列表只算 submitted+approved，儀表板與報表連草稿都算。）
  */
-const COUNTED_LOG_STATUSES = new Set(["submitted", "approved", "rejected"]);
+export const COUNTED_LOG_STATUS_LIST = ["submitted", "approved", "rejected"] as const;
+const COUNTED_LOG_STATUSES = new Set<string>(COUNTED_LOG_STATUS_LIST);
 
 export type ProgressItem = {
   id: string;
@@ -184,7 +188,7 @@ export function expectedProgressPct(stats: CaseStats): number | null {
   return Math.min(100, Math.max(0, (stats.startedDaysAgo / stats.plannedDays) * 100));
 }
 
-/** 落後多少個百分點才算「落後」 */
+/** 落後多少個百分點才算「落後」— 預設值;實際用的在 lib/alerts/settings.ts(網頁可改) */
 export const BEHIND_GAP_PP = 20;
 
 /**
@@ -194,11 +198,11 @@ export const BEHIND_GAP_PP = 20;
  * （新開的案子產值本來就接近 0，會整排變紅燈），要比的是「跟工期相比落後多少」。
  * ⚠ 需要 cases.started_at + cases.expected_end 都有填才會作動。
  */
-export function isCaseBehind(stats: CaseStats): boolean {
+export function isCaseBehind(stats: CaseStats, gapPp: number = BEHIND_GAP_PP): boolean {
   if (stats.progressPct === null) return false;
   const expected = expectedProgressPct(stats);
   if (expected === null) return false;
-  return stats.progressPct < expected - BEHIND_GAP_PP;
+  return stats.progressPct < expected - gapPp;
 }
 
 /**
@@ -217,9 +221,9 @@ export type CaseHealth = "green" | "amber" | "red";
 
 export function caseHealth(
   stats: CaseStats,
-  opts?: { lastLogDaysAgo?: number | null },
+  opts?: { lastLogDaysAgo?: number | null; behindGapPp?: number },
 ): CaseHealth {
-  if (isCaseBehind(stats)) return "red";
+  if (isCaseBehind(stats, opts?.behindGapPp)) return "red";
   if (stats.extraCount >= 5 || stats.unsignedCount >= 5) return "red";
   if (stats.extraCount > 0 || stats.unsignedCount > 0) return "amber";
   const lastLog = opts?.lastLogDaysAgo;

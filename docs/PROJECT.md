@@ -34,16 +34,16 @@
 
 | role | 主要裝置 | 首頁 | 做什麼 |
 |---|---|---|---|
-| `field_assistant` 現場人員 | 手機 | /field-reports | 現場回報、打卡、請假；主任請假時被指定為**代理人**就能代寫、送出施工日誌 |
-| `site_supervisor` 工地主任 | 手機 | /logs | 施工日誌、打卡、現場回報、請假、簽現場人員的假單 |
+| `field_assistant` 現場人員 | 手機 | /home | 現場回報、打卡、請假；主任請假時被指定為**代理人**就能代寫、送出施工日誌 |
+| `site_supervisor` 工地主任 | 手機 | /home | 施工日誌、打卡、現場回報、請假、簽現場人員的假單 |
 | `office_staff` 辦公室助理 | 桌機 | /dashboard | 開案、標單匯入、審核、報表、帳號管理、追加合約 |
 | `reviewer` 審閱人（2026-09） | 桌機+手機 | /approvals | **加簽**辦公室審核通過的日誌（跟流程無關、簽名不進 PDF）；日誌／案件唯讀；請假直接給 owner 簽 |
 | `owner` 老闆 Phil | 手機+桌機 | /dashboard | 核定簽名、dashboard、報表、帳號管理 |
 
-- 「系統管理員」角色**沒有做**：帳號管理放在 `/staff`，office_staff / owner 皆可操作。
-  - **不能透過人員管理拿到比自己大的權限**（2026-12-07，`lib/staff/manage-rules.ts`）：新增核定人帳號、把人改成核定人或把核定人改掉、
+- 「系統管理員」角色**沒有做**：帳號管理放在 `/accounts`（2026-12-21 從 `/staff` 拆出來），office_staff / owner 皆可操作。
+  - **不能透過帳號管理拿到比自己大的權限**（2026-12-07，`lib/staff/manage-rules.ts`）：新增核定人帳號、把人改成核定人或把核定人改掉、
     重設核定人的密碼、停用／啟用核定人 → 只有核定人能做；「可處理薪資」助理的密碼只有核定人或同樣有薪資權限的人能重設。
-    助理改別人角色時「可處理薪資」會一併收回。畫面上對應的按鈕會收起來，真正的防線在 `app/(app)/staff/actions.ts`。
+    助理改別人角色時「可處理薪資」會一併收回。畫面上對應的按鈕會收起來，真正的防線在 `app/(app)/accounts/actions.ts` 與 `lib/staff/account-active.ts`。
 - 「監工」角色（提案 #14/#22）**沒有做**，若業主重提再議。
 - **主任跨案件是設計不是漏洞**：裕民 2026-05 拍板主任可看所有案件、對任何案件建日誌
   （daily_logs / cases read-all）。但 signatures bucket 仍隔離（只能讀自己 folder）。
@@ -126,27 +126,40 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 | Route | 功能 |
 |---|---|
-| `/cases` `/cases/new` `/cases/[id]` | 案件 CRUD、標單 .xlsx 匯入 preview、工項樹 + 累計進度、合約外/未簽約區塊、出勤時間軸、座標 picker |
-| `/logs` `/logs/new` `/logs/[id]` | 施工日誌（工項勾選、percent/absolute 數量、出工＋點工人數、照片+說明、天氣 chips、localStorage 草稿、**「本日無施工」一鍵送單**：旗標在 `manpower.no_work`，零工項照走完整簽核） |
+| `/cases` `/cases/new` `/cases/[id]` | 案件 CRUD、標單 .xlsx 匯入 preview、工項樹 + 累計進度、合約外/未簽約區塊、出勤時間軸、座標 picker；有財務系統權限的人最下面多一塊「付款給廠商」（只在測試站，見 FINANCE.md） |
+| `/logs` `/logs/new` `/logs/[id]` | 施工日誌（工項勾選、percent/absolute 數量、出工＋點工人數、照片+說明、天氣 chips、localStorage 草稿（依帳號分開，`lib/form-draft.ts`）、**「本日無施工」一鍵送單**：旗標在 `manpower.no_work`，零工項照走完整簽核） |
 | `/approvals` | role-aware 待辦（同 URL：助理看 audit、核定人看 approve、審閱人看「加簽」清單） |
 | `/field-reports` | 現場回報（field_assistant 為主；離線 IndexedDB 佇列） |
-| `/attendance` | GPS 上下班打卡（軟性 geofence、離線前景排隊） |
-| `/leaves` | 請假申請 + 簽核；工地主任可指定代理人（現場人員）代送施工日誌 |
+| `/attendance` | GPS 打卡（2026-12-23 改版：一顆依狀態變化的主按鈕、到下一個工地、下班先回報、離線補送記按下去的時間）。見下方「打卡」節。**可以整個關掉**（2026-12-21，`/admin/settings` 的「功能開關」，存 `app_settings` 的 `attendance.punch`，讀取用 `lib/attendance/settings.ts` 的 `loadPunchEnabled()`，沒設定＝開）：關掉後這頁只剩班表與排休、改叫「我的班表」，儀表板未打卡卡片、今日打卡、工時對帳、補登都收起來，舊紀錄照樣查得到。**新增跟打卡有關的畫面時要看這個開關** |
+| `/leaves` | 請假申請 + 簽核；時數用 `leaveHours()`（`lib/leave.ts`：扣午休、一天 8 小時、跨日每天只算 08–17 點）；工地主任可指定代理人（現場人員）代送施工日誌 |
 | `/messages` | 消息中心（簽核意見 / 退回原因 / 撤回核定；header 鈴鐺紅點進來）|
 | `/dashboard` | owner / office_staff 紅黃綠健康卡片 |
+| `/dashboard/reminders` | **提醒天數**（2026-12，只有 owner，從儀表板最下面進）：待核定／退回／停滯／到期／先不理的天數、落後門檻、強制退回與刪除的天數。存 `app_settings` 的 `alerts.thresholds`，schema 與預設在 `lib/alerts/settings.ts`；**新的提醒天數加在那裡，不要寫死** |
 | `/my-cases` | field_assistant / supervisor 的個人案件視角 |
 | `/reports/*` | 出勤、簽核延遲、未簽約、工項、案件總覽等報表 + xlsx 匯出 |
-| `/staff` | 帳號管理（office_staff / owner）；有薪資權限的人多一顆「薪制」按鈕（月薪／日薪＋生效日），老闆編輯助理時可勾「可處理薪資」 |
-| `/payroll` `/payroll/settings` `/payroll/holidays` | 薪資（2026-09 Phase A，office_staff / owner）：規則設定、假日行事曆、人員薪制總覽。見下方「人事／薪資」節 |
+| `/accounts` `/accounts/[id]` | **帳號管理**（系統，office_staff / owner，系統管理者唯讀）：新增帳號、角色、改密碼、LINE 通知、停用、連到哪位員工；「權限」進到某個人的權限（核定人＋系統管理者）。老闆編輯助理時可勾「可處理薪資」。舊網址 `/admin`、`/admin/people/[id]` 轉到這裡（`next.config.ts`） |
+| `/accounts/bulk` | **一次建多人**（2026-12-23，office_staff / owner）：貼上名單或逐列填，一次建好幾個帳號並連到員工名冊。見「員工與帳號」節 |
+| `/staff/places` | **打卡地點**（2026-12-23，office_staff / owner）：辦公室、倉庫這種不是案件的地方。見「打卡」節 |
+| `/staff` | **人員管理**（人事，office_staff / owner）：全部員工，**不管有沒有登入帳號**；職務、公司、到職／離職、連到哪個帳號。見下方「員工與帳號」節。**薪制（月薪／日薪＋生效日）只在這裡設定**：有薪資權限的人多一欄「薪制」，按「設定／調整」（`components/payroll/pay-modal.tsx`）；`?show=no-pay` 只看還沒設定的人 |
+| `/payroll/settings` `/payroll/holidays` | 薪資規則、假日行事曆（2026-09 Phase A，office_staff / owner）；每個人的薪制在 `/staff`。`/payroll` 本身沒有畫面（2026-12-21），看得到金額的人轉到月結、其他人轉到薪資規則。見下方「人事／薪資」節 |
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
-| `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索一鍵帶入 |
+| `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索打開就先帶好，**按儲存才算數**（2026-12-23） |
 | `/payroll/items` | **加減項與勞健保**（D2，要薪資權限）：每人一張卡 — 每月固定項目、當月單筆、勞健保自付額，右上角是「本薪以外」合計；項目目錄與勞健保投保級距都在這頁設定 |
+| `/payroll/slips` | **薪資單**（2026-12-21，要薪資權限）：選月份、選人，看每個人已結算的薪資單；跟員工在 `/payslip` 看到的是同一個元件、同一份快照。沒鎖定的月份不列 |
+| `/me` | **我的資料**（2026-12-23）：本月打卡紀錄、薪資單入口、請假。現場人員、工地主任、辦公室助理有入口；頁面只查自己的 |
+| `/payslip` | **我的薪資單**（D4，2026-12-17）：員工看自己每個月的薪資明細（應發、應扣、實領＋可展開的出勤明細）。只看得到自己的、只看得到會計已鎖定的月份；鎖定時系統發站內消息。見「人事／薪資」節 |
 | `/payroll/close` | **月結**（D3，要薪資權限）：一個月每人實領多少 — 上面是合計與「本薪＋加班費＋加項−扣項−勞健保」，下面每人一列、點開看算式；確認鎖定後存成快照、出勤與當月單筆不能再改，可重新開啟；Excel 下載 |
 | `/reports/work-hours` | 工時對帳（Phase C，office_staff / owner）：打卡配對成工作段 → 正常／分段加班／假日時數、遲到早退缺勤、請假時數、異常清單（連到補登）、Excel。只有時數沒金額 |
 | `/roadmap` | **預計時程**（2026-12，給 Phil）：選單沒有連結、只有 owner 看得到（其他人 404）。地基時程、Phil 排功能先後並存檔（`app_settings` 的 `roadmap.ranking`，service role 寫入）、照排序推估預計月份、已完成的工作。內容在 `app/(app)/roadmap/content.ts`，**頁面不顯示時數**；repo 公開，不放金額與內部細節 |
+| `/ask` `/api/ask` | **AI 問答**（2026-12-13，只在測試站）：用講的問資料庫，也能叫它準備確認卡（按了才執行）。只開給核定人。見下方「AI 問答」節 |
+| `/admin/roles` `/admin/activity` `/admin/settings` `/admin/records` | **管理員後台**（2026-12-21，核定人＋系統管理者）：角色權限、網站動態、設定、紀錄，直接排在選單「系統」的第二排。見下方「管理員後台」節。打卡地點在人事的 `/staff/places` |
 | `/system/timeline` `/system/timeline/[id]` `/system/feedback` | **使用足跡／問題回報**（2026-12，只有系統管理者）：誰用過、最後停在哪、被擋住幾次；點進去看某個人一步一步做了什麼；測試站「回報問題」送來的內容。見下方「系統監控」節 |
 | `/account` | 個人設定（改密碼、LINE 通知綁定） |
-| `/home` | **全部功能**（2026-12-08；2026-12-13 起正式站也有）：功能清單畫成一張張卡片，依分區排；每個人只看到自己能用的，沒開通的收在最下面（鎖頭、不能點）。入口：桌機頂部列右邊的九宮格圖示、手機底部導覽列最後一格「全部」。**不是任何角色登入後的首頁**。見「功能清單、權限、站內連結」節 |
+| `/home` | **全部功能**（2026-12-08；2026-12-13 起正式站也有）：功能清單畫成一張張卡片，依分區排；每個人只看到自己能用的，沒開通的收在最下面（鎖頭、不能點）。入口：桌機頂部列右邊的九宮格圖示、手機底部導覽列最後一格「全部」。**現場人員、工地主任登入後的首頁就是這一頁**，畫成大圖示（2026-12-23，見「大圖示首頁」）；其他角色仍是卡片目錄。見「功能清單、權限、站內連結」節 |
+| `/finance` | **財務系統**（2026-12-13，第 1 步，**只在測試站**）：Phil 自己做的財務系統原樣接進來 — 我們的頁面裡嵌他的畫面，資料存裕民的資料庫、用裕民的帳號與權限。2026-12-21 起 13 頁分四組放在左側選單、顏色是裕民配色（他的檔案沒改，送出時才加）；案場清單＝案件總覽、員工名單＝人員管理、個案成本的工數＝出勤登記（`lib/finance/site-link.ts`，讀的時候併、寫的時候拿掉）；反方向：案件頁顯示這個案件付給廠商的合計（`lib/finance/claims-summary.ts`，算法照他的程式，他改了要跟著改）。核定人預設有，其他人個人開通；沒有權限的人是 404。**沒連測試站資料庫的環境整個功能不存在**（`lib/finance/enabled.ts`；正式站要開設 `FINANCE_ENABLED=1`）。見 [`docs/FINANCE.md`](FINANCE.md) |
+| `/api/finance/*` | 財務系統的後端：送出 Phil 的程式檔、讀寫資料、附件。每一支都先驗 `mod.finance`。不進使用足跡 |
+| `/bid` | **投標估價**（2026-12-21，第 1 步，**只在測試站**）：Phil 的投標估價系統接進來 — 上傳標單 → 拆包詢價 → 填成本 → 加成報價 → 議價定案 → 簽約交棒。核定人預設有，其他人個人開通；沒有權限的人是 404。環境開關 `lib/bid/enabled.ts`（正式站要 `BID_ENABLED=1`）。後端 `/api/bid/*` 每一支都先驗 `mod.bid`，不進使用足跡。見 [`docs/BID.md`](BID.md) |
+| （每一頁最下面的版號） | **版次紀錄**（2026-12-21）：點開是視窗，列出每一版調整了什麼；依角色篩選，沒開放給他的功能不會出現；核定人每一段都看得到，包含「後端：…」。內容在 `lib/changelog/notes.ts`。測試站分兩個分頁：「測試站」照日期（`TEST_DAYS`，後來上正式站的標「已上正式站」）、「正式站」照版次（`VERSIONS`）。看過的記號存瀏覽器（依帳號），沒看過顯示「有更新」 |
 | `/api/cron/*` | Vercel cron 入口（見下方「排程」節） |
 | `/api/line/webhook` | LINE 官方帳號 webhook（綁定碼、解除綁定；詳見 [`docs/LINE.md`](LINE.md)） |
 
@@ -181,12 +194,12 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 `user_perm_overrides`（個人開通／關閉，一人一個 key 最多一列）。兩張都開 RLS、沒有寫入 policy，
 只有 `lib/perms/admin.ts` 的 `setPermOverride()` 用 service role 寫；讀取只開放本人與核定人。
 
-**「可處理薪資」怎麼併進來的**：`profiles.can_manage_payroll` 欄位**留著**，`/staff` 的勾選框照舊寫它；
+**「可處理薪資」怎麼併進來的**：`profiles.can_manage_payroll` 欄位**留著**，`/accounts` 的勾選框照舊寫它；
 資料庫 trigger（`trg_profiles_payroll_perm`）把它同步成一列 `payroll.money` 的開通。之後要拿掉欄位，
-先把 `/staff` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
+先把 `/accounts` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
 
 **誰可以開通什麼**（`lib/perms/rules.ts`，每次寫入都驗）：不能改自己的；只有清單上標 `wired` 且寫了 `grant` 規則的權限能個人設定
-（**目前只有 `payroll.money`：核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
+（**目前三個：`payroll.money`、`mod.finance`〔財務系統，2026-12-13〕、`mod.bid`〔投標估價，2026-12-21〕，都是核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
 系統監控（`mod.system`）只認 `SYSTEM_ADMIN_USERNAMES`，資料庫裡寫了也不算。
 
 ⚠ **`mod.*` 權限現在只決定「導覽列出不出現」**。頁面、server action、RLS 還是直接看角色（`requireRole`、`current_user_role()`）。
@@ -201,7 +214,7 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 
 **導覽列**（`lib/nav.ts`，2026-12-10 改版；2026-12-13 起正式站也是這一套）：**全公司一套排法**，不再每個角色一份。
 - `ZONE_PAGES` 寫每一區有哪些頁、固定順序 — 現場（打卡、日誌、現場回報、我的案場）／工務（儀表板、簽核、案件總覽、我簽過的、報表）／
-  人事（請假、出勤登記、薪資、人員管理、排班）／系統（系統監控，只有系統管理者）。每一格指向清單裡的一頁，**沒有那一頁的權限就不出現**；
+  人事（2026-12-21 起分組：**出勤**＝出勤登記、請假、排班 → **每月薪資**＝加減項與勞健保 › 月結 › 薪資單 → **人員與設定**＝人員管理、薪資規則、假日行事曆；員工自己的「我的薪資單」排最後）／財務（財務系統，2026-12-13 加，目前只有核定人）／系統（帳號管理：核定人與助理；角色權限、網站動態、設定、紀錄：核定人與系統管理者；系統監控：只有系統管理者）。每一格指向清單裡的一頁，**沒有那一頁的權限就不出現**；
   一區一頁都沒有，那一區也不出現。角色只影響名稱（待核定／待審核／加簽、我的回報、代理日誌）與紅色數字給誰看。
   清單裡新增的功能就算沒排進 `ZONE_PAGES`，也會自動接在它那一區（清單的 `zone`）最後。
 - `buildNav()` 回 `{ zones, flat, mobileTabs }`。看得到的頁 ≤ `FLAT_MAX`（6）→ `flat`，桌機排成一排、區與區之間一條細線
@@ -210,10 +223,21 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - 現在在哪一區、哪一頁：`lib/nav-locate.ts` 的 `locate()` 拿網址跟導覽列上所有頁比「最長的開頭」
   （`/approvals/history` 算「我簽過的」不算「簽核」；`/payroll/attendance` 算「出勤登記」不算「薪資」）。
   `/home`、`/account`、`/messages` 不屬於任何一區 → 沒有第二排、上面也沒有哪一區亮著。
-- **手機底部**（`MOBILE_TABS`）：每個角色最常用的 4 格（現場人員代理期間多一格「日誌」）＋最後一格「全部」→ `/home`。
+- **手機底部**（`MOBILE_TABS`）：每個角色最常用的 4 格＋最後一格「全部」→ `/home`。現場人員與工地主任（2026-12-23）第一格是「首頁」→ `/home`，
+  沒有「全部」：現場人員 首頁／打卡／（代理期間）日誌／回報／案場，主任 首頁（帶請假待簽數字）／打卡／日誌／回報。
   其餘的頁都從「全部」進去。格子上可以帶紅色數字（待核定／待審核、請假待簽）。
 - 「請假」在清單上的 `zone` 從「個人」改成「人事」（Evelyn 2026-12-10），所以「全部功能」頁的請假卡片也排在人事那一組。
-- 還沒收進來的：薪資、報表頁面裡自己的那一排分頁（等於第三層）維持原樣。
+- **AI 問答獨立一格**（Evelyn 2026-12-16：「以後 Phil 會很常用」，不收在工務底下）：清單上自己一個分區 `ai`（全名「AI 助理」），
+  排在所有分區最前面。`STANDALONE_ZONES` 裡的分區桌機上層直接是那一頁的連結（帶亮紅銅星星圖示、後面一條細線），沒有第二排；
+  手機底部核定人在「待核定」後面多一格「AI 問答」（有 `mod.ask` 才出現，那時是 5 格＋全部）。「全部功能」頁也是第一組。
+- **左側選單**（2026-12-21，`components/side-menu.tsx`；Evelyn 從三個設計裡選的 A 案）：頁多、要分組的分區（人事、財務）不畫第二排，
+  改在左邊列出全部的組與頁。可以收起來，記在 cookie `ym-side-menu`（伺服器端先讀，開頁不會跳一下）。
+  手機沒有左欄：頁面標題上面一行「人事 出勤 ▾」，點了從底部滑出同一份選單，超過 10 頁排兩欄。
+  哪些分區有：`lib/nav-locate.ts` 的 `hasSideMenu()` — 這一區的頁有分組，或那一頁在 `PAGES_WITH_TABS`（目前是 `/finance`）。
+  - 人事的組寫在 `ZONE_PAGES` 的 `group`。有名字的組不到兩組的人（工地主任、現場人員、審閱人）不分組，照舊是第二排。
+  - 財務的頁在他的 iframe 裡：`finance-frame.tsx` 用 `setPageTabs()`（`components/page-tabs.tsx`）登記，分組在 `lib/finance/nav-groups.ts`。
+  - 內容區因此少了約 200px：新的表格在 768 與 1024 寬都要看過，放不下就收欄位或改卡片。
+- 還沒收進來的：報表頁面裡自己的那一排分頁（等於第三層）維持原樣。
 
 `lib/__tests__/fixtures/nav-baseline.json` 是 48 種組合（角色 × 代理 × 薪資權限 × 系統管理者…）的基準，`nav.test.ts` 逐一比對 —
 **基準檔只有在刻意改導覽列時才重產**（`WRITE_NAV_BASELINE=1`），並在 commit 訊息寫明改了什麼。
@@ -222,15 +246,18 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - 卡片由 `lib/module-cards.ts` 的 `buildModuleCards()` 算（純函式，有測試）：一個功能一張，可以用的依清單的 `zone` 分組，
   沒開通的另外一組。卡片的名稱、說明、圖示、入口、子頁全部來自清單 — **在清單加一個功能，這一頁自動多一張卡片**。
 - 卡片上出現的連結一定點得進去：要有那一頁的權限，**而且**角色過得了頁面現在自己的檢查（`pageOpensFor`）；
-  只有 `wired` 的權限（目前只有薪資金額）單看權限。所以核定人的「請假」沒有「申請請假」、沒被勾薪資的助理看不到「月結」。
-- 沒有的功能：顯示鎖頭「未開通」。例外兩種**完全不顯示**：只給系統管理者的（`systemAdmin: "only"`）、選單上不公開的（`nav: false`，預計時程）。
+  只有 `wired` 的權限（薪資金額、財務系統）單看權限。所以核定人的「請假」沒有「申請請假」、沒被勾薪資的助理看不到「月結」。
+- **人事照左側選單的分組與順序排**（2026-12-21）：`arrange()` 讀 `ZONE_PAGES` 的 `group`，兩邊同一份。
+  薪資的入口只負責轉址，清單標 `cardPerPage` → 底下每一頁各一張卡片（說明與圖示寫在那一頁的 `desc`／`icon`）。
+- 沒有的功能：顯示鎖頭「未開通」。例外三種**完全不顯示**：只給系統管理者的（`systemAdmin: "only"`）、選單上不公開的（`nav: false`，預計時程）、
+  要個人開通但不可能開給這個角色的（財務系統只開放開給辦公室助理 → 主任、現場人員、審閱人看不到，沒開通的助理看得到上鎖的卡片）。
 - 沒有某個功能、但有它底下的一頁（工地主任沒有「簽核」但有「我簽過的」）→ 卡片就是那一頁。
 - 現場人員當請假代理人的期間，「施工日誌」從上鎖變成可以用（跟導覽列的「代理日誌」同一個條件）。
 - **這一頁不多查資料庫**：權限與代理是 layout 同一個 request 的 cache；卡片上的待辦數字（待審核／待核定、請假待簽、未讀消息）
   是 layout 本來就算的那三個，經 `<NavCountsProvider>`（`components/nav-counts.tsx`）傳下來，頁面用 `<NavCountBadge>` 顯示。
   其他頁面要顯示同一個數字也用這個，不要再查一次。
 - 卡片元件 `components/module-card.tsx` 不帶資料、不查權限；未開通的卡片留了 `action` 位置給之後的「申請開通」按鈕。
-- **每張卡片一樣大**（2026-12-09）：標題列、說明（三行）、最下面那一排都是固定高度，內容多寡不會把卡片撐高；未開通的卡片另一個固定尺寸。
+- **每張卡片一樣大**（2026-12-09；手機單欄除外 — 說明最多兩行、高度照內容，免得整頁很長）：標題列、說明（三行）、最下面那一排都是固定高度，內容多寡不會把卡片撐高；未開通的卡片另一個固定尺寸。
   所以卡片上的小連結**最多兩個**（`MAX_CARD_LINKS`），其餘畫成「＋N」、從功能的主頁進去；要個人開通才有的頁（薪資金額那兩頁）排前面。
   小連結上的字最後面如果重複功能名稱會拿掉（「報表」卡片裡的「工項累計報表」→「工項累計」）。清單新增功能時說明請控制在三行內（約 60 個字）。
 - 卡片圓角 16px（全站其他地方還是 `rounded-md`）；圖示是淺紅銅底（`copper-soft`）＋亮紅銅（`copper`）；
@@ -242,6 +269,13 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   手機是底部導覽列最後一格「全部」。
 - `live-access.test.ts` 會用九個假帳號實際開這一頁，比對畫出來的卡片與 `buildModuleCards()`，並把卡片上每個連結點一遍。
 
+**大圖示首頁**（2026-12-23，`app/(app)/home/tile-home.tsx`、`punch-tile.tsx`、`lib/home-tiles.ts`）：現場人員、工地主任的 `/home`。
+- 打卡一格佔滿一排、寫今天的狀態；其他大圖示兩格一排；沒放成大圖示的功能（請假、案場…）在下方小清單。沒開通的不顯示。
+- 要加大圖示：在 `lib/home-tiles.ts` 的 `TILES` 加功能的 key（第二批的收據、材料簽收單就是這樣加），格數單雙會自己排。
+- 比卡片目錄多一次查詢（自己最近的打卡），主任再多一次（自己今天的與被退回的日誌）。
+- 打卡功能關掉時沒有打卡那一格的狀態，代理人期間最上面一樣有「寫施工日誌」卡。
+- 辦公室、核定人、審閱人的首頁還沒換（第二批）。
+
 **新增功能或頁面時**：
 1. `lib/modules.ts` 加一筆（或在既有功能的 `pages` 加一頁）；`lib/monitor/labels.ts` 加中文名稱 — 兩邊都有測試會擋。
 2. 角色預設有變 → 新的 migration 重寫 `role_perm_defaults`（照 2.48 的標記區塊寫，測試只比對**最新一份** migration）。
@@ -252,6 +286,61 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 （`/logs?…`、`/field-reports?…`、`/reports/audit?…`、`/reports/logins?…`、`/reports/attendance?…`）、
 `/logs?scope=…`、問題回報跳到使用足跡的那一條（`links.timeline()` 後面接查詢參數）、沒有參數的固定網址
 （`"/approvals"`、`"/logs"`、`"/leaves"` 這些直接寫字串，來源是功能清單的 `path`）。
+
+## AI 問答（2026-12-13 第一版，只在測試站，migration-2.51）
+
+> 設計全文在 `docs/AI-ASSISTANT-DESIGN.md`（本機草稿，未進 repo）的 A1。這裡只寫「現在的系統」。
+
+- **誰能用**：**只有核定人**（2026-12-18 Evelyn：「目前只能讓老闆身分用」；原本系統管理者名單也可以，已拿掉）。功能清單 `ask`（`mod.ask`）只給 owner，
+  頁面、`/api/ask`、👍👎 另外用 `lib/ask/access.ts` 的 `canUseAsk()` 擋角色 — 就算有人被手動開了 `mod.ask`，不是核定人一樣進不去。其他角色在「全部功能」頁看到上鎖的卡片，打網址 404。
+- **入口**：導覽列最前面獨立一格「AI 問答」（2026-12-16 從「工務」拉出來，見上方「導覽列」）；手機底部核定人第三格。
+- **怎麼運作**：`/ask` 聊天畫面 → `POST /api/ask`（NDJSON 串流）→ `lib/ask/run.ts` 的工具迴圈（Anthropic Messages API，`claude-opus-5-5`，effort medium，最多 10 輪查詢）。
+  查詢工具三個（`lib/ask/tools.ts`）：`query_rows`（查列）、`aggregate`（分組統計，最多掃 20,000 列）、`case_progress`（案件累計進度，用跟案件頁同一個 `computeCaseProgress`）。
+- **AI 自己不寫資料、看不到的就問不到**：工具一律用**提問者本人的 Supabase client** 跑，RLS 照常生效；
+  白名單 `lib/ask/catalog.ts` 是第二道防線 — 只開放 11 張表、每張表列出可用欄位（薪資表、簽名圖、照片、GPS、請假原因、電話都不在裡面）。
+  白名單同時是給 AI 看的資料目錄（`catalogText()`）；新增表或欄位時兩件事一起改。輸入一律 zod 驗證（`lib/ask/query.ts`）。
+- **紀錄**：每一題寫一列 `ask_turns`（service role；本人可讀自己的），永不刪除。回答裡的連結只接受站內路徑（`lib/ask/markdown.ts`）。
+- **花費守門**（`lib/ask/store.ts`）：每月預算 `app_settings.ask.budget`（預設 US$30、每月 1 號重算），超過就暫停到下個週期；
+  同一個人同時只能跑一題；同一串最多 8 題（只帶前 6 題的文字當歷史）。花費照 Opus 5.5 定價估算（輸入 $4／輸出 $20／快取讀 $0.20 每百萬 token），
+  畫面顯示「本月已用 / 預算」。Anthropic Console 另設同樣上限當第二道保險。
+- **要有金鑰才會動**：伺服器環境變數 `ANTHROPIC_API_KEY`（Vercel Preview＝測試站、Production＝正式站分開設）。沒設時頁面顯示提示、不呼叫 API。
+- **附標單開新案**（2026-12-13 同日加，`lib/ask/tender-attachment.ts`）：輸入框左邊「標單」鈕（只有辦公室助理／核定人看得到）→
+  瀏覽器用開新案頁同一支 `lib/tender-parser` 解析（不花 AI 的錢）→ 只把**摘要**（表頭、最多 60 個章節、前 30 項、總價）送給 AI，
+  伺服器用 `TenderSummarySchema` 再驗一次大小與格式 → AI 先查有沒有同名舊案，再用第四個工具 `propose_new_case` 放一張「建立案件」確認卡。
+  **AI 不寫任何資料**：卡片是使用者自己看、自己改（公司一定要自己選）、自己按，按下去走開新案頁同一支 `createCaseAction`（同一套權限、自動編號、工項整份匯入），
+  工項來自瀏覽器手上的解析結果，不經過 AI。同一份標單建過一次後，所有確認卡都變成「已建立＋連結」，不會重複建。
+  `ask_turns.question` 前面會記 `［附檔：檔名］`。沒有新的 migration。
+- **叫 AI 做事＝確認卡**（2026-12-18 第一批，`lib/ask/action-cards.ts`＋畫面 `app/(app)/ask/action-cards.tsx`）：九個工具，都**只放卡片、不寫資料** —
+  退回日誌（要原因）、核准／退回假單、改案件資料、改案件狀態（結案附檢查清單）、新增合約外／未簽約項目、未簽約標記已簽約、建立追加合約、
+  下載（工項表、案件月報、跨案總表、已核定日誌 PDF 打包）、整理批簽。
+  - 放卡片前用**提問者本人的 client** 預先檢查（關卡對不對、假單輪不輪到他、項目是不是未簽約／有單價／同一案）— 只為了不放出按了一定失敗的卡片，不是防線。
+  - 卡片上的欄位可以改，按下去呼叫**原本那一支 server action**（`rejectStageAction`、`approveLeaveAction`、`setCaseStatusAction`、`createExtraContractAction`…），
+    權限、trigger、通知、操作紀錄全部照舊。改案件用新的 `patchCaseAction`（只改給的欄位、不 redirect；`updateCaseAction` 會跳頁，不能在對話裡用）。
+  - **簽名不交給 AI**：「整理批簽」只把批簽頁開好並預先勾選（`links.approvalsPreselect()` → `/approvals?select=id,id`，最多 100 份、只認 uuid、只勾清單裡有的），
+    簽名還是本人在那頁簽。提示詞要 AI 先排除有疑慮的（經助理修改、本日無施工、備註寫到問題、累計超過 100%）並說明排除了哪些。
+  - **不交給 AI 的**：刪除、密碼與帳號、權限、薪資與勞健保、打卡、施工日誌內容的修改、簽名。
+  - 工具清單對每個角色都一樣（快取前綴不變），權限在預先檢查裡擋。卡片型別放 `lib/ask/action-card-types.ts`（給瀏覽器用的小檔）。
+  - 卡片按過就變「已完成＋連結」；重新整理頁面卡片就不見（要再做請再問一次）。
+- **沒做的**（之後）：系統管理者看全部人的問答紀錄頁、LINE 上問、語音、第二批確認卡（核定人蓋圖章核定、排班、出勤登記等，見設計稿 §14）；附檔目前只收 Excel 標單（PDF／照片沒做）。
+
+## 打卡（2026-12-23 改版，migration-2.55）
+
+- **規則都在 `lib/attendance/punch.ts`**（純函式，有測試）：現在的狀態 `punchState()`、按鈕 `punchActions()`、
+  換工地 `isSiteChange()`、補送 `isLateSync()`。首頁的打卡圖示、打卡頁、我的資料、伺服器共用。
+- **到下一個工地 = 只打一張新的上班卡**：同一天、換了地方，前一段就算到那個時間；工時配對（`lib/payroll/work-hours.ts`）用同一條規則，不當成漏打下班。
+- **時間**：`attendance_events.created_at` = **按下去的時間**（所有報表、計算都看它），`received_at` = 系統收到的時間。
+  差 5 分鐘以上標「離線補送」。未來、7 天前的由伺服器與資料庫 trigger（`guard_attendance_event`）兩層擋；更早的請辦公室補登。
+- **重送不重複**：手機產生 `client_event_id`（打卡）、`client_id`（回報），資料庫唯一索引擋第二筆，伺服器當作成功回。
+- **每離開一個工地都先回報**（下班、到下一個工地都算）：順序固定「回報存進手機 → 打卡 → 送回報」，任何一步失敗都不影響卡。寫到一半關掉，再打開會接回同一張（時間仍是第一次按的）。
+  不在案件上（固定地點、不在工地）不問回報。
+- **哪個工地哪天回報了沒**：`lib/attendance/site-report.ts`（`reportedBy()`、`siteDays()`，純函式有測試）— 本人那天那一案有現場回報，
+  或本人寫的那一天那一案施工日誌已送出（草稿不算）。過夜的班算在上班那天。主任的日誌寫好了就不問、直接打卡；還沒寫就先給「寫施工日誌」、下面才是簡單回報。
+  打卡頁「今天的紀錄」列出離開了還沒回報的工地，可以補。回報的 `created_at` 也是寫的當下（離線補送不會算到隔天）。
+- **定位**：沒允許定位 → 不能打，畫面教怎麼打開；允許了但抓不到（室內）→ 可以打，標「沒有定位」。
+- **打卡地點**（辦公室、倉庫）：`app_settings` 的 `attendance.places`（`lib/attendance/places.ts`），辦公室助理與核定人在「人事 → 打卡地點」（`/staff/places`）加；
+  名稱、地址、位置、範圍。**只停用不刪除**，停用的打卡時選不到、舊紀錄照樣看得懂。系統不預先放任何地點，**地址與座標不寫進程式或 repo**。
+  打卡時把當下的名字存進 `place_name`，之後改名不影響舊紀錄。沒設就是「不在任何工地」＋打字說明。
+- `attendance_events` 只增不改沒有變；打錯就再打一張或請辦公室補登。
 
 ## 通知有兩條路（兩條都送，互不影響）
 
@@ -277,19 +366,23 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   blocked_messages, feedback_reports, role_perm_defaults, user_perm_overrides,
   employee_pay_profiles, holidays, shift_templates, schedule_entries, day_off_requests,
   attendance_days, pay_items, employee_pay_items, pay_month_items, employee_insurance,
-  pay_runs, pay_slips（+ storage buckets:
+  pay_runs, pay_slips, ask_turns（+ storage buckets:
   daily-photos, signatures, daily-log-pdfs — 全部 private + signed URL）
+- **只在測試站的**（migration-2.49，財務系統第 1 步）：finance_docs、finance_assets，bucket finance-assets、finance-app。
+  都沒有 RLS policy，只有伺服器碰得到；寫入只走 `finance_write()`（帶版本檢查）。見 [`docs/FINANCE.md`](FINANCE.md)
+- **只在測試站的**（migration-2.52，投標估價）：正本 bid_raw、bid_blobs；查詢用 bid_cases、bid_lines、bid_packages、bid_vendor_quotes、
+  bid_vendor_prices、bid_price_groups、bid_price_items、bid_files（從正本拆出來，**不要直接改**；查之前先呼叫 `refreshBidQuery()`）；bucket bid-app、bid-files。見 [`docs/BID.md`](BID.md)
 - **資料庫層的防線（migration-2.38）**：一般使用者只能改自己 profiles 的姓名／電話；
   `current_user_role()` 對停用帳號回 null；`trg_daily_logs_guard` 只准 owner 把日誌變成 approved、
   主任不能改／刪已核定的日誌（2.43 起請假代理人〔現場人員〕同一套規則）。**改簽核流程時要一起看這個 trigger**，不然合法流程會被擋。
-  新帳號的 profile 由 trigger 建成「停用的現場人員」，/staff 再用 service role 設角色並啟用。
+  新帳號的 profile 由 trigger 建成「停用的現場人員」，`/accounts` 再用 service role 設角色並啟用。
   健檢結果與還沒擋的項目見 [`docs/SECURITY.md`](SECURITY.md)。
 - **RLS 是正式 role-based**（migration-2.10 起），不是 POC 全開版。改 policy 前先讀
   MIGRATIONS.md 2.10 / 2.14 / 2.15 / 2.18 的收緊歷史。
 - **profiles 的 RLS 只讓主任 / 現場人員讀自己那一列**（`profiles_self_read`：本人 + office_staff / owner / reviewer）。
   他們開得到的頁面要顯示別人時，embed `profiles!…(full_name)` 會是 null、`from("profiles")` 只撈得到自己：
-  名字用 `lib/logs/proxy.ts` 的 `loadProfileNames()`，要列名冊（排班表人員列、出勤報表人員篩選）用
-  `lib/staff-directory.ts` 的 `loadStaffDirectory()`。兩個都是 service role、只回最少欄位，**頁面先做完角色檢查再呼叫**；
+  名字用 `lib/logs/proxy.ts` 的 `loadProfileNames()`，要列帳號（出勤報表人員篩選）用
+  `lib/staff-directory.ts` 的 `loadStaffDirectory()`，要列員工（排班、今日上工）用 `lib/employees.ts` 的 `loadEmployeeDirectory()`。都是 service role、只回最少欄位，**頁面先做完角色檢查再呼叫**；
   embed 留著當備援。**不要放寬 policy** — RLS 整列放行，profiles 還有電話、薪資權限旗標。
   2026-09-27 全站掃過一輪（decisions.md 同日「別人的名字是空的」節）。
 - **`daily_logs.manpower` 是 jsonb**：出工（`today_total`）、點工（`day_labor` +
@@ -358,6 +451,41 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 ⚠ **新增頁面或 server action 時，要在 `lib/monitor/labels.ts` 加中文名稱** —
 `lib/__tests__/monitor.test.ts` 會掃 `app/` 底下所有 page 與 `'use server'` 檔，漏了測試會失敗。
 
+### 管理員後台（2026-12-21，migration-2.53）
+
+選單「系統」區。把散在各處的權限、設定、紀錄集中起來。各頁直接排在導覽列第二排；手機沒有第二排，頁面最上面另有一列分頁（`AdminTabsMobile`）。
+- **某個人的權限**（`/accounts/[id]`，從帳號管理按「權限」）：最上面是「可以單獨調整」— 只列標了 `wired` 且有 `grant` 規則的權限（薪資金額、財務系統、投標估價），
+  選「照角色／開通／關閉」、確認後立刻生效。選項由 `lib/admin/perm-view.ts` 問 `checkOverrideChange()` 算出來，寫入走 `setPermOverride()`，
+  兩邊同一條規則：不能改自己的、只有核定人能改（系統管理者不是核定人時唯讀）。下面是照角色能用的功能，唯讀。
+- **角色權限**：功能 × 角色，由 `lib/modules.ts` 畫出來，**唯讀**（多數頁面仍直接看角色，畫面上改了不會生效）。
+- **設定、紀錄**：連到既有的頁面，看得到哪些照每一頁原本的規則。**新的設定頁做好後在 `settings/page.tsx` 加一行。**
+- **網站動態**（核定人＋系統管理者）：大家做了什麼，一條時間軸。不另外存一份，讀取時把
+  `request_logs`（操作）、`audit_logs`（改了什麼）、`blocked_messages`（沒成功的原因）、`login_attempts` 合起來（`lib/admin/activity.ts`，純函式有測試）。
+  同一次操作靠 `request_id` 對起來，**對不到就分開列，不用時間猜**；同一個人對同一件事相隔 10 分鐘內併成一列（Excel 不併）。
+  薪資類的異動要有「薪資金額」權限才看得到。每種紀錄最多讀 5,000 筆，超過時畫面會講。
+
+**新增 server action 時**：網址看不出動到哪一筆的（新增、批次、從清單頁按的），在成功之後加一行
+`void noteActivity({ target: links.xxx(id), detail: "送出" })`（`lib/monitor/server.ts`）。detail 不放金額、不放使用者打的內容。
+
+**誰改的**：`lib/supabase/server.ts` 對資料庫的寫入會帶 `x-ym-uid`／`x-ym-rid`，留底 trigger 讀來填 `changed_by`／`request_id`。
+只用在紀錄，不做授權；2.53 以前、由伺服器代寫的紀錄沒有這兩項，畫面寫「沒記到是誰」。
+
+### 員工與帳號（2026-12-21，migration-2.54）
+
+兩份名單，互相連結：`profiles` ＝登入帳號（系統 → 帳號管理），`employees` ＝員工（人事 → 人員管理）。員工不一定有帳號，帳號也不一定是員工（核定人、審閱人通常不在員工名冊裡）。
+- **`employees.id = profiles.id` ＝同一個人**，只有這一條規則，沒有另外的對照欄位。出勤、班表、薪制、加減項、勞健保、薪資單的 `user_id` 都是**員工 id**。
+- 幫已經有的員工開帳號：帳號直接用員工的 id 建。連到既有帳號、解除連結：`relink_employee()` 換 id，名下資料一起跟過去。
+  員工名下已經有薪資資料時，只有看得到薪資的人可以連（連了對方就看得到薪資單，`linkBlock()`）。
+- **停用帳號 ≠ 離職**：能不能登入看 `profiles.is_active`；點名、排班、薪資、今日上工的名單看 `employees.is_active`。標離職時可以順便停用帳號。
+- 角色分開：`profiles.role` 決定能用什麼功能；`employees.role` 是職務，決定點名表排在哪一組。姓名、電話兩邊用 trigger 同步；公司只在人員管理改，帶到帳號。
+- **建帳號只有一條路**：`lib/staff/create-account.ts` 的 `createAccount()`（單筆與一次建多人共用，裡面會驗 `canAssignRole`）。
+- **一次建多人**（`/accounts/bulk`，規則在 `lib/staff/bulk.ts`，有測試）：只收現場人員、工地主任、辦公室助理；核定人、審閱人回帳號管理一個一個建。
+  已經有帳號的不建、名冊上沒帳號的直接連、離職或同名的要人看過；同名不同人可以勾「照樣建」。伺服器每一列都重新比對一次。
+  沒填帳號時用電話號碼，沒電話就 `ym01` 往下編。初始密碼由瀏覽器產生、每人不同、**不存**，離開頁面就看不到（回應斷線時畫面上還有，不會變成沒人知道的密碼）。
+  分批送（`BULK_CHUNK`），做到一半斷線只停在那一批。
+- 帳號管理的「還沒登入過 N 人」＝啟用中、`last_sign_in_at` 是空的（`/accounts?show=never`）。
+- **寫新的人事功能時，名單一律從 `employees` 撈**，不要用 `profiles`；打卡與請假要登入才能做，維持看 `profiles`。
+
 ### 使用足跡與問題回報（2026-12-07，migration-2.47）
 
 目的：Evelyn 不在裕民公司裡，Phil 和員工在測試站試用時她看不到。這三樣讓她事後看得到「誰試了什麼、試到哪裡、卡在哪裡」。
@@ -415,6 +543,8 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 10. **不確定的事查證，查不到就明說，不要編造**（包含 production DB 狀態）
 11. **新功能先登記到 `lib/modules.ts`**；問「這個人能不能」用 `lib/perms`；連到某一筆東西的網址用 `lib/links.ts`
     （見「功能清單、權限、站內連結」節 — 三件事都有測試擋）
+12. **每次改動都要寫進版次紀錄**（`lib/changelog/notes.ts`，Phil 從這裡看每天做了什麼）：推上測試站 → 寫進 `TEST_DAYS` 當天那一格；推上正式站 → `VERSIONS` 最上面開新版 `vA.年.月日`，並在 `TEST_DAYS` 那一段補 `live: "版號"`。畫面上看不出來的改動（資料庫、備份、速度、安全）標題用「後端：…」、`who: BACKEND`
+    （同一天第二版加 `.2`）。一次上線一版，不是每個 commit 一版；文件、整理程式這種看不出差別的不寫
 
 ## 設計原則（簡述；詳見 `.claude/agents/frontend-designer.md`）
 
@@ -467,6 +597,8 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - [`docs/SECURITY.md`](SECURITY.md) — 資安 / 效能健檢紀錄（修了什麼、還要 Evelyn 處理什麼、第二批建議）
 - [`docs/BACKUP.md`](BACKUP.md) — 備份機制
 - [`docs/PAGE-SHELL.md`](PAGE-SHELL.md) — 共用頁面外框的現況盤點與提案（2026-12；還沒實作，等介面改版）
+- [`docs/FINANCE.md`](FINANCE.md) — **財務系統**（第 1 步，只在測試站）：Phil 的系統怎麼原樣接進來、轉接層對上他的介面、兩人同時改的保護、怎麼換版與灌資料、上正式站前要決定的事
+- [`docs/BID.md`](BID.md) — **投標估價**（第 1 步，只在測試站）：六步流程、正本與查詢用資料庫、兩人同時改的保護、怎麼換版、上正式站前要決定的事
 - [`docs/TEST-ENV.md`](TEST-ENV.md) — **測試站**（yumin-admin-test）：本機預設連它、色條怎麼看、migration 先套測試站再套正式站、怎麼複製正式站日誌過來
 - [`docs/SETUP.md`](SETUP.md) — 初始建置紀錄（歷史文件，內容為 POC 時期）
 - `docs/schema.sql` — 初始 schema（之後的變更都在 migration-2.X.sql）
@@ -513,24 +645,38 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 | B | 排班（migration-2.41／2.42 排休）— 裕民目前不用 | ✅ 上線，備用 |
 | C | 打卡工時引擎＋ `/reports/work-hours` — 裕民目前不用 | ✅ 上線，備用 |
 | **D1** | **每日出勤登記** `attendance_days`（migration-2.44）＋ `/payroll/attendance`（每日點名／整月總表／調整名單），施工日誌・現場回報・打卡的線索一鍵帶入、日誌出工人數對照 | ✅ 2026-11-28 程式完成 |
-| D1b | 施工日誌加「上工名單」（主任勾人）→ 自動預填出勤登記 | 未做 |
+| D1b | 施工日誌「今日上工」名單（打卡自動勾、主任補）→ 出勤登記一鍵帶入、下班卡算加班 | ✅ 2026-12-16 程式完成（免 migration，先上測試站） |
 | **D2** | **加減項與勞健保**（migration-2.45）＋ `/payroll/items`：項目目錄、每人每月固定項目、當月單筆、勞健保（投保薪資＋眷屬 → 自付額；費率在規則設定頁） | ✅ 2026-11-28 程式完成；migration 2026-12-05 已套正式站 |
 | **D3** | **月結**（migration-2.46）＋ `/payroll/close`：即時試算 → 結算前檢查 → 確認鎖定（存快照）→ Excel；可重新開啟。2026-10 六個數字在測試站重現 | ✅ 2026-12-02 程式完成；migration 2026-12-05 已套正式站 |
-| D4 | 員工看自己的薪資單、季獎金（滿勤看出勤登記天數） | 未做 |
+| **D4** | **員工薪資單**（migration-2.50）＋ `/payslip`：本人看自己已鎖定的薪資單＋當月出勤明細；鎖定時發站內消息 | ✅ 2026-12-17 程式完成，只在測試站（2.50 只套測試站）|
+| D5 | 季獎金（滿勤看出勤登記天數） | 未做 |
 
 **每日出勤登記**（`lib/payroll/attendance-days.ts`、`app/(app)/payroll/attendance/`）：
 - `attendance_days` 一人一天一列。**沒有列 = 還沒點名；`days = 0` = 明確記沒來**（通常帶備註：特休／病假／颱風）。
   `sites` 是 `[{case_id?, label}]`：對得到案件帶 id，「20號倉庫」「桃機辦證」這種只有名稱。寫入只走 service-role
   （`saveDayAttendanceAction`，office_staff／owner；沒有金額所以不需薪資權限）。未來的日子不能點。
 - 頁面一次撈整個月，切日期／切檢視都在前端。**每日點名**：日期列（綠＝全點完、橘＝點一半）、每人一列
-  「全天・半天・沒來」＋工地（可多個，沿用「大園.北投」的寫法）＋加班＋備註；改了底部出現儲存列，換日期／換月自動先存。
+  「全天・半天・沒來」＋案場選單（一天選一個，可能的排最上面，也能自己填；`buildSiteOptions()`）＋加班＋備註；改了底部出現儲存列，換日期／換月自動先存。
   **整月總表**：人 × 31 天（●全天 ◐半天、沒來顯示原因第一個字、右上角加班小時），右側天數與加班合計 = 她 Excel 的「工資天數」。
+- **分組照薪制**（2026-12-21，Evelyn：工地也可能有人領月薪）：出勤登記、加減項、月結、薪資單都分「日薪人員／月薪人員／還沒設薪制」
+  （`payGroupOf()`，看那個月最後一天生效的薪制）。沒有薪資權限的助理在出勤登記看不到誰領什麼薪，照職務分（工地／辦公室）。
+  案場選單每個人都有，不再只給工地人員。
 - **名單**：`payroll.roster`（included／excluded）；沒指定的：核定人、審閱人不列，其餘啟用中的都列。頁面右上「調整名單」。
-- **跟施工日誌的整合（只提示、不自動記 — 出勤是算薪水的依據，要會計按了才算）**：
-  送出施工日誌的人（主任或代理人）、送出現場回報的人、GPS 上班打卡 → 那個人那天在那個案件，
-  點名列上出現「＋ 許公館（日誌）」一鍵帶入，另有「照日誌帶入 N 人」；
+- **跟施工日誌的整合（先帶好，但按儲存才算數 — 2026-12-23，Evelyn 同意）**：
+  送出施工日誌的人、送出現場回報的人、日誌上工名單、打卡 → 還沒點名的人打開就先填好（`prefillDraft()`），標「帶入，還沒存」。
+  帶入的跟自己改的分開記（`attendance-board.tsx` 的 `prefillOf`／`edits`）：**換日期、換月的自動存檔只存自己改過的**，帶入的只有按「儲存」才寫進去。
+  打卡跟上工名單對不起來的人（`findMismatches()`：有打卡不在名單、在名單沒打卡、工地不同）排在最上面；那天沒人打卡或沒有名單就不比。
   「今天的施工日誌」卡把每份日誌的**本日出工人數**對照點名在該工地的人數（相符／差 N 人，連到日誌）。
   沒有線索時退而求其次給「同上次」的工地。核准的假單會在名字旁標「已請特休」。
+- **今日上工名單（D1b，2026-12-16）**：施工日誌「出工人數」區最上面多一排人名（`app/(app)/logs/new/crew-picker.tsx`），
+  存在 `daily_logs.manpower.crew`（員工 id 陣列，免 migration；`lib/logs/crew.ts`）。
+  當天在這個案件打過上班卡的人**一打開就勾好**（標打卡時間），主任只補沒打卡的人；點工沒有帳號，照舊填點工人數。
+  主任還沒自己填出工人數時，出工人數跟著勾選人數走；填過之後以他填的為準，差幾人會提示。
+  人名與打卡走 `loadCrewDataAction`（service role，先驗角色：主任、助理、核定人、正在代理的現場人員）。
+  已送出的日誌照存的名單，不會因為後來有人補打卡而變；只有草稿還沒勾過人時才自動勾。
+  名單上的人在點名頁變成「上工名單」線索；**打卡**另外帶時間：名字下面顯示「打卡 08:02–19:10」，
+  一鍵帶入時照下班卡填建議加班（（最後下班 − 第一次上班 − 休息）− 每日工時，0.5 小時捨去，`suggestOtHours`），
+  只有一張卡標黃、不猜加班。全部仍是**會計按儲存才算**。
 
 **加減項與勞健保**（`lib/payroll/pay-items.ts`、`lib/payroll/insurance.ts`、`app/(app)/payroll/items/`）：
 - 她 Excel 下半部那一串。四張表：`pay_items`（目錄：名稱＋加項／扣項，**不刪只停用**）、`employee_pay_items`（每月固定，一人一項一列）、
@@ -564,11 +710,23 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 - **操作紀錄不再外洩金額**：薪資類資料表的修改紀錄（`audit_logs`）只有有薪資權限的人讀得到（2.46 一起修；之前所有助理都看得到）。
 - 驗證：`lib/__tests__/month-close.test.ts` 用她 2026-10 的資料重現六個數字（39,996／79,468／29,604／41,755／34,651／39,613），
   測試站 `/payroll/close?month=2026-10` 實際鎖定、下載、重新開啟都走過。
-- 沒做（D4）：員工看自己的薪資單、季獎金。月中到離職的月薪按比例也沒做（用加減項手動調）。
+- 沒做：季獎金。月中到離職的月薪按比例也沒做（用加減項手動調）。
+
+**員工薪資單**（D4，`app/(app)/payslip/`、`lib/payroll/payslip-data.ts`，migration-2.50）：
+- **只給看已鎖定的快照**：資料就是 `pay_slips.detail`（跟月結頁「已鎖定」、Excel 同一份），試算中的數字員工看不到。
+  重新開啟的月份快照會被刪掉，員工那邊那個月就暫時消失，再鎖一次又出現。
+- 權限兩道：RLS `pay_slips_self_read`（本人＋那個月 `is_pay_month_closed`＋帳號啟用中）；程式一律帶 `user_id = 本人`
+  （有薪資權限的人 RLS 讀得到全部，靠這一道把頁面收回「只有自己的」）。用登入者自己的 client，不用 service role。
+- 畫面（手機優先）：上面月份切換（只有結算過的月份）→ 一張單：實領、應發（本薪算式、加班、加項）、應扣（扣項、勞保、健保）、
+  「應發 − 應扣 = 實領」→ 可展開的當月出勤明細（`attendance_days` 本人本來就讀得到；鎖定後不能改，所以跟單上天數一致）。
+  **不顯示**給會計看的提醒（勞健保沒設定、月薪加班的算法）與「改出勤／改加減項」連結。
+- 鎖定時（`closePayMonthAction`）用 `after()` 發站內消息 `payslip_ready` 給這個月每張薪資單的本人：「11 月薪資單可以看了」；
+  重新開啟後再鎖一次寫「已更新」。**內文不放金額**，也**不發 LINE**（不吃額度，也不把薪資推到手機通知上）。
+- 功能清單 `payslip`（人事區）：角色預設給現場人員、工地主任、辦公室助理；核定人、審閱人通常不在點名名單上，沒有入口（「全部功能」頁顯示鎖頭），頁面本身不擋。
 
 **權限分兩層**（`lib/payroll/access.ts`）：
 - 規則設定、假日行事曆 → `office_staff` / `owner`（`requireRole`）
-- 薪資金額、月結、薪資單 → `owner`，或老闆在 `/staff` 勾了「可處理薪資」的助理
+- 薪資金額、月結、薪資單 → `owner`，或老闆在 `/accounts` 勾了「可處理薪資」的助理
   （`profiles.can_manage_payroll`；DB 端 `has_payroll_access()`）。
   2026-12 起 `hasPayrollAccess()` = `hasPerm(actor, "payroll.money")`（見「功能清單、權限、站內連結」節）：
   勾選框還是寫 `can_manage_payroll`，trigger 同步成個人開通；migration-2.48 沒套的環境直接讀那個欄位。
@@ -628,7 +786,10 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
   「全部功能」卡片頁 2026-12-08、導覽列改版（電腦兩層分區、手機 4 格＋「全部」、請假歸人事）2026-12-10 提前做好，
   2026-12-13 一起進了 `main`（正式站）。
   接下來：2027-01 介面改版（把卡片頁變成登入後的首頁、申請開通、通知依功能分組）、共用頁面外框（`docs/PAGE-SHELL.md`）、
-  把各功能的頁面／操作／RLS 逐一改成問權限（標 `wired`）、核定人專用的權限編輯畫面（還沒做，待決定）
+  把各功能的頁面／操作／RLS 逐一改成問權限（標 `wired`）（標了就會自動出現在管理員後台的個人開關）
+- **財務系統**：第 1 步（原樣接，模擬資料）2026-12-13 在測試站完成，migration-2.49 **只套測試站**。
+  接下來：畫面一頁一頁換成裕民的設計、跟案件／廠商／出勤對接（第 2 步）、真實資料匯入。上正式站前要決定的事列在 `docs/FINANCE.md` 最後一節
+- **投標估價**：第 1 步 2026-12-21 在測試站完成，migration-2.52 **只套測試站**。接下來：NAS 資料夾掃描與路徑、查詢畫面、得標自動開案、畫面換成裕民的設計。見 `docs/BID.md`
 - LINE 整合（Phase 5）：**通知推播已上線（2026-07，見 docs/LINE.md）**；LIFF 打卡未做
 - LINE 訊息額度觀察：免費方案 200 則/月，試用期後視用量決定是否升級中用量（NT$800/月）
 - 離線送出「日誌」（打卡與現場回報已有前景排隊；日誌還沒有）

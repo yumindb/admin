@@ -7,7 +7,7 @@
  *   1. 進行中案件數(active)
  *   2. 進度落後(比工期該有的進度落後 20 個百分點以上):紅色;點擊 → 套用 ?filter=behind
  *   3. 本週新日誌數(log_date >= 7 天前):點擊 → /logs?period=week
- *   4. 本月超工筆數(unsigned_items 內 category 在本月內):點擊 → /reports/unsigned
+ *   4. 本月合約外／未簽約:這個月新登記幾筆;點擊 → /reports/unsigned
  *
  * KPI 數值由 server 端傳入(複用已撈的 cases/logs);這裡只負責呈現與導航。
  */
@@ -20,7 +20,7 @@ export type CasesKpis = {
   activeCount: number;
   behindCount: number;
   weekLogCount: number;
-  monthOvertimeCount: number;
+  monthUnsignedCount: number;
 };
 
 export function CasesKpiBar({ kpis }: { kpis: CasesKpis }) {
@@ -55,11 +55,11 @@ export function CasesKpiBar({ kpis }: { kpis: CasesKpis }) {
         href="/logs?period=week"
       />
       <KpiCardLink
-        label="本月超工筆數"
-        value={kpis.monthOvertimeCount}
+        label="本月合約外／未簽約"
+        value={kpis.monthUnsignedCount}
         icon={<FileWarning className="size-4" />}
         href="/reports/unsigned?period=month"
-        hint="點工 + 變更追加"
+        hint="這個月登記的臨時追加工作"
       />
     </div>
   );

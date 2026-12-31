@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/db/fetch-all";
 import { requireRole } from "@/lib/auth/require-role";
+import { PUNCH_OFF_MESSAGE, loadPunchEnabled } from "@/lib/attendance/settings";
 import {
   buildAttendanceReportXlsx,
   type AttendanceReportRow,
@@ -12,7 +14,7 @@ import {
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
   site_supervisor: "工地主任",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -46,20 +48,22 @@ export async function exportAttendanceXlsx(
   const fromIso = `${filters.from}T00:00:00+08:00`;
   const toIso = `${filters.to}T23:59:59+08:00`;
 
-  let q = supabase
-    .from("attendance_events")
-    .select(
-      "id, user_id, case_id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, note, created_at",
-    )
-    .gte("created_at", fromIso)
-    .lte("created_at", toIso)
-    .order("created_at", { ascending: false })
-    .limit(5000); // 硬上限防爆，3 個月一般人 ~ 200 筆，公司全體一個月也不會破 5000
-
-  if (filters.caseId) q = q.eq("case_id", filters.caseId);
-  if (filters.userId) q = q.eq("user_id", filters.userId);
-
-  const { data: events, error } = await q;
+  // 一次查詢最多回 1000 筆(PostgREST),大家每天打兩張以上,一個月就會超過 → 分頁撈完
+  const { data: events, error } = await fetchAllRows<ExportEvent>((lo, hi) => {
+    let q = supabase
+      .from("attendance_events")
+      .select(
+        "id, user_id, case_id, place_name, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, received_at, note, created_at",
+      )
+      .gte("created_at", fromIso)
+      .lte("created_at", toIso)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(lo, hi);
+    if (filters.caseId) q = q.eq("case_id", filters.caseId);
+    if (filters.userId) q = q.eq("user_id", filters.userId);
+    return q;
+  });
   if (error) return { ok: false, error: "讀取失敗：" + error.message };
 
   // join user + case 名字
@@ -102,7 +106,9 @@ export async function exportAttendanceXlsx(
       created_at: e.created_at as string,
       user_name: u?.name ?? "—",
       user_role: u?.role ?? "—",
-      case_label: cid ? caseById.get(cid) ?? "（未知案件）" : "（無案件 / 移動中）",
+      case_label: cid
+        ? (caseById.get(cid) ?? "（未知案件）")
+        : (e.place_name ?? "（無案件 / 移動中）"),
       event_type: e.event_type as "clock_in" | "clock_out",
       lat: e.lat as number | null,
       lng: e.lng as number | null,
@@ -110,6 +116,7 @@ export async function exportAttendanceXlsx(
       distance_m: e.distance_m as number | null,
       within_geofence: e.within_geofence as boolean | null,
       source: e.source as string | null,
+      received_at: e.received_at,
       note: e.note as string | null,
     };
   });
@@ -123,13 +130,30 @@ export async function exportAttendanceXlsx(
   return { ok: true, base64, filename };
 }
 
+type ExportEvent = {
+  id: string;
+  user_id: string;
+  case_id: string | null;
+  place_name: string | null;
+  event_type: string;
+  lat: number | null;
+  lng: number | null;
+  accuracy_m: number | null;
+  distance_m: number | null;
+  within_geofence: boolean | null;
+  source: string | null;
+  received_at: string | null;
+  note: string | null;
+  created_at: string;
+};
+
 const BackfillSchema = z.object({
   userId: z.string().uuid(),
   caseId: z.string().uuid().nullable(),
   eventType: z.enum(["clock_in", "clock_out"]),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式錯誤"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "時間格式錯誤"),
-  note: z.string().trim().min(2, "補登原因必填(例:手機沒電)").max(200),
+  note: z.string().trim().min(2, "補登原因必填（例：手機沒電）").max(200),
 });
 
 /**
@@ -153,6 +177,8 @@ export async function backfillAttendanceAction(input: {
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }
+
+  if (!(await loadPunchEnabled())) return { ok: false, error: PUNCH_OFF_MESSAGE };
 
   const parsed = BackfillSchema.safeParse(input);
   if (!parsed.success) {
@@ -183,7 +209,7 @@ export async function backfillAttendanceAction(input: {
   if (error) {
     // migration-2.26 未跑時最常見:NOT NULL / check constraint
     if (/null value|check constraint/i.test(error.message)) {
-      return { ok: false, error: "資料庫尚未升級(migration-2.26 未執行),請先請管理者更新後再補登。" };
+      return { ok: false, error: "資料庫尚未升級，請先請管理者更新後再補登。" };
     }
     return { ok: false, error: error.message };
   }

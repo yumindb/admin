@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Minus, Plus, Repeat, SlidersHorizontal } fro
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROSTER_GROUP_LABEL, type RosterGroup } from "@/lib/payroll/attendance-days";
+import { PAY_GROUPS, PAY_GROUP_LABEL, payGroupOf } from "@/lib/payroll/attendance-days";
 import {
   INSURANCE_MODE_LABEL,
   describeInsurance,
@@ -40,11 +40,9 @@ import { links } from "@/lib/links";
 export type ItemsPerson = {
   id: string;
   name: string;
-  group: RosterGroup;
   pay: { type: EmploymentType; amount: number } | null;
 };
 
-const GROUPS: RosterGroup[] = ["site", "office"];
 const RED = "text-destructive";
 
 type DialogState =
@@ -170,13 +168,13 @@ export function ItemsBoard({
         </div>
       ) : (
         <div className="space-y-8">
-          {GROUPS.map((g) => {
-            const list = cards.filter((c) => c.person.group === g);
+          {PAY_GROUPS.map((g) => {
+            const list = cards.filter((c) => payGroupOf(c.person.pay?.type) === g);
             if (list.length === 0) return null;
             return (
               <section key={g}>
                 <div className="mb-3 flex items-baseline gap-2">
-                  <h2 className="text-sm font-semibold tracking-wider text-primary">{ROSTER_GROUP_LABEL[g]}</h2>
+                  <h2 className="text-sm font-semibold tracking-wider text-primary">{PAY_GROUP_LABEL[g]}</h2>
                   <span className="text-xs text-muted-foreground">{list.length} 人</span>
                 </div>
                 <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -236,7 +234,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "re
   return (
     <span className="inline-flex items-baseline gap-2">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={`font-serif text-xl font-semibold tabular-nums ${tone === "red" ? RED : "text-primary"}`}>{value}</span>
+      <span className={`text-xl font-semibold tabular-nums ${tone === "red" ? RED : "text-primary"}`}>{value}</span>
     </span>
   );
 }
@@ -296,7 +294,7 @@ function PersonCard({
         </div>
         <div className="shrink-0 text-right">
           <div className="text-[11px] tracking-wider text-muted-foreground">本薪以外</div>
-          <div className={`font-serif text-2xl font-semibold leading-tight tabular-nums ${net < 0 ? RED : "text-primary"}`}>
+          <div className={`text-2xl font-semibold leading-tight tabular-nums ${net < 0 ? RED : "text-primary"}`}>
             {formatSigned(net)}
           </div>
         </div>
@@ -553,7 +551,7 @@ function LineDialog({
                 onChange={(e) => setAmountText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && save()}
                 placeholder="0"
-                className="h-10 text-right font-serif text-lg tabular-nums md:h-10"
+                className="h-10 text-right text-lg tabular-nums md:h-10"
               />
               <span className="shrink-0 text-sm text-muted-foreground">元</span>
             </div>
@@ -723,7 +721,7 @@ function InsuranceDialog({
               </div>
               <div className="mt-1 flex items-baseline justify-between border-t border-border pt-2">
                 <dt className="font-medium text-primary">每月扣</dt>
-                <dd className="font-serif text-xl font-semibold tabular-nums text-primary">{formatNTD(breakdown.total)}</dd>
+                <dd className="text-xl font-semibold tabular-nums text-primary">{formatNTD(breakdown.total)}</dd>
               </div>
             </dl>
           </>
@@ -741,7 +739,7 @@ function InsuranceDialog({
                 onChange={(e) => setFixedText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && save()}
                 placeholder="0"
-                className="h-10 max-w-[10rem] text-right font-serif text-lg tabular-nums md:h-10"
+                className="h-10 max-w-[10rem] text-right text-lg tabular-nums md:h-10"
               />
               <span className="text-sm text-muted-foreground">元</span>
             </div>

@@ -25,6 +25,7 @@ import type {
 } from "./types";
 import { formatWeatherSummary } from "./daily-log";
 import { formatDateTW } from "./datetime";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 
 /** 工項 id → 顯示名稱 / 單位。查不到(工項被刪)時回 null */
 export type WorkItemLookup = (
@@ -152,6 +153,26 @@ function diffManpower(
       before: text(b.day_labor_note),
       after: text(a.day_labor_note),
     });
+  }
+
+  // 今日上工名單(2026-12):這裡沒有姓名對照,只列人數;有換人但人數一樣也標出來
+  {
+    const bc = crewOf(b);
+    const ac = crewOf(a);
+    const same = bc.length === ac.length && bc.every((id) => ac.includes(id));
+    const bh = crewHalfOf(b);
+    const ah = crewHalfOf(a);
+    const sameHalf = bh.length === ah.length && bh.every((id) => ah.includes(id));
+    const fmt = (n: number, h: number) => (n ? `${n} 人${h ? `（${h} 人半天）` : ""}` : EMPTY_MARK);
+    if (!same || !sameHalf) {
+      rows.push({
+        label: "今日上工名單",
+        before: fmt(bc.length, bh.length),
+        after:
+          fmt(ac.length, ah.length) +
+          (!same && bc.length === ac.length ? "（換了人）" : same && bh.length === ah.length ? "（改了誰半天）" : ""),
+      });
+    }
   }
 
   // 外包工別 / 機具:以名稱為 key 比人數,增刪也列出來

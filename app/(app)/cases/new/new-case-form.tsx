@@ -5,7 +5,6 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { CaseFormFields, type CaseFormDefaults } from "@/components/case-form";
-import { NextStepHint } from "@/components/next-step-hint";
 import { WorkItemsTree, type TreeItem } from "@/components/work-items-tree";
 import {
   ExtraItemsEditor,
@@ -346,12 +345,9 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
           <div className="text-sm font-medium text-primary">
             手動新增工項{manualValidCount > 0 ? `（${manualValidCount}）` : "（選填）"}
           </div>
-          <span className="text-xs text-muted-foreground">
-            沒有標單可在這裡列幾筆；之後也可在案件頁繼續加
-          </span>
         </div>
         <p className="mb-3 text-xs text-muted-foreground">
-          手動工項會以 item_type=&quot;manual&quot; 寫入，排在標單匯入項之後。空名稱的列會被忽略。
+          沒有標單時可以在這裡列幾筆。有標單的話，這幾筆排在標單工項後面；沒填名稱的列不會存。
         </p>
         <ExtraItemsEditor<ManualItemDraft>
           rows={manualItems}
@@ -359,7 +355,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
           empty={EMPTY_MANUAL_ITEM}
           columns={manualItemCols}
           addLabel="+ 新增一項工項"
-          emptyHint="留空也可以，之後在案件頁加"
+          emptyHint="還沒有工項"
         />
       </section>
 
@@ -367,12 +363,6 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
         <p className="rounded-md border border-border border-l-4 border-l-destructive bg-card px-3 py-2 text-sm text-destructive">
           {submitState.error}
         </p>
-      )}
-
-      {!parsed && manualValidCount === 0 && (
-        <NextStepHint tone="info">
-          沒有標單也可以只建立案件，之後再到案件頁補匯入；或在上方「手動新增工項」直接列幾筆。
-        </NextStepHint>
       )}
 
       {/* sticky 送出列 — 辦公室助理視角:標單匯入 100+ 筆工項時要捲老遠才按到。
@@ -397,7 +387,7 @@ export function NewCaseForm({ suggestedCode = "" }: { suggestedCode?: string }) 
                 )}
               </>
             ) : (
-              "尚未加入工項，可只建立案件後再到案件頁補匯入"
+              "還沒有工項，可以先建立案件，之後再到案件頁補"
             )}
           </div>
           <div className="flex items-center gap-2">

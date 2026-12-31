@@ -122,7 +122,7 @@ export async function GET(request: Request) {
   ] as const) {
     if (res.error || res.truncated) {
       return NextResponse.json(
-        { ok: false, error: `select ${name}: ${res.error?.message ?? "資料量超過分頁上限,為安全起見不刪任何檔案"}` },
+        { ok: false, error: `select ${name}: ${res.error?.message ?? "資料量超過分頁上限，為安全起見不刪任何檔案"}` },
         { status: 500 },
       );
     }
@@ -144,7 +144,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: `孤兒照片 ${orphans.length} 張超過保險上限 ${maxOrphans},這次不刪,請人工確認`,
+        error: `孤兒照片 ${orphans.length} 張超過保險上限 ${maxOrphans}，這次不刪，請人工確認`,
         scanned: oldFilePaths.length,
         referenced: referenced.size,
       },

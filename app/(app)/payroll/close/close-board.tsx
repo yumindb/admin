@@ -8,7 +8,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Lock, Loc
 import { Button } from "@/components/ui/button";
 import { ExcelDownloadButton } from "@/components/excel-download-button";
 import { Modal } from "@/components/payroll/modal";
-import { ROSTER_GROUP_LABEL, formatDays, type RosterGroup } from "@/lib/payroll/attendance-days";
+import { PAY_GROUPS, PAY_GROUP_LABEL, formatDays } from "@/lib/payroll/attendance-days";
 import {
   SLIP_FLAG_LABEL,
   describeBase,
@@ -30,7 +30,6 @@ export type CloseState =
   /** 已鎖定:畫面是快照 */
   | { kind: "closed"; closedAt: string | null; closedBy: string | null };
 
-const GROUPS: RosterGroup[] = ["site", "office"];
 const RED = "text-destructive";
 
 /** 金額:負的用全形減號(−1,654),不用連字號 */
@@ -152,7 +151,7 @@ export function CloseBoard({
               <StatusChip state={state} />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
-              <span className={`font-serif text-4xl font-semibold tabular-nums md:text-5xl ${closed ? "text-primary" : "text-foreground"}`}>
+              <span className={`text-4xl font-semibold tabular-nums md:text-5xl ${closed ? "text-primary" : "text-foreground"}`}>
                 {money(totals.net)}
               </span>
               <span className="text-sm text-muted-foreground">元・{totals.people} 人</span>
@@ -227,7 +226,7 @@ export function CloseBoard({
       {/* 每個人 */}
       {slips.length === 0 ? (
         <div className="rounded-md border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
-          這個月沒有可以算的人。先到人員管理幫每個人設定薪制（日薪或月薪）。
+          這個月沒有可以算的人。先到<Link href="/staff?show=no-pay" className="text-primary underline underline-offset-4 hover:text-accent">人員管理</Link>幫每個人設定日薪或月薪。
         </div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-border bg-card">
@@ -246,14 +245,14 @@ export function CloseBoard({
               </tr>
             </thead>
             <tbody>
-              {GROUPS.map((g) => {
-                const list = slips.filter((s) => s.group === g);
+              {PAY_GROUPS.map((g) => {
+                const list = slips.filter((s) => s.employment_type === g);
                 if (list.length === 0) return null;
                 return (
                   <Fragment key={g}>
                     <tr className="border-t border-border bg-surface">
                       <td colSpan={9} className="px-5 py-1.5 text-xs font-semibold tracking-wider text-primary">
-                        {ROSTER_GROUP_LABEL[g]}
+                        {PAY_GROUP_LABEL[g]}
                         <span className="ml-2 font-normal text-muted-foreground">
                           {list.length} 人・{money(list.reduce((n, s) => n + s.net_pay, 0))}
                         </span>
@@ -282,7 +281,7 @@ export function CloseBoard({
                             <Money value={s.add_total} />
                             <Money value={s.deduct_total} minus />
                             <Money value={s.insurance.total} minus />
-                            <td className={`px-5 py-3 text-right font-serif text-lg font-semibold tabular-nums ${s.net_pay < 0 ? RED : "text-primary"}`}>
+                            <td className={`px-5 py-3 text-right text-lg font-semibold tabular-nums ${s.net_pay < 0 ? RED : "text-primary"}`}>
                               {money(s.net_pay)}
                             </td>
                             <td className="pr-3 text-faint">
@@ -334,7 +333,7 @@ export function CloseBoard({
           <div className="space-y-3 text-sm leading-relaxed text-foreground">
             <p>
               共 <span className="font-semibold text-primary">{totals.people} 人</span>，實領合計{" "}
-              <span className="font-serif text-lg font-semibold tabular-nums text-primary">{money(totals.net)}</span> 元。
+              <span className="text-lg font-semibold tabular-nums text-primary">{money(totals.net)}</span> 元。
             </p>
             <p>鎖定之後：</p>
             <ul className="list-disc space-y-1 pl-5">
@@ -501,7 +500,7 @@ function SlipDetail({
           )}
           <span className="inline-flex items-baseline gap-2">
             <span className="text-xs text-muted-foreground">實領</span>
-            <span className={`font-serif text-2xl font-semibold tabular-nums ${slip.net_pay < 0 ? RED : "text-primary"}`}>
+            <span className={`text-2xl font-semibold tabular-nums ${slip.net_pay < 0 ? RED : "text-primary"}`}>
               {money(slip.net_pay)}
             </span>
           </span>

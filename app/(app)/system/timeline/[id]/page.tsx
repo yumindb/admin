@@ -88,7 +88,7 @@ export default async function PersonTimelinePage({ params, searchParams }: { par
   const basePath = links.timeline(id);
 
   const notReady = (migration: "2.39" | "2.47") => (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <MonitorHeader active="timeline" subtitle={SUBTITLE} />
       <NotReadyNotice migration={migration} />
     </div>
@@ -125,7 +125,7 @@ export default async function PersonTimelinePage({ params, searchParams }: { par
   const hiddenBackground = allSteps.filter(isBackground).length;
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <MonitorHeader active="timeline" subtitle={SUBTITLE} />
 
       <div className="mb-5">

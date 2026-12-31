@@ -1,4 +1,6 @@
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
@@ -52,7 +54,14 @@ import type {
   FieldReport,
   QuoteStatus,
 } from "@/lib/types";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { links } from "@/lib/links";
+import { hasPerm } from "@/lib/perms/server";
+import { FINANCE_PERM } from "@/lib/finance/config";
+import {
+  CaseVendorPayments,
+  CaseVendorPaymentsFallback,
+} from "@/components/case-vendor-payments";
 
 type LegacyExtraRow = DailyLogExtraItem & {
   log_id: string;
@@ -111,7 +120,7 @@ export default async function CaseDetailPage({
           "id, log_date, work_items, status, extra_items, unsigned_items, photos",
         )
         .eq("case_id", id)
-        .in("status", ["submitted", "approved"])
+        .in("status", COUNTED_LOG_STATUS_LIST)
         .order("log_date", { ascending: false })
         .order("id", { ascending: true })
         .range(from, to),
@@ -125,7 +134,7 @@ export default async function CaseDetailPage({
     // migration-2.21:打卡事件 — 近 14 天此案件全部出勤
     supabase
       .from("attendance_events")
-      .select("id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, note, created_at, user_id")
+      .select("id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, received_at, note, created_at, user_id")
       .eq("case_id", id)
       .gte("created_at", since14d)
       .order("created_at", { ascending: false })
@@ -203,6 +212,12 @@ export default async function CaseDetailPage({
   });
   const canEditWorkItems =
     actor?.role === "office_staff" || actor?.role === "owner";
+  // 跟 /logs/new 的檢查一致:主任與核定人才能直接寫
+  const canWriteLog = actor?.role === "site_supervisor" || actor?.role === "owner";
+  // 「付款給廠商」只給有財務系統權限的人(權限是 layout 同一個 request 算過的,這裡不多查)
+  const showVendorPay = await hasPerm(actor, FINANCE_PERM);
+  // 打卡功能關掉時,有以前的紀錄才顯示「工地出勤」
+  const showAttendance = timelineEvents.length > 0 || (await loadPunchEnabled());
   const items = (workItems ?? []) as CaseWorkItem[];
   const importsList = (imports ?? []) as TenderImport[];
 
@@ -565,6 +580,20 @@ export default async function CaseDetailPage({
           {(actor?.role === "site_supervisor" || actor?.role === "owner" || actor?.role === "office_staff") && (
             <CaseQrCodeButton caseId={c.id} caseName={c.name} />
           )}
+          {canWriteLog && c.status === "active" && (
+            <Button
+              asChild
+              size="sm"
+              variant={canEditWorkItems ? "outline" : "default"}
+              className={
+                canEditWorkItems
+                  ? "border-border"
+                  : "h-11 bg-primary px-5 text-primary-foreground hover:bg-primary/90 sm:h-9"
+              }
+            >
+              <Link href={links.logNew({ case: id })}>寫日誌</Link>
+            </Button>
+          )}
           {canEditWorkItems && (
             <>
               {/* 編輯 — 手機 icon-only，桌機顯示文字 */}
@@ -587,13 +616,16 @@ export default async function CaseDetailPage({
                 caseName={c.name}
                 workItemCount={items.length}
               />
-              <Button
-                asChild
-                size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                <Link href={links.caseImport(id)}>匯入工項</Link>
-              </Button>
+              {/* 還沒有工項時,工項清單那一區已經有一顆大的 */}
+              {items.length > 0 && (
+                <Button
+                  asChild
+                  size="sm"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  <Link href={links.caseImport(id)}>匯入工項</Link>
+                </Button>
+              )}
             </>
           )}
         </div>
@@ -660,7 +692,7 @@ export default async function CaseDetailPage({
       )}
 
       {/* 下一步提示 — 看當前狀態給不同訊息 */}
-      {items.length > 0 && allLogs.length === 0 && (
+      {canEditWorkItems && items.length > 0 && allLogs.length === 0 && (
         <NextStepHint tone="info" className="mb-5">
           工項已建立。請工地主任登入後到「我的日誌」填日誌，送出核定後「累計完成」欄會自動累計。
         </NextStepHint>
@@ -670,11 +702,12 @@ export default async function CaseDetailPage({
       <SectionJumpNav
         sections={[
           { id: "sec-work-items", label: "工項", count: items.length },
-          { id: "sec-attendance", label: "出勤" },
+          ...(showAttendance ? [{ id: "sec-attendance", label: "出勤" }] : []),
           { id: "sec-events", label: "大事記" },
           { id: "sec-photos", label: "照片", count: timelinePhotos.length },
           { id: "sec-extra-contracts", label: "追加合約", count: contractsForUI.length },
           { id: "sec-unsigned", label: "未簽約", count: unsignedItems.length },
+          ...(showVendorPay ? [{ id: "sec-vendor-pay", label: "付款給廠商" }] : []),
         ]}
       />
 
@@ -697,15 +730,19 @@ export default async function CaseDetailPage({
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-6 py-20 text-center">
           <p className="mb-1.5 text-base text-foreground">尚未匯入工項</p>
           <p className="mb-6 text-sm text-muted-foreground">
-            上傳 .xlsx（標單／報價單）後，工項會自動建立並依項次階層排列
+            {canEditWorkItems
+              ? "上傳 .xlsx（標單／報價單）後，工項會自動建立並依項次階層排列"
+              : "辦公室匯入標單後，工項會列在這裡"}
           </p>
-          <Button
-            asChild
-            size="lg"
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            <Link href={links.caseImport(id)}>匯入工項</Link>
-          </Button>
+          {canEditWorkItems && (
+            <Button
+              asChild
+              size="lg"
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              <Link href={links.caseImport(id)}>匯入工項</Link>
+            </Button>
+          )}
         </div>
       ) : (
         <WorkItemsTreeSection
@@ -717,24 +754,28 @@ export default async function CaseDetailPage({
       )}
 
       {/* 工地出勤 — 近 14 天打卡時間軸（migration-2.21） */}
-      <div
-        id="sec-attendance"
-        className="mt-10 mb-4 flex scroll-mt-16 flex-wrap items-center justify-between gap-3"
-      >
-        <h2 className="text-lg font-semibold text-primary md:text-xl">
-          工地出勤
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            近 14 天 · {timelineEvents.length} 筆
-          </span>
-        </h2>
-        <Link
-          href={links.reportAttendance({ case: c.id })}
-          className="text-sm text-accent underline-offset-2 hover:underline"
-        >
-          完整出勤報表 →
-        </Link>
-      </div>
-      <AttendanceTimeline events={timelineEvents} showUser showCase={false} emptyText="近 14 天無打卡紀錄" />
+      {showAttendance && (
+        <>
+          <div
+            id="sec-attendance"
+            className="mt-10 mb-4 flex scroll-mt-16 flex-wrap items-center justify-between gap-3"
+          >
+            <h2 className="text-lg font-semibold text-primary md:text-xl">
+              工地出勤
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                近 14 天 · {timelineEvents.length} 筆
+              </span>
+            </h2>
+            <Link
+              href={links.reportAttendance({ case: c.id })}
+              className="text-sm text-accent underline-offset-2 hover:underline"
+            >
+              完整出勤報表 →
+            </Link>
+          </div>
+          <AttendanceTimeline events={timelineEvents} showUser showCase={false} emptyText="近 14 天無打卡紀錄" />
+        </>
+      )}
 
       {/* 案件大事記 — 日誌簽核 / 追加合約 / 未簽約項 / 回報 / 匯入 合併時間軸 */}
       <div
@@ -799,6 +840,15 @@ export default async function CaseDetailPage({
           caseId={c.id}
           editable={canEditWorkItems}
         />
+      )}
+
+      {/* 付款給廠商 — 財務系統的廠商請款合計(只有有財務權限的人;元件自己再驗一次) */}
+      {showVendorPay && (
+        <div id="sec-vendor-pay" className="scroll-mt-16">
+          <Suspense fallback={<CaseVendorPaymentsFallback />}>
+            <CaseVendorPayments caseName={c.name} />
+          </Suspense>
+        </div>
       )}
 
       {/* 舊資料相容：來自舊日誌的 jsonb 合約外/未簽約清單，只在還有舊資料時顯示 */}

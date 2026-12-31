@@ -72,7 +72,7 @@ export async function POST(request: Request) {
 }
 
 const GUIDE_TEXT =
-  "請先登入裕民工務系統,到「我的帳號」頁點「產生綁定碼」,再把 6 位數字傳到這裡,之後簽核、請假的通知就會自動傳給你。";
+  "請先登入裕民工務系統，到「我的帳號」頁點「產生綁定碼」，再把 6 位數字傳到這裡，之後簽核、請假的通知就會自動傳給你。";
 
 async function handleEvent(event: LineEvent): Promise<void> {
   const userId = event.source?.userId;
@@ -116,7 +116,7 @@ async function handleEvent(event: LineEvent): Promise<void> {
       await replyLineMessage(replyToken, [
         textMessage(
           rows && rows.length > 0
-            ? "已解除綁定,不會再收到系統通知。想重新綁定,到「我的帳號」再產生一次綁定碼就可以。"
+            ? "已解除綁定，不會再收到系統通知。想重新綁定，到「我的帳號」再產生一次綁定碼就可以。"
             : "這個 LINE 目前沒有綁定任何系統帳號。",
         ),
       ]);
@@ -160,7 +160,7 @@ async function handleEvent(event: LineEvent): Promise<void> {
   // 明確喊「選單」的人給個回饋,其他訊息保持安靜
   if (text === "選單" && replyToken) {
     await replyLineMessage(replyToken, [
-      textMessage("已重新整理你的選單。看不到的話,把聊天室關掉再打開一次。"),
+      textMessage("已重新整理你的選單。看不到的話，把聊天室關掉再打開一次。"),
     ]);
   }
 }
@@ -185,7 +185,7 @@ async function handleBindingCode(
   if (!binding || expired) {
     if (replyToken) {
       await replyLineMessage(replyToken, [
-        textMessage("綁定碼錯誤或已過期,請回系統「我的帳號」重新產生一組再試。"),
+        textMessage("綁定碼錯誤或已過期，請回系統「我的帳號」重新產生一組再試。"),
       ]);
     }
     return;
@@ -202,7 +202,7 @@ async function handleBindingCode(
     if (replyToken) {
       await replyLineMessage(replyToken, [
         textMessage(
-          `這個 LINE 已綁定另一個系統帳號。若要換綁,請先傳「${UNBIND_KEYWORD}」解除,再重新輸入綁定碼。`,
+          `這個 LINE 已綁定另一個系統帳號。若要換綁，請先傳「${UNBIND_KEYWORD}」解除，再重新輸入綁定碼。`,
         ),
       ]);
     }
@@ -223,7 +223,7 @@ async function handleBindingCode(
     console.error("[line-webhook] 綁定寫入失敗:", updErr.message);
     if (replyToken) {
       await replyLineMessage(replyToken, [
-        textMessage("綁定失敗,請稍後再試,或聯絡辦公室協助。"),
+        textMessage("綁定失敗，請稍後再試，或聯絡辦公室協助。"),
       ]);
     }
     return;
@@ -248,7 +248,7 @@ async function handleBindingCode(
   if (replyToken) {
     await replyLineMessage(replyToken, [
       textMessage(
-        `${name ? name + ",": ""}綁定成功!之後簽核、請假、回報的通知都會傳到這裡,下方選單也換成你的常用功能了。\n想暫停通知可以到系統「我的帳號」關閉,或傳「${UNBIND_KEYWORD}」。`,
+        `${name ? name + "，": ""}綁定成功！之後簽核、請假、回報的通知都會傳到這裡，下方選單也換成你的常用功能了。\n想暫停通知可以到系統「我的帳號」關閉，或傳「${UNBIND_KEYWORD}」。`,
       ),
     ]);
   }

@@ -21,6 +21,8 @@ import {
 } from "@/components/work-items-picker";
 import type { CaseFormData } from "@/lib/logs/case-form-data";
 import { loadCaseFormDataAction } from "./case-data-actions";
+import { loadCrewDataAction, type CrewData } from "./crew-actions";
+import { CrewPicker } from "./crew-picker";
 import { ExtraItemsEditor, type ColumnDef } from "@/components/extra-items-editor";
 import {
   AddTempWorkItemDialog,
@@ -67,6 +69,7 @@ import type {
   FieldReportPhoto,
   LogPhoto,
 } from "@/lib/types";
+import { accountDraftKey, readAccountDraft } from "@/lib/form-draft";
 import { links } from "@/lib/links";
 import { BRAND } from "@/lib/brand-colors";
 
@@ -86,6 +89,8 @@ export type CaseOption = {
   expectedEnd: string | null;
   /** 合約內工項數量 — 只給選單顯示「N 個工項可填」,不含工項本體 */
   workItemCount: number;
+  /** 最近 60 天寫過 → 清單上標「最近寫過」 */
+  recent?: boolean;
 };
 
 export type PendingFieldReport = {
@@ -122,6 +127,7 @@ function defaultDestFor(r: PendingFieldReport): MergeDest {
 
 export function NewLogForm({
   cases,
+  accountId,
   presetCaseId,
   currentUserName,
   initial,
@@ -134,6 +140,8 @@ export function NewLogForm({
   proxy,
 }: {
   cases: CaseOption[];
+  /** 登入者 id — 草稿依帳號分開存,共用手機時不會看到別人的 */
+  accountId: string;
   presetCaseId?: string;
   currentUserName: string;
   /**
@@ -172,6 +180,10 @@ export function NewLogForm({
     /** 點工人數(臨時人力,只請款不簽約)*/
     manpowerDayLabor?: number;
     manpowerDayLaborNote?: string;
+    /** 今日上工名單(編輯既有日誌時從 manpower.crew 帶入) */
+    manpowerCrew?: string[];
+    /** 名單裡只上半天的人(manpower.crew_half) */
+    manpowerCrewHalf?: string[];
     subcontractors: DailyLogSubcontractor[];
     machines: DailyLogMachine[];
     workItems: PickerValue[];
@@ -202,12 +214,14 @@ export function NewLogForm({
   //   讓 server 端傳的 initial 完全當主。
   // 代理人的草稿依「哪一張假單」分開存 — 同時有好幾段代理時不會互相蓋掉,
   // 也不會把上一段代理的草稿(日期不在這次請假期間)帶進來。
-  const draftKey =
+  // 最後都再接上帳號(見 lib/form-draft.ts)
+  const draftBaseKey =
     logId || skipDraftRestore
       ? null
       : proxy
         ? `yumin-newlog-draft-v3-proxy-${proxy.leaveId}`
         : "yumin-newlog-draft-v3";
+  const draftKey = draftBaseKey && accountDraftKey(draftBaseKey, accountId);
 
   const [caseId, setCaseId] = useState(initial?.caseId ?? presetCaseId ?? "");
   // logDate 也不能用 new Date() 當初值(server/client 跨午夜 UTC 會不同),
@@ -220,9 +234,29 @@ export function NewLogForm({
   const [noWorkReason, setNoWorkReason] = useState<string>(
     initial?.noWorkReason ?? "",
   );
-  const [todayTotal, setTodayTotal] = useState<string>(
+  const [todayTotalInput, setTodayTotalInput] = useState<string>(
     String(initial?.manpowerTodayTotal ?? "")
   );
+  // 今日上工名單(2026-12)。null = 主任還沒動過 → 用「今天在這個工地打過上班卡的人」;
+  // 動過(或編輯既有日誌、還原草稿)之後就是他勾的那一份。
+  const [crewPicked, setCrewPicked] = useState<string[] | null>(initial?.manpowerCrew ?? null);
+  const [crewDataMap, setCrewDataMap] = useState<Record<string, CrewData>>({});
+  const crewKey = caseId && logDate ? `${caseId}|${logDate}` : "";
+  const crewData = crewKey ? crewDataMap[crewKey] : undefined;
+  const crew = useMemo(
+    () => crewPicked ?? (crewData ? Object.keys(crewData.clocked) : []),
+    [crewPicked, crewData],
+  );
+  // 名單裡只上半天的人(2026-12-22);取消勾選的人自然不算
+  const [crewHalfPicked, setCrewHalfPicked] = useState<string[]>(initial?.manpowerCrewHalf ?? []);
+  const crewHalf = useMemo(() => crewHalfPicked.filter((id) => crew.includes(id)), [crewHalfPicked, crew]);
+  // 出工人數:主任沒自己填過就跟著上工名單的人數走;填過之後以他填的為準(下面會提示差幾人)
+  const [todayTotalAuto, setTodayTotalAuto] = useState<boolean>(!initial?.manpowerTodayTotal);
+  const todayTotal = todayTotalAuto && crew.length > 0 ? String(crew.length) : todayTotalInput;
+  const setTodayTotal = (v: string) => {
+    setTodayTotalAuto(false);
+    setTodayTotalInput(v);
+  };
   // 點工:臨時加的人力,只請款不簽約 → 與出工人數各自獨立(不併入 today_total)
   const [dayLabor, setDayLabor] = useState<string>(
     initial?.manpowerDayLabor ? String(initial.manpowerDayLabor) : ""
@@ -330,7 +364,7 @@ export function NewLogForm({
 
   // mount 後嘗試還原 60min 內的快取簽名(canvas ref 還要等下一個 tick)
   useEffect(() => {
-    const stored = readRememberedSig();
+    const stored = readRememberedSig(accountId);
     if (!stored) return;
     // 等 SignatureCanvas 渲染後再 setData
     const t = setTimeout(() => {
@@ -347,7 +381,7 @@ export function NewLogForm({
 
   // mount 後:還原 localStorage 草稿 + 補 logDate 預設(今天)
   useEffect(() => {
-    const draft = readStoredDraft(draftKey);
+    const draft = readStoredDraft(draftBaseKey, accountId);
     if (draft) {
       if (draft.caseId !== undefined) setCaseId(draft.caseId);
       if (draft.logDate !== undefined) {
@@ -361,7 +395,10 @@ export function NewLogForm({
       if (draft.weather !== undefined) setWeather(draft.weather);
       if (draft.noWork !== undefined) setNoWork(draft.noWork);
       if (draft.noWorkReason !== undefined) setNoWorkReason(draft.noWorkReason);
-      if (draft.todayTotal !== undefined) setTodayTotal(draft.todayTotal);
+      if (draft.todayTotal !== undefined) setTodayTotalInput(draft.todayTotal);
+      if (draft.todayTotalAuto !== undefined) setTodayTotalAuto(draft.todayTotalAuto);
+      if (Array.isArray(draft.crew)) setCrewPicked(draft.crew);
+      if (Array.isArray(draft.crewHalf)) setCrewHalfPicked(draft.crewHalf);
       if (draft.dayLabor !== undefined) setDayLabor(draft.dayLabor);
       if (draft.dayLaborNote !== undefined) setDayLaborNote(draft.dayLaborNote);
       // 草稿裡有點工 → 展開,不然還原後看起來像沒填
@@ -458,7 +495,7 @@ export function NewLogForm({
           draftKey,
           JSON.stringify({
             caseId, logDate, weather, noWork, noWorkReason,
-            todayTotal, dayLabor, dayLaborNote,
+            todayTotal: todayTotalInput, todayTotalAuto, crew: crewPicked, crewHalf: crewHalfPicked, dayLabor, dayLaborNote,
             subcontractors, machines, picked, pickedExtra, pickedUnsigned,
             extras, unsigned,
             photos, vendorNotices, notes,
@@ -474,7 +511,7 @@ export function NewLogForm({
     return () => clearTimeout(t);
   }, [
     draftKey, hydrated, caseId, logDate, weather, noWork, noWorkReason,
-    todayTotal, dayLabor, dayLaborNote,
+    todayTotalInput, todayTotalAuto, crewPicked, crewHalfPicked, dayLabor, dayLaborNote,
     subcontractors, machines, picked, pickedExtra, pickedUnsigned,
     extras, unsigned, photos,
     vendorNotices, notes, mergedReportIds, mergedReportSnapshots,
@@ -509,6 +546,27 @@ export function NewLogForm({
       cancelled = true;
     };
   }, [caseId, caseDataMap, logId]);
+
+  // 今日上工:案件 + 日期換了就補抓人員名單與當天打卡(同一組只抓一次)
+  const crewInFlightRef = useRef<string | null>(null);
+  const [crewFailed, setCrewFailed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!crewKey || crewDataMap[crewKey] || crewInFlightRef.current === crewKey) return;
+    crewInFlightRef.current = crewKey;
+    const [cId, date] = crewKey.split("|");
+    let cancelled = false;
+    (async () => {
+      const res = await loadCrewDataAction(cId, date);
+      if (crewInFlightRef.current === crewKey) crewInFlightRef.current = null;
+      if (cancelled) return;
+      if (res.ok) setCrewDataMap((m) => ({ ...m, [crewKey]: res.data }));
+      else setCrewFailed(crewKey);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [crewKey, crewDataMap]);
+  const crewLoading = !!crewKey && !crewData && crewFailed !== crewKey;
 
   const items = cd?.workItems ?? [];
 
@@ -1121,8 +1179,8 @@ export function NewLogForm({
         return;
       }
       // 記住簽名 60 分鐘:工地主任退回後修還能套用、複核也共用
-      if (rememberSig) writeRememberedSig(dataUrl);
-      else clearRememberedSig();
+      if (rememberSig) writeRememberedSig(accountId, dataUrl);
+      else clearRememberedSig(accountId);
       signaturePromise = (async () => {
         const fd = new FormData();
         fd.set("dataUrl", dataUrl);
@@ -1195,6 +1253,8 @@ export function NewLogForm({
               day_labor: dayLabor ? Number(dayLabor) : undefined,
               day_labor_accumulated: dayLabor ? accumulatedDayLaborNum : undefined,
               day_labor_note: dayLaborNote.trim() || undefined,
+              crew: crew.length > 0 ? crew : undefined,
+              crew_half: crewHalf.length > 0 ? crewHalf : undefined,
               subcontractors: subcontractorsToSave,
               machines: machinesToSave,
             },
@@ -1243,7 +1303,8 @@ export function NewLogForm({
     <form
       noValidate
       onSubmit={(e) => e.preventDefault()}
-      className="space-y-4 md:space-y-6"
+      // 電腦:兩欄。預設每一塊都跨滿,標 half 的小區塊(案件／日期天氣、外包／廠商、重要事項／簽名)左右並排
+      className="space-y-4 md:space-y-6 lg:grid lg:grid-flow-row-dense lg:grid-cols-2 lg:gap-6 lg:space-y-0 lg:[&>*]:col-span-2"
     >
       {/* 表頭 — 手機：壓成一張小卡；桌機：完整 grid */}
       <div className="rounded-md border border-border bg-card px-4 py-3 md:hidden">
@@ -1292,7 +1353,7 @@ export function NewLogForm({
       </div>
 
       {/* 案件選擇 */}
-      <Section title="案件選擇" done={!!caseId}>
+      <Section half title="案件選擇" done={!!caseId}>
         {cases.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             目前沒有可用案件。請辦公室助理先開案。
@@ -1334,7 +1395,7 @@ export function NewLogForm({
             </span>
           </summary>
           <p className="mt-1 mb-4 text-sm text-muted-foreground">
-            勾選後選文字要併到哪一節，再按「合併到此日誌」。照片帶 caption 一起進照片區，被合併的回報會標為「已併入」不再出現在這。標了日期的是別天的回報，補登時再勾，別併進今天的日誌。
+            勾選後選文字要併到哪一節，再按「合併到此日誌」。照片和說明會一起進照片區，被合併的回報會標為「已併入」不再出現在這。標了日期的是別天的回報，補登時再勾，別併進今天的日誌。
           </p>
           <ul className="space-y-2">
             {availableReports.map((r) => {
@@ -1473,7 +1534,7 @@ export function NewLogForm({
       )}
 
       {/* 基本 */}
-      <Section title="日期 / 天氣" done={!!logDate && (!!weather.am || !!weather.pm)}>
+      <Section half title="日期 / 天氣" done={!!logDate && (!!weather.am || !!weather.pm)}>
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="log_date">日期</Label>
@@ -1588,7 +1649,19 @@ export function NewLogForm({
       {!noWork && (
       <>
       <Section title="出工人數" done={todayTotalNum > 0 || dayLaborNum > 0}>
-        <div className="space-y-5">
+        <div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-5 lg:space-y-0">
+          <div className="space-y-2">
+            <Label>今日上工</Label>
+            <CrewPicker
+              data={crewData}
+              loading={crewLoading}
+              value={crew}
+              onChange={(next) => setCrewPicked(next)}
+              half={crewHalf}
+              onHalfChange={setCrewHalfPicked}
+            />
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="today_total">本日出工人數</Label>
             <Input
@@ -1600,6 +1673,18 @@ export function NewLogForm({
               onChange={(e) => setTodayTotal(e.target.value)}
               placeholder="0"
             />
+            {!todayTotalAuto && crew.length > 0 && todayTotalNum !== crew.length && (
+              <p className="text-xs text-warning-strong">
+                上工名單勾了 {crew.length} 人（不含點工）。
+                <button
+                  type="button"
+                  onClick={() => setTodayTotal(String(crew.length))}
+                  className="ml-1 min-h-8 underline underline-offset-4 hover:text-accent"
+                >
+                  改成 {crew.length}
+                </button>
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               累計出工人次：
               <span className="ml-1 font-medium text-primary">{accumulatedTotalNum}</span>
@@ -1615,7 +1700,7 @@ export function NewLogForm({
           <details
             open={dayLaborOpen}
             onToggle={(e) => setDayLaborOpen(e.currentTarget.open)}
-            className="rounded-md border border-border bg-surface"
+            className="rounded-md border border-border bg-surface lg:col-span-2"
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
               <span className="text-sm font-medium text-primary">
@@ -1692,8 +1777,9 @@ export function NewLogForm({
       </Section>
 
       <Section
+        half
         title="二、外包人員及機具管理"
-        hint="對齊現有 Excel 的第二區塊，分開記錄工別與機具"
+        hint="工別和機具分開記"
         count={
           subcontractors.filter((s) => s.trade?.trim()).length +
           machines.filter((m) => m.name?.trim()).length
@@ -1719,7 +1805,7 @@ export function NewLogForm({
         </div>
       </Section>
 
-      <Section title="三、通知協力廠商辦理事項" done={vendorNotices.trim().length > 0}>
+      <Section half title="三、通知協力廠商辦理事項" done={vendorNotices.trim().length > 0}>
         <Textarea
           rows={3}
           value={vendorNotices}
@@ -1793,8 +1879,8 @@ export function NewLogForm({
       {/* 舊資料相容：legacy jsonb editor — 只在編輯既有日誌且帶有舊資料時才顯示 */}
       {(extras.length > 0 || unsigned.length > 0) && (
         <Section
-          title="（舊資料）合約外 / 未簽約 — 來自升等前的日誌格式"
-          hint="這些是日誌升級前用 free-form 表填的內容，僅作 read-only 保留，新項目請改用上方 picker 填寫。"
+          title="合約外／未簽約（舊格式）"
+          hint="以前填的內容，留著給你對照。新的項目請填在「未簽約施工內容」。"
         >
           {extras.length > 0 && (
             <div className="mb-4">
@@ -1905,7 +1991,7 @@ export function NewLogForm({
         )}
 
         {photos.length > 0 && (
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-4">
             {photos.map((p) => (
               <div
                 key={p.path}
@@ -2001,7 +2087,7 @@ export function NewLogForm({
         )}
       </Section>
 
-      <Section title="六、重要事項紀錄" done={notes.trim().length > 0}>
+      <Section half={editMode === "classic"} title="五、重要事項紀錄" done={notes.trim().length > 0}>
         <Textarea
           rows={3}
           value={notes}
@@ -2012,6 +2098,7 @@ export function NewLogForm({
 
       {editMode === "classic" && (
         <Section
+          half
           title="填表人簽名"
           hint={`填表人：${currentUserName}。送出核定前請在下方手寫簽名；只儲存草稿可不簽。`}
           done={sigDrawn || hasStoredSig}
@@ -2079,7 +2166,7 @@ export function NewLogForm({
             : "這份日誌已送出。這次的編輯會記錄一筆軌跡（誰、何時、改了哪些欄位）。若內容有變，流程會自動退回到辦公室助理階段重新審核，不需要重新簽名。"
           : isRejected
             ? "改完請按「送出核定」重新送審，記得在上面重新簽名。「暫存修改」只是先存起來，狀態還是「已退回」，沒有人會收到。"
-            : "「儲存草稿」可以晚點再回來填，只有您看得到。「送出核定」會通知老闆，送出後若要改要等被退回或請主管退回。"}
+            : "「儲存草稿」可以晚點再回來填，只有你看得到。「送出核定」會送去簽核，送出後若要改要等被退回或請主管退回。"}
       </NextStepHint>
 
       {/* 動作 — 手機 sticky 緊貼底部 tab bar 上緣；桌機自然落地 */}
@@ -2183,7 +2270,7 @@ export function NewLogForm({
             <div className="px-5 py-4 text-sm leading-relaxed text-foreground">
               {isRejected
                 ? "這份日誌之前被退回。存檔後會直接送回辦公室助理重新審核，通過後再交給核定人。是否送出？"
-                : "日誌已在簽核流程中。儲存後若內容有變，流程會自動退回到辦公室助理階段，由助理重新審核再交給老闆。是否仍要儲存？"}
+                : "日誌已在簽核流程中。儲存後若內容有變，流程會自動退回到辦公室助理階段，由助理重新審核再交給核定人。是否仍要儲存？"}
             </div>
             <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
               <Button
@@ -2289,7 +2376,7 @@ function CasePicker({
               className="h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
             />
           )}
-          <div className="max-h-[60vh] divide-y divide-divider overflow-y-auto rounded-md border border-border bg-white">
+          <div className="max-h-[60vh] divide-y lg:max-h-80 divide-divider overflow-y-auto rounded-md border border-border bg-white">
             {filtered.length === 0 ? (
               <p className="px-3 py-4 text-center text-sm text-muted-foreground">
                 找不到符合「{query}」的案件
@@ -2326,6 +2413,7 @@ function CasePicker({
                       </span>
                     </div>
                     <div className="text-[11px] text-muted-foreground">
+                      {c.recent && <span className="text-accent">最近寫過・</span>}
                       {c.workItemCount} 個工項可填
                     </div>
                   </div>
@@ -2344,10 +2432,13 @@ function Section({
   hint,
   done,
   count,
+  half = false,
   children,
 }: {
   title: string;
   hint?: string;
+  /** 電腦版只佔半欄(跟旁邊那塊並排);手機一律整欄 */
+  half?: boolean;
   /** 完成度指示:count > 0 顯示數量 chip;否則 done=true 顯示綠勾、
    *  done=false 顯示灰字「未填」;兩者皆未傳(undefined)則不顯示 */
   done?: boolean;
@@ -2358,7 +2449,9 @@ function Section({
   const filled = done === true || (count !== undefined && count > 0);
   const showEmpty = !filled && (done !== undefined || count !== undefined);
   return (
-    <section className="rounded-lg border border-border bg-card p-4 md:p-6">
+    <section
+      className={`min-w-0 rounded-lg border border-border bg-card p-4 md:p-6 ${half ? "lg:col-span-1!" : ""}`}
+    >
       <div className="mb-1 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-primary md:text-lg">{title}</h2>
         <span className="flex shrink-0 items-center gap-1.5">
@@ -2424,6 +2517,9 @@ type StoredDraft = {
   noWork?: boolean;
   noWorkReason?: string;
   todayTotal?: string;
+  todayTotalAuto?: boolean;
+  crew?: string[] | null;
+  crewHalf?: string[];
   dayLabor?: string;
   dayLaborNote?: string;
   subcontractors?: DailyLogSubcontractor[];
@@ -2441,10 +2537,13 @@ type StoredDraft = {
   savedAt?: number;
 };
 
-function readStoredDraft(draftKey: string | null): StoredDraft | null {
-  if (!draftKey || typeof window === "undefined") return null;
+function readStoredDraft(
+  baseKey: string | null,
+  accountId: string,
+): StoredDraft | null {
+  if (!baseKey || typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(draftKey);
+    const raw = readAccountDraft(window.localStorage, baseKey, accountId);
     if (!raw) return null;
     return JSON.parse(raw) as StoredDraft;
   } catch {

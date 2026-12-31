@@ -18,6 +18,7 @@ import { formatProxyFiller, type ProxyDelegation } from "@/lib/leave-proxy";
 import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
 import { isMeaningfulReason } from "@/lib/logs/rejected";
 import { links } from "@/lib/links";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 
 export default async function EditLogPage({
   params,
@@ -198,7 +199,7 @@ export default async function EditLogPage({
     actor.fullName ?? emailToUsername(actor.email ?? undefined) ?? "未命名使用者";
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/logs" className="hover:text-accent">
           日誌
@@ -236,6 +237,7 @@ export default async function EditLogPage({
         editMode={editMode}
         logStatus={l.status as "draft" | "rejected" | "submitted"}
         cases={caseOptions}
+        accountId={actor.id}
         currentUserName={
           proxy
             ? formatProxyFiller(myName, proxy.supervisorName)
@@ -263,6 +265,10 @@ export default async function EditLogPage({
           noWorkReason: l.manpower?.no_work_reason ?? "",
           manpowerDayLabor: l.manpower?.day_labor ?? 0,
           manpowerDayLaborNote: l.manpower?.day_labor_note ?? "",
+          // 草稿還沒勾過人 → 交給表單照當天打卡自動勾;送出過的日誌照存的名單(空的就是空的)
+          manpowerCrew:
+            l.status === "draft" && crewOf(l.manpower).length === 0 ? undefined : crewOf(l.manpower),
+          manpowerCrewHalf: crewHalfOf(l.manpower),
           subcontractors: l.manpower?.subcontractors ?? [],
           machines: l.manpower?.machines ?? [],
           workItems: initialContract,

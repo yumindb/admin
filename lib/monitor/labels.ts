@@ -8,8 +8,10 @@
 
 export const ROUTE_LABELS: Record<string, string> = {
   "/": "首頁（自動導向）",
-  "/home": "全部功能",
+  "/home": "首頁／全部功能",
+  "/me": "我的資料",
   "/dashboard": "儀表板",
+  "/dashboard/reminders": "提醒天數設定",
   "/cases": "案件總覽",
   "/cases/new": "新增案件",
   "/cases/[id]": "案件詳情",
@@ -33,16 +35,24 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/my-cases": "我的案場",
   "/account": "我的帳號",
   "/staff": "人員管理",
+  "/staff/places": "打卡地點",
   "/reports": "報表首頁",
   "/reports/attendance": "出勤明細報表",
   "/reports/today-attendance": "今日打卡儀表板",
   "/reports/cases-overview": "案件進度總覽",
   "/reports/work-items": "工項累計報表",
-  "/reports/unsigned": "超工／未簽約報表",
+  "/reports/unsigned": "合約外／未簽約報表",
   "/reports/sign-delays": "簽核延遲分析",
   "/reports/logins": "登入紀錄",
   "/reports/audit": "操作紀錄（資料異動）",
   "/reports/regen-pdfs": "PDF 批次重產",
+  "/accounts": "帳號管理",
+  "/accounts/bulk": "一次建多人",
+  "/accounts/[id]": "某個人的權限",
+  "/admin/roles": "角色權限",
+  "/admin/activity": "網站動態",
+  "/admin/settings": "後台設定",
+  "/admin/records": "後台紀錄",
   "/system": "系統監控",
   "/system/usage": "常用操作",
   "/system/slow": "慢請求",
@@ -56,10 +66,21 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/attendance": "出勤登記",
   "/payroll/items": "加減項與勞健保",
   "/payroll/close": "月結",
+  "/payroll/slips": "薪資單",
+  "/finance": "財務系統",
+  "/bid": "投標估價",
+  "/payslip": "我的薪資單",
   "/roadmap": "預計時程",
+  "/ask": "AI 問答",
   "/schedule": "排班表",
   "/schedule/templates": "班別範本",
   "/reports/work-hours": "工時對帳",
+};
+
+/** 已經搬走的網址(next.config.ts 有轉址):舊紀錄還會出現,名稱留著 */
+const MOVED_ROUTE_LABELS: Record<string, string> = {
+  "/admin": "管理員後台",
+  "/admin/people/[id]": "某個人的權限",
 };
 
 /** server action export 名稱 → 中文。名稱來自 Next 的 server-reference manifest(exportedName)。 */
@@ -71,10 +92,13 @@ export const ACTION_LABELS: Record<string, string> = {
   generateLineBindingCodeAction: "產生 LINE 綁定碼",
   setLineNotificationsAction: "設定自己的 LINE 通知",
   unbindLineAction: "解除 LINE 綁定",
+  // AI 問答
+  setAskFeedbackAction: "AI 問答 👍👎",
   // 施工日誌
   saveLogAction: "儲存／送出施工日誌",
   deleteLogAction: "刪除日誌",
   loadCaseFormDataAction: "日誌表單切換案場",
+  loadCrewDataAction: "日誌表單載入上工名單",
   uploadPhotoAction: "上傳照片",
   deletePhotoAction: "刪除照片",
   refreshPhotoUrlsAction: "更新照片連結",
@@ -111,6 +135,7 @@ export const ACTION_LABELS: Record<string, string> = {
   // 案件 / 工項 / 合約
   createCaseAction: "新增案件",
   updateCaseAction: "修改案件資料",
+  patchCaseAction: "修改案件資料（AI 確認卡）",
   deleteCaseAction: "刪除案件",
   setCaseStatusAction: "變更案件狀態",
   getCloseChecklistAction: "結案前檢查",
@@ -130,15 +155,22 @@ export const ACTION_LABELS: Record<string, string> = {
   getCrossCaseSummaryXlsxAction: "下載跨案彙總 Excel",
   // 儀表板 / 消息
   dismissDashboardAlertAction: "儀表板警示「先不理」",
+  saveAlertThresholdsAction: "儲存提醒天數",
   restoreDashboardAlertsAction: "恢復儀表板警示",
   markMessageReadAction: "消息標為已讀",
   markAllMessagesReadAction: "消息全部標為已讀",
   // 人員 / 維運
-  createStaffAction: "新增人員帳號",
-  updateStaffAction: "修改人員資料",
-  resetPasswordAction: "重設人員密碼",
+  createStaffAction: "新增帳號",
+  createAccountsAction: "一次建多人的帳號",
+  updateStaffAction: "修改帳號資料",
+  resetPasswordAction: "重設密碼",
   toggleActiveAction: "停用／啟用帳號",
-  setNotificationPrefsAction: "設定人員通知",
+  setNotificationPrefsAction: "設定帳號的通知",
+  createEmployeeAction: "新增員工",
+  updateEmployeeAction: "修改員工資料",
+  setEmployeeActiveAction: "標成離職／復職",
+  linkEmployeeAction: "員工連結帳號",
+  deleteEmployeeAction: "刪除員工資料",
   listRegenTargetsAction: "列出待重產的 PDF",
   regenerateOnePdfAction: "重產單份 PDF",
   // 人事 / 薪資(Phase A)
@@ -151,7 +183,7 @@ export const ACTION_LABELS: Record<string, string> = {
   saveShiftTemplateAction: "新增／修改班別",
   setShiftTemplateActiveAction: "停用／啟用班別",
   setDayScheduleAction: "排某人某天的班",
-  fillWeekScheduleAction: "快速排班(整週)",
+  fillWeekScheduleAction: "快速排班（整週）",
   copyWeekScheduleAction: "複製上週班表",
   toggleDayOffAction: "標／取消排休",
   exportWorkHoursXlsxAction: "下載工時對帳 Excel",
@@ -164,8 +196,15 @@ export const ACTION_LABELS: Record<string, string> = {
   saveRoadmapRankingAction: "儲存功能排序",
   reopenPayMonthAction: "重新開啟月結",
   exportPayMonthXlsxAction: "下載薪資 Excel",
+  // 管理員後台
+  setPersonPermAction: "調整個人權限",
+  savePunchPlaceAction: "儲存打卡地點",
+  setPunchPlaceActiveAction: "停用／啟用打卡地點",
+  setPunchEnabledAction: "開關打卡功能",
+  exportActivityXlsxAction: "下載網站動態 Excel",
   // 測試站回報 / 系統監控
   submitFeedbackAction: "送出問題回報",
+  loadChangelogAction: "看版次紀錄",
   setFeedbackStatusAction: "問題回報改狀態",
 };
 
@@ -178,13 +217,14 @@ export const BACKGROUND_ACTIONS = new Set<string>([
   "getPendingCount",
   "nextPendingRedirect",
   "loadCaseFormDataAction",
+  "loadCrewDataAction",
   "listRegenTargetsAction",
   "redirectAfterImport",
 ]);
 
 export function routeLabel(route: string | null | undefined): string {
   if (!route) return "（未知頁面）";
-  return ROUTE_LABELS[route] ?? route;
+  return ROUTE_LABELS[route] ?? MOVED_ROUTE_LABELS[route] ?? route;
 }
 
 export function actionLabel(name: string | null | undefined): string {

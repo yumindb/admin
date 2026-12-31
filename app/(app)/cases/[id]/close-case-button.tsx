@@ -48,7 +48,7 @@ export function CloseCaseButton({
         <ConfirmDialog
           open={confirmingReopen}
           title={`重新開啟「${caseName}」？`}
-          description="案件會回到「進行中」，主任可以繼續填日誌、打卡。"
+          description="案件會回到「進行中」，主任可以繼續填日誌。"
           confirmText="重新開啟"
           pending={isPending}
           onCancel={() => setConfirmingReopen(false)}
@@ -108,7 +108,7 @@ export function CloseCaseButton({
         }。\n結案後案件會從進行中清單消失，這些項目很容易被忘掉 — 建議先報價、簽約或轉入追加合約再結案。`
       : checklist.pendingLogCount > 0
         ? "還有日誌在簽核流程中。結案不會中斷簽核，但建議先簽完再結案，帳比較乾淨。"
-        : "未簽約項目與簽核都已處理完畢，可以放心結案。結案後主任就不能再對此案填日誌或打卡。"
+        : "未簽約項目與簽核都已處理完畢，可以放心結案。結案後主任就不能再對此案填日誌。"
     : "";
 
   return (

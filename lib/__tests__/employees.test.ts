@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { ALL_ROLES } from "../modules";
+import { JOB_LABEL, JOB_ROLES, isJobRole, joinsEmployeesByDefault, linkBlock } from "../staff/employees";
+
+describe("員工名冊的規則(lib/staff/employees.ts)", () => {
+  it("每個角色都有職務名稱;新選的只有三種", () => {
+    for (const role of ALL_ROLES) expect(JOB_LABEL[role], role).toBeTruthy();
+    expect([...JOB_ROLES]).toEqual(["field_assistant", "site_supervisor", "office_staff"]);
+    expect(isJobRole("owner")).toBe(false);
+    expect(isJobRole(null)).toBe(false);
+  });
+
+  it("開帳號預設一起加進員工名冊:現場、主任、助理;核定人與審閱人不加", () => {
+    expect(ALL_ROLES.filter(joinsEmployeesByDefault).sort()).toEqual([...JOB_ROLES].sort());
+  });
+
+  it("名下有薪資資料的員工,只有看得到薪資的人可以連到帳號(連了對方就看得到薪資單)", () => {
+    expect(linkBlock({ hasPayData: true, managerHasPayroll: false })).toBe("no-payroll");
+    expect(linkBlock({ hasPayData: true, managerHasPayroll: true })).toBeNull();
+    expect(linkBlock({ hasPayData: false, managerHasPayroll: false })).toBeNull();
+  });
+});

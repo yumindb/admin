@@ -52,7 +52,7 @@ export default async function MessagesPage() {
   const pendingCount = pending.logs.length + pending.leaves.length;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">消息</h1>
         <p className="mt-1.5 text-base text-muted-foreground">
@@ -60,6 +60,7 @@ export default async function MessagesPage() {
         </p>
       </div>
 
+      <div className={pendingCount > 0 ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-10" : ""}>
       {pendingCount > 0 && <PendingSection pending={pending} />}
 
       {messages.length === 0 ? (
@@ -89,8 +90,9 @@ export default async function MessagesPage() {
           </div>
         )
       ) : (
-        <MessageList messages={messages} />
+        <MessageList messages={messages} twoColumns={pendingCount === 0} />
       )}
+      </div>
     </div>
   );
 }

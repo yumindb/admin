@@ -36,6 +36,7 @@ import { RevisionDiffRows } from "@/components/revision-diff";
 import { RevokeApprovalButton } from "./revoke-approval-button";
 import { formatProxyFiller } from "@/lib/leave-proxy";
 import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
+import { crewHalfOf, crewOf } from "@/lib/logs/crew";
 import {
   fetchWorkItemAncestry,
   groupWorkItemsByAncestor,
@@ -56,7 +57,7 @@ const STAGE_LABEL: Record<string, string> = {
   fill: "填表（工地主任）",
   review: "審閱（審閱人）",
   audit: "審核（辦公室助理）",
-  approve: "核定（老闆）",
+  approve: "核定",
 };
 
 // 簡短版 — 接在 status badge 後綴用,如「簽核中:審核」
@@ -70,7 +71,7 @@ const STAGE_LABEL_SHORT: Record<string, string> = {
 const ROLE_LABEL: Record<string, string> = {
   site_supervisor: "工地主任",
   office_staff: "辦公室助理",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -109,8 +110,8 @@ export default async function LogDetailPage({
   const { id } = await params;
 
   // 角色守則:field_assistant 只能看自己代理寫的 log(主任請假時的代理人,migration-2.43);
-  //   site_supervisor 只能看自己 supervisor_id 的 log,或別人替他代理寫的;
-  //   office_staff / owner 都能看。
+  //   其他角色都能看。工地主任也看得到別人的(唯讀):主任跨案件是裕民 2026-05 定的,
+  //   清單本來就列出別人的日誌,點進來不該被彈回去。能不能改看下面的 canEdit。
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
 
@@ -134,13 +135,6 @@ export default async function LogDetailPage({
   };
 
   if (actor.role === "field_assistant" && l.supervisor_id !== actor.id) {
-    redirect("/");
-  }
-  if (
-    actor.role === "site_supervisor" &&
-    l.supervisor_id !== actor.id &&
-    l.proxy_for !== actor.id
-  ) {
     redirect("/");
   }
 
@@ -244,10 +238,18 @@ export default async function LogDetailPage({
     fetchWorkItemAncestry(supabase, workItemIds),
     // 編輯軌跡的編輯人:主任 / 代理人讀不到別人的 profile(RLS),embed 在他們那邊是空的
     // → 以前助理改過的地方,主任看到的編輯人是「已離職 / 未命名」
-    loadProfileNames(
-      ((revisionRows ?? []) as { editor_id: string | null }[]).map((r) => r.editor_id),
-    ),
+    loadProfileNames([
+      ...((revisionRows ?? []) as { editor_id: string | null }[]).map((r) => r.editor_id),
+      // 今日上工名單的姓名(同一個原因:主任讀不到別人的 profile)
+      ...crewOf(l.manpower),
+    ]),
   ]);
+  const crewHalf = crewHalfOf(l.manpower);
+  const crewNames = crewOf(l.manpower).map((uid) => editorNames.get(uid) ?? "已刪除的員工");
+  const crewHalfNames = crewHalf.map((uid) => editorNames.get(uid) ?? "已刪除的員工");
+  const crewFullNames = crewOf(l.manpower)
+    .filter((uid) => !crewHalf.includes(uid))
+    .map((uid) => editorNames.get(uid) ?? "已刪除的員工");
   const wiMap = new Map<string, WorkItemRow>();
   for (const [id, n] of ancestry) {
     wiMap.set(id, { id, name: n.name, unit: n.unit, tender_code: n.tender_code });
@@ -366,7 +368,7 @@ export default async function LogDetailPage({
   }));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/logs" className="hover:text-accent">
           日誌
@@ -386,7 +388,7 @@ export default async function LogDetailPage({
             >
               {s.label}
               {l.status === "submitted" && l.current_stage
-                ? `:${STAGE_LABEL_SHORT[l.current_stage] ?? l.current_stage}`
+                ? `：${STAGE_LABEL_SHORT[l.current_stage] ?? l.current_stage}`
                 : ""}
             </span>
             {isBackfilledLog(l) && (
@@ -552,7 +554,7 @@ export default async function LogDetailPage({
               ))}
             </div>
             <p className="mt-2 text-xs opacity-80">
-              完整簽核紀錄在下方
+              完整紀錄見
               <a href="#approval-trail" className="underline underline-offset-2">
                 「簽核歷程」
               </a>
@@ -574,7 +576,7 @@ export default async function LogDetailPage({
       {l.status === "draft" && isOwnerOfLog && canEdit && (
         <div className="mb-6">
           <NextStepHint tone="warning" title="尚未送出">
-            這份還是草稿，老闆不會收到。確認內容後請按右上「編輯」→ 表單底「送出核定」。
+            這份還是草稿，核定人不會收到。確認內容後請按右上「編輯」→ 表單底「送出核定」。
           </NextStepHint>
         </div>
       )}
@@ -587,7 +589,7 @@ export default async function LogDetailPage({
         if (isMyTurn) {
           return (
             <div className="mb-6">
-              <NextStepHint tone="info" title={`待您${short}`}>
+              <NextStepHint tone="info" title={`待你${short}`}>
                 這份等你處理，點右上「前往{short}」進入。
               </NextStepHint>
             </div>
@@ -626,21 +628,24 @@ export default async function LogDetailPage({
         <div className="mb-6">
           <NextStepHint tone="warning" title="已被退回">
             {isOwnerOfLog
-              ? "請查看下方「簽核歷程」的退回原因，點右上「編輯」修正後，在表單底按「送出核定」重新送審。"
-              : "請查看下方「簽核歷程」的退回原因，點右上「編輯」修正後按「存檔並重新送出」，日誌會回到你這關重新審核。"}
+              ? "請看「簽核歷程」的退回原因，點右上「編輯」修正後，在表單底按「送出核定」重新送審。"
+              : "請看「簽核歷程」的退回原因，點右上「編輯」修正後按「存檔並重新送出」，日誌會回到你這關重新審核。"}
           </NextStepHint>
         </div>
       )}
       {l.status === "approved" && (
         <div className="mb-6">
           <NextStepHint tone="success" title="已核定">
-            這份已完成核定，簽名與時間記錄在下方「簽核歷程」。對應工項的「累計完成」也已更新。
+            這份已完成核定，簽名與時間記錄在「簽核歷程」。對應工項的「累計完成」也已更新。
           </NextStepHint>
         </div>
       )}
 
+      {/* 電腦:左邊是日誌內容,右邊是案件資料與簽核歷程;手機維持一路往下 */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="lg:col-start-2 lg:row-start-1">
       <Section title="表頭摘要">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1">
           <InfoCard label="工程名稱" value={l.cases?.name ?? "—"} />
           <InfoCard label="承攬廠商名稱" value={l.cases?.company ?? "—"} />
           <InfoCard label="預定完工日期" value={l.cases?.expected_end ?? "—"} />
@@ -650,7 +655,9 @@ export default async function LogDetailPage({
           />
         </div>
       </Section>
+      </div>
 
+      <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
       <Section title={`一、依施工計畫書執行按圖施工概況 (${contractWorkItems.length})`}>
         {!contractWorkItems.length ? (
           <p className="text-sm text-muted-foreground">
@@ -663,16 +670,16 @@ export default async function LogDetailPage({
             <table className="min-w-full text-base">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     項次
                   </th>
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     工項
                   </th>
-                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     當日完成
                   </th>
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     備註
                   </th>
                 </tr>
@@ -694,6 +701,33 @@ export default async function LogDetailPage({
 
       <Section title="二、外包人員及機具管理">
         <div className="space-y-5">
+          {/* 今日上工名單(2026-12):打卡自動勾 + 主任補,出勤登記頁拿來當線索 */}
+          {crewNames.length > 0 && (
+            <div className="rounded-md border border-border bg-surface px-4 py-3">
+              <p className="text-sm font-medium text-primary">
+                今日上工 {crewNames.length} 人
+                {crewHalfNames.length > 0 && (
+                  <span className="font-normal text-muted-foreground">（{crewHalfNames.length} 人半天）</span>
+                )}
+              </p>
+              {crewHalfNames.length > 0 ? (
+                <dl className="mt-1.5 space-y-1 text-sm">
+                  {crewFullNames.length > 0 && (
+                    <div className="flex gap-2">
+                      <dt className="shrink-0 text-primary">全天</dt>
+                      <dd className="text-muted-foreground">{crewFullNames.join("、")}</dd>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <dt className="shrink-0 text-accent">半天</dt>
+                    <dd className="text-muted-foreground">{crewHalfNames.join("、")}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-1.5 text-sm text-muted-foreground">{crewNames.join("、")}</p>
+              )}
+            </div>
+          )}
           {/* 點工:臨時人力,只請款不簽約 → 與出工人數分開列 */}
           {(!!l.manpower?.day_labor || !!l.manpower?.day_labor_note) && (
             <div className="rounded-md border border-border bg-surface px-4 py-3">
@@ -737,17 +771,8 @@ export default async function LogDetailPage({
         </Section>
       )}
 
-      {extraWorkItems.length > 0 && (
-        <Section title={`四、合約外項目 (${extraWorkItems.length})`}>
-          <NewExtraUnsignedTable
-            rows={extraWorkItems}
-            wiMap={wiMap}
-          />
-        </Section>
-      )}
-
       {unsignedWorkItems.length > 0 && (
-        <Section title={`五、未簽約施工內容 (${unsignedWorkItems.length})`}>
+        <Section title={`四、未簽約施工內容（${unsignedWorkItems.length}）`}>
           <NewExtraUnsignedTable
             rows={unsignedWorkItems}
             wiMap={wiMap}
@@ -755,9 +780,18 @@ export default async function LogDetailPage({
         </Section>
       )}
 
+      {extraWorkItems.length > 0 && (
+        <Section title={`合約外項目（${extraWorkItems.length}）`}>
+          <NewExtraUnsignedTable
+            rows={extraWorkItems}
+            wiMap={wiMap}
+          />
+        </Section>
+      )}
+
       {/* 舊資料相容：升等前 jsonb 內的 free-form 合約外/未簽約 */}
       {l.extra_items?.length > 0 && (
-        <Section title={`（舊）合約外（free-form） (${l.extra_items.length})`}>
+        <Section title={`合約外（舊格式）（${l.extra_items.length}）`}>
           <ExtraItemsTable
             rows={l.extra_items}
             cols={[
@@ -774,7 +808,7 @@ export default async function LogDetailPage({
       )}
 
       {l.unsigned_items?.length > 0 && (
-        <Section title={`（舊）未簽約（free-form） (${l.unsigned_items.length})`}>
+        <Section title={`未簽約（舊格式）（${l.unsigned_items.length}）`}>
           <ExtraItemsTable
             rows={l.unsigned_items}
             cols={[
@@ -801,7 +835,7 @@ export default async function LogDetailPage({
 
       {/* 備註 */}
       {l.notes && (
-        <Section title="六、重要事項紀錄">
+        <Section title="五、重要事項紀錄">
           <p className="whitespace-pre-line text-sm">{l.notes}</p>
         </Section>
       )}
@@ -858,7 +892,7 @@ export default async function LogDetailPage({
                     )}
                     {r.reason && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        備註:{r.reason}
+                        備註：{r.reason}
                       </p>
                     )}
                   </li>
@@ -869,8 +903,10 @@ export default async function LogDetailPage({
         </div>
       )}
 
+      </div>
+
       {/* 簽核歷程 — id 給站內消息 / 上方 banner 深連過來(scroll-mt 避開固定 header) */}
-      <div id="approval-trail" className="scroll-mt-20">
+      <div id="approval-trail" className="scroll-mt-20 lg:col-start-2 lg:row-start-2">
       <Section title="簽核歷程">
         {!apList.length ? (
           <p className="text-sm text-muted-foreground">尚未送出</p>
@@ -909,7 +945,11 @@ export default async function LogDetailPage({
                     </p>
                   </div>
                 )}
-                {a.signature_url && (
+                {a.signature_url && !/^https?:|^data:/.test(a.signature_url) && (
+                  // 簽名檔只有本人與辦公室讀得到(migration-2.18),主任看別人的日誌時只寫有簽
+                  <span className="text-xs text-muted-foreground">已簽名</span>
+                )}
+                {a.signature_url && /^https?:|^data:/.test(a.signature_url) && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={a.signature_url}
@@ -922,6 +962,7 @@ export default async function LogDetailPage({
           </ul>
         )}
       </Section>
+      </div>
       </div>
     </div>
   );
@@ -1024,10 +1065,10 @@ function NewExtraUnsignedTable({
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">工項</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">單位</th>
-            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">當日完成</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">備註</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">工項</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">單位</th>
+            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">當日完成</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">備註</th>
           </tr>
         </thead>
         <tbody>

@@ -46,7 +46,7 @@ export async function toggleDayOffAction(input: {
       .delete()
       .eq("user_id", actorId)
       .eq("off_date", date);
-    if (error) return { ok: false, error: "取消失敗:" + error.message };
+    if (error) return { ok: false, error: "取消失敗：" + error.message };
     revalidatePath("/attendance");
     revalidatePath("/schedule");
     return { ok: true };
@@ -76,11 +76,11 @@ export async function toggleDayOffAction(input: {
           .lte("off_date", `${date.slice(0, 7)}-31`)
       : Promise.resolve({ count: 0, error: null }),
   ]);
-  if (schedErr) return { ok: false, error: "讀取班表失敗:" + schedErr.message };
+  if (schedErr) return { ok: false, error: "讀取班表失敗：" + schedErr.message };
   if ((scheduled ?? []).length > 0) {
-    return { ok: false, error: "這天已經排班了,要休的話請走請假" };
+    return { ok: false, error: "這天已經排班了，要休的話請走請假" };
   }
-  if (countErr) return { ok: false, error: "讀取排休失敗:" + countErr.message };
+  if (countErr) return { ok: false, error: "讀取排休失敗：" + countErr.message };
   if (rules.monthly_cap > 0 && (count ?? 0) >= rules.monthly_cap) {
     return { ok: false, error: `這個月最多只能標 ${rules.monthly_cap} 天排休` };
   }
@@ -91,9 +91,9 @@ export async function toggleDayOffAction(input: {
   );
   if (error) {
     if (error.code === "42P01" || error.code === "PGRST205") {
-      return { ok: false, error: "排休功能還沒建好(migration-2.42 尚未執行)" };
+      return { ok: false, error: "排休功能還沒建好" };
     }
-    return { ok: false, error: "儲存失敗:" + error.message };
+    return { ok: false, error: "儲存失敗：" + error.message };
   }
   revalidatePath("/attendance");
   revalidatePath("/schedule");

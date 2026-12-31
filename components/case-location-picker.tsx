@@ -8,6 +8,8 @@ import {
   parseGoogleMapsUrl,
   type LatLng,
 } from "@/lib/geo";
+import { LocateFixed } from "lucide-react";
+import { useGeolocation } from "@/lib/use-geolocation";
 import { geocodeAddress, type GeocodeResult } from "@/lib/geocode";
 
 const MapPicker = dynamic(() => import("./map-picker"), {
@@ -27,6 +29,12 @@ type Props = {
   defaultLat?: number | null;
   defaultLng?: number | null;
   defaultRadius?: number;
+  /** 不是案件的地點(固定打卡地點)換一套說法 */
+  title?: string;
+  hint?: string;
+  addressLabel?: string;
+  /** 多一顆「用我現在的位置」(人就在那裡設定的時候) */
+  withCurrentPosition?: boolean;
 };
 
 const DEFAULT_RADIUS = 200;
@@ -41,6 +49,10 @@ export function CaseLocationPicker({
   defaultLat = null,
   defaultLng = null,
   defaultRadius = DEFAULT_RADIUS,
+  title = "工地座標（選填）",
+  hint = "用地址查、貼 Google Maps 連結、或直接在地圖上點，選一種就好。設好之後，人在工地附近回報或打卡，系統會自動選好這個案件。",
+  addressLabel = "施工地點",
+  withCurrentPosition = false,
 }: Props) {
   const initial: LatLng | null =
     defaultLat !== null && defaultLng !== null
@@ -104,7 +116,7 @@ export function CaseLocationPicker({
     const input = document.querySelector<HTMLInputElement>('input[name="location"]');
     const address = input?.value?.trim() ?? "";
     if (!address) {
-      setGeoError("請先填「施工地點」欄位的地址");
+      setGeoError(`請先填「${addressLabel}」欄位的地址`);
       setGeoResults(null);
       return;
     }
@@ -129,26 +141,36 @@ export function CaseLocationPicker({
     } finally {
       setGeocoding(false);
     }
-  }, []);
+  }, [addressLabel]);
 
   const pickGeoResult = useCallback((r: GeocodeResult) => {
     setPoint({ lat: r.lat, lng: r.lng });
     setGeoResults(null);
   }, []);
 
+  const here = useGeolocation();
+  const [herePressed, setHerePressed] = useState(false);
+  const fix = here.status === "ok" ? here.fix : null;
+  useEffect(() => {
+    if (!herePressed || here.status === "idle" || here.status === "locating") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 定位(外部系統)回來了才放進地圖
+    setHerePressed(false);
+    if (fix) setPoint({ lat: fix.lat, lng: fix.lng });
+  }, [herePressed, here.status, fix]);
+
   const radiusPresets = [100, 200, 500, 1000];
 
   return (
     <div className="space-y-3 rounded-md border border-border bg-surface p-4">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-center justify-between">
         <label className="text-sm font-medium text-primary">
-          工地座標（GPS 打卡用，選填）
+          {title}
         </label>
         {point && (
           <button
             type="button"
             onClick={clear}
-            className="text-xs text-muted-foreground underline-offset-2 hover:text-accent hover:underline"
+            className="-my-2 inline-flex min-h-11 items-center px-1 text-xs text-muted-foreground underline-offset-2 hover:text-accent hover:underline"
           >
             清除座標
           </button>
@@ -156,8 +178,31 @@ export function CaseLocationPicker({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        三種方式擇一：「從地址查詢」會用上方「施工地點」欄位的地址抓座標、貼 Google Maps 連結會自動解析、或直接在地圖上點選位置。打卡時系統會算「離工地多遠」，超過半徑會被標註但仍可送出。
+        {hint}
       </p>
+
+      {withCurrentPosition && (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              setHerePressed(true);
+              here.refresh();
+            }}
+            disabled={here.status === "locating"}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-white px-3 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <LocateFixed className="size-4" aria-hidden />
+            {here.status === "locating" ? "定位中…" : "用我現在的位置"}
+          </button>
+          {fix && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              這次定位的誤差約 {Math.round(fix.accuracy_m)} 公尺，不準的話在地圖上點一下修正。
+            </p>
+          )}
+          {here.status === "error" && <p className="mt-1 text-xs text-destructive">{here.message}</p>}
+        </div>
+      )}
 
       {/* 從地址查詢（Nominatim） */}
       <div className="flex flex-wrap items-center gap-2">
@@ -165,12 +210,12 @@ export function CaseLocationPicker({
           type="button"
           onClick={lookupAddress}
           disabled={geocoding}
-          className="inline-flex items-center gap-1.5 rounded-md border border-accent bg-white px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-white px-3 py-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {geocoding ? "查詢中…" : "📍 從地址查座標"}
         </button>
         <span className="text-xs text-muted-foreground">
-          會用上方「施工地點」的內容查
+          會用「{addressLabel}」的內容查
         </span>
       </div>
       {geoError && (
@@ -189,7 +234,7 @@ export function CaseLocationPicker({
                 <button
                   type="button"
                   onClick={() => pickGeoResult(r)}
-                  className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-background"
+                  className="block min-h-11 w-full rounded px-2 py-1.5 text-left text-xs hover:bg-background"
                 >
                   <div className="text-foreground">{r.display_name}</div>
                   <div className="font-mono text-[10px] text-muted-foreground">
@@ -231,7 +276,7 @@ export function CaseLocationPicker({
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="text-xs font-medium text-foreground">
-            打卡範圍半徑
+            範圍半徑
           </label>
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
             {radius} m
@@ -243,7 +288,7 @@ export function CaseLocationPicker({
               key={r}
               type="button"
               onClick={() => setRadius(r)}
-              className={`rounded-md border px-2.5 py-1 text-xs transition ${
+              className={`min-h-11 rounded-md border px-2.5 py-1 text-sm transition ${
                 radius === r
                   ? "border-accent bg-accent text-white"
                   : "border-border bg-white text-foreground hover:border-accent/50"
@@ -262,7 +307,7 @@ export function CaseLocationPicker({
               const v = Number(e.target.value);
               if (Number.isFinite(v)) setRadius(Math.max(10, Math.min(5000, Math.round(v))));
             }}
-            className="ml-auto h-8 w-24 rounded-md border border-border bg-white px-2 text-xs tabular-nums outline-none focus-visible:border-accent"
+            className="ml-auto h-11 w-24 rounded-md border border-border bg-white px-2 text-base tabular-nums outline-none focus-visible:border-accent"
             aria-label="自訂半徑（公尺）"
           />
         </div>

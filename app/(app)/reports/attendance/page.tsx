@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { todayLocalDate } from "@/lib/daily-log";
 import { loadProfileNames } from "@/lib/logs/proxy";
 import { loadStaffDirectory } from "@/lib/staff-directory";
@@ -19,7 +20,7 @@ type SearchParams = Promise<{
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
   site_supervisor: "工地主任",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -55,7 +56,7 @@ export default async function AttendanceReportPage({
   // 同步撈 cases + 人員給 filter dropdown。
   // 人員與下面的打卡人名字走 service role(上面已擋掉現場人員):打卡紀錄全員可讀,
   // 但主任讀不到別人的 profile(RLS)— 以前主任看到的名字全是「—」、人員篩選只有自己。
-  const [{ data: caseRows }, staffList] = await Promise.all([
+  const [{ data: caseRows }, staffList, punchOn] = await Promise.all([
     supabase
       .from("cases")
       .select("id, code, name")
@@ -65,6 +66,7 @@ export default async function AttendanceReportPage({
       roles: ["site_supervisor", "field_assistant", "owner", "office_staff"],
       activeOnly: false,
     }),
+    loadPunchEnabled(),
   ]);
 
   const cases: CaseOpt[] = (caseRows ?? []).map((c) => ({
@@ -82,7 +84,7 @@ export default async function AttendanceReportPage({
   let q = supabase
     .from("attendance_events")
     .select(
-      "id, user_id, case_id, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, note, created_at",
+      "id, user_id, case_id, place_name, event_type, lat, lng, accuracy_m, distance_m, within_geofence, source, received_at, note, created_at",
     )
     .gte("created_at", fromIso)
     .lte("created_at", toIso)
@@ -118,19 +120,20 @@ export default async function AttendanceReportPage({
     user_name: userNameById.get(e.user_id as string) ?? "—",
     case_label: e.case_id
       ? caseLabelById.get(e.case_id as string) ?? "（未知案件）"
-      : null,
+      : (e.place_name as string | null),
     lat: e.lat as number | null,
     lng: e.lng as number | null,
     accuracy_m: e.accuracy_m as number | null,
     distance_m: e.distance_m as number | null,
     within_geofence: e.within_geofence as boolean | null,
     source: e.source as string | null,
+    received_at: e.received_at as string | null,
     note: e.note as string | null,
     created_at: e.created_at as string,
   }));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/reports" className="hover:text-accent">報表</Link>
         <span className="mx-1.5">／</span>
@@ -138,7 +141,7 @@ export default async function AttendanceReportPage({
       </nav>
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">現場出勤</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        工地主任、現場人員的 GPS 打卡紀錄。距離工地超出 geofence 範圍的事件會標註。
+        工地主任、現場人員的打卡紀錄，離工地太遠的會標出來。{!punchOn && "打卡功能目前關閉，這裡只查以前的紀錄。"}
       </p>
 
       <AttendanceReportClient
@@ -150,7 +153,7 @@ export default async function AttendanceReportPage({
         initialUserId={userId}
         rows={rows}
         canDownload={isManager}
-        canBackfill={isManager}
+        canBackfill={isManager && punchOn}
       />
     </div>
   );

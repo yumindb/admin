@@ -179,7 +179,7 @@ export default async function FieldReportsPage({
   const proxyDuty = splitDelegations(myDelegations, today);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-primary md:text-3xl">
@@ -187,8 +187,8 @@ export default async function FieldReportsPage({
           </h1>
           <p className="mt-1.5 text-base text-muted-foreground">
             {isFieldAssistant
-              ? "下面是您拍過、寫過的紀錄。要新增請按「新回報」。"
-              : "現場拍照與文字紀錄，您也可以自己加。工地主任填日誌時可勾選整合。"}
+              ? "下面是你拍過、寫過的紀錄。要新增請按「新回報」。"
+              : "現場拍照與文字紀錄，你也可以自己加。工地主任填日誌時可勾選整合。"}
           </p>
         </div>
         {/* 桌機版：右上角藥丸形按鈕 — 跟手機 FAB 同配色，只是不浮空 */}
@@ -213,20 +213,21 @@ export default async function FieldReportsPage({
       )}
 
       {/* 離線佇列:列表頁也要能補送 + 看得到排隊中/失敗的回報 */}
-      {canCreate && <PendingReportsCard />}
+      {canCreate && <PendingReportsCard accountId={user.id} />}
 
       {error && (
         <p className="mb-4 rounded-lg border border-border border-l-4 border-l-destructive bg-card px-4 py-3 text-base text-destructive">
-          載入失敗:{error.message}
+          載入失敗：{error.message}
         </p>
       )}
 
       {/* 案件搜尋:現場人員想找「我上週寫過的同一面牆」也用得到,所有角色都顯示。
           field_assistant 仍然只看自己的回報(query 上方已用 author_id filter)。 */}
+      <div className="lg:mb-5 lg:flex lg:items-center lg:gap-6">
       <form
         method="get"
         action="/field-reports"
-        className="mb-3 flex flex-wrap items-center gap-2"
+        className="mb-3 flex flex-wrap items-center gap-2 lg:mb-0 lg:w-[30rem] lg:shrink-0"
       >
         <input
           type="search"
@@ -257,7 +258,7 @@ export default async function FieldReportsPage({
 
       {/* 日期範圍 quick pills(case 搜尋時隱藏 — 看該案完整歷史較有用) */}
       {!isSearching && (
-        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs lg:mb-0">
           <span className="text-muted-foreground">期間：</span>
           {RANGE_OPTIONS.map((opt) => {
             const active = opt.key === rangeKey;
@@ -277,20 +278,21 @@ export default async function FieldReportsPage({
           })}
         </div>
       )}
+      </div>
 
       {isSearching && (
         <div className="mb-4 rounded-md border border-border bg-surface px-3 py-2 text-sm">
           <span className="text-muted-foreground">案件搜尋「</span>
           <span className="font-medium text-foreground">{caseQ}</span>
           <span className="text-muted-foreground">
-            」找到 {list.length} 筆回報(顯示完整歷史)
+            」找到 {list.length} 筆回報（顯示完整歷史）
           </span>
         </div>
       )}
 
       {hitAllLimit && (
         <p className="mb-4 rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm text-foreground">
-          回報很多,目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間查看。
+          回報很多，目前只顯示最新 {ALL_HARD_LIMIT} 筆。建議縮短期間查看。
         </p>
       )}
 
@@ -313,7 +315,7 @@ export default async function FieldReportsPage({
         <Empty isFieldAssistant={isFieldAssistant} canCreate={canCreate} />
       ) : isFieldAssistant ? (
         // 現場人員只看自己的,通常案場單一,不分組
-        <ul className="space-y-4">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
             <li key={r.id}>
               <ReportCard
@@ -355,7 +357,7 @@ export default async function FieldReportsPage({
                     )}
                   </div>
                 </summary>
-                <ul className="mt-3 space-y-4">
+                <ul className="mt-3 grid grid-cols-1 gap-4 pb-3 md:grid-cols-2 xl:grid-cols-3">
                   {g.reports.map((r) => (
                     <li key={r.id}>
                       <ReportCard
@@ -431,7 +433,7 @@ function ReportCard({
   return (
     <Link
       href={links.fieldReport(r.id)}
-      className="block overflow-hidden rounded-xl border-2 border-border bg-card transition-colors hover:border-accent active:bg-surface"
+      className="block h-full overflow-hidden rounded-xl border-2 border-border bg-card transition-colors hover:border-accent active:bg-surface"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3 px-4 py-3">
@@ -498,7 +500,7 @@ function Empty({
     <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-card px-6 py-20 text-center">
       <div className="mb-4 text-7xl">📷</div>
       <p className="mb-2 text-lg font-medium text-foreground">
-        {isFieldAssistant ? "您還沒有任何回報" : "還沒有現場回報"}
+        {isFieldAssistant ? "你還沒有任何回報" : "還沒有現場回報"}
       </p>
       <p className="text-base text-muted-foreground">
         {isFieldAssistant && canCreate

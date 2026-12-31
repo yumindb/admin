@@ -1,0 +1,250 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Modal } from "@/components/payroll/modal";
+import { todayTaipei } from "@/components/payroll/pay-modal";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { COMPANIES, getCompanyShort } from "@/lib/companies";
+import { JOB_LABEL, JOB_ROLES, isJobRole, type JobRole } from "@/lib/staff/employees";
+import { createEmployeeAction, deleteEmployeeAction, updateEmployeeAction } from "./actions";
+import type { AccountOption, EmployeeRow } from "./employee-list";
+
+const SELECT =
+  "mt-1 h-11 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30 md:h-10 md:text-sm";
+
+/** 新增 / 編輯員工。row = null 是新增。 */
+export function EmployeeModal({
+  row,
+  freeAccounts,
+  onClose,
+}: {
+  row: EmployeeRow | null;
+  freeAccounts: AccountOption[];
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [name, setName] = useState(row?.name ?? "");
+  const [role, setRole] = useState<JobRole | null>(row ? (isJobRole(row.role) ? row.role : null) : "field_assistant");
+  const [company, setCompany] = useState(row?.company ?? "");
+  const [phone, setPhone] = useState(row?.phone ?? "");
+  const [hiredOn, setHiredOn] = useState(row?.hiredOn ?? "");
+  const [note, setNote] = useState(row?.note ?? "");
+  const [accountId, setAccountId] = useState(row?.account ? row.id : "");
+  const [isActive, setIsActive] = useState(row?.isActive ?? true);
+  const [leftOn, setLeftOn] = useState(row?.leftOn ?? todayTaipei());
+  const [alsoAccount, setAlsoAccount] = useState(true);
+
+  const companies = company && !(COMPANIES as readonly string[]).includes(company) ? [company, ...COMPANIES] : COMPANIES;
+  const statusChanged = row !== null && row.isActive !== isActive;
+  // 帳號已經是要的狀態就不用問
+  const askAccount = statusChanged && row.account !== null && accountId === row.id && row.account.isActive !== isActive;
+
+  function pickAccount(id: string) {
+    setAccountId(id);
+    const a = freeAccounts.find((x) => x.id === id);
+    if (!a) return;
+    // 帶入還沒填的欄位
+    if (!name.trim()) setName(a.name);
+    if (!phone.trim()) setPhone(a.phone ?? "");
+    if (!company) setCompany(a.company ?? "");
+    if (!row && isJobRole(a.role)) setRole(a.role);
+  }
+
+  function save() {
+    start(async () => {
+      const fields = {
+        fullName: name,
+        role,
+        company: company || null,
+        phone,
+        hiredOn: hiredOn || null,
+        note,
+        accountId: accountId || null,
+      };
+      const res = row
+        ? await updateEmployeeAction({
+            ...fields,
+            id: row.id,
+            isActive,
+            leftOn: isActive ? null : leftOn || null,
+            alsoAccount: askAccount && alsoAccount,
+          })
+        : await createEmployeeAction(fields);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(row ? "已儲存" : `已新增「${name.trim()}」`);
+      onClose();
+      router.refresh();
+    });
+  }
+
+  function remove() {
+    if (!row) return;
+    start(async () => {
+      const res = await deleteEmployeeAction(row.id);
+      setConfirmDelete(false);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`已刪除「${row.name}」`);
+      onClose();
+      router.refresh();
+    });
+  }
+
+  return (
+    <>
+      <Modal
+        wide
+        title={row ? `編輯員工：${row.name}` : "新增員工"}
+        onClose={onClose}
+        footer={
+          <>
+            {row ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                disabled={pending}
+                className="min-h-11 px-1 text-sm text-destructive underline-offset-4 hover:underline md:min-h-8"
+              >
+                刪除
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>
+                取消
+              </Button>
+              <Button type="button" onClick={save} disabled={pending || name.trim() === ""}>
+                {pending ? "儲存中…" : "儲存"}
+              </Button>
+            </div>
+          </>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="emp-name">姓名</Label>
+            <Input id="emp-name" className="mt-1" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="emp-phone">電話（選填）</Label>
+            <Input id="emp-phone" className="mt-1" type="tel" value={phone} maxLength={40} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="emp-role">職務</Label>
+            <select id="emp-role" className={SELECT} value={role ?? ""} onChange={(e) => setRole(isJobRole(e.target.value) ? e.target.value : null)}>
+              {row && !isJobRole(row.role) && <option value="">{JOB_LABEL[row.role]}</option>}
+              {JOB_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {JOB_LABEL[r]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="emp-company">公司</Label>
+            <select id="emp-company" className={SELECT} value={company} onChange={(e) => setCompany(e.target.value)}>
+              <option value="">未填</option>
+              {companies.map((c) => (
+                <option key={c} value={c}>
+                  {getCompanyShort(c)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="emp-hired">到職日（選填）</Label>
+            <Input id="emp-hired" className="mt-1" type="date" value={hiredOn} onChange={(e) => setHiredOn(e.target.value)} />
+          </div>
+          <div>
+            <Label htmlFor="emp-account">登入帳號</Label>
+            <select id="emp-account" className={SELECT} value={accountId} onChange={(e) => pickAccount(e.target.value)}>
+              {row?.account && <option value={row.id}>{row.account.username}</option>}
+              <option value="">{row?.account ? "解除連結" : "沒有"}</option>
+              {freeAccounts.length > 0 && (
+                <optgroup label="還沒連到員工的帳號">
+                  {freeAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}（{a.hint}）
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </div>
+          {row?.account && accountId !== row.id && (
+            <p className="text-sm text-warning-strong sm:col-span-2">
+              出勤與薪資會留在這位員工這邊，原本的帳號之後看不到這些資料。
+            </p>
+          )}
+          <div className="sm:col-span-2">
+            <Label htmlFor="emp-note">備註（選填）</Label>
+            <Input id="emp-note" className="mt-1" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+          </div>
+
+          {row && (
+            <div className="border-t border-divider pt-4 sm:col-span-2">
+              <span className="text-sm font-medium">在職狀況</span>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {[true, false].map((v) => (
+                  <button
+                    key={String(v)}
+                    type="button"
+                    aria-pressed={isActive === v}
+                    onClick={() => setIsActive(v)}
+                    className={`min-h-11 rounded-md border px-4 text-sm md:min-h-10 ${
+                      isActive === v
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:border-accent"
+                    }`}
+                  >
+                    {v ? "在職" : "離職"}
+                  </button>
+                ))}
+                {!isActive && (
+                  <label className="flex items-center gap-2 text-sm">
+                    離職日
+                    <Input type="date" className="w-40" value={leftOn} onChange={(e) => setLeftOn(e.target.value)} />
+                  </label>
+                )}
+              </div>
+              {askAccount && (
+                <label className="mt-3 flex min-h-11 items-center gap-2.5 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-primary"
+                    checked={alsoAccount}
+                    onChange={(e) => setAlsoAccount(e.target.checked)}
+                  />
+                  {isActive ? "同時重新啟用他的登入帳號" : "同時停用他的登入帳號"}
+                </label>
+              )}
+            </div>
+          )}
+        </div>
+      </Modal>
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`刪除「${row?.name ?? ""}」的員工資料`}
+        description="只有建錯的才刪；有出勤、排班或薪資資料的刪不掉。登入帳號不受影響。"
+        confirmText="刪除"
+        danger
+        pending={pending}
+        onConfirm={remove}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </>
+  );
+}

@@ -39,7 +39,8 @@ export function CaseFormFields({
   fieldErrors?: Record<string, string[]>;
 }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-5 lg:space-y-0">
+      <div className="space-y-5">
       <Field label="案件名稱 *" htmlFor="name" error={fieldErrors?.name?.[0]}>
         <Input
           id="name"
@@ -116,11 +117,15 @@ export function CaseFormFields({
         </Field>
       </div>
 
+      </div>
+      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <CaseLocationPicker
         defaultLat={defaults.lat ?? null}
         defaultLng={defaults.lng ?? null}
         defaultRadius={defaults.geofence_radius_m ?? 200}
       />
+      </div>
+      <div className="lg:col-start-1 lg:row-start-2">
 
       <Field label="備註" htmlFor="notes">
         <textarea
@@ -131,6 +136,7 @@ export function CaseFormFields({
           className="flex w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
         />
       </Field>
+      </div>
     </div>
   );
 }

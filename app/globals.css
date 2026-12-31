@@ -155,9 +155,8 @@ body {
   }
 }
 
-/* 數字強調用襯線 */
+/* 數字強調。數字一律用內文字體:Georgia 的數字高低不齊(老式數字),金額並排時不好讀 */
 .stat-number {
-  font-family: var(--font-serif);
   font-weight: 700;
   color: var(--accent);
 }

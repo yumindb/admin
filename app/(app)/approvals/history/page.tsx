@@ -56,13 +56,13 @@ export default async function ApprovalsHistoryPage() {
   const list = (rows ?? []) as unknown as Row[];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <div className="mb-7">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">
           我簽過的
         </h1>
         <p className="mt-1.5 text-base text-muted-foreground">
-          您過去通過 / 退回的所有日誌簽核紀錄，共 {list.length} 筆。
+          你過去通過 / 退回的所有日誌簽核紀錄，共 {list.length} 筆。
         </p>
       </div>
 

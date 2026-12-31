@@ -1,3 +1,4 @@
+import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { getSignedUrls } from "@/lib/supabase/storage";
@@ -155,9 +156,9 @@ export async function loadCaseFormData(
     dayLogCounts[ld] = (dayLogCounts[ld] ?? 0) + 1;
   }
 
-  const priorRows = allLogs.filter(
-    (l) => l.status === "submitted" || l.status === "approved",
-  );
+  // 草稿以外都算累計(跟案件進度同一個定義)
+  const counted = new Set<string>(COUNTED_LOG_STATUS_LIST);
+  const priorRows = allLogs.filter((l) => counted.has(l.status as string));
   const base = priorRows.map((l) => ({
     id: l.id as string,
     case_id: l.case_id as string,

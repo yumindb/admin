@@ -9,25 +9,28 @@ import { PhotoAnnotator } from "@/components/photo-annotator";
 import { Pencil } from "lucide-react";
 import { deletePhotoAction, uploadPhotoAction } from "../logs/[id]/photo-actions";
 import { createFieldReportAction, updateFieldReportAction } from "./actions";
+import { flushReports } from "./send-report";
 import { NextStepHint } from "@/components/next-step-hint";
 import { useSilentLocationOnce } from "@/lib/use-geolocation";
 import { evaluateGeofence } from "@/lib/geo";
-import { isOfflineErrorMessage } from "@/lib/offline-clock-queue";
+import { isOfflineErrorMessage, newClientId } from "@/lib/offline-clock-queue";
 import { preparePhotoForUpload } from "@/lib/compress-photo";
 import {
-  flushPendingReports,
   enqueueReport,
   listPendingReports,
   MAX_REPORT_ATTEMPTS,
   type PendingReport,
 } from "@/lib/offline-report-queue";
 import type { FieldReportPhoto } from "@/lib/types";
+import { accountDraftKey, readAccountDraft } from "@/lib/form-draft";
 import { links } from "@/lib/links";
 
 export type CaseOption = CasePickerOption;
 
 type Props = {
   cases: CaseOption[];
+  /** 登入者 id — 草稿依帳號分開存,共用手機時不會看到別人的 */
+  accountId: string;
   presetCaseId?: string;
   reportId?: string;
   initial?: {
@@ -41,6 +44,7 @@ type Props = {
 // - new: yumin-fr-draft-new
 // - edit: yumin-fr-draft-<reportId>
 // 每個 reportId 各存自己,避免新表單還原時撞到編輯草稿
+// 後面再接帳號(見 lib/form-draft.ts)
 const DRAFT_KEY_PREFIX = "yumin-fr-draft-";
 
 type DraftPayload = {
@@ -49,10 +53,10 @@ type DraftPayload = {
   photos: FieldReportPhoto[];
 };
 
-function readDraft(key: string): DraftPayload | null {
+function readDraft(baseKey: string, accountId: string): DraftPayload | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readAccountDraft(window.localStorage, baseKey, accountId);
     if (!raw) return null;
     const obj = JSON.parse(raw) as DraftPayload;
     if (typeof obj?.caseId !== "string" || typeof obj?.note !== "string") return null;
@@ -70,9 +74,10 @@ function readDraft(key: string): DraftPayload | null {
  * 3) 加照片 (大按鈕;每張可寫一句)
  * 4) 送出 — 若離線會自動進 IndexedDB queue,連線回來自動送
  */
-export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props) {
+export function NewReportForm({ cases, accountId, presetCaseId, reportId, initial }: Props) {
   const router = useRouter();
-  const draftKey = `${DRAFT_KEY_PREFIX}${reportId ?? "new"}`;
+  const draftBaseKey = `${DRAFT_KEY_PREFIX}${reportId ?? "new"}`;
+  const draftKey = accountDraftKey(draftBaseKey, accountId);
   const [caseId, setCaseId] = useState(initial?.caseId ?? presetCaseId ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [photos, setPhotos] = useState<FieldReportPhoto[]>(initial?.photos ?? []);
@@ -87,6 +92,8 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
   const [autosaved, setAutosaved] = useState(false);
   // 本次階段上傳到 Storage 的 path,使用者按 × 時要連 Storage 一起刪。
   const sessionUploadsRef = useRef<Set<string>>(new Set());
+  // 這一則的編號:送出去但沒收到回覆、改成離線存檔時沿用同一個,伺服器才不會多一則
+  const clientIdRef = useRef<string | null>(null);
   // 隱式 GPS 戳記:已授權才靜默取(未授權不彈視窗、不擋送出)
   const silentLoc = useSilentLocationOnce();
 
@@ -122,7 +129,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
 
   // Mount: 還原草稿 + 撈離線佇列 + 嘗試 flush
   useEffect(() => {
-    const draft = readDraft(draftKey);
+    const draft = readDraft(draftBaseKey, accountId);
     if (draft) {
       // 新表單才還原草稿;編輯模式以 server initial 為準
       if (!reportId) {
@@ -138,36 +145,22 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
 
   const refreshPending = useCallback(async () => {
     try {
-      const list = await listPendingReports();
-      setPending(list);
+      const { mine } = await listPendingReports(accountId);
+      setPending(mine);
     } catch {
       // IndexedDB 不可用 → 靜默,離線排隊不可用
     }
-  }, []);
+  }, [accountId]);
 
   // 補送語意(離線守門、重試上限、網路錯誤不 bump)統一在
-  // lib/offline-report-queue.flushPendingReports — 與列表頁的待送卡片共用
+  // send-report.ts 的 flushReports — 與列表頁的待送卡片、打卡頁共用
   const flushingRef = useRef(false);
   const flushQueue = useCallback(async () => {
     if (flushingRef.current) return;
     flushingRef.current = true;
     setFlushing(true);
     try {
-      const { sent } = await flushPendingReports((item) =>
-        createFieldReportAction({
-          caseId: item.case_id,
-          note: item.note,
-          photos: item.photos,
-          submitLocation:
-            item.submit_lat !== null && item.submit_lng !== null
-              ? {
-                  lat: item.submit_lat,
-                  lng: item.submit_lng,
-                  accuracy_m: item.submit_accuracy_m,
-                }
-              : null,
-        }),
-      );
+      const { sent } = await flushReports(accountId);
       await refreshPending();
       // 真的有補送成功才重抓頁面 — 以前每次打開這頁都無條件 refresh,
       // 整個頁面(含 layout 的待辦數字)在伺服器上多跑一遍,手機上等於每次都載兩次
@@ -176,7 +169,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
       flushingRef.current = false;
       setFlushing(false);
     }
-  }, [refreshPending, router]);
+  }, [refreshPending, router, accountId]);
 
   useEffect(() => {
     void refreshPending();
@@ -347,7 +340,8 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
 
   async function queueOffline(reason: string) {
     try {
-      await enqueueReport({
+      await enqueueReport(accountId, {
+        id: clientIdRef.current ?? undefined,
         case_id: caseId,
         note,
         photos,
@@ -364,10 +358,11 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
       setCaseId("");
       setNote("");
       setPhotos([]);
+      clientIdRef.current = null;
       sessionUploadsRef.current.clear();
     } catch {
       toast.error("離線排隊失敗", {
-        description: "此瀏覽器不支援 IndexedDB — 請連上 wifi / 換瀏覽器再試",
+        description: "這個瀏覽器不能離線存資料，請連上網路或換一個瀏覽器再試",
       });
     }
   }
@@ -394,10 +389,16 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
         ? { lat: silentLoc.lat, lng: silentLoc.lng, accuracy_m: silentLoc.accuracy_m }
         : null;
       const payload = { caseId, note, photos };
+      clientIdRef.current ??= newClientId();
       try {
         const res = reportId
           ? await updateFieldReportAction({ ...payload, reportId })
-          : await createFieldReportAction({ ...payload, submitLocation });
+          : await createFieldReportAction({
+              ...payload,
+              submitLocation,
+              accountId,
+              clientId: clientIdRef.current,
+            });
         if (!res.ok) {
           toast.error(res.error ?? "送出失敗");
           return;
@@ -423,6 +424,9 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
       {/* 離線排隊 — 有待送出時顯示 */}
       <PendingReportsCard pending={pending} flushing={flushing} onRetry={flushQueue} />
 
+      {/* 電腦:左邊選案場、寫字,右邊放照片;手機一路往下 */}
+      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="space-y-5">
       {/* 1. 案場 */}
       <CasePicker cases={cases} value={caseId} onChange={setCaseId} />
 
@@ -432,11 +436,14 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder="今天現場有什麼狀況？（選填）&#10;例：屋主要多打一道牆 / 1F 廁所地磚要換款"
-        className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg leading-relaxed outline-none focus-visible:border-accent"
+        className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg lg:min-h-64 leading-relaxed outline-none focus-visible:border-accent"
       />
 
+      </div>
+
+      <div className="space-y-5">
       {/* 3. 照片 — 大按鈕 */}
-      <label className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-accent/50 bg-surface px-5 py-6 text-center transition-colors hover:border-accent hover:bg-background active:bg-surface-hover">
+      <label className="flex w-full cursor-pointer items-center justify-center gap-3 rounded-lg border-2 border-dashed border-accent/50 bg-surface px-5 py-6 text-center lg:py-10 transition-colors hover:border-accent hover:bg-background active:bg-surface-hover">
         <span className="text-3xl" aria-hidden>📷</span>
         <span className="text-xl font-semibold text-primary">
           {uploading
@@ -456,7 +463,7 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
       </label>
 
       {photos.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {photos.map((p, idx) => (
             <li
               key={p.path + idx}
@@ -503,6 +510,8 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
           ))}
         </ul>
       )}
+      </div>
+      </div>
 
       {!reportId && autosaved && (
         <p className="text-center text-xs text-muted-foreground">
@@ -512,20 +521,20 @@ export function NewReportForm({ cases, presetCaseId, reportId, initial }: Props)
 
       {!reportId && (
         <NextStepHint tone="info">
-          送出後工地主任填日誌時會看到，可勾選併入。pending 時還能編輯／刪除。
+          送出後工地主任填日誌時會看到，可以勾選併進去。還沒併進日誌前都能編輯或刪除。
         </NextStepHint>
       )}
 
       {/* 4. 送出 — sticky 緊貼底部 tab bar 上緣 */}
       <div
-        className="sticky -mx-4 mt-6 border-t border-border bg-background px-4 py-4 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:bottom-0 md:mx-0 md:rounded-lg md:border-2 md:bg-card md:px-5 md:shadow-none"
+        className="sticky -mx-4 mt-6 border-t border-border bg-background px-4 py-4 shadow-[0_-2px_8px_rgba(0,0,0,0.04)] md:bottom-0 md:mx-0 md:rounded-lg md:border-2 md:bg-card md:px-5 md:shadow-none lg:static lg:border-0 lg:bg-transparent lg:p-0"
         style={{ bottom: "calc(67px + env(safe-area-inset-bottom))" }}
       >
         <button
           type="button"
           onClick={submit}
           disabled={!canSubmit || isPending || uploading}
-          className="block h-16 w-full rounded-lg bg-primary text-xl font-semibold text-primary-foreground shadow-md transition-all hover:bg-primary/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+          className="block h-16 w-full rounded-lg bg-primary text-xl lg:ml-auto lg:h-14 lg:w-80 lg:text-lg font-semibold text-primary-foreground shadow-md transition-all hover:bg-primary/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
           {isPending ? "送出中…" : reportId ? "儲存變更" : "送出回報"}
         </button>
@@ -585,7 +594,8 @@ function PendingReportsCard({
             hour12: false,
             timeZone: "Asia/Taipei",
           });
-          const photosLabel = p.photos.length > 0 ? `,${p.photos.length} 張照片` : "";
+          const photoCount = p.photos.length + (p.files?.length ?? 0);
+          const photosLabel = photoCount > 0 ? `，${photoCount} 張照片` : "";
           return (
             <li key={p.id} className="break-words">
               · {time} 建立{photosLabel}

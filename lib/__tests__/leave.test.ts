@@ -4,6 +4,7 @@ import {
   canApplyLeave,
   getApprovalChain,
   hoursBetween,
+  leaveHours,
   nextStep,
 } from "@/lib/leave";
 
@@ -50,6 +51,33 @@ describe("nextStep — 推進簽核鏈", () => {
   it("current 為 null 或不在鏈上 → null(防呆)", () => {
     expect(nextStep(chain, null)).toBeNull();
     expect(nextStep(["owner"], "site_supervisor")).toBeNull();
+  });
+});
+
+describe("leaveHours — 請假時數(扣午休、一天 8 小時)", () => {
+  const h = (a: string, b: string) => leaveHours(`${a}:00+08:00`, `${b}:00+08:00`);
+  it("整天 8 小時,上下午各 4 小時", () => {
+    expect(h("2026-05-01T08:00", "2026-05-01T17:00")).toBe(8);
+    expect(h("2026-05-01T09:00", "2026-05-01T18:00")).toBe(8);
+    expect(h("2026-05-01T08:00", "2026-05-01T12:00")).toBe(4);
+    expect(h("2026-05-01T13:00", "2026-05-01T17:00")).toBe(4);
+  });
+  it("同一天最多 8 小時;晚上照實際時間", () => {
+    expect(h("2026-05-01T07:00", "2026-05-01T20:00")).toBe(8);
+    expect(h("2026-05-01T18:00", "2026-05-01T21:30")).toBe(3.5);
+    expect(h("2026-05-01T00:00", "2026-05-02T00:00")).toBe(8);
+  });
+  it("跨好幾天:每天 8 小時,頭尾照上班時間算", () => {
+    expect(h("2026-05-04T08:00", "2026-05-06T17:00")).toBe(24);
+    expect(h("2026-05-04T13:00", "2026-05-05T12:00")).toBe(8);
+  });
+  it("跨日晚班照實際時間差", () => {
+    expect(h("2026-05-04T22:00", "2026-05-05T02:00")).toBe(4);
+  });
+  it("只碰到午休、結束早於開始、無效輸入 → 0", () => {
+    expect(h("2026-05-01T12:00", "2026-05-01T13:00")).toBe(0);
+    expect(h("2026-05-02T08:00", "2026-05-01T08:00")).toBe(0);
+    expect(leaveHours("not-a-date", "2026-05-01T08:00:00+08:00")).toBe(0);
   });
 });
 

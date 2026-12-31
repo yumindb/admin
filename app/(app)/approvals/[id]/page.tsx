@@ -42,7 +42,7 @@ import { links } from "@/lib/links";
 const ROLE_LABEL: Record<string, string> = {
   site_supervisor: "工地主任",
   office_staff: "辦公室助理",
-  owner: "老闆",
+  owner: "核定人",
   reviewer: "審閱人",
   field_assistant: "現場人員",
 };
@@ -282,7 +282,7 @@ export default async function ApprovalDetailPage({
   }));
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-7xl">
       <nav className="mb-3 text-sm text-muted-foreground">
         <Link href="/approvals" className="hover:text-accent">
           待{stageCopy.title}
@@ -343,10 +343,13 @@ export default async function ApprovalDetailPage({
         </div>
       </div>
 
+      {/* 電腦:左邊看內容,右邊簽名欄跟著捲動;手機維持看完再簽 */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="min-w-0">
       {/* 簽核摘要卡 — 老闆 2 分鐘決定簽或退要先看到的東西。
           手機上其他七大段預設摺疊，要看細節再點開。 */}
       <SignSection title="簽核摘要" alwaysOpen>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5">
           <SummaryCard
             label="合約內工項"
             value={noWork ? "無施工" : contractWorkItems.length.toString()}
@@ -419,7 +422,7 @@ export default async function ApprovalDetailPage({
       </SignSection>
 
       <SignSection title="表頭摘要">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <InfoCard label="工程名稱" value={l.cases?.name ?? "—"} />
           <InfoCard label="承攬廠商名稱" value={l.cases?.company ?? "—"} />
           <InfoCard label="預定完工日期" value={l.cases?.expected_end ?? "—"} />
@@ -443,13 +446,13 @@ export default async function ApprovalDetailPage({
             <table className="min-w-full text-base">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     項次
                   </th>
-                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     工項
                   </th>
-                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">
+                  <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">
                     完成
                   </th>
                 </tr>
@@ -546,19 +549,9 @@ export default async function ApprovalDetailPage({
         </SignSection>
       )}
 
-      {extraWorkItems.length > 0 && (
-        <SignSection
-          title="四、合約外項目"
-          count={extraWorkItems.length}
-          alert="需注意"
-        >
-          <ApprovalExtraUnsignedTable rows={extraWorkItems} wiMap={wiMap} />
-        </SignSection>
-      )}
-
       {unsignedWorkItems.length > 0 && (
         <SignSection
-          title="五、未簽約施工內容"
+          title="四、未簽約施工內容"
           count={unsignedWorkItems.length}
           alert="需注意"
         >
@@ -566,10 +559,20 @@ export default async function ApprovalDetailPage({
         </SignSection>
       )}
 
+      {extraWorkItems.length > 0 && (
+        <SignSection
+          title="合約外項目"
+          count={extraWorkItems.length}
+          alert="需注意"
+        >
+          <ApprovalExtraUnsignedTable rows={extraWorkItems} wiMap={wiMap} />
+        </SignSection>
+      )}
+
       {/* 舊資料相容 */}
       {l.extra_items?.length > 0 && (
         <SignSection
-          title="（舊）合約外（free-form）"
+          title="合約外（舊格式）"
           count={l.extra_items.length}
         >
           <ExtraItemsTable
@@ -589,7 +592,7 @@ export default async function ApprovalDetailPage({
 
       {l.unsigned_items?.length > 0 && (
         <SignSection
-          title="（舊）未簽約（free-form）"
+          title="未簽約（舊格式）"
           count={l.unsigned_items.length}
         >
           <ExtraItemsTable
@@ -623,28 +626,34 @@ export default async function ApprovalDetailPage({
       </SignSection>
 
       {l.notes && (
-        <SignSection title="六、重要事項紀錄">
+        <SignSection title="五、重要事項紀錄">
           <p className="whitespace-pre-line text-sm">{l.notes}</p>
         </SignSection>
       )}
 
+      </div>
+
+      <div className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
       <div className="mb-4">
         <NextStepHint tone="info">
           {endorseMode
-            ? `看完上方內容後在下方簽名按「加簽」。加簽跟流程無關 —— 不擋核定、簽不簽都可以；簽名與意見只留在系統裡（簽核歷程、我簽過的），不會印在 PDF 上。${
+            ? `看完內容後簽名，按「加簽」。加簽跟流程無關 —— 不擋核定、簽不簽都可以；簽名與意見只留在系統裡（簽核歷程、我簽過的），不會印在 PDF 上。${
                 l.status === "approved" ? "這份已經核定完成，加簽只是補一筆紀錄。" : ""
               }`
             : allowedStage === "approve"
               ? "你簽完這份就完成核定並自動產生 PDF。"
-              : `確認上方內容後在下方簽名按「${stageCopy.verb}」，系統會把日誌推到下一關。小地方不用退回 —— 點右上「直接修改這份」就能改，改了誰改的、改了哪裡都會留紀錄；要主任自己重做才切到「退回」分頁。`}
+              : `看完內容後簽名，按「${stageCopy.verb}」。小地方按「直接修改這份」自己改就好，要主任重做才用「退回」。`}
         </NextStepHint>
       </div>
       <ApprovalActions
         logId={id}
         stage={panelStage}
         stampUrl={stampUrl}
+        accountId={actor.id}
         mode={endorseMode ? "endorse" : "stage"}
       />
+      </div>
+      </div>
     </div>
   );
 }
@@ -765,10 +774,10 @@ function ApprovalExtraUnsignedTable({
       <table className="min-w-full text-base">
         <thead>
           <tr className="bg-primary text-primary-foreground">
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">工項</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">單位</th>
-            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider">完成</th>
-            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider">備註</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">工項</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">單位</th>
+            <th className="h-12 px-4 text-right text-sm font-medium tracking-wider lg:whitespace-nowrap">完成</th>
+            <th className="h-12 px-4 text-left text-sm font-medium tracking-wider lg:whitespace-nowrap">備註</th>
           </tr>
         </thead>
         <tbody>

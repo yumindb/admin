@@ -42,7 +42,7 @@ export async function setPermOverride(input: {
     .select("id, role")
     .eq("id", input.targetUserId)
     .maybeSingle();
-  if (targetErr) return fail("讀取人員失敗:" + targetErr.message);
+  if (targetErr) return fail("讀取人員失敗：" + targetErr.message);
   if (!target) return fail("找不到這位人員");
 
   const rule = checkOverrideChange({
@@ -61,7 +61,7 @@ export async function setPermOverride(input: {
       .from("profiles")
       .update({ [def.legacyColumn]: input.effect === "grant" })
       .eq("id", target.id);
-    if (error) return fail("儲存失敗:" + error.message);
+    if (error) return fail("儲存失敗：" + error.message);
     if (input.effect === "grant") {
       // 補上「誰開的」(trigger 裡拿不到操作者);表還沒建立就算了
       await admin
@@ -86,7 +86,7 @@ export async function setPermOverride(input: {
       .delete()
       .eq("user_id", target.id)
       .eq("perm_key", def.key);
-    if (error && !isMissingTable(error)) return fail("儲存失敗:" + error.message);
+    if (error && !isMissingTable(error)) return fail("儲存失敗：" + error.message);
     return { ok: true };
   }
 
@@ -102,9 +102,9 @@ export async function setPermOverride(input: {
   );
   if (error) {
     if (isMissingTable(error)) {
-      return fail("個人權限的資料表還沒建立(migration-2.48 尚未執行),請先跟 Evelyn 說");
+      return fail("個人權限的資料表還沒建立，請先跟系統管理員說");
     }
-    return fail("儲存失敗:" + error.message);
+    return fail("儲存失敗：" + error.message);
   }
   return { ok: true };
 }

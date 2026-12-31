@@ -62,7 +62,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
   } catch (e) {
     if (e instanceof MonitorNotReadyError) {
       return (
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto max-w-7xl">
           <MonitorHeader active="slow" subtitle={SUBTITLE} />
           <NotReadyNotice />
         </div>
@@ -86,7 +86,7 @@ export default async function SlowPage({ searchParams }: { searchParams: SearchP
   }));
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto max-w-7xl">
       <MonitorHeader active="slow" subtitle={SUBTITLE} />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">

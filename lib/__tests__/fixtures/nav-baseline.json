@@ -26,6 +26,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
@@ -33,29 +37,24 @@
     "flat": true,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -87,6 +86,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
@@ -94,29 +97,24 @@
     "flat": true,
     "mobileTabs": [
       {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
+      {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -151,12 +149,21 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": true,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -168,24 +175,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -221,12 +218,21 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": true,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -238,24 +244,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -286,6 +282,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -294,38 +294,53 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -357,6 +372,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -365,38 +384,53 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
         "icon": "clock"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -431,6 +465,10 @@
           {
             "href": "/leaves",
             "label": "請假"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -439,14 +477,39 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -458,24 +521,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -511,6 +564,10 @@
             "href": "/leaves",
             "label": "請假",
             "badge": 2
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -519,14 +576,39 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -538,24 +620,14 @@
         "icon": "file"
       },
       {
+        "href": "/field-reports",
+        "label": "回報",
+        "icon": "camera"
+      },
+      {
         "href": "/my-cases",
         "label": "案場",
         "icon": "folder"
-      },
-      {
-        "href": "/field-reports",
-        "label": "回報",
-        "icon": "list"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "clock"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -612,12 +684,21 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -632,16 +713,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -699,12 +770,22 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -719,17 +800,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -786,12 +856,21 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -806,16 +885,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -873,12 +942,22 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       }
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -893,17 +972,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -960,6 +1028,10 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -967,6 +1039,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -976,6 +1068,11 @@
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -990,16 +1087,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1057,6 +1144,10 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1064,6 +1155,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1073,6 +1184,12 @@
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -1087,17 +1204,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1154,6 +1260,10 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1161,6 +1271,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1170,6 +1300,11 @@
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home"
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -1184,16 +1319,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check"
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1251,6 +1376,10 @@
           {
             "href": "/schedule",
             "label": "排班"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料"
           }
         ]
       },
@@ -1258,6 +1387,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1267,6 +1416,12 @@
     ],
     "flat": false,
     "mobileTabs": [
+      {
+        "href": "/home",
+        "label": "首頁",
+        "icon": "home",
+        "badge": 2
+      },
       {
         "href": "/attendance",
         "label": "打卡",
@@ -1281,17 +1436,6 @@
         "href": "/field-reports",
         "label": "回報",
         "icon": "camera"
-      },
-      {
-        "href": "/leaves",
-        "label": "請假",
-        "icon": "check",
-        "badge": 2
-      },
-      {
-        "href": "/home",
-        "label": "全部",
-        "icon": "grid"
       }
     ]
   },
@@ -1342,24 +1486,54 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
           }
         ]
       }
@@ -1441,25 +1615,55 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
           }
         ]
       }
@@ -1541,24 +1745,54 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
           }
         ]
       }
@@ -1640,25 +1874,55 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
           }
         ]
       }
@@ -1740,24 +2004,44 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
           }
         ]
       },
@@ -1765,6 +2049,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1849,25 +2153,45 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
           }
         ]
       },
@@ -1875,6 +2199,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -1959,24 +2303,44 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
           }
         ]
       },
@@ -1984,6 +2348,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -2068,25 +2452,45 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
-          },
-          {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/me",
+            "label": "我的資料",
+            "group": ""
           }
         ]
       },
@@ -2094,6 +2498,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -2460,13 +2884,33 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2541,13 +2985,33 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2622,13 +3086,33 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2703,13 +3187,33 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2742,6 +3246,17 @@
   "owner|admin=false|proxy=false|badges=0,0": {
     "zones": [
       {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
+      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -2778,6 +3293,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -2786,24 +3305,90 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -2819,6 +3404,11 @@
         "href": "/approvals",
         "label": "待核定",
         "icon": "check"
+      },
+      {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
       },
       {
         "href": "/cases",
@@ -2840,6 +3430,17 @@
   "owner|admin=false|proxy=false|badges=3,2": {
     "zones": [
       {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
+      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -2877,6 +3478,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -2885,25 +3490,91 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -2920,6 +3591,11 @@
         "label": "待核定",
         "icon": "check",
         "badge": 3
+      },
+      {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
       },
       {
         "href": "/cases",
@@ -2941,6 +3617,17 @@
   "owner|admin=false|proxy=true|badges=0,0": {
     "zones": [
       {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
+      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -2977,6 +3664,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -2985,24 +3676,90 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -3018,6 +3775,11 @@
         "href": "/approvals",
         "label": "待核定",
         "icon": "check"
+      },
+      {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
       },
       {
         "href": "/cases",
@@ -3039,6 +3801,17 @@
   "owner|admin=false|proxy=true|badges=3,2": {
     "zones": [
       {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
+      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -3076,6 +3849,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3084,25 +3861,91 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
+          }
+        ]
+      },
+      {
+        "key": "system",
+        "label": "系統",
+        "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
           }
         ]
       }
@@ -3119,6 +3962,11 @@
         "label": "待核定",
         "icon": "check",
         "badge": 3
+      },
+      {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
       },
       {
         "href": "/cases",
@@ -3140,6 +3988,17 @@
   "owner|admin=true|proxy=false|badges=0,0": {
     "zones": [
       {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
+      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -3176,6 +4035,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3184,24 +4047,64 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },
@@ -3209,6 +4112,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3227,6 +4150,11 @@
         "href": "/approvals",
         "label": "待核定",
         "icon": "check"
+      },
+      {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
       },
       {
         "href": "/cases",
@@ -3248,6 +4176,17 @@
   "owner|admin=true|proxy=false|badges=3,2": {
     "zones": [
       {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
+      {
         "key": "field",
         "label": "現場",
         "pages": [
@@ -3285,6 +4224,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3293,25 +4236,65 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },
@@ -3319,6 +4302,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3340,6 +4343,11 @@
         "badge": 3
       },
       {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
+      },
+      {
         "href": "/cases",
         "label": "案件",
         "icon": "folder"
@@ -3358,6 +4366,17 @@
   },
   "owner|admin=true|proxy=true|badges=0,0": {
     "zones": [
+      {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
       {
         "key": "field",
         "label": "現場",
@@ -3395,6 +4414,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3403,24 +4426,64 @@
         "label": "人事",
         "pages": [
           {
-            "href": "/leaves",
-            "label": "請假"
-          },
-          {
             "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "label": "出勤登記",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
-          },
-          {
-            "href": "/staff",
-            "label": "人員管理"
+            "href": "/leaves",
+            "label": "請假",
+            "group": "出勤"
           },
           {
             "href": "/schedule",
-            "label": "排班"
+            "label": "排班",
+            "group": "出勤"
+          },
+          {
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/staff",
+            "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },
@@ -3428,6 +4491,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3448,6 +4531,11 @@
         "icon": "check"
       },
       {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
+      },
+      {
         "href": "/cases",
         "label": "案件",
         "icon": "folder"
@@ -3466,6 +4554,17 @@
   },
   "owner|admin=true|proxy=true|badges=3,2": {
     "zones": [
+      {
+        "key": "ai",
+        "label": "AI 問答",
+        "pages": [
+          {
+            "href": "/ask",
+            "label": "AI 問答"
+          }
+        ],
+        "standalone": true
+      },
       {
         "key": "field",
         "label": "現場",
@@ -3504,6 +4603,10 @@
           {
             "href": "/reports",
             "label": "報表"
+          },
+          {
+            "href": "/bid",
+            "label": "投標估價"
           }
         ]
       },
@@ -3512,25 +4615,65 @@
         "label": "人事",
         "pages": [
           {
+            "href": "/payroll/attendance",
+            "label": "出勤登記",
+            "group": "出勤"
+          },
+          {
             "href": "/leaves",
             "label": "請假",
+            "group": "出勤",
             "badge": 2
           },
           {
-            "href": "/payroll/attendance",
-            "label": "出勤登記"
+            "href": "/schedule",
+            "label": "排班",
+            "group": "出勤"
           },
           {
-            "href": "/payroll",
-            "label": "薪資"
+            "href": "/payroll/items",
+            "label": "加減項與勞健保",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/close",
+            "label": "月結",
+            "group": "每月薪資"
+          },
+          {
+            "href": "/payroll/slips",
+            "label": "薪資單",
+            "group": "每月薪資"
           },
           {
             "href": "/staff",
-            "label": "人員管理"
+            "label": "人員管理",
+            "group": "人員與設定"
           },
           {
-            "href": "/schedule",
-            "label": "排班"
+            "href": "/staff/places",
+            "label": "打卡地點",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/settings",
+            "label": "薪資規則",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/payroll/holidays",
+            "label": "假日行事曆",
+            "group": "人員與設定"
+          }
+        ]
+      },
+      {
+        "key": "finance",
+        "label": "財務",
+        "pages": [
+          {
+            "href": "/finance",
+            "label": "財務系統"
           }
         ]
       },
@@ -3538,6 +4681,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3557,6 +4720,11 @@
         "label": "待核定",
         "icon": "check",
         "badge": 3
+      },
+      {
+        "href": "/ask",
+        "label": "AI 問答",
+        "icon": "sparkles"
       },
       {
         "href": "/cases",
@@ -3602,6 +4770,26 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -3617,6 +4805,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"
@@ -3634,6 +4842,26 @@
         "label": "系統",
         "pages": [
           {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
+          {
             "href": "/system",
             "label": "系統監控"
           }
@@ -3649,6 +4877,26 @@
         "key": "system",
         "label": "系統",
         "pages": [
+          {
+            "href": "/accounts",
+            "label": "帳號管理"
+          },
+          {
+            "href": "/admin/roles",
+            "label": "角色權限"
+          },
+          {
+            "href": "/admin/activity",
+            "label": "網站動態"
+          },
+          {
+            "href": "/admin/settings",
+            "label": "設定"
+          },
+          {
+            "href": "/admin/records",
+            "label": "紀錄"
+          },
           {
             "href": "/system",
             "label": "系統監控"

@@ -11,6 +11,7 @@ import {
   type ModuleZone,
   type ResolvedPage,
 } from "@/lib/modules";
+import { ZONE_PAGES, type NavZoneKey } from "@/lib/nav";
 import type { PermSet } from "@/lib/perms/effective";
 import type { UserRole } from "@/lib/types";
 
@@ -20,8 +21,12 @@ import type { UserRole } from "@/lib/types";
  * 一個功能一張卡片,三種結果:
  *   - 可以用   → 依清單的分區排;整張卡片連到入口頁,底下列出這個人開得了的子頁
  *   - 未開通   → 收在最下面、不能點(之後的「申請開通」按鈕就加在這種卡片上)
- *   - 不出現   → 只有系統管理者能用的(系統監控),以及選單上本來就不公開的(預計時程),
- *                沒有的人連鎖頭都看不到
+ *   - 不出現   → 只有系統管理者能用的(系統監控)、選單上本來就不公開的(預計時程),
+ *                以及要個人開通、但不可能開給這個角色的(財務系統只開放開給辦公室助理,
+ *                主任與現場人員連鎖頭都看不到),沒有的人連鎖頭都看不到
+ *
+ * 分區裡有分組的(目前是人事)照左側選單的分組與順序排(lib/nav.ts 的 ZONE_PAGES),兩邊同一份。
+ * 入口只負責轉址的功能(薪資,清單標 cardPerPage)不畫成一張,底下每一頁各一張。
  *
  * 另外一種:沒有這個功能、但有它底下某一頁(工地主任沒有「簽核」,但有「我簽過的」)
  *   → 卡片改用那一頁的名稱與說明,連到那一頁。
@@ -35,8 +40,10 @@ export type CardBadgeSource = "approvals" | "leaves" | "messages";
 export type ModuleCardLink = { href: string; title: string };
 
 export type ModuleCardModel = {
-  /** 功能清單的 key */
+  /** 功能清單的 key;一頁一張的是 `<功能 key>:<網址>` */
   key: string;
+  /** 分區裡的哪一組(跟左側選單同一組);沒有 = 這一區不分組,或不屬於任何一組 */
+  group?: string;
   title: string;
   desc: string;
   /** lucide-react 的圖示名稱 */
@@ -72,10 +79,23 @@ export type ModuleCardsInput = {
   systemAdmin: boolean;
   /** 現場人員正在當請假代理人(那段期間進得了施工日誌) */
   proxyActive: boolean;
+  /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
+  punchOn?: boolean;
 };
 
+/** 打卡功能關掉時不列出來的子頁 */
+const PUNCH_ONLY_PAGES: ReadonlySet<string> = new Set(["/reports/today-attendance", "/reports/work-hours"]);
+
 /** 分區的顯示順序 */
-export const ZONE_ORDER: readonly ModuleZone[] = ["field", "office", "hr", "personal", "system"];
+export const ZONE_ORDER: readonly ModuleZone[] = [
+  "ai",
+  "field",
+  "office",
+  "hr",
+  "finance",
+  "personal",
+  "system",
+];
 
 /**
  * 卡片上最多列幾個子頁,其餘算進「＋N」(2026-12-09)。
@@ -105,10 +125,34 @@ function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
   return undefined;
 }
 
+/** 這一頁在導覽列上的那一格 */
+function slotOf(path: string) {
+  return Object.values(ZONE_PAGES)
+    .flat()
+    .find((s) => s.path === path);
+}
+
+/** 導覽列有分組的分區:照那邊的順序排、帶上組名;不到兩組就不分(跟左側選單同一條規則) */
+function arrange(zone: ModuleZone, cards: ModuleCardModel[]): ModuleCardModel[] {
+  const slots = ZONE_PAGES[zone as NavZoneKey] ?? [];
+  if (!slots.some((s) => s.group)) return cards;
+  const at = (c: ModuleCardModel) => {
+    const i = slots.findIndex((s) => s.path === c.href);
+    return i < 0 ? slots.length : i;
+  };
+  const sorted = [...cards].sort((a, b) => at(a) - at(b));
+  const groupOf = (c: ModuleCardModel) => slots[at(c)]?.group;
+  if (new Set(sorted.map(groupOf).filter(Boolean)).size < 2) return sorted;
+  return sorted.map((c) => (groupOf(c) ? { ...c, group: groupOf(c) } : c));
+}
+
 export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const role = asRole(input.role);
 
+  const punchOff = input.punchOn === false;
+
   const opens = (page: ResolvedPage): boolean => {
+    if (punchOff && PUNCH_ONLY_PAGES.has(page.path)) return false;
     if (!input.perms.has(page.perm)) return false;
     if (permDef(page.perm)?.wired) return true;
     return role !== null && pageOpensFor(page, role, input.systemAdmin);
@@ -118,14 +162,38 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const locked: ModuleCardModel[] = [];
 
   for (const m of MODULES) {
+    // 薪資單收在「我的資料」裡,不用再一張卡片
+    if (m.key === "payslip" && input.perms.has(modPerm("me"))) continue;
     const pages = ALL_PAGES.filter((p) => p.module === m);
     const entry = pages.find((p) => p.path === m.path)!;
     const subs = pages.filter((p) => p !== entry && !p.dynamic && opens(p));
     const viaProxy =
       input.proxyActive && role === "field_assistant" && m.key === LEAVE_PROXY_MODULE;
 
+    if (m.cardPerPage && opens(entry)) {
+      for (const p of subs) {
+        const def = m.pages?.find((x) => x.path === p.path);
+        open.push({
+          key: `${m.key}:${p.path}`,
+          title: slotOf(p.path)?.label ?? p.title,
+          desc: def?.desc ?? m.desc,
+          icon: def?.icon ?? m.icon,
+          zone: m.zone,
+          locked: false,
+          href: p.path,
+          links: [],
+          moreLinks: 0,
+        });
+      }
+      continue;
+    }
+
     if (opens(entry) || viaProxy) {
-      open.push(card(m, { title: m.title, desc: m.desc, href: m.path, subs, role }));
+      const text =
+        punchOff && m.key === "attendance"
+          ? { title: "我的班表", desc: "看自己這週的班表，標哪幾天要排休。" }
+          : { title: m.title, desc: m.desc };
+      open.push(card(m, { ...text, href: m.path, subs, role }));
       continue;
     }
 
@@ -145,8 +213,11 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
       continue;
     }
 
-    // 只給系統管理者的、選單上不公開的:沒有的人不顯示
-    if (m.systemAdmin === "only" || m.nav === false) continue;
+    // 跟系統管理者名單有關的(系統監控、管理員後台)、選單上不公開的:沒有的人不顯示
+    if (m.systemAdmin || m.nav === false) continue;
+    // 要個人開通的功能:只有「開得給他」的角色才看得到上鎖的卡片(之後在這張卡片上申請開通)
+    const own = permDef(modPerm(m.key));
+    if (own?.wired && !(role !== null && own.grant?.to.includes(role))) continue;
     locked.push({
       key: m.key,
       title: m.title,
@@ -163,7 +234,7 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const groups: ModuleCardGroup[] = [];
   for (const zone of ZONE_ORDER) {
     const cards = open.filter((c) => c.zone === zone);
-    if (cards.length > 0) groups.push({ zone, label: ZONE_LABEL[zone], cards });
+    if (cards.length > 0) groups.push({ zone, label: ZONE_LABEL[zone], cards: arrange(zone, cards) });
   }
   return { groups, locked, openCount: open.length };
 }

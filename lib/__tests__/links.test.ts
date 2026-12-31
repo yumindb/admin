@@ -25,6 +25,7 @@ describe("links", () => {
     expect(links.logsOfCase(id)).toBe(`/logs?case=${id}`);
 
     expect(links.approval(id)).toBe(`/approvals/${id}`);
+    expect(links.approvalsPreselect([id, id])).toBe(`/approvals?select=${id},${id}`);
 
     expect(links.fieldReport(id)).toBe(`/field-reports/${id}`);
     expect(links.fieldReportEdit(id)).toBe(`/field-reports/${id}?edit=1`);
@@ -37,6 +38,11 @@ describe("links", () => {
 
     expect(links.payrollClose("2026-10")).toBe("/payroll/close?month=2026-10");
     expect(links.payrollItems("2026-10")).toBe("/payroll/items?month=2026-10");
+    expect(links.financeApp("phil-2026-12-07")).toBe("/api/finance/app/phil-2026-12-07/index");
+    expect(links.financeApp("phil-2026-12-07", { embed: true })).toBe(
+      "/api/finance/app/phil-2026-12-07/index?embed=1",
+    );
+    expect(links.financeFile("babc123")).toBe("/api/finance/file/babc123");
     expect(links.payrollAttendance("2026-10")).toBe("/payroll/attendance?month=2026-10");
     expect(links.payrollAttendance("2026-10", "month")).toBe(
       "/payroll/attendance?month=2026-10&view=month",
