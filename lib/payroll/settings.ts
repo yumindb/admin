@@ -31,6 +31,7 @@ export const PAYROLL_SETTING_KEYS = {
   roster: "payroll.roster",
   insurance: "payroll.insurance",
   day_pay: "payroll.day_pay",
+  new_pay: "payroll.new_pay",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -213,6 +214,42 @@ export const DayPaySchema = z.object({
   ot_multiplier: z.number().min(0).max(10).default(1.67),
 });
 
+const isoDate = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** 從哪一天起是多少;每年公告後加一列 */
+const DatedAmountSchema = z.object({ from: isoDate(), amount: z.number().int().min(0).max(1_000_000) });
+const quarterDays = () => z.number().int().min(0).max(92);
+
+/**
+ * 2027-01 起的薪資新制(Phil 2026-12-29 傳回的版本;算法在 lib/payroll/new-pay.ts)。
+ * start_month 以前的月份照舊制算(出勤天數 × 日薪 + day_pay 的加班公式)。
+ */
+export const NewPaySchema = z.object({
+  /** 從哪個薪資月份開始 */
+  start_month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).default("2027-01"),
+  /** 日薪裡定額假日工資占幾 %(取到 10 元);正常工資不低於最低工資 */
+  quota_pct: z.number().min(0).max(100).default(15),
+  /** 回報獎金:每個回報合格的出勤日 */
+  report_bonus: z.number().int().min(0).max(100_000).default(50),
+  /** 季績效獎金:達標後每個出勤日 */
+  perf_bonus: z.number().int().min(0).max(100_000).default(200),
+  /** 各年每一季的標準天數;沒填的年度沿用最近一年 */
+  perf_std: z
+    .record(z.string().regex(/^\d{4}$/), z.tuple([quarterDays(), quarterDays(), quarterDays(), quarterDays()]))
+    .default({ "2026": [69, 71, 74, 74] }),
+  /** 每小時最低工資 */
+  min_hourly: z.array(DatedAmountSchema).max(50).default([
+    { from: "2026-01-01", amount: 196 },
+    { from: "2027-01-01", amount: 205 },
+  ]),
+  /** 每月最低工資 */
+  min_monthly: z.array(DatedAmountSchema).max(50).default([
+    { from: "2026-01-01", amount: 29500 },
+    { from: "2027-01-01", amount: 30900 },
+  ]),
+  /** 月薪人員的加班可以選「給加班費」。關(預設)= 一律換補休 */
+  monthly_ot_payable: z.boolean().default(false),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -224,6 +261,7 @@ export const PAYROLL_SCHEMAS = {
   roster: RosterSchema,
   insurance: InsuranceSchema,
   day_pay: DayPaySchema,
+  new_pay: NewPaySchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -236,6 +274,7 @@ export type DayOffRules = z.infer<typeof DayOffSchema>;
 export type RosterSettings = z.infer<typeof RosterSchema>;
 export type InsuranceRules = z.infer<typeof InsuranceSchema>;
 export type DayPayRules = z.infer<typeof DayPaySchema>;
+export type NewPayRules = z.infer<typeof NewPaySchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -248,6 +287,7 @@ export type PayrollSettings = {
   roster: RosterSettings;
   insurance: InsuranceRules;
   day_pay: DayPayRules;
+  new_pay: NewPayRules;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -262,6 +302,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   roster: "出勤名單",
   insurance: "勞健保",
   day_pay: "出勤計薪與加班費",
+  new_pay: "2027 年薪資新制",
 };
 
 /**
@@ -298,6 +339,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     roster: RosterSchema.parse({}),
     insurance: InsuranceSchema.parse({}),
     day_pay: DayPaySchema.parse({}),
+    new_pay: NewPaySchema.parse({}),
   };
 }
 
