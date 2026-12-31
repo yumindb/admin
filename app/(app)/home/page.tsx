@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ModuleCard } from "@/components/module-card";
 import { NavCountBadge } from "@/components/nav-counts";
@@ -8,16 +7,11 @@ import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { buildModuleCards, type ModuleCardModel } from "@/lib/module-cards";
 import { moduleIcon } from "@/lib/module-icons";
-import { ALL_MODULES_TITLE, HOME_TITLE, usesTileHome } from "@/lib/modules";
+import { ALL_MODULES_TITLE, usesTileHome } from "@/lib/modules";
 import { isSystemAdmin } from "@/lib/monitor/access";
 import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { TileHome } from "./tile-home";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const actor = await tryGetActor();
-  return { title: usesTileHome(actor?.role) ? HOME_TITLE : ALL_MODULES_TITLE };
-}
 
 /**
  * 全部功能(2026-12-08)— 功能清單(lib/modules.ts)畫成一張張卡片:
@@ -25,6 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
  *
  * 登入的人都看得到;每個人看到的卡片由自己的有效權限決定(lib/module-cards.ts)。
  * 現場人員、工地主任看到的是大圖示版(tile-home.tsx)— 他們登入後的首頁。
+ *
+ * **不要加 generateMetadata 去查登入的人**:每一頁都有連到這裡的連結,瀏覽器預先載入時會跑 metadata
+ * (不受 loading 邊界擋),等於每開一頁就多查一次、使用足跡多記一筆「首頁」。
  *
  * 卡片版**不多查資料庫**:
  *   - 有效權限、請假代理:layout 本來就查,這裡是同一個 request 的 cache 命中
