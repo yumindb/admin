@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { isoWeekday, type Holiday } from "@/lib/payroll/holidays";
 import { addDays } from "@/lib/payroll/schedule";
 import {
+  ABSENT_NOTE_PRESETS,
   DAY_VALUE_LABEL,
   buildSiteOptions,
   EVIDENCE_LABEL,
@@ -17,6 +18,7 @@ import {
   ROSTER_GROUP_LABEL,
   formatDays,
   monthTotals,
+  normalizeDraft,
   normalizeOtHours,
   prefillDraft,
   rollHeadcountAt,
@@ -29,6 +31,7 @@ import {
   type DayValue,
   type Evidence,
   type LogCheck,
+  type ReportStatus,
   PAY_GROUPS,
   PAY_GROUP_LABEL,
   type PayGroup,
@@ -55,6 +58,12 @@ const ROLE_SHORT: Record<string, string> = {
   field_assistant: "現場",
   reviewer: "審閱",
 };
+/**
+ * 2027-01 新制多出來的那一格:日薪 → 回報合格;月薪有加班 → 換補休(規則開了才能選給加班費)。
+ * 看不到薪制的人照職務分組:工地人員都給回報合格(月薪的算薪水時不看),月薪的補休不顯示 — 不透露誰領哪一種。
+ */
+type RowExtra = "report" | "ot" | null;
+const EXTRA_OF: Record<BoardGroup, RowExtra> = { daily: "report", site: "report", monthly: "ot", unset: null, office: null };
 const GROUPS: BoardGroup[] = [...PAY_GROUPS, "site", "office"];
 const GROUP_LABEL: Record<BoardGroup, string> = { ...PAY_GROUP_LABEL, ...ROSTER_GROUP_LABEL };
 const key = (userId: string, date: string) => `${userId}|${date}`;
@@ -76,6 +85,8 @@ export function AttendanceBoard({
   logChecks = {},
   mismatches = {},
   roster,
+  newPay = null,
+  reportStatus = {},
   readOnly = false,
 }: {
   month: string;
@@ -98,6 +109,10 @@ export function AttendanceBoard({
   /** 「人|日期」→ 打卡跟上工名單哪裡對不起來 */
   mismatches?: Record<string, string[]>;
   roster: RosterRules;
+  /** 這個月是不是新制(null = 還沒開始、或欄位還沒建立);otPayable = 月薪的加班可以選給加班費 */
+  newPay?: { otPayable: boolean } | null;
+  /** 「人|日期」→ 那天去過的工地有沒有都回報 */
+  reportStatus?: Record<string, ReportStatus>;
   readOnly?: boolean;
 }) {
   const router = useRouter();
@@ -142,10 +157,14 @@ export function AttendanceBoard({
    * 照打卡、日誌先帶好的(還沒點名、會計也還沒動過的人)。跟 edits 分開放:
    * 換日期會自動存檔,但只存 edits — 會計沒看過的帶入資料不能就這樣存進去。
    */
+  const extraOf = useMemo(() => {
+    const m = new Map(people.map((p) => [p.id, newPay ? EXTRA_OF[p.group] : null]));
+    return (userId: string): RowExtra => m.get(userId) ?? null;
+  }, [people, newPay]);
   const prefillOf = (userId: string): DayDraft | null => {
     const k = key(userId, date);
     if (readOnly || date > today || edits[userId] || cells.has(k)) return null;
-    return prefillDraft(evidence[k], clockDays[k]);
+    return prefillDraft(evidence[k], clockDays[k], extraOf(userId) === "report" && reportStatus[k]?.ok === true);
   };
   const draftOf = (userId: string): DayDraft =>
     edits[userId] ?? prefillOf(userId) ?? toDraft(cells.get(key(userId, date)));
@@ -153,12 +172,7 @@ export function AttendanceBoard({
 
   function patch(userId: string, change: Partial<DayDraft>) {
     if (readOnly) return;
-    const next = { ...draftOf(userId), ...change };
-    // 沒來 / 還沒點:不會有加班與工地
-    if (next.days === 0 || next.days === null) {
-      next.otHours = 0;
-      next.sites = [];
-    }
+    const next = normalizeDraft({ ...draftOf(userId), ...change });
     setEdits((prev) => ({ ...prev, [userId]: next }));
   }
 
@@ -194,7 +208,17 @@ export function AttendanceBoard({
     const savingDate = date;
     const entries = ids.map((id) => {
       const d = draftOf(id);
-      return { userId: id, days: d.days, otHours: d.otHours, sites: d.sites, note: d.note.trim() };
+      const extra = extraOf(id);
+      return {
+        userId: id,
+        days: d.days,
+        otHours: d.otHours,
+        sites: d.sites,
+        note: d.note.trim(),
+        // 只送這個人看得到的那一格,其他的不動
+        ...(extra === "report" ? { reported: d.reported } : {}),
+        ...(extra === "ot" && newPay?.otPayable ? { otComp: d.otComp } : {}),
+      };
     });
     startSaving(async () => {
       const res = await saveDayAttendanceAction({ date: savingDate, entries });
@@ -205,6 +229,7 @@ export function AttendanceBoard({
       setOverlay((prev) => {
         const next = { ...prev };
         for (const e of entries) {
+          const before = cells.get(key(e.userId, savingDate));
           next[key(e.userId, savingDate)] =
             e.days === null
               ? null
@@ -216,6 +241,8 @@ export function AttendanceBoard({
                   sites: e.days === 0 ? [] : e.sites,
                   note: e.note || null,
                   source: "manual",
+                  reported: e.reported ?? before?.reported,
+                  ot_comp: e.otComp === undefined ? before?.ot_comp : e.otComp,
                 };
         }
         return next;
@@ -335,6 +362,9 @@ export function AttendanceBoard({
           cases: caseSites,
           used: usedSites,
         })}
+        extra={extraOf(p.id)}
+        otPayable={newPay?.otPayable ?? false}
+        report={reportStatus[k]}
         readOnly={readOnly}
         onChange={(c) => patch(p.id, c)}
       />
@@ -503,6 +533,11 @@ export function AttendanceBoard({
               <option key={n} value={n} />
             ))}
           </datalist>
+          <datalist id="attendance-absent-options">
+            {ABSENT_NOTE_PRESETS.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
 
           {/* 儲存列 */}
           {unsaved > 0 && (
@@ -637,6 +672,9 @@ function PersonRow({
   clock,
   lastSites,
   siteOptions,
+  extra,
+  otPayable,
+  report,
   readOnly,
   onChange,
 }: {
@@ -653,6 +691,12 @@ function PersonRow({
   lastSites?: AttendanceSite[];
   /** 這個人的案場選單,最可能的排前面 */
   siteOptions: SiteOptions;
+  /** 新制多出來的那一格 */
+  extra: RowExtra;
+  /** 月薪的加班可以選給加班費 */
+  otPayable: boolean;
+  /** 那天去過的工地有沒有都回報 */
+  report?: ReportStatus;
   readOnly: boolean;
   onChange: (c: Partial<DayDraft>) => void;
 }) {
@@ -660,6 +704,24 @@ function PersonRow({
   // 開過就不收回,免得把字刪光時欄位在手上消失;換日期會重來(key 帶日期)
   const [noteOpen, setNoteOpen] = useState(false);
   const noteRef = useRef<HTMLInputElement>(null);
+  const extraCell =
+    !working || !extra ? null : extra === "report" ? (
+      <ReportToggle
+        name={person.name}
+        on={draft.reported}
+        status={report}
+        readOnly={readOnly}
+        onChange={(reported) => onChange({ reported })}
+      />
+    ) : draft.otHours > 0 ? (
+      <OtPayChoice
+        name={person.name}
+        payable={otPayable}
+        comp={draft.otComp}
+        readOnly={readOnly}
+        onChange={(otComp) => onChange({ otComp })}
+      />
+    ) : null;
   // 一鍵帶入:優先用施工日誌 / 現場回報 / 打卡的線索(還沒點名也給),其次才是「同上次」
   const hint: SiteHint | undefined =
     draft.sites.length > 0 || draft.days === 0
@@ -749,20 +811,23 @@ function PersonRow({
 
       {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示。
           開不開都留同樣的寬度,上下列的案場、加班才對得齊(手機一欄一列,沒東西就不佔位) */}
-      <div className={`col-span-2 w-full min-w-[9rem] sm:w-auto sm:flex-1 ${draft.days === null || (readOnly && !draft.note) ? "hidden sm:block" : ""}`}>
+      <div
+        className={`col-span-2 flex w-full min-w-[9rem] items-center gap-2 sm:w-auto sm:flex-1 ${draft.days === null || (readOnly && !draft.note && !extraCell) ? "max-sm:hidden" : ""}`}
+      >
+        {extraCell}
         {draft.days === null ? null : noteOpen || draft.note || draft.days === 0 ? (
           <input
             ref={noteRef}
             type="text"
-            list="attendance-note-options"
+            list={draft.days === 0 ? "attendance-absent-options" : "attendance-note-options"}
             value={draft.note}
             disabled={readOnly}
             onFocus={() => setNoteOpen(true)}
             onChange={(e) => onChange({ note: e.target.value })}
             maxLength={60}
-            placeholder={draft.days === 0 ? "原因：特休、病假、颱風…" : "備註"}
+            placeholder={draft.days === 0 ? "原因：沒排班、特休、病假、曠職…" : "備註"}
             aria-label={`${person.name} 備註`}
-            className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
+            className="h-10 w-full min-w-0 flex-1 rounded-md border border-border bg-white px-3 text-sm text-foreground outline-none transition-colors placeholder:text-faint focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/25 disabled:bg-transparent disabled:opacity-50"
           />
         ) : !readOnly ? (
           <button
@@ -795,6 +860,7 @@ function PersonRow({
                 sites: hint.sites,
                 // 有完整的上下班卡、加班還沒填 → 一起帶入建議的加班時數
                 ...(draft.otHours === 0 && clock?.otHours ? { otHours: clock.otHours } : {}),
+                ...(hint.strong && extra === "report" && report?.ok ? { reported: true } : {}),
               })
             }
             className={`inline-flex min-h-8 max-w-full items-center gap-1 rounded border px-2 text-sm text-accent transition-colors hover:bg-accent/10 ${
@@ -809,6 +875,93 @@ function PersonRow({
       )}
       </div>
     </li>
+  );
+}
+
+/** 回報合格:先照打卡、回報、日誌帶好,會計可以改 */
+function ReportToggle({
+  name,
+  on,
+  status,
+  readOnly,
+  onChange,
+}: {
+  name: string;
+  on: boolean;
+  status?: ReportStatus;
+  readOnly: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  // 存過之後才補的回報不會自己改掉已經存的,用虛線框提醒會計可以勾了
+  const late = !on && !readOnly && status?.ok === true;
+  const title = status?.missing.length
+    ? `還沒回報：${status.missing.join("、")}`
+    : status?.ok
+      ? "那天去過的工地都有現場回報或施工日誌"
+      : "那天沒有回報紀錄";
+  return (
+    <label
+      title={title}
+      className={`inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-2.5 text-sm ${
+        on ? "border-border bg-white text-foreground" : late ? "border-dashed border-accent/60 text-accent" : "border-border text-muted-foreground"
+      } ${readOnly ? "" : "cursor-pointer hover:border-accent"}`}
+    >
+      <input
+        type="checkbox"
+        checked={on}
+        disabled={readOnly}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-label={`${name} 回報合格`}
+        className="size-4 accent-primary"
+      />
+      回報合格
+    </label>
+  );
+}
+
+/** 月薪人員的加班:預設換補休;規則開了才能選給加班費 */
+function OtPayChoice({
+  name,
+  payable,
+  comp,
+  readOnly,
+  onChange,
+}: {
+  name: string;
+  payable: boolean;
+  comp: boolean | null;
+  readOnly: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  if (!payable) return <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">加班換補休</span>;
+  return (
+    <div
+      className="inline-flex h-10 shrink-0 overflow-hidden rounded-md border border-border bg-white"
+      role="radiogroup"
+      aria-label={`${name} 加班怎麼算`}
+    >
+      {[
+        { value: true, label: "換補休" },
+        { value: false, label: "給加班費" },
+      ].map((o) => {
+        const selected = (comp ?? true) === o.value;
+        return (
+          <button
+            key={o.label}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={readOnly}
+            onClick={() => onChange(o.value)}
+            className={`border-l border-border px-2.5 text-sm transition-colors first:border-l-0 ${
+              selected ? "bg-secondary font-medium text-primary" : "text-muted-foreground hover:bg-background hover:text-foreground"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -1074,6 +1227,7 @@ function cellTitle(r: AttendanceDay): string {
   const parts = [DAY_VALUE_LABEL[String(r.days)]];
   if (r.sites.length > 0) parts.push(r.sites.map((s) => s.label).join("、"));
   if (r.ot_hours > 0) parts.push(`加班 ${formatDays(r.ot_hours)} 小時`);
+  if (r.reported) parts.push("回報合格");
   if (r.note) parts.push(r.note);
   return parts.join("・");
 }

@@ -3,11 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
-import { PayModal, PaySummary } from "@/components/payroll/pay-modal";
+import { PayModal, PaySummary, todayTaipei } from "@/components/payroll/pay-modal";
 import { Button } from "@/components/ui/button";
 import { getCompanyShort } from "@/lib/companies";
-import type { PayProfile } from "@/lib/payroll/pay-profiles";
-import { JOB_LABEL, JOB_ROLES } from "@/lib/staff/employees";
+import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
+import {
+  DUTY_LABEL,
+  JOB_LABEL,
+  JOB_ROLES,
+  SUPERVISOR_ISSUE_LABEL,
+  supervisorIssue,
+  type Duty,
+} from "@/lib/staff/employees";
 import type { UserRole } from "@/lib/types";
 import { EmployeeModal } from "./employee-modal";
 
@@ -26,6 +33,12 @@ export type EmployeeRow = {
   account: { username: string; isActive: boolean } | null;
   /** 看不到薪資金額的人一律空的 */
   payHistory: PayProfile[];
+  /** 協理、會計(只是登記,不給權限) */
+  duties: Duty[];
+  /** 直屬主管的員工 id */
+  supervisorId: string | null;
+  /** 有沒有季績效獎金(只有日薪人員會算) */
+  perfBonus: boolean;
 };
 
 export type AccountOption = {
@@ -40,6 +53,9 @@ export type AccountOption = {
 type Dialog = { kind: "new" } | { kind: "edit"; row: EmployeeRow } | { kind: "pay"; row: EmployeeRow } | null;
 
 const day = (d: string | null) => (d ? d.replaceAll("-", "/") : "—");
+/** 直屬主管:名字,以及要不要請人處理(warn 有字 = 要) */
+type Boss = { name: string | null; warn: string | null };
+
 const BTN =
   "inline-flex min-h-11 items-center whitespace-nowrap rounded-md border border-border bg-card px-3 text-sm hover:border-accent hover:text-accent md:min-h-8 md:px-2.5";
 
@@ -47,12 +63,15 @@ export function EmployeeList({
   rows,
   freeAccounts,
   payrollAccess,
+  orgReady,
   initialPick = "",
   loadError,
 }: {
   rows: EmployeeRow[];
   freeAccounts: AccountOption[];
   payrollAccess: boolean;
+  /** 直屬主管、協理、會計的欄位建好了沒(migration-2.57) */
+  orgReady: boolean;
   /** 一進來就選好的篩選,薪資頁連過來時用(no-pay) */
   initialPick?: string;
   loadError: string | null;
@@ -63,6 +82,19 @@ export function EmployeeList({
   const [leftOpen, setLeftOpen] = useState(false);
 
   const active = rows.filter((r) => r.isActive);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const today = todayTaipei();
+  const bossOf = (r: EmployeeRow): Boss => {
+    if (!orgReady) return { name: null, warn: null };
+    if (r.supervisorId) {
+      const boss = byId.get(r.supervisorId);
+      const issue = supervisorIssue(boss);
+      return { name: boss?.name ?? null, warn: issue && r.isActive ? `${SUPERVISOR_ISSUE_LABEL[issue]}，要改選` : null };
+    }
+    // 薪制只有看得到薪資的人拿得到,其他人不會看到這個提醒
+    const monthly = payProfileOn(r.payHistory, today)?.employment_type === "monthly";
+    return { name: null, warn: r.isActive && monthly && r.role !== "owner" ? "還沒設直屬主管" : null };
+  };
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = (r: EmployeeRow) =>
     words.every((w) =>
@@ -72,6 +104,7 @@ export function EmployeeList({
     if (pick === "") return true;
     if (pick === "no-account") return !r.account;
     if (pick === "no-pay") return r.payHistory.length === 0;
+    if (pick === "boss") return bossOf(r).warn !== null;
     return r.role === pick;
   };
   const shown = active.filter((r) => inPick(r) && found(r));
@@ -89,6 +122,7 @@ export function EmployeeList({
     ...(payrollAccess
       ? [{ key: "no-pay", label: "沒設薪制", n: active.filter((r) => r.payHistory.length === 0).length }]
       : []),
+    { key: "boss", label: "主管待設定", n: active.filter((r) => bossOf(r).warn !== null).length },
     // 選著的那顆留著:最後一位設完薪制變 0 人時,才看得到現在在篩什麼、也按得掉
   ].filter((c) => c.key === "" || c.key === pick || c.n > 0);
 
@@ -96,6 +130,7 @@ export function EmployeeList({
     <People
       people={people}
       payrollAccess={payrollAccess}
+      bossOf={bossOf}
       onEdit={(row) => setDialog({ kind: "edit", row })}
       onPay={(row) => setDialog({ kind: "pay", row })}
     />
@@ -154,7 +189,7 @@ export function EmployeeList({
         list(shown)
       ) : (
         <p className="rounded-md border border-border bg-card p-6 text-sm text-muted-foreground">
-          {rows.length === 0 ? "還沒有員工資料。" : pick === "no-pay" && q === "" ? "在職的員工都設好薪制了。" : "在職的員工裡沒有符合的人。"}
+          {rows.length === 0 ? "還沒有員工資料。" : pick === "no-pay" && q === "" ? "在職的員工都設好薪制了。" : pick === "boss" && q === "" ? "直屬主管都設好了。" : "在職的員工裡沒有符合的人。"}
         </p>
       )}
 
@@ -180,10 +215,18 @@ export function EmployeeList({
       )}
 
       {dialog?.kind === "new" && (
-        <EmployeeModal row={null} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
+        <EmployeeModal row={null} people={rows} orgReady={orgReady} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "edit" && (
-        <EmployeeModal key={dialog.row.id} row={dialog.row} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
+        <EmployeeModal
+          key={dialog.row.id}
+          row={dialog.row}
+          people={rows}
+          orgReady={orgReady}
+          payrollAccess={payrollAccess}
+          freeAccounts={freeAccounts}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.kind === "pay" && (
         <PayModal
@@ -216,6 +259,33 @@ function AccountCell({ row }: { row: EmployeeRow }) {
   );
 }
 
+function DutyTags({ duties }: { duties: Duty[] }) {
+  return duties.map((d) => (
+    <span key={d} className="ml-1.5 rounded-full bg-secondary px-2 py-0.5 text-xs text-primary">
+      {DUTY_LABEL[d]}
+    </span>
+  ));
+}
+
+function BossLine({ boss }: { boss: Boss }) {
+  if (!boss.name && !boss.warn) return null;
+  return (
+    <div className="mt-0.5 text-xs text-muted-foreground">
+      {boss.name && "主管 "}
+      <BossText boss={boss} />
+    </div>
+  );
+}
+
+function BossText({ boss }: { boss: Boss }) {
+  return (
+    <>
+      {boss.name}
+      {boss.warn && <span className={`text-warning-strong ${boss.name ? "ml-1.5" : ""}`}>{boss.warn}</span>}
+    </>
+  );
+}
+
 /** 薪制和它的按鈕放在同一格 */
 function PayCell({ row, onPay }: { row: EmployeeRow; onPay: (r: EmployeeRow) => void }) {
   const unset = row.payHistory.length === 0;
@@ -237,11 +307,13 @@ function PayCell({ row, onPay }: { row: EmployeeRow; onPay: (r: EmployeeRow) => 
 function People({
   people,
   payrollAccess,
+  bossOf,
   onEdit,
   onPay,
 }: {
   people: EmployeeRow[];
   payrollAccess: boolean;
+  bossOf: (r: EmployeeRow) => Boss;
   onEdit: (r: EmployeeRow) => void;
   onPay: (r: EmployeeRow) => void;
 }) {
@@ -275,7 +347,12 @@ function People({
             {people.map((r) => (
               <tr key={r.id} className="hover:bg-surface-hover">
                 <td className="px-4 py-2.5 font-medium text-primary">{r.name}</td>
-                <td className="px-4 py-2.5">{JOB_LABEL[r.role] ?? r.role}</td>
+                {/* 直屬主管放在職務下面一行,不另開一欄 */}
+                <td className="px-4 py-2">
+                  {JOB_LABEL[r.role] ?? r.role}
+                  <DutyTags duties={r.duties} />
+                  <BossLine boss={bossOf(r)} />
+                </td>
                 <td className="px-4 py-2.5 max-xl:hidden">{getCompanyShort(r.company) || "—"}</td>
                 <td className="px-4 py-2.5 tabular-nums max-xl:hidden">{r.phone ?? "—"}</td>
                 <td className="px-4 py-2.5 tabular-nums max-xl:hidden">{day(r.hiredOn)}</td>
@@ -296,12 +373,15 @@ function People({
       </div>
 
       <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
-        {people.map((r) => (
+        {people.map((r) => {
+          const boss = bossOf(r);
+          return (
           <li key={r.id} className="rounded-md border border-border bg-card p-4">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-base font-semibold text-primary">{r.name}</span>
               <span className="shrink-0 text-sm text-muted-foreground">
                 {[JOB_LABEL[r.role], getCompanyShort(r.company)].filter(Boolean).join("・")}
+                <DutyTags duties={r.duties} />
               </span>
             </div>
             <dl className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-y-1 text-sm">
@@ -309,6 +389,14 @@ function People({
                 <>
                   <dt className="text-muted-foreground">電話</dt>
                   <dd>{r.phone}</dd>
+                </>
+              )}
+              {(boss.name || boss.warn) && (
+                <>
+                  <dt className="text-muted-foreground">直屬主管</dt>
+                  <dd>
+                    <BossText boss={boss} />
+                  </dd>
                 </>
               )}
               {!r.isActive && (
@@ -332,7 +420,8 @@ function People({
             </dl>
             <div className="mt-3">{editButton(r)}</div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </>
   );

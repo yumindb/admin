@@ -1,3 +1,6 @@
+import { OVERNIGHT_HOURS, taipeiDay, type PunchEvent } from "@/lib/attendance/punch";
+import { reportedBy, siteDays, type LogRow, type ReportRow } from "@/lib/attendance/site-report";
+
 /**
  * 每日出勤登記(attendance_days,migration-2.44)的型別與純函式。
  *
@@ -24,6 +27,10 @@ export type AttendanceDay = {
   sites: AttendanceSite[];
   note: string | null;
   source: "manual" | "log";
+  /** 回報合格(migration-2.57;欄位還沒建立的環境沒有) */
+  reported?: boolean;
+  /** 月薪人員那天的加班:null 照規則(換補休)、true 換補休、false 給加班費 */
+  ot_comp?: boolean | null;
 };
 
 /** 畫面上一個人一天的編輯狀態;days = null 代表還沒點名 */
@@ -32,9 +39,11 @@ export type DayDraft = {
   otHours: number;
   sites: AttendanceSite[];
   note: string;
+  reported: boolean;
+  otComp: boolean | null;
 };
 
-export const EMPTY_DRAFT: DayDraft = { days: null, otHours: 0, sites: [], note: "" };
+export const EMPTY_DRAFT: DayDraft = { days: null, otHours: 0, sites: [], note: "", reported: false, otComp: null };
 
 export const DAY_VALUE_LABEL: Record<string, string> = {
   "1": "全天",
@@ -44,6 +53,14 @@ export const DAY_VALUE_LABEL: Record<string, string> = {
 
 /** 備註的快速選項(沿用老闆娘 Excel 上的寫法) */
 export const NOTE_PRESETS = ["特休", "病假", "事假", "颱風", "補休", "公假"] as const;
+
+/**
+ * 「沒來」才有的兩個原因。**算薪水會比對這兩個字,不能改**:
+ *   沒排班 → 國定假日不給假日工資;曠職 → 那一季沒有績效獎金
+ */
+export const NOTE_UNSCHEDULED = "沒排班";
+export const NOTE_AWOL = "曠職";
+export const ABSENT_NOTE_PRESETS = [NOTE_UNSCHEDULED, ...NOTE_PRESETS, NOTE_AWOL] as const;
 
 export type RosterGroup = "site" | "office";
 
@@ -105,7 +122,20 @@ export function isOnMonthRoster(
 
 export function toDraft(row: AttendanceDay | undefined | null): DayDraft {
   if (!row) return { ...EMPTY_DRAFT, sites: [] };
-  return { days: row.days, otHours: row.ot_hours, sites: row.sites, note: row.note ?? "" };
+  return {
+    days: row.days,
+    otHours: row.ot_hours,
+    sites: row.sites,
+    note: row.note ?? "",
+    reported: row.reported === true,
+    otComp: row.ot_comp ?? null,
+  };
+}
+
+/** 對不起來的欄位收乾淨:沒來就沒有加班、案場、回報合格;沒加班就沒有補休或加班費 */
+export function normalizeDraft(d: DayDraft): DayDraft {
+  if (d.days === null || d.days === 0) return { ...d, otHours: 0, sites: [], reported: false, otComp: null };
+  return d.otHours > 0 ? d : { ...d, otComp: null };
 }
 
 export function sameDraft(a: DayDraft, b: DayDraft): boolean {
@@ -113,6 +143,8 @@ export function sameDraft(a: DayDraft, b: DayDraft): boolean {
     a.days === b.days &&
     a.otHours === b.otHours &&
     a.note.trim() === b.note.trim() &&
+    a.reported === b.reported &&
+    a.otComp === b.otComp &&
     a.sites.length === b.sites.length &&
     a.sites.every((s, i) => s.label === b.sites[i].label && (s.case_id ?? "") === (b.sites[i].case_id ?? ""))
   );
@@ -346,7 +378,12 @@ export function summarizeClocks(events: readonly ClockEventLite[], rules: ClockR
  * 上工名單標半天就半天;上下班卡都有才算加班,只有一張卡不猜。
  * 打了上班卡但沒選地點(在路上)的人也算有來,案場留空。
  */
-export function prefillDraft(evidence: readonly Evidence[] | undefined, clock: ClockDay | undefined): DayDraft | null {
+export function prefillDraft(
+  evidence: readonly Evidence[] | undefined,
+  clock: ClockDay | undefined,
+  /** 那天去過的工地都回報了(reportStatuses) */
+  reported = false,
+): DayDraft | null {
   const ev = evidence ?? [];
   if (ev.length === 0 && !clock?.in) return null;
   return {
@@ -354,7 +391,102 @@ export function prefillDraft(evidence: readonly Evidence[] | undefined, clock: C
     otHours: clock?.otHours ?? 0,
     sites: ev.slice(0, MAX_SITES).map((e) => ({ ...(e.case_id ? { case_id: e.case_id } : {}), label: e.label })),
     note: "",
+    reported,
+    otComp: null,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* 回報合格(2027-01 起,日薪人員):先照打卡、上工名單、回報、日誌帶好               */
+/* ------------------------------------------------------------------ */
+
+/** ok = 去過的工地都回報了;missing = 去過、還沒回報的工地 */
+export type ReportStatus = { ok: boolean; missing: string[] };
+
+export type ReportInput = {
+  punches: readonly { user_id: string | null; case_id: string | null; event_type: string; created_at: string }[];
+  /** 本人送出的現場回報 */
+  reports: readonly { author_id: string | null; case_id: string | null; created_at: string }[];
+  /** 施工日誌;supervisor_id = 寫的人(主任或代理人),crew = 上工名單 */
+  logs: readonly { id: string; case_id: string | null; supervisor_id: string | null; log_date: string; status: string; crew: readonly string[] }[];
+};
+
+/**
+ * 「人|日期」→ 那天的回報合不合格(規則在 lib/attendance/site-report.ts,跟打卡頁同一份)。
+ *
+ * 去過的工地 = 打卡打在那裡、在那個工地的上工名單上、或本人在那裡送過回報 / 寫了日誌。
+ * **每一個**都有本人的回報或日誌才算合格。固定地點(辦公室、倉庫)不用回報,不列入;
+ * 整天都在固定地點、或沒去過任何工地 = 沒有回報可以算,不合格(Phil 版的 dayReported 也是沒有回報就不算)。
+ */
+export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) => string | undefined): Record<string, ReportStatus> {
+  type Person = { punches: PunchEvent[]; reports: ReportRow[]; logs: LogRow[]; crew: { day: string; case_id: string }[] };
+  const people = new Map<string, Person>();
+  const of = (id: string) => {
+    let p = people.get(id);
+    if (!p) people.set(id, (p = { punches: [], reports: [], logs: [], crew: [] }));
+    return p;
+  };
+  input.punches.forEach((e, i) => {
+    if (!e.user_id || (e.event_type !== "clock_in" && e.event_type !== "clock_out")) return;
+    of(e.user_id).punches.push({
+      id: String(i),
+      client_id: null,
+      case_id: e.case_id,
+      place_id: null,
+      event_type: e.event_type,
+      at: e.created_at,
+      label: "",
+    });
+  });
+  for (const r of input.reports) {
+    if (r.author_id && r.case_id) of(r.author_id).reports.push({ case_id: r.case_id, at: r.created_at });
+  }
+  for (const l of input.logs) {
+    if (!l.case_id) continue;
+    if (l.supervisor_id) of(l.supervisor_id).logs.push({ id: l.id, case_id: l.case_id, log_date: l.log_date, status: l.status });
+    for (const id of l.crew) of(id).crew.push({ day: l.log_date, case_id: l.case_id });
+  }
+
+  const out: Record<string, ReportStatus> = {};
+  for (const [id, p] of people) {
+    const sources = { reports: p.reports, logs: p.logs };
+    // 「日期|案件」→ 有沒有回報
+    const visits = new Map<string, boolean>();
+    for (const s of siteDays(p.punches, sources)) visits.set(`${s.day}|${s.case_id}`, s.reported !== null);
+    const visit = (day: string, caseId: string) => {
+      const k = `${day}|${caseId}`;
+      if (!visits.has(k)) visits.set(k, reportedBy(sources, caseId, day) !== null);
+    };
+    p.crew.forEach((c) => visit(c.day, c.case_id));
+    p.logs.forEach((l) => visit(l.log_date, l.case_id));
+    for (const r of p.reports) {
+      const day = taipeiDay(r.at);
+      // 夜班過了午夜才送的回報算前一天的,不要變成第二天也有去
+      if (!isOvernightReport(p.punches, r)) visit(day, r.case_id);
+    }
+    for (const [k, ok] of visits) {
+      const [day, caseId] = k.split("|");
+      const status = (out[`${id}|${day}`] ??= { ok: true, missing: [] });
+      if (ok) continue;
+      status.ok = false;
+      status.missing.push(caseLabel(caseId) ?? "已刪除的案件");
+    }
+  }
+  return out;
+}
+
+/** 前一天打了上班卡、過了午夜還沒下班時送的(或下班那一刻送的)回報 */
+function isOvernightReport(punches: readonly PunchEvent[], r: ReportRow): boolean {
+  const at = Date.parse(r.at);
+  const last = punches
+    .filter((e) => e.event_type === "clock_in" && Date.parse(e.at) <= at)
+    .reduce<PunchEvent | null>((a, e) => (!a || Date.parse(e.at) > Date.parse(a.at) ? e : a), null);
+  return (
+    last !== null &&
+    last.case_id === r.case_id &&
+    taipeiDay(last.at) !== taipeiDay(r.at) &&
+    at - Date.parse(last.at) <= OVERNIGHT_HOURS * 3_600_000
+  );
 }
 
 /** 一個人一天最多記幾個地方(跟存檔時的檢查一致) */

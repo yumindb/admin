@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { ALL_ROLES } from "../modules";
-import { JOB_LABEL, JOB_ROLES, isJobRole, joinsEmployeesByDefault, linkBlock } from "../staff/employees";
+import {
+  JOB_LABEL,
+  JOB_ROLES,
+  isJobRole,
+  joinsEmployeesByDefault,
+  linkBlock,
+  makesSupervisorLoop,
+  parseDuties,
+  supervisorIssue,
+} from "../staff/employees";
 
 describe("員工名冊的規則(lib/staff/employees.ts)", () => {
   it("每個角色都有職務名稱;新選的只有三種", () => {
@@ -18,5 +27,34 @@ describe("員工名冊的規則(lib/staff/employees.ts)", () => {
     expect(linkBlock({ hasPayData: true, managerHasPayroll: false })).toBe("no-payroll");
     expect(linkBlock({ hasPayData: true, managerHasPayroll: true })).toBeNull();
     expect(linkBlock({ hasPayData: false, managerHasPayroll: false })).toBeNull();
+  });
+
+  it("直屬主管不能繞成一圈(A→B→A,或隔幾層繞回來)", () => {
+    // C 的主管是 B、B 的主管是 A
+    const links = [
+      { id: "A", supervisorId: null },
+      { id: "B", supervisorId: "A" },
+      { id: "C", supervisorId: "B" },
+    ];
+    expect(makesSupervisorLoop(links, "A", "B")).toBe(true);
+    expect(makesSupervisorLoop(links, "A", "C")).toBe(true);
+    expect(makesSupervisorLoop(links, "A", "A")).toBe(true);
+    expect(makesSupervisorLoop(links, "C", "A")).toBe(false);
+    // 資料裡本來就有一圈也不會卡住
+    const broken = [{ id: "X", supervisorId: "Y" }, { id: "Y", supervisorId: "X" }];
+    expect(makesSupervisorLoop(broken, "Z", "X")).toBe(false);
+  });
+
+  it("直屬主管離職、帳號停用、資料不見了都要標出來;沒有帳號的主管不算問題", () => {
+    expect(supervisorIssue(undefined)).toBe("missing");
+    expect(supervisorIssue({ isActive: false, account: null })).toBe("left");
+    expect(supervisorIssue({ isActive: true, account: { isActive: false } })).toBe("account-off");
+    expect(supervisorIssue({ isActive: true, account: { isActive: true } })).toBeNull();
+    expect(supervisorIssue({ isActive: true, account: null })).toBeNull();
+  });
+
+  it("協理、會計可以都是;認不得的丟掉", () => {
+    expect(parseDuties(["accountant", "deputy", "boss"])).toEqual(["deputy", "accountant"]);
+    expect(parseDuties(null)).toEqual([]);
   });
 });

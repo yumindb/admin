@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ABSENT_NOTE_PRESETS,
   buildEvidence,
   buildSiteOptions,
   findMismatches,
@@ -9,14 +10,18 @@ import {
   indexAttendance,
   isOnRoster,
   monthTotals,
+  normalizeDraft,
   normalizeOtHours,
   parseSites,
   payGroupOf,
+  reportStatuses,
   rosterGroupOf,
   sameDraft,
   toDraft,
   type AttendanceDay,
 } from "../payroll/attendance-days";
+
+const EXTRA = { reported: false, otComp: null };
 
 function row(p: Partial<AttendanceDay> & { work_date: string }): AttendanceDay {
   return { user_id: "u1", days: 1, ot_hours: 0, sites: [], note: null, source: "manual", ...p };
@@ -84,7 +89,7 @@ describe("出勤登記", () => {
     expect(empty.days).toBeNull();
     expect(absent.days).toBe(0);
     expect(sameDraft(empty, absent)).toBe(false);
-    expect(sameDraft(absent, { days: 0, otHours: 0, sites: [], note: " 特休 " })).toBe(true);
+    expect(sameDraft(absent, { days: 0, otHours: 0, sites: [], note: " 特休 ", reported: false, otComp: null })).toBe(true);
   });
 
   it("線索:同一人同一天同一案件的多種來源合併;缺人、缺案件、找不到案件名的丟掉", () => {
@@ -113,11 +118,11 @@ describe("出勤登記", () => {
     const site = (id: string) => [{ case_id: id, label: id }];
     expect(
       rollHeadcountAt("c1", [
-        { days: 1, otHours: 0, sites: site("c1"), note: "" },
-        { days: 0.5, otHours: 0, sites: [...site("c2"), ...site("c1")], note: "" },
-        { days: 0, otHours: 0, sites: [], note: "特休" },
-        { days: null, otHours: 0, sites: [], note: "" },
-        { days: 1, otHours: 0, sites: [{ label: "c1" }], note: "" },
+        { days: 1, otHours: 0, sites: site("c1"), note: "", ...EXTRA },
+        { days: 0.5, otHours: 0, sites: [...site("c2"), ...site("c1")], note: "", ...EXTRA },
+        { days: 0, otHours: 0, sites: [], note: "特休", ...EXTRA },
+        { days: null, otHours: 0, sites: [], note: "", ...EXTRA },
+        { days: 1, otHours: 0, sites: [{ label: "c1" }], note: "", ...EXTRA },
       ]),
     ).toBe(2);
   });
@@ -214,5 +219,79 @@ describe("打卡跟上工名單對不起來", () => {
         punches: [{ user_id: "c", case_id: "c1", date: "2027-01-04" }],
       }),
     ).toEqual({});
+  });
+});
+
+describe("回報合格(2027-01 新制,日薪人員)", () => {
+  const label = (id: string) => ({ A: "甲工地", B: "乙工地" })[id];
+  const punch = (case_id: string | null, at: string, event_type = "clock_in") => ({
+    user_id: "u1",
+    case_id,
+    event_type,
+    created_at: `${at}:00+08:00`,
+  });
+  const report = (case_id: string, at: string) => ({ author_id: "u1", case_id, created_at: `${at}:00+08:00` });
+  const log = (case_id: string, p: Partial<{ supervisor_id: string; crew: string[]; status: string; log_date: string }> = {}) => ({
+    id: `${case_id}-log`,
+    case_id,
+    supervisor_id: "boss",
+    log_date: "2027-01-04",
+    status: "submitted",
+    crew: [] as string[],
+    ...p,
+  });
+  const run = (p: Partial<Parameters<typeof reportStatuses>[0]>, who = "u1", day = "2027-01-04") =>
+    reportStatuses({ punches: [], reports: [], logs: [], ...p }, label)[`${who}|${day}`];
+
+  it("去過的每一個工地都要有回報,少一個就不合格", () => {
+    const punches = [punch("A", "2027-01-04T08:00"), punch("B", "2027-01-04T13:00"), punch("B", "2027-01-04T17:00", "clock_out")];
+    expect(run({ punches, reports: [report("A", "2027-01-04T12:00")] })).toEqual({ ok: false, missing: ["乙工地"] });
+    expect(run({ punches, reports: [report("A", "2027-01-04T12:00"), report("B", "2027-01-04T17:00")] })).toEqual({ ok: true, missing: [] });
+  });
+
+  it("主任寫了哪個工地的日誌,就算那個工地有回報;別的工地不算", () => {
+    const punches = [punch("A", "2027-01-04T08:00"), punch("B", "2027-01-04T13:00")].map((p) => ({ ...p, user_id: "boss" }));
+    expect(run({ punches, logs: [log("A")] }, "boss")).toEqual({ ok: false, missing: ["乙工地"] });
+    expect(run({ punches, logs: [log("A"), log("B")] }, "boss")?.ok).toBe(true);
+    expect(run({ punches, logs: [log("A"), log("B", { status: "draft" })] }, "boss")?.ok).toBe(false);
+  });
+
+  it("沒打卡但在上工名單上 = 去過;要本人回報,主任的日誌不能替他算", () => {
+    expect(run({ logs: [log("A", { crew: ["u1"] })] })).toEqual({ ok: false, missing: ["甲工地"] });
+    expect(run({ logs: [log("A", { crew: ["u1"] })], reports: [report("A", "2027-01-04T17:00")] })?.ok).toBe(true);
+  });
+
+  it("固定地點不用回報;整天都在固定地點或沒有紀錄 = 沒有回報可以算", () => {
+    const both = [punch(null, "2027-01-04T08:00"), punch("A", "2027-01-04T10:00")];
+    expect(run({ punches: both, reports: [report("A", "2027-01-04T17:00")] })?.ok).toBe(true);
+    expect(run({ punches: [punch(null, "2027-01-04T08:00")] })).toBeUndefined();
+    expect(run({})).toBeUndefined();
+  });
+
+  it("夜班過了午夜才送的回報算上班那天,第二天不會多一個合格", () => {
+    const input = {
+      punches: [punch("A", "2027-01-04T20:00"), punch("A", "2027-01-05T02:00", "clock_out")],
+      reports: [report("A", "2027-01-05T02:00")],
+    };
+    expect(run(input)?.ok).toBe(true);
+    expect(run(input, "u1", "2027-01-05")).toBeUndefined();
+  });
+
+  it("帶入時一起帶;沒來就沒有回報合格,沒加班就沒有補休或加班費", () => {
+    const d = prefillDraft([{ case_id: "A", label: "甲工地", kinds: ["clock"] }], undefined, true)!;
+    expect(d.reported).toBe(true);
+    expect(normalizeDraft({ ...d, days: 0 })).toMatchObject({ reported: false, sites: [], otComp: null });
+    expect(normalizeDraft({ ...d, otHours: 2, otComp: false }).otComp).toBe(false);
+    expect(normalizeDraft({ ...d, otHours: 0, otComp: false }).otComp).toBeNull();
+    expect(sameDraft(d, { ...d, reported: false })).toBe(false);
+  });
+
+  it("欄位還沒建立時讀到的列 = 不合格、照規則", () => {
+    expect(toDraft(row({ work_date: "2027-01-04" }))).toMatchObject({ reported: false, otComp: null });
+  });
+
+  it("沒來的原因有「沒排班」「曠職」(算薪水會比對,字不能改)", () => {
+    expect(ABSENT_NOTE_PRESETS).toContain("沒排班");
+    expect(ABSENT_NOTE_PRESETS).toContain("曠職");
   });
 });
