@@ -722,6 +722,7 @@ function PersonRow({
         onChange={(otComp) => onChange({ otComp })}
       />
     ) : null;
+  const noteShown = draft.days !== null && (noteOpen || draft.note !== "" || draft.days === 0);
   // 一鍵帶入:優先用施工日誌 / 現場回報 / 打卡的線索(還沒點名也給),其次才是「同上次」
   const hint: SiteHint | undefined =
     draft.sites.length > 0 || draft.days === 0
@@ -812,10 +813,10 @@ function PersonRow({
       {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示。
           開不開都留同樣的寬度,上下列的案場、加班才對得齊(手機一欄一列,沒東西就不佔位) */}
       <div
-        className={`col-span-2 flex w-full min-w-[9rem] items-center gap-2 sm:w-auto sm:flex-1 ${draft.days === null || (readOnly && !draft.note && !extraCell) ? "max-sm:hidden" : ""}`}
+        className={`col-span-2 flex w-full items-center gap-1 sm:w-auto sm:flex-1 ${extraCell ? (noteShown ? "sm:min-w-[18rem]" : "sm:min-w-fit") : "min-w-[9rem]"} ${draft.days === null || (readOnly && !draft.note && !extraCell) ? "max-sm:hidden" : ""}`}
       >
         {extraCell}
-        {draft.days === null ? null : noteOpen || draft.note || draft.days === 0 ? (
+        {draft.days === null ? null : noteShown ? (
           <input
             ref={noteRef}
             type="text"
@@ -837,7 +838,7 @@ function PersonRow({
               noteRef.current?.focus();
             }}
             aria-label={`${person.name} 加備註`}
-            className="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+            className="inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             備註
@@ -902,7 +903,7 @@ function ReportToggle({
   return (
     <label
       title={title}
-      className={`inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-2.5 text-sm ${
+      className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-sm ${
         on ? "border-border bg-white text-foreground" : late ? "border-dashed border-accent/60 text-accent" : "border-border text-muted-foreground"
       } ${readOnly ? "" : "cursor-pointer hover:border-accent"}`}
     >
