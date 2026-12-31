@@ -6,17 +6,22 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ExcelDownloadButton } from "@/components/excel-download-button";
 import { Modal } from "@/components/payroll/modal";
 import { PAY_GROUPS, PAY_GROUP_LABEL, formatDays } from "@/lib/payroll/attendance-days";
 import {
   SLIP_FLAG_LABEL,
   describeBase,
+  holidayPayLines,
+  perfHint,
   runTotals,
   type CloseCheck,
   type PayFormula,
   type Slip,
 } from "@/lib/payroll/month-close";
+import type { MissingDays } from "@/lib/payroll/month-close-data";
+import { isNewPayMonth, missingDaysKey } from "@/lib/payroll/new-pay";
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import { formatNTD } from "@/lib/payroll/pay-profiles";
 import { closePayMonthAction, exportPayMonthXlsxAction, reopenPayMonthAction } from "./actions";
@@ -26,7 +31,7 @@ export type CloseState =
   /** 還沒結算過:畫面是即時試算 */
   | { kind: "open" }
   /** 結算過又重新開啟:即時試算,等再鎖一次 */
-  | { kind: "reopened"; reopenedAt: string | null; reopenedBy: string | null }
+  | { kind: "reopened"; reopenedAt: string | null; reopenedBy: string | null; reason: string | null }
   /** 已鎖定:畫面是快照 */
   | { kind: "closed"; closedAt: string | null; closedBy: string | null };
 
@@ -53,6 +58,8 @@ export function CloseBoard({
   slips,
   check,
   formula,
+  missingDays,
+  canReopen,
   readOnly = false,
 }: {
   month: string;
@@ -63,6 +70,10 @@ export function CloseBoard({
   /** 結算前檢查(已鎖定時為 null) */
   check: CloseCheck | null;
   formula: PayFormula | null;
+  /** 該有出勤紀錄卻沒有的日子(鎖定前要確認看過) */
+  missingDays: MissingDays;
+  /** 重新開啟只有核定人可以 */
+  canReopen: boolean;
   /** 資料表還沒建:看得到試算、不能鎖 */
   readOnly?: boolean;
 }) {
@@ -70,11 +81,17 @@ export function CloseBoard({
   const [isPending, startTransition] = useTransition();
   const [open, setOpen] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"close" | "reopen" | null>(null);
+  const [missingOk, setMissingOk] = useState(false);
+  const [reason, setReason] = useState("");
   const [y, mo] = month.split("-").map(Number);
   const totals = runTotals(slips);
   const closed = state.kind === "closed";
   const blockers = check?.blockers ?? [];
   const warnings = check?.warnings ?? [];
+  const hasExtra = slips.some((s) => s.extra);
+  const cols = hasExtra ? 10 : 9;
+  const newPay = !!formula?.newPay && isNewPayMonth(formula.newPay, month);
+  const missingTotal = missingDays.reduce((n, p) => n + p.dates.length, 0);
   const canClose = !closed && !readOnly && blockers.length === 0;
 
   function goMonth(delta: number) {
@@ -83,7 +100,12 @@ export function CloseBoard({
 
   function doClose() {
     startTransition(async () => {
-      const res = await closePayMonthAction({ month, expectedNet: totals.net, expectedPeople: totals.people });
+      const res = await closePayMonthAction({
+        month,
+        expectedNet: totals.net,
+        expectedPeople: totals.people,
+        missingKey: missingDaysKey(missingDays),
+      });
       setConfirm(null);
       if (res.ok) {
         toast.success(`${mo} 月薪資已鎖定`);
@@ -94,9 +116,9 @@ export function CloseBoard({
 
   function doReopen() {
     startTransition(async () => {
-      const res = await reopenPayMonthAction({ month });
-      setConfirm(null);
+      const res = await reopenPayMonthAction({ month, reason });
       if (res.ok) {
+        setConfirm(null);
         toast.success(`${mo} 月已重新開啟，改完記得再鎖一次`);
         router.refresh();
       } else toast.error(res.error);
@@ -110,7 +132,7 @@ export function CloseBoard({
         <div>
           <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">月結</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            出勤天數乘日薪或底薪，加上加班費與加減項、扣掉勞健保。確認沒問題就鎖定，鎖定後這個月的數字不會再變。
+            先看過每個人的數字，沒問題就鎖定。鎖定後這個月不會再變，員工也看得到自己的薪資單。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -164,13 +186,17 @@ export function CloseBoard({
                   {taipeiStamp(state.closedAt)}
                   {state.closedBy ? ` 由 ${state.closedBy} 鎖定` : " 鎖定"}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setConfirm("reopen")}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
-                >
-                  <LockOpen className="size-4" /> 重新開啟
-                </button>
+                {canReopen ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirm("reopen")}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"
+                  >
+                    <LockOpen className="size-4" /> 重新開啟
+                  </button>
+                ) : (
+                  <p className="text-xs text-muted-foreground">要改的話，請核定人重新開啟</p>
+                )}
               </>
             ) : (
               <>
@@ -178,6 +204,7 @@ export function CloseBoard({
                   <p className="text-xs text-muted-foreground">
                     {taipeiStamp(state.reopenedAt)}
                     {state.reopenedBy ? ` 由 ${state.reopenedBy} 重新開啟` : " 重新開啟"}
+                    {state.reason ? `：${state.reason}` : ""}
                   </p>
                 )}
                 <Button type="button" size="lg" onClick={() => setConfirm("close")} disabled={!canClose || isPending} className="gap-1.5">
@@ -191,6 +218,7 @@ export function CloseBoard({
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t border-divider bg-surface px-6 py-3 text-sm">
           <Term label="本薪" value={formatNTD(totals.base)} />
           <Term op="＋" label="加班費" value={formatNTD(totals.ot)} />
+          {hasExtra && <Term op="＋" label="獎金與假日補給" value={formatNTD(totals.extra)} />}
           <Term op="＋" label="加項" value={formatNTD(totals.add)} />
           <Term op="−" label="扣項" value={formatNTD(totals.deduct)} red={totals.deduct > 0} />
           <Term op="−" label="勞健保" value={formatNTD(totals.insurance)} red={totals.insurance > 0} />
@@ -198,7 +226,7 @@ export function CloseBoard({
       </section>
 
       {/* 結算前檢查 */}
-      {!closed && (blockers.length > 0 || warnings.length > 0) && (
+      {!closed && (blockers.length > 0 || warnings.length > 0 || missingTotal > 0) && (
         <section className="mb-6 space-y-2">
           {blockers.map((b) => (
             <div key={b} className="flex items-start gap-2.5 rounded-md border border-border border-l-4 border-l-destructive bg-card px-4 py-2.5 text-sm text-danger-strong">
@@ -209,6 +237,18 @@ export function CloseBoard({
               </span>
             </div>
           ))}
+          {missingTotal > 0 && (
+            <div className="flex items-start gap-2.5 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-2.5 text-sm text-foreground">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+              <span>
+                {missingDays.length} 人共 {missingTotal} 天沒有出勤紀錄，鎖定時會列出來請你確認。漏登的先到
+                <Link href={links.payrollAttendance(month, "month")} className="mx-0.5 text-primary underline underline-offset-4 hover:text-accent">
+                  出勤登記
+                </Link>
+                補。
+              </span>
+            </div>
+          )}
           {warnings.map((w) => (
             <div key={w} className="flex items-start gap-2.5 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-2.5 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
@@ -217,7 +257,7 @@ export function CloseBoard({
           ))}
         </section>
       )}
-      {!closed && !readOnly && slips.length > 0 && blockers.length === 0 && warnings.length === 0 && (
+      {!closed && !readOnly && slips.length > 0 && blockers.length === 0 && warnings.length === 0 && missingTotal === 0 && (
         <div className="mb-6 flex items-center gap-2 rounded-md border border-border border-l-4 border-l-success bg-card px-4 py-2.5 text-sm text-foreground">
           <Check className="size-4" strokeWidth={2} /> 資料都齊了。逐一看過每個人的數字，沒問題就可以鎖定。
         </div>
@@ -230,13 +270,14 @@ export function CloseBoard({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-border bg-card">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className={`w-full text-sm ${hasExtra ? "min-w-[860px]" : "min-w-[760px]"}`}>
             <thead className="bg-background/60 text-xs text-muted-foreground">
               <tr>
                 <th className="px-5 py-2.5 text-left font-medium">姓名</th>
                 <th className="px-3 py-2.5 text-left font-medium">出勤</th>
                 <th className="px-3 py-2.5 text-right font-medium">本薪</th>
                 <th className="px-3 py-2.5 text-right font-medium">加班費</th>
+                {hasExtra && <th className="px-3 py-2.5 text-right font-medium">獎金與假日補給</th>}
                 <th className="px-3 py-2.5 text-right font-medium">加項</th>
                 <th className="px-3 py-2.5 text-right font-medium">扣項</th>
                 <th className="px-3 py-2.5 text-right font-medium">勞健保</th>
@@ -251,7 +292,7 @@ export function CloseBoard({
                 return (
                   <Fragment key={g}>
                     <tr className="border-t border-border bg-surface">
-                      <td colSpan={9} className="px-5 py-1.5 text-xs font-semibold tracking-wider text-primary">
+                      <td colSpan={cols} className="px-5 py-1.5 text-xs font-semibold tracking-wider text-primary">
                         {PAY_GROUP_LABEL[g]}
                         <span className="ml-2 font-normal text-muted-foreground">
                           {list.length} 人・{money(list.reduce((n, s) => n + s.net_pay, 0))}
@@ -275,9 +316,13 @@ export function CloseBoard({
                             <td className="px-3 py-3 text-foreground">
                               {formatDays(s.days)} 天
                               {s.ot_hours > 0 && <span className="ml-1.5 text-xs text-muted-foreground">加班 {formatDays(s.ot_hours)}h</span>}
+                              {(s.comp_hours ?? 0) > 0 && (
+                                <span className="ml-1.5 text-xs text-muted-foreground">補休 {formatDays(s.comp_hours ?? 0)}h</span>
+                              )}
                             </td>
                             <td className="px-3 py-3 text-right tabular-nums">{formatNTD(s.base_pay)}</td>
                             <Money value={s.ot_pay} />
+                            {hasExtra && <Money value={s.extra_total ?? 0} />}
                             <Money value={s.add_total} />
                             <Money value={s.deduct_total} minus />
                             <Money value={s.insurance.total} minus />
@@ -290,7 +335,7 @@ export function CloseBoard({
                           </tr>
                           {isOpen && (
                             <tr className="border-t border-divider bg-surface">
-                              <td colSpan={9} className="px-5 py-4">
+                              <td colSpan={cols} className="px-5 py-4">
                                 <SlipDetail slip={s} month={month} formula={formula} editable={!closed} />
                               </td>
                             </tr>
@@ -308,7 +353,9 @@ export function CloseBoard({
 
       {formula && slips.length > 0 && (
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          加班費＝無條件進位（日薪 ÷ {formula.dailyHours} ÷ {formula.otDivisor} × {formula.otMultiplier} × 加班小時）。月薪人員整月照底薪，請假扣款記在加減項。點任何一列看算式。
+          {newPay
+            ? `日薪人員的加班費：（正常工資＋回報獎金的每日平均）÷ ${formula.dailyHours}，前 2 小時 × 4/3、之後 × 5/3。月薪人員的加班${formula.newPay?.monthly_ot_payable ? "看出勤登記選換補休還是給加班費" : "一律換補休"}。點任何一列看算式。`
+            : `加班費＝無條件進位（日薪 ÷ ${formula.dailyHours} ÷ ${formula.otDivisor} × ${formula.otMultiplier} × 加班小時）。月薪人員整月照底薪，請假扣款記在加減項。點任何一列看算式。`}
         </p>
       )}
 
@@ -323,7 +370,7 @@ export function CloseBoard({
                 <Button type="button" variant="outline" onClick={() => setConfirm(null)} className="border-border">
                   再看一下
                 </Button>
-                <Button type="button" onClick={doClose} disabled={isPending}>
+                <Button type="button" onClick={doClose} disabled={isPending || (missingTotal > 0 && !missingOk)}>
                   {isPending ? "鎖定中…" : "確認鎖定"}
                 </Button>
               </div>
@@ -339,8 +386,32 @@ export function CloseBoard({
             <ul className="list-disc space-y-1 pl-5">
               <li>{mo} 月的出勤登記和當月加減項不能再改。</li>
               <li>之後調薪、改每月固定項目或勞健保，都不會動到 {mo} 月的數字。</li>
-              <li>發現錯誤可以「重新開啟」，改完再鎖一次。</li>
+              <li>發現錯誤要請核定人「重新開啟」，改完再鎖一次。</li>
             </ul>
+            {missingTotal > 0 && (
+              <div className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2.5">
+                <p className="font-medium">這些日子沒有出勤紀錄</p>
+                <ul className="mt-1.5 max-h-52 space-y-1 overflow-y-auto pr-1">
+                  {missingDays.map((p) => (
+                    <li key={p.id} className="flex gap-3">
+                      <span className="w-20 shrink-0 truncate">{p.name}</span>
+                      <span className="min-w-0 flex-1 text-muted-foreground tabular-nums">
+                        {p.dates.length} 天：{dayRanges(p.dates)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2.5 border-t border-divider pt-2">
+                  <input
+                    type="checkbox"
+                    checked={missingOk}
+                    onChange={(e) => setMissingOk(e.target.checked)}
+                    className="size-5 shrink-0 accent-primary"
+                  />
+                  我看過了，這些日子不是漏登
+                </label>
+              </div>
+            )}
             {warnings.length > 0 && (
               <p className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-foreground">
                 還有 {warnings.length} 件提醒沒處理（見頁面上方黃色的部分），確定不用改再鎖。
@@ -361,7 +432,7 @@ export function CloseBoard({
                 <Button type="button" variant="outline" onClick={() => setConfirm(null)} className="border-border">
                   取消
                 </Button>
-                <Button type="button" onClick={doReopen} disabled={isPending}>
+                <Button type="button" onClick={doReopen} disabled={isPending || reason.trim() === ""}>
                   {isPending ? "處理中…" : "重新開啟"}
                 </Button>
               </div>
@@ -372,6 +443,19 @@ export function CloseBoard({
             <p>
               重新開啟後，{mo} 月的出勤和加減項可以再改，畫面上的數字會變回即時試算（照現在的薪制、固定項目和勞健保重算）。
             </p>
+            <div>
+              <label htmlFor="reopen-reason" className="font-medium">
+                原因
+              </label>
+              <Input
+                id="reopen-reason"
+                value={reason}
+                maxLength={200}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="例：漏登 5 號的加班"
+                className="mt-1 h-11"
+              />
+            </div>
             <p>
               這次鎖定的結果（{totals.people} 人、{money(totals.net)} 元）會留在操作紀錄裡。如果薪水已經發了，改完記得核對差額。
             </p>
@@ -432,23 +516,35 @@ function SlipDetail({
   const adds = slip.lines.filter((l) => l.kind === "add");
   const deducts = slip.lines.filter((l) => l.kind === "deduct");
   const ins = slip.insurance;
+  const x = slip.extra;
+  const newMonthly = slip.employment_type === "monthly" && !!formula?.newPay && isNewPayMonth(formula.newPay, month);
   return (
     <div>
       <div className="grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-2">
         <div>
           <h4 className="mb-1.5 text-xs font-semibold tracking-wider text-muted-foreground">應發</h4>
           <ul className="divide-y divide-divider">
-            <Row label="本薪" hint={slip.employment_type === "monthly" ? `月薪・出勤 ${formatDays(slip.days)} 天` : describeBase(slip)} amount={slip.base_pay} />
+            <Row label="本薪" hint={slip.employment_type === "monthly" ? `${describeBase(slip)}・出勤 ${formatDays(slip.days)} 天` : describeBase(slip)} amount={slip.base_pay} />
             {(slip.ot_pay > 0 || slip.ot_hours > 0) && (
               <Row
                 label="加班費"
                 hint={
-                  slip.employment_type === "monthly" && formula
+                  slip.employment_type === "monthly" && formula && !newMonthly
                     ? `${formatDays(slip.ot_hours)} 小時・日薪以月薪 ÷ ${formula.monthlyDivisorDays} 計`
                     : `${formatDays(slip.ot_hours)} 小時`
                 }
                 amount={slip.ot_pay}
               />
+            )}
+            {(slip.comp_hours ?? 0) > 0 && (
+              <Row label="加班換補休" hint={`${formatDays(slip.comp_hours ?? 0)} 小時，不算加班費`} amount={0} />
+            )}
+            {x && (
+              <>
+                {(x.perf || x.perf_pay > 0) && <Row label="績效獎金" hint={perfHint(x)} amount={x.perf_pay} />}
+                <Row label="回報獎金" hint={`合格 ${x.report_days} 天${x.report_rate ? ` × ${formatNTD(x.report_rate)}` : ""}`} amount={x.report_pay} />
+                <Row label="假日工資補差額" hint={`應付 ${formatNTD(x.due)}，日薪已含 ${formatNTD(x.quota_total)}`} amount={x.topup} />
+              </>
             )}
             {adds.map((l, i) => (
               <Row key={`a${i}`} label={l.name} hint={[l.scope === "recurring" ? "每月固定" : null, l.note].filter(Boolean).join("・")} amount={l.amount} />
@@ -478,6 +574,10 @@ function SlipDetail({
           </ul>
         </div>
       </div>
+
+      {x && (
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{holidayPayLines(slip.rate, x).join("。")}。</p>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <div className="space-y-1 text-xs text-warning-strong">
@@ -518,8 +618,19 @@ function Row({ label, hint, amount, strong = false }: { label: string; hint?: st
         {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
       </span>
       <span className={`shrink-0 text-sm tabular-nums ${strong ? "font-semibold" : ""} ${amount < 0 ? RED : strong ? "text-primary" : "text-foreground"}`}>
-        {money(amount)}
+        {amount === 0 && !strong ? <span className="text-faint">—</span> : money(amount)}
       </span>
     </li>
   );
+}
+
+/** 同一個月的日期縮成「1–4、7–11、25 日」 */
+function dayRanges(dates: string[]): string {
+  const runs: [number, number][] = [];
+  for (const day of dates.map((d) => Number(d.slice(8))).sort((a, b) => a - b)) {
+    const last = runs.at(-1);
+    if (last && day === last[1] + 1) last[1] = day;
+    else runs.push([day, day]);
+  }
+  return `${runs.map(([a, b]) => (a === b ? a : b === a + 1 ? `${a}、${b}` : `${a}–${b}`)).join("、")} 日`;
 }

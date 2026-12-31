@@ -5,7 +5,8 @@
  */
 import * as XLSX from "xlsx";
 import { ROSTER_GROUP_LABEL } from "@/lib/payroll/attendance-days";
-import { describeBase, runTotals, type PayFormula, type Slip } from "@/lib/payroll/month-close";
+import { describeBase, holidayPayLines, perfHint, runTotals, type PayFormula, type Slip } from "@/lib/payroll/month-close";
+import { isNewPayMonth } from "@/lib/payroll/new-pay";
 import { EMPLOYMENT_TYPE_LABEL } from "@/lib/payroll/pay-profiles";
 
 type Cell = string | number;
@@ -38,6 +39,10 @@ export function buildPayrollMonthXlsx(input: {
   const adds = itemNames(slips, "add");
   const deducts = itemNames(slips, "deduct");
   const totals = runTotals(slips);
+  // 2027 新制的月份才有這幾欄,舊月份的表長得跟以前一樣
+  const hasExtra = slips.some((s) => s.extra);
+  const hasComp = slips.some((s) => (s.comp_hours ?? 0) > 0);
+  const extraSum = (pick: (x: NonNullable<Slip["extra"]>) => number) => slips.reduce((n, s) => n + (s.extra ? pick(s.extra) : 0), 0);
 
   const header: Cell[] = [
     "姓名",
@@ -46,8 +51,10 @@ export function buildPayrollMonthXlsx(input: {
     "日薪／月薪",
     "出勤天數",
     "加班小時",
+    ...(hasComp ? ["補休小時"] : []),
     "本薪",
     "加班費",
+    ...(hasExtra ? ["季績效獎金", "回報獎金", "假日工資補差額"] : []),
     ...adds,
     "應發合計",
     ...deducts.map((d) => `扣：${d}`),
@@ -65,8 +72,10 @@ export function buildPayrollMonthXlsx(input: {
       s.rate,
       s.days,
       s.ot_hours,
+      ...(hasComp ? [s.comp_hours || ""] : []),
       s.base_pay,
       s.ot_pay,
+      ...(hasExtra ? [s.extra?.perf_pay || "", s.extra?.report_pay || "", s.extra?.topup || ""] : []),
       ...adds.map((a) => sumOf(s, "add", a) || ""),
       s.gross,
       ...deducts.map((d) => sumOf(s, "deduct", d) || ""),
@@ -84,10 +93,12 @@ export function buildPayrollMonthXlsx(input: {
     "",
     "",
     "",
+    ...(hasComp ? [""] : []),
     totals.base,
     totals.ot,
+    ...(hasExtra ? [extraSum((x) => x.perf_pay), extraSum((x) => x.report_pay), extraSum((x) => x.topup)] : []),
     ...adds.map((a) => slips.reduce((n, s) => n + sumOf(s, "add", a), 0)),
-    totals.base + totals.ot + totals.add,
+    totals.base + totals.ot + totals.extra + totals.add,
     ...deducts.map((d) => slips.reduce((n, s) => n + sumOf(s, "deduct", d), 0)),
     "",
     "",
@@ -98,7 +109,9 @@ export function buildPayrollMonthXlsx(input: {
     rows.push(
       [],
       [
-        `加班費 = 無條件進位（日薪 ÷ ${formula.dailyHours} ÷ ${formula.otDivisor} × ${formula.otMultiplier} × 加班小時）；月薪人員的日薪以月薪 ÷ ${formula.monthlyDivisorDays} 計。`,
+        formula.newPay && isNewPayMonth(formula.newPay, month)
+          ? `日薪人員的加班費 = 無條件進位（（正常工資 + 回報獎金的每日平均）÷ ${formula.dailyHours}，前 2 小時 × 4/3、之後 × 5/3）；月薪人員的加班${formula.newPay.monthly_ot_payable ? "看當天選換補休還是給加班費" : "換補休"}。`
+          : `加班費 = 無條件進位（日薪 ÷ ${formula.dailyHours} ÷ ${formula.otDivisor} × ${formula.otMultiplier} × 加班小時）；月薪人員的日薪以月薪 ÷ ${formula.monthlyDivisorDays} 計。`,
       ],
     );
   }
@@ -110,6 +123,13 @@ export function buildPayrollMonthXlsx(input: {
   for (const s of slips) {
     detail.push([s.name, "本薪", describeBase(s), s.base_pay, ""]);
     if (s.ot_pay > 0 || s.ot_hours > 0) detail.push([s.name, "加班費", `${s.ot_hours} 小時`, s.ot_pay, ""]);
+    if ((s.comp_hours ?? 0) > 0) detail.push([s.name, "加班換補休", `${s.comp_hours} 小時，不算加班費`, "", ""]);
+    if (s.extra) {
+      const x = s.extra;
+      if (x.perf) detail.push([s.name, "績效獎金", perfHint(x), x.perf_pay, ""]);
+      detail.push([s.name, "回報獎金", `合格 ${x.report_days} 天`, x.report_pay, ""]);
+      detail.push([s.name, "假日工資補差額", holidayPayLines(s.rate, x).join("；"), x.topup, ""]);
+    }
     for (const l of s.lines) {
       const what = [l.scope === "recurring" ? "每月固定" : "當月", l.note].filter(Boolean).join("・");
       detail.push([s.name, l.name, what, l.kind === "add" ? l.amount : "", l.kind === "deduct" ? l.amount : ""]);

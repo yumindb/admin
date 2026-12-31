@@ -12,7 +12,16 @@ import {
   type UnpaidPerson,
 } from "./month-close";
 import { buildPayLines, isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "./pay-items";
+import {
+  currentQuarter,
+  isNewPayMonth,
+  missingDays,
+  payoutQuarter,
+  quarterInput,
+  type AttendanceInput,
+} from "./new-pay";
 import type { PayProfile } from "./pay-profiles";
+import { addDays } from "./schedule";
 import { loadPayrollSettings, type PayrollSettings } from "./settings";
 import { monthRange } from "./work-hours-data";
 
@@ -78,27 +87,77 @@ export function formulaFrom(settings: PayrollSettings): PayFormula {
     monthlyDivisorDays: settings.work_rules.monthly_divisor_days,
     otDivisor: settings.day_pay.ot_divisor,
     otMultiplier: settings.day_pay.ot_multiplier,
+    newPay: settings.new_pay,
+    otMonthCap: settings.work_rules.monthly_ot_cap_hours,
   };
 }
+
+/** 該有出勤紀錄卻沒有的日子;鎖定前要有人看過 */
+export type MissingDays = { id: string; name: string; dates: string[] }[];
 
 export type LiveMonth = {
   slips: Slip[];
   unpaid: UnpaidPerson[];
   check: CloseCheck;
+  missing: MissingDays;
   formula: PayFormula;
   settings: PayrollSettings;
   /** 任何一張表讀不到(migration 沒跑)*/
   missingTables: boolean;
 };
 
+type EmployeeRow = {
+  id: string;
+  full_name: string;
+  role: string;
+  is_active: boolean;
+  hired_on: string | null;
+  left_on: string | null;
+  perf_bonus?: boolean;
+};
+type AttendanceRow = AttendanceInput & { user_id: string };
+
+/** migration-2.57 的欄位還沒建立的環境:少讀那幾欄,照舊算 */
+async function loadEmployeeRows(supabase: SupabaseClient) {
+  const read = (columns: string) => supabase.from("employees").select(columns).order("full_name").returns<EmployeeRow[]>();
+  const base = "id, full_name, role, is_active, hired_on, left_on";
+  const res = await read(`${base}, perf_bonus`);
+  return res.error ? read(base) : res;
+}
+
+async function loadAttendanceRows(supabase: SupabaseClient, from: string, to: string) {
+  const read = (columns: string) =>
+    fetchAllRows<AttendanceRow>((lo, hi) =>
+      supabase
+        .from("attendance_days")
+        .select(columns)
+        .gte("work_date", from)
+        .lte("work_date", to)
+        .order("work_date", { ascending: true })
+        .order("user_id", { ascending: true })
+        .range(lo, hi)
+        .returns<AttendanceRow[]>(),
+    );
+  const base = "user_id, work_date, days, ot_hours, note";
+  const res = await read(`${base}, reported, ot_comp`);
+  return res.error ? read(base) : res;
+}
+
 /** 即時試算一個月。today = 台北今天(YYYY-MM-DD) */
 export async function loadLiveSlips(supabase: SupabaseClient, month: string, today: string): Promise<LiveMonth> {
   const { from, to } = monthRange(month);
+  // 前後各多 6 天:跨月的那一週才判斷得出哪一天是第 6、第 7 天上班
+  const aroundFrom = addDays(from, -6);
+  const aroundTo = addDays(to, 6);
+  // 績效獎金:發放月要上一季,其他月份只要這一季到目前的天數
+  const settings = await loadPayrollSettings(supabase);
+  const newPay = isNewPayMonth(settings.new_pay, month);
+  const payout = newPay ? payoutQuarter(month) : null;
+  const current = currentQuarter(month);
 
-  const [settings, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes] = await Promise.all([
-    loadPayrollSettings(supabase),
+  const [employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes, holidaysRes, quarterRes] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
-    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
+    loadEmployeeRows(supabase),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -112,16 +171,25 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       .limit(2000),
     supabase.from("employee_insurance").select("user_id, mode, insured_salary, dependents, fixed_amount, note").limit(2000),
     // 一個月 ~30 人 × 31 天可能接近 1000 列,分頁撈
-    fetchAllRows<{ user_id: string; work_date: string; days: number; ot_hours: number }>((lo, hi) =>
-      supabase
-        .from("attendance_days")
-        .select("user_id, work_date, days, ot_hours")
-        .gte("work_date", from)
-        .lte("work_date", to)
-        .order("work_date", { ascending: true })
-        .order("user_id", { ascending: true })
-        .range(lo, hi),
-    ),
+    loadAttendanceRows(supabase, aroundFrom, aroundTo),
+    supabase
+      .from("holidays")
+      .select("holiday_date")
+      .eq("is_workday", false)
+      .gte("holiday_date", aroundFrom)
+      .lte("holiday_date", aroundTo),
+    newPay
+      ? fetchAllRows<{ user_id: string; work_date: string; days: number; note: string | null }>((lo, hi) =>
+          supabase
+            .from("attendance_days")
+            .select("user_id, work_date, days, note")
+            .gte("work_date", payout?.from ?? current.from)
+            .lte("work_date", to)
+            .order("work_date", { ascending: true })
+            .order("user_id", { ascending: true })
+            .range(lo, hi),
+        )
+      : { data: [], error: null },
   ]);
 
   const missingTables = !!(
@@ -131,7 +199,9 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     recurringRes.error ||
     monthRes.error ||
     insuranceRes.error ||
-    attendanceRes.error
+    attendanceRes.error ||
+    holidaysRes.error ||
+    quarterRes.error
   );
 
   const items: PayItem[] = (itemsRes.data ?? [])
@@ -175,31 +245,61 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       note: (r.note as string | null) ?? null,
     });
   }
-  const attendanceByUser = new Map<string, { work_date: string; days: number; ot_hours: number }[]>();
+  // 含前後 6 天
+  const aroundByUser = new Map<string, AttendanceInput[]>();
   for (const a of attendanceRes.data) {
-    const row = { work_date: a.work_date, days: Number(a.days) || 0, ot_hours: Number(a.ot_hours) || 0 };
-    (attendanceByUser.get(a.user_id) ?? attendanceByUser.set(a.user_id, []).get(a.user_id)!).push(row);
+    const row: AttendanceInput = {
+      work_date: a.work_date,
+      days: Number(a.days) || 0,
+      ot_hours: Number(a.ot_hours) || 0,
+      reported: a.reported === true,
+      ot_comp: a.ot_comp ?? null,
+      note: a.note ?? null,
+    };
+    (aroundByUser.get(a.user_id) ?? aroundByUser.set(a.user_id, []).get(a.user_id)!).push(row);
   }
+  const quarterByUser = new Map<string, { work_date: string; days: number; note: string | null }[]>();
+  for (const a of quarterRes.data) {
+    const row = { work_date: a.work_date, days: Number(a.days) || 0, note: a.note };
+    (quarterByUser.get(a.user_id) ?? quarterByUser.set(a.user_id, []).get(a.user_id)!).push(row);
+  }
+  const holidays = (holidaysRes.data ?? []).map((h) => h.holiday_date as string);
 
   const formula = formulaFrom(settings);
   const slips: Slip[] = [];
   const unpaid: UnpaidPerson[] = [];
   const inactiveNames: string[] = [];
   const monthItemUsers = new Set(monthItems.map((i) => i.user_id));
+  const people: Parameters<typeof missingDays>[0]["people"][number][] = [];
+  const dailyWorked = new Set<string>();
 
   for (const p of employeesRes.data ?? []) {
-    const id = p.id as string;
+    const { id, hired_on, left_on } = p;
     const isActive = p.is_active !== false;
-    const attendance = attendanceByUser.get(id) ?? [];
+    const around = aroundByUser.get(id) ?? [];
+    const attendance = around.filter((a) => a.work_date >= from && a.work_date <= to);
     const hasMonthData = attendance.some((a) => a.days > 0 || a.ot_hours > 0) || monthItemUsers.has(id);
-    if (!isOnMonthRoster({ id, role: p.role as string, isActive }, settings.roster, hasMonthData)) continue;
-    if (!isActive) inactiveNames.push(p.full_name as string);
+    if (!isOnMonthRoster({ id, role: p.role, isActive }, settings.roster, hasMonthData)) continue;
+    if (!isActive) inactiveNames.push(p.full_name);
+    const payProfiles = payByUser.get(id) ?? [];
+    const quarterRows = quarterByUser.get(id) ?? [];
     const lines = buildPayLines(id, items, recurring, monthItems);
     const slip = computeSlip(
       {
-        user: { id, name: p.full_name as string, group: rosterGroupOf(p.role as string) },
-        payProfiles: payByUser.get(id) ?? [],
+        user: {
+          id,
+          name: p.full_name,
+          group: rosterGroupOf(p.role),
+          hired_on,
+          left_on,
+          perf_bonus: p.perf_bonus !== false,
+        },
+        payProfiles,
         attendance,
+        around,
+        holidays,
+        quarter: payout ? quarterInput(payout, quarterRows, settings.new_pay) : null,
+        progress: newPay ? quarterInput(current, quarterRows, settings.new_pay, to) : null,
         lines,
         insurance: insuranceByUser.get(id) ?? null,
       },
@@ -207,12 +307,22 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       formula,
       settings.insurance,
     );
+    people.push({
+      id,
+      name: p.full_name,
+      employment: { hired_on, left_on },
+      payProfiles,
+      recorded: new Set(attendance.map((a) => a.work_date)),
+    });
+    if (slip?.employment_type === "daily") {
+      for (const a of attendance) if (a.days > 0) dailyWorked.add(a.work_date);
+    }
     if (slip) {
       slips.push(slip);
     } else {
       unpaid.push({
         id,
-        name: p.full_name as string,
+        name: p.full_name,
         hasData: attendance.some((a) => a.days > 0 || a.ot_hours > 0) || lines.length > 0,
       });
     }
@@ -221,10 +331,24 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   // 日薪在前、月薪在後(跟出勤登記、加減項頁同一個順序)
   slips.sort((a, b) => (a.employment_type === b.employment_type ? 0 : a.employment_type === "daily" ? -1 : 1));
 
+  // 上一季系統裡沒有出勤的人(例:上線前的季度):獎金算不出來,講清楚,不要默默變成 0
+  const check = checkBeforeClose({ today, monthEnd: to, slips, unpaid, inactiveNames, newPay });
+  const noQuarter = payout ? slips.filter((s) => s.extra?.perf?.status === "ok" && s.extra.perf.days === 0) : [];
+  if (payout && noQuarter.length > 0) {
+    check.warnings.push(
+      `${noQuarter.map((s) => s.name).join("、")} 在${payout.label}沒有出勤紀錄，系統算不出績效獎金；有達標的話，用「加減項」補這一筆`,
+    );
+  }
+
   return {
     slips,
     unpaid,
-    check: checkBeforeClose({ today, monthEnd: to, slips, unpaid, inactiveNames }),
+    check,
+    // 月份還沒過完不用列:今天以後的本來就還沒登記
+    missing:
+      today < to
+        ? []
+        : missingDays({ month, monthEnd: to, today, people, holidays: new Set(holidays), dailyWorked }),
     formula,
     settings,
     missingTables,

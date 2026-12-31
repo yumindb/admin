@@ -6,7 +6,7 @@ import { hasPayrollAccess } from "@/lib/payroll/access";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import type { CloseCheck, PayFormula, Slip } from "@/lib/payroll/month-close";
-import { loadClosedSlips, loadLiveSlips, loadPayRun } from "@/lib/payroll/month-close-data";
+import { loadClosedSlips, loadLiveSlips, loadPayRun, type MissingDays } from "@/lib/payroll/month-close-data";
 import { NextStepHint } from "@/components/next-step-hint";
 import { CloseBoard, type CloseState } from "./close-board";
 
@@ -49,6 +49,7 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
   let slips: Slip[] = [];
   let check: CloseCheck | null = null;
   let formula: PayFormula | null = null;
+  let missingDays: MissingDays = [];
   let tablesMissing = missing;
 
   // 鎖定 / 重新開啟的人名(辦公室助理與核定人讀得到 profiles)
@@ -70,13 +71,26 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
       formula = f as PayFormula;
     }
   } else {
-    const [live, who] = await Promise.all([loadLiveSlips(supabase, month, today), whoPromise]);
+    const [live, who, reasonRow] = await Promise.all([
+      loadLiveSlips(supabase, month, today),
+      whoPromise,
+      // 欄位在 migration-2.57;還沒套的環境查不到就不顯示原因
+      run?.status === "reopened"
+        ? supabase.from("pay_runs").select("reopen_reason").eq("id", run.id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
     slips = live.slips;
     check = live.check;
+    missingDays = live.missing;
     formula = live.formula;
     tablesMissing = tablesMissing || live.missingTables;
     if (run?.status === "reopened") {
-      state = { kind: "reopened", reopenedAt: run.reopened_at, reopenedBy: (who.data?.full_name as string | undefined) ?? null };
+      state = {
+        kind: "reopened",
+        reopenedAt: run.reopened_at,
+        reopenedBy: (who.data?.full_name as string | undefined) ?? null,
+        reason: (reasonRow.data?.reopen_reason as string | null | undefined) ?? null,
+      };
     }
   }
 
@@ -96,6 +110,8 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
         slips={slips}
         check={check}
         formula={formula}
+        missingDays={missingDays}
+        canReopen={actor.role === "owner"}
         readOnly={tablesMissing}
       />
     </div>

@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { formatDays } from "@/lib/payroll/attendance-days";
-import { describeBase, type Slip } from "@/lib/payroll/month-close";
+import { describeBase, holidayPayLines, perfHint, type Slip } from "@/lib/payroll/month-close";
+import type { PerfInfo } from "@/lib/payroll/new-pay";
 import { formatNTD } from "@/lib/payroll/pay-profiles";
 import type { MyAttendanceDay } from "@/lib/payroll/payslip-data";
 
@@ -11,6 +12,9 @@ import type { MyAttendanceDay } from "@/lib/payroll/payslip-data";
  *   - 不顯示給會計看的提醒(勞健保沒設定、月薪加班的算法…)
  *   - 沒有「改出勤／改加減項」的連結
  *   - 手機優先:上下排(應發 → 應扣 → 實領),最後是可以展開的出勤明細,讓本人對天數
+ *
+ * 2027 新制的日薪人員(slip.extra)照 Phil 的版本:先寫「你的日薪 × 上班幾天」,獎金與補給沒有的也列出來、
+ * 寫明為什麼沒有;正常工資與定額假日工資怎麼拆放最下面小字。
  */
 export function PayslipView({
   month,
@@ -27,6 +31,7 @@ export function PayslipView({
   const adds = slip.lines.filter((l) => l.kind === "add");
   const deducts = slip.lines.filter((l) => l.kind === "deduct");
   const ins = slip.insurance;
+  const x = slip.extra;
   const deductTotal = slip.deduct_total + ins.total;
   const showInsurance = ins.total > 0 || ins.source === "grade";
 
@@ -44,6 +49,7 @@ export function PayslipView({
           {slip.name}・{slip.employment_type === "monthly" ? "月薪" : "日薪"}
           {slip.employment_type === "daily" ? `・出勤 ${formatDays(slip.days)} 天` : ""}
           {slip.ot_hours > 0 ? `・加班 ${formatDays(slip.ot_hours)} 小時` : ""}
+          {(slip.comp_hours ?? 0) > 0 ? `・補休 ${formatDays(slip.comp_hours ?? 0)} 小時` : ""}
         </p>
         <div className="mt-4 flex items-baseline gap-3">
           <span className="text-sm text-muted-foreground">實領</span>
@@ -58,13 +64,27 @@ export function PayslipView({
 
       <div className="space-y-6 border-t border-border px-5 py-5 md:px-6 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
         <Section title="應發">
-          <Row
-            label="本薪"
-            hint={slip.employment_type === "monthly" ? "月薪" : describeBase(slip)}
-            amount={slip.base_pay}
-          />
-          {(slip.ot_pay > 0 || slip.ot_hours > 0) && (
-            <Row label="加班費" hint={`${formatDays(slip.ot_hours)} 小時`} amount={slip.ot_pay} />
+          <Row label={x ? "你的日薪" : "本薪"} hint={describeBase(slip)} amount={slip.base_pay} />
+          {(x || slip.ot_pay > 0 || slip.ot_hours > 0) && (
+            <Row label="加班費" hint={slip.ot_hours > 0 ? `${formatDays(slip.ot_hours)} 小時` : "這個月沒有加班"} amount={slip.ot_pay} />
+          )}
+          {(slip.comp_hours ?? 0) > 0 && (
+            <Row label="加班換補休" hint={`${formatDays(slip.comp_hours ?? 0)} 小時，不算加班費`} amount={0} />
+          )}
+          {x && (
+            <>
+              <Row label="績效獎金" hint={perfHint(x)} amount={x.perf_pay} />
+              <Row
+                label="回報獎金"
+                hint={`合格 ${x.report_days} 天${x.report_rate ? ` × ${formatNTD(x.report_rate)}` : ""}`}
+                amount={x.report_pay}
+              />
+              <Row
+                label="國定假日、休息日補給"
+                hint={x.topup > 0 ? "日薪裡的假日工資不夠，公司補給你" : "日薪裡的假日工資夠付，不用補"}
+                amount={x.topup}
+              />
+            </>
           )}
           {adds.map((l, i) => (
             <Row key={`a${i}`} label={l.name} hint={lineHint(l)} amount={l.amount} />
@@ -104,7 +124,16 @@ export function PayslipView({
         </div>
       </div>
 
-      {attendance.length > 0 && <AttendanceList month={month} days={attendance} />}
+      {x && (
+        <div className="space-y-2 border-t border-border px-5 py-4 md:px-6">
+          {x.progress && x.progress.status !== "none" && (
+            <p className="text-sm font-medium text-primary">{progressText(x.progress, Number(month.slice(5)))}</p>
+          )}
+          <p className="text-xs leading-relaxed text-muted-foreground">工資明細：{holidayPayLines(slip.rate, x).join("。")}。</p>
+        </div>
+      )}
+
+      {attendance.length > 0 && <AttendanceList month={month} days={attendance} showReported={!!x} />}
 
       <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground md:px-6">
         數字有疑問，直接問會計。這張是結算當下存下來的，之後調薪或改設定都不會變動。
@@ -134,14 +163,14 @@ function Row({ label, hint, amount, strong = false }: { label: string; hint?: st
           amount < 0 ? "text-destructive" : strong ? "text-primary" : "text-foreground"
         }`}
       >
-        {money(amount)}
+        {amount === 0 && !strong ? <span className="text-faint">—</span> : money(amount)}
       </span>
     </li>
   );
 }
 
 /** 這個月每一天的出勤登記,收起來;點開對天數 */
-function AttendanceList({ month, days }: { month: string; days: MyAttendanceDay[] }) {
+function AttendanceList({ month, days, showReported }: { month: string; days: MyAttendanceDay[]; showReported: boolean }) {
   const worked = days.reduce((s, d) => s + d.days, 0);
   const ot = days.reduce((s, d) => s + d.ot_hours, 0);
   return (
@@ -165,6 +194,7 @@ function AttendanceList({ month, days }: { month: string; days: MyAttendanceDay[
             <span className="min-w-0 flex-1 text-muted-foreground">
               {[d.sites.join("・"), d.note].filter(Boolean).join("　")}
             </span>
+            {showReported && d.reported && <span className="shrink-0 text-xs text-success-strong">回報合格</span>}
             {d.ot_hours > 0 && (
               <span className="shrink-0 text-xs tabular-nums text-accent">加班 {formatDays(d.ot_hours)}h</span>
             )}
@@ -178,6 +208,17 @@ function AttendanceList({ month, days }: { month: string; days: MyAttendanceDay[
 function lineHint(l: Slip["lines"][number]): string | undefined {
   const parts = [l.scope === "recurring" ? "每月固定" : null, l.note].filter(Boolean);
   return parts.length ? parts.join("・") : undefined;
+}
+
+/** 這一季績效獎金的進度(天數累計到這個月底) */
+function progressText(p: PerfInfo, month: number): string {
+  const head = `${p.label}績效獎金：`;
+  if (p.status === "newcomer") return `${head}做滿一整季後開始算`;
+  if (!(p.std > 0)) return `${head}標準天數還沒公布`;
+  const left = p.std - p.days;
+  const sofar = `標準 ${formatDays(p.std)} 天，到 ${month} 月底上班 ${formatDays(p.days)} 天`;
+  if (p.absent) return `${head}${sofar}，有曠職，這一季沒有`;
+  return `${head}${sofar}，${left > 0 ? `還差 ${formatDays(left)} 天` : "已達標"}`;
 }
 
 /** 金額:負的用全形減號(−1,654) */

@@ -11,19 +11,18 @@ import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import {
   PAYROLL_SECTION_LABEL,
   WEEKDAY_LABEL,
-  type BonusRules,
   type DayOffRules,
   type DayPayRules,
   type InsuranceRules,
   type LateRules,
   type LeavePayRatios,
+  type NewPayRules,
   type OvertimeRules,
   type PaydayRules,
   type PayrollSettingSection,
   type PayrollSettings,
   type WorkRules,
 } from "@/lib/payroll/settings";
-import { EMPLOYMENT_TYPE_LABEL } from "@/lib/payroll/pay-profiles";
 import type { LeaveType } from "@/lib/types";
 import { savePayrollSettingAction } from "../actions";
 
@@ -270,11 +269,11 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
   const [ot, setOt] = useState<OvertimeRules>(initial.overtime);
   const [late, setLate] = useState<LateRules>(initial.late);
   const [ratios, setRatios] = useState<LeavePayRatios>(initial.leave_pay_ratios);
-  const [bonus, setBonus] = useState<BonusRules>(initial.bonus);
   const [payday, setPayday] = useState<PaydayRules>(initial.payday);
   const [dayOff, setDayOff] = useState<DayOffRules>(initial.day_off);
   const [insurance, setInsurance] = useState<InsuranceRules>(initial.insurance);
   const [dayPay, setDayPay] = useState<DayPayRules>(initial.day_pay);
+  const [newPay, setNewPay] = useState<NewPayRules>(initial.new_pay);
   // 級距用一格文字編輯(逗號或換行分隔),存的時候轉回數字陣列
   const [gradesText, setGradesText] = useState(() => initial.insurance.grades.join("、"));
   const insuranceValue: InsuranceRules = {
@@ -289,19 +288,10 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
     ].sort((a, b) => a - b),
   };
 
-  // 季覆寫用陣列編輯,存的時候再轉成物件
-  const [overrides, setOverrides] = useState<{ quarter: string; days: number }[]>(() =>
-    Object.entries(initial.bonus.quarter_overrides).map(([quarter, days]) => ({ quarter, days })),
-  );
-  const bonusValue: BonusRules = {
-    ...bonus,
-    quarter_overrides: Object.fromEntries(
-      overrides.filter((o) => /^\d{4}-Q[1-4]$/.test(o.quarter.trim())).map((o) => [o.quarter.trim(), o.days]),
-    ),
-  };
-
   return (
     <div className="space-y-6">
+      <NewPayCard value={newPay} onChange={setNewPay} />
+
       <SectionCard
         section="work_rules"
         description="正常工時、換算時薪的除數、自動扣休息、加班計算單位"
@@ -531,148 +521,6 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
         )}
       </SectionCard>
 
-      <SectionCard
-        section="bonus"
-        description="每季出勤天數達門檻 → 出勤天數 × 每日金額；季末後第 N 個月隨薪資發"
-        value={bonusValue}
-      >
-        {(errors) => (
-          <div className="space-y-4">
-            <Toggle
-              checked={bonus.enabled}
-              onChange={(v) => setBonus({ ...bonus, enabled: v })}
-              label="發放季績效獎金"
-            />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <NumField
-                id="per_day_amount"
-                label="每個出勤日"
-                value={bonus.per_day_amount}
-                step="1"
-                onChange={(n) => setBonus({ ...bonus, per_day_amount: n })}
-                suffix="元"
-                error={firstError(errors, "per_day_amount")}
-              />
-              <NumField
-                id="required_days_per_quarter"
-                label="每季滿勤門檻"
-                value={bonus.required_days_per_quarter}
-                step="1"
-                onChange={(n) => setBonus({ ...bonus, required_days_per_quarter: n })}
-                suffix="天"
-                help="13 週 × 5 天 = 65,扣國定假日約 60–63;春節那季可在下面另外覆寫"
-                error={firstError(errors, "required_days_per_quarter")}
-              />
-              <NumField
-                id="payout_month_offset"
-                label="季末後第幾個月發"
-                value={bonus.payout_month_offset}
-                step="1"
-                onChange={(n) => setBonus({ ...bonus, payout_month_offset: n })}
-                suffix="個月"
-                help="2 → 第一季（1–3 月）跟 5 月薪資一起在 6 月發薪日發"
-                error={firstError(errors, "payout_month_offset")}
-              />
-            </div>
-            <div>
-              <div className="text-sm font-medium text-foreground">這些假別視同出勤</div>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-                {LEAVE_TYPES.map((t) => (
-                  <label key={t} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={bonus.counted_leave_types.includes(t)}
-                      onChange={(e) =>
-                        setBonus({
-                          ...bonus,
-                          counted_leave_types: e.target.checked
-                            ? [...bonus.counted_leave_types, t]
-                            : bonus.counted_leave_types.filter((x) => x !== t),
-                        })
-                      }
-                      className="size-4 accent-primary"
-                    />
-                    {LEAVE_TYPE_LABEL[t]}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="text-sm font-medium text-foreground">哪些人有季獎金</div>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-                {(["monthly", "daily"] as const).map((t) => (
-                  <label key={t} className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={bonus.eligible_employment_types.includes(t)}
-                      onChange={(e) =>
-                        setBonus({
-                          ...bonus,
-                          eligible_employment_types: e.target.checked
-                            ? [...bonus.eligible_employment_types, t]
-                            : bonus.eligible_employment_types.filter((x) => x !== t),
-                        })
-                      }
-                      className="size-4 accent-primary"
-                    />
-                    {EMPLOYMENT_TYPE_LABEL[t]}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div className="text-sm font-medium text-foreground">特定季的門檻覆寫</div>
-              <p className="mb-2 text-xs text-muted-foreground">
-                例如春節那季工作天數少，填 2026-Q1 → 55。沒填的季用上面的門檻。
-              </p>
-              <div className="space-y-2">
-                {overrides.map((o, i) => (
-                  <div
-                    key={i}
-                    className="flex flex-wrap items-end gap-2 rounded-md border border-divider bg-white px-3 py-2"
-                  >
-                    <div>
-                      <Label htmlFor={`ov-q-${i}`}>季</Label>
-                      <Input
-                        id={`ov-q-${i}`}
-                        value={o.quarter}
-                        placeholder="2026-Q1"
-                        onChange={(e) =>
-                          setOverrides(overrides.map((x, j) => (j === i ? { ...x, quarter: e.target.value } : x)))
-                        }
-                        className="mt-1 h-10 max-w-[9rem] md:h-10"
-                      />
-                    </div>
-                    <NumField
-                      id={`ov-d-${i}`}
-                      label="門檻"
-                      value={o.days}
-                      step="1"
-                      onChange={(n) => setOverrides(overrides.map((x, j) => (j === i ? { ...x, days: n } : x)))}
-                      suffix="天"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setOverrides(overrides.filter((_, j) => j !== i))}
-                      className="ml-auto inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-danger-soft"
-                    >
-                      <Trash2 className="size-3" /> 移除
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setOverrides([...overrides, { quarter: "", days: bonus.required_days_per_quarter }])}
-                className="mt-2 inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
-              >
-                <Plus className="size-3" /> 新增覆寫
-              </button>
-            </div>
-          </div>
-        )}
-      </SectionCard>
-
       <SectionCard section="day_off" description="員工在班表排出來前標「這天不能上」；不簽核，只是給排班的人看" value={dayOff}>
         {(errors) => (
           <div className="space-y-4">
@@ -819,7 +667,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
 
       <SectionCard
         section="day_pay"
-        description="月結用出勤登記算薪水時，加班費怎麼算。照裕民現行的做法；月薪人員的日薪用「工時基本規則」的月薪除數換算"
+        description={`${monthText(newPay.start_month)}以前的月份，加班費怎麼算。月薪人員的日薪用「工時基本規則」的月薪除數換算`}
         value={dayPay}
       >
         {(errors) => (
@@ -869,5 +717,224 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
         )}
       </SectionCard>
     </div>
+  );
+}
+
+/** 2027-01 → 「2027 年 1 月」 */
+function monthText(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return `${y} 年 ${m} 月`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 2027 年薪資新制                                                      */
+/* ------------------------------------------------------------------ */
+
+function NewPayCard({ value, onChange }: { value: NewPayRules; onChange: (v: NewPayRules) => void }) {
+  const years = Object.keys(value.perf_std).sort();
+  const nextYear = String(Number(years.at(-1) ?? new Date().getFullYear()) + 1);
+  const setStd = (year: string, i: number, n: number) => {
+    const row = [...value.perf_std[year]] as [number, number, number, number];
+    row[i] = n;
+    onChange({ ...value, perf_std: { ...value.perf_std, [year]: row } });
+  };
+  return (
+    <SectionCard
+      section="new_pay"
+      description={`${monthText(value.start_month)}的薪水開始用。改了只影響還沒鎖定的月份`}
+      value={value}
+    >
+      {(errors) => (
+        <div className="space-y-6">
+          <Toggle
+            checked={value.monthly_ot_payable}
+            onChange={(v) => onChange({ ...value, monthly_ot_payable: v })}
+            label="月薪加班可以選給加班費"
+            help="關著：月薪人員的加班一律換補休。打開後，出勤登記可以選這一天換補休還是給加班費"
+          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <NumField
+              id="quota_pct"
+              label="日薪裡的定額假日工資"
+              value={value.quota_pct}
+              min={0}
+              onChange={(n) => onChange({ ...value, quota_pct: n })}
+              suffix="%"
+              help="取到 10 元；正常工資不會低於最低工資"
+              error={firstError(errors, "quota_pct")}
+            />
+            <NumField
+              id="report_bonus"
+              label="回報獎金"
+              value={value.report_bonus}
+              step="1"
+              min={0}
+              onChange={(n) => onChange({ ...value, report_bonus: n })}
+              suffix="元／合格的一天"
+              error={firstError(errors, "report_bonus")}
+            />
+            <NumField
+              id="perf_bonus"
+              label="季績效獎金"
+              value={value.perf_bonus}
+              step="1"
+              min={0}
+              onChange={(n) => onChange({ ...value, perf_bonus: n })}
+              suffix="元／天"
+              help="達到標準天數、那一季沒有曠職才發"
+              error={firstError(errors, "perf_bonus")}
+            />
+          </div>
+
+          <div>
+            <div className="text-sm font-medium text-foreground">季績效獎金的標準天數</div>
+            <p className="mb-2 text-xs text-muted-foreground">
+              第 1 季在 5 月的薪水發，第 2 季 8 月，第 3 季 11 月，第 4 季隔年 2 月。沒填的年度沿用最近一年。
+            </p>
+            <div className="space-y-3">
+              {years.map((y) => (
+                <div key={y} className="flex flex-wrap items-end gap-x-4 gap-y-2 rounded-md border border-divider bg-white px-3 py-3">
+                  <span className="w-16 pb-2.5 text-sm font-medium text-primary">{y} 年</span>
+                  {value.perf_std[y].map((n, i) => (
+                    <div key={i} className="w-28">
+                      <NumField
+                        id={`std-${y}-${i}`}
+                        label={`第 ${i + 1} 季`}
+                        value={n}
+                        step="1"
+                        min={0}
+                        onChange={(v) => setStd(y, i, v)}
+                        suffix="天"
+                        error={firstError(errors, `perf_std.${y}.${i}`)}
+                      />
+                    </div>
+                  ))}
+                  {years.length > 1 && (
+                    <RemoveButton
+                      onClick={() =>
+                        onChange({
+                          ...value,
+                          perf_std: Object.fromEntries(Object.entries(value.perf_std).filter(([k]) => k !== y)),
+                        })
+                      }
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+            <AddButton
+              onClick={() =>
+                onChange({
+                  ...value,
+                  perf_std: { ...value.perf_std, [nextYear]: value.perf_std[years.at(-1) ?? ""] ?? [0, 0, 0, 0] },
+                })
+              }
+            >
+              新增 {nextYear} 年
+            </AddButton>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <DatedAmounts
+              title="每小時最低工資"
+              prefix="min_hourly"
+              rows={value.min_hourly}
+              errors={errors}
+              onChange={(rows) => onChange({ ...value, min_hourly: rows })}
+            />
+            <DatedAmounts
+              title="每月最低工資"
+              prefix="min_monthly"
+              rows={value.min_monthly}
+              errors={errors}
+              onChange={(rows) => onChange({ ...value, min_monthly: rows })}
+            />
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+/** 「從哪一天起是多少」的清單(每年公告後加一列) */
+function DatedAmounts({
+  title,
+  prefix,
+  rows,
+  errors,
+  onChange,
+}: {
+  title: string;
+  prefix: string;
+  rows: { from: string; amount: number }[];
+  errors: Errors;
+  onChange: (rows: { from: string; amount: number }[]) => void;
+}) {
+  const last = rows.at(-1);
+  return (
+    <div>
+      <div className="mb-2 text-sm font-medium text-foreground">{title}</div>
+      <div className="space-y-2">
+        {rows.map((r, i) => (
+          <div key={i} className="flex flex-wrap items-end gap-3 rounded-md border border-divider bg-white px-3 py-2">
+            <div>
+              <Label htmlFor={`${prefix}-from-${i}`}>從哪一天</Label>
+              <Input
+                id={`${prefix}-from-${i}`}
+                type="date"
+                value={r.from}
+                onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))}
+                className={`mt-1 h-10 w-40 md:h-10 ${firstError(errors, `${prefix}.${i}.from`) ? "border-danger-line" : ""}`}
+              />
+            </div>
+            <NumField
+              id={`${prefix}-amount-${i}`}
+              label="金額"
+              value={r.amount}
+              step="1"
+              min={0}
+              onChange={(n) => onChange(rows.map((x, j) => (j === i ? { ...x, amount: n } : x)))}
+              suffix="元"
+              error={firstError(errors, `${prefix}.${i}.amount`)}
+            />
+            {rows.length > 1 && <RemoveButton onClick={() => onChange(rows.filter((_, j) => j !== i))} />}
+          </div>
+        ))}
+      </div>
+      <AddButton
+        onClick={() =>
+          onChange([
+            ...rows,
+            { from: `${Number(last?.from.slice(0, 4) || new Date().getFullYear()) + 1}-01-01`, amount: last?.amount ?? 0 },
+          ])
+        }
+      >
+        加一列
+      </AddButton>
+    </div>
+  );
+}
+
+function RemoveButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mb-1 ml-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-destructive hover:bg-danger-soft"
+    >
+      <Trash2 className="size-3" /> 移除
+    </button>
+  );
+}
+
+function AddButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
+    >
+      <Plus className="size-3" /> {children}
+    </button>
   );
 }

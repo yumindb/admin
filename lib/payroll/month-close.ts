@@ -164,6 +164,8 @@ export type SlipInput = {
   holidays?: readonly string[];
   /** 發績效獎金的月份才有:上一季的出勤 */
   quarter?: QuarterInput | null;
+  /** 這個月所在的那一季,累計到月底(只給薪資單顯示進度) */
+  progress?: QuarterInput | null;
   /** 這個月的加減項(每月固定 + 當月單筆,已對到名稱與方向) */
   lines: readonly PayLine[];
   insurance: EmployeeInsurance | null;
@@ -231,6 +233,7 @@ export function computeSlip(
         around: input.around,
         holidays: input.holidays ?? [],
         quarter: input.quarter,
+        progress: input.progress,
         rules: newPay,
         dailyHours: formula.dailyHours,
       });
@@ -433,6 +436,36 @@ export function describeBase(s: Pick<Slip, "employment_type" | "rate" | "days" |
   if (s.employment_type === "monthly") return typeof s.pay_days === "number" ? `月薪，在職 ${s.pay_days} 天` : "月薪";
   if (s.rate_rows.length > 1) return s.rate_rows.map((r) => `${d(r.days)} 天 × ${n(r.rate)}`).join(" + ");
   return `${d(s.days)} 天 × ${n(s.rate)}`;
+}
+
+const num = (v: number) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
+const ntd = (v: number) => Math.round(v).toLocaleString("zh-TW");
+
+/** 績效獎金那一行的說明:有發 → 怎麼算;沒發 → 為什麼 */
+export function perfHint(x: NewDailyExtra): string {
+  const p = x.perf;
+  if (!p) return "2、5、8、11 月的薪水才發";
+  if (p.status === "none") return "沒有這一項";
+  if (p.status === "newcomer") return "做滿一整季後開始算";
+  if (x.perf_pay > 0) return `${p.label}上班 ${num(p.days)} 天${x.perf_rate ? ` × ${ntd(x.perf_rate)}` : ""}`;
+  if (p.absent) return `${p.label}有曠職`;
+  if (!(p.std > 0)) return `${p.label}還沒設定標準天數`;
+  return `${p.label}上班 ${num(p.days)} 天，標準 ${num(p.std)} 天`;
+}
+
+/** 日薪怎麼拆、假日工資怎麼補(薪資單最下面的小字) */
+export function holidayPayLines(rate: number, x: NewDailyExtra): string[] {
+  const out = [`日薪 ${ntd(rate)}＝正常工資 ${ntd(x.split.normal)}＋定額假日工資 ${ntd(x.split.quota)}`];
+  const parts = [
+    x.rest_days > 0 ? `休息日上班 ${num(x.rest_days)} 天 ${ntd(x.rest_pay)}` : "",
+    x.weekly_days > 0 ? `第 7 天上班 ${num(x.weekly_days)} 天 ${ntd(x.weekly_pay)}` : "",
+    x.holiday_work > 0 ? `國定假日上班 ${num(x.holiday_work)} 天 ${ntd(x.holiday_work_pay)}` : "",
+    x.holiday_off > 0 ? `國定假日放假 ${num(x.holiday_off)} 天 ${ntd(x.holiday_off_pay)}` : "",
+  ].filter(Boolean);
+  if (parts.length > 0) {
+    out.push(`${parts.join("、")}，假日應付 ${ntd(x.due)}，日薪已含 ${ntd(x.quota_total)}，補 ${ntd(x.topup)}`);
+  }
+  return out;
 }
 
 /** DB 讀回來的 detail(jsonb)→ Slip;形狀不對回 null(不讓一筆壞資料把整頁弄壞) */

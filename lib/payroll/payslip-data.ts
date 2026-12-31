@@ -58,6 +58,8 @@ export type MyAttendanceDay = {
   ot_hours: number;
   sites: string[];
   note: string | null;
+  /** 回報合格(migration-2.57;沒有這一欄的環境是 false) */
+  reported: boolean;
 };
 
 /**
@@ -71,16 +73,22 @@ export async function loadMyAttendance(
 ): Promise<MyAttendanceDay[]> {
   const [y, m] = month.split("-").map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const { data, error } = await supabase
-    .from("attendance_days")
-    .select("work_date, days, ot_hours, sites, note")
-    .eq("user_id", userId)
-    .gte("work_date", `${month}-01`)
-    .lte("work_date", `${month}-${String(last).padStart(2, "0")}`)
-    .order("work_date", { ascending: true });
+  type Row = { work_date: string; days: number; ot_hours: number; sites: unknown; note: string | null; reported?: boolean };
+  const read = (columns: string) =>
+    supabase
+      .from("attendance_days")
+      .select(columns)
+      .eq("user_id", userId)
+      .gte("work_date", `${month}-01`)
+      .lte("work_date", `${month}-${String(last).padStart(2, "0")}`)
+      .order("work_date", { ascending: true })
+      .returns<Row[]>();
+  const base = "work_date, days, ot_hours, sites, note";
+  let { data, error } = await read(`${base}, reported`);
+  if (error) ({ data, error } = await read(base));
   if (error) return [];
   return (data ?? []).map((r) => ({
-    work_date: r.work_date as string,
+    work_date: r.work_date,
     days: Number(r.days) || 0,
     ot_hours: Number(r.ot_hours) || 0,
     sites: Array.isArray(r.sites)
@@ -88,6 +96,7 @@ export async function loadMyAttendance(
           .map((s) => (typeof s?.label === "string" ? s.label : ""))
           .filter(Boolean)
       : [],
-    note: (r.note as string | null) ?? null,
+    note: r.note ?? null,
+    reported: r.reported === true,
   }));
 }

@@ -1,3 +1,4 @@
+import { NOTE_AWOL, NOTE_UNSCHEDULED } from "./attendance-days";
 import { payProfileOn, type PayProfile } from "./pay-profiles";
 import type { NewPayRules } from "./settings";
 
@@ -24,7 +25,7 @@ export type AttendanceInput = {
   note?: string | null;
 };
 
-/** 上一季的出勤(只有發放月才有) */
+/** 某一季的出勤 */
 export type QuarterInput = {
   /** 「2026 年第 4 季」 */
   label: string;
@@ -38,10 +39,6 @@ export type QuarterInput = {
 };
 
 export type DayKind = "work" | "rest" | "weekly" | "holiday";
-
-/** 出勤備註寫了這兩個字會影響算薪(出勤登記的快速選項就是這樣寫) */
-export const NOTE_UNPLANNED = "沒排班";
-export const NOTE_ABSENT = "曠職";
 
 export type PerfStatus = "ok" | "newcomer" | "none";
 
@@ -133,7 +130,7 @@ export function offHolidaysOf(
     if (!p || p.employment_type !== "daily") return false;
     if ((employment.hired_on && d < employment.hired_on) || (employment.left_on && d > employment.left_on)) return false;
     const a = byDate.get(d);
-    return !(a && (a.days > 0 || (a.note ?? "").includes(NOTE_UNPLANNED)));
+    return !(a && (a.days > 0 || (a.note ?? "").includes(NOTE_UNSCHEDULED)));
   });
 }
 
@@ -155,6 +152,23 @@ export function quarterOf(year: number, quarter: number) {
     from: `${year}-${String(first).padStart(2, "0")}-01`,
     to: last,
     label: `${year} 年第 ${quarter} 季`,
+  };
+}
+
+/** 把一季的出勤加總成 QuarterInput;until = 只算到哪一天(這一季還沒過完時) */
+export function quarterInput(
+  q: { year: number; quarter: number; from: string; to: string; label: string },
+  rows: readonly { work_date: string; days: number; note?: string | null }[],
+  rules: NewPayRules,
+  until: string = q.to,
+): QuarterInput {
+  const list = rows.filter((r) => r.work_date >= q.from && r.work_date <= q.to && r.work_date <= until);
+  return {
+    label: q.label,
+    start: q.from,
+    days: list.reduce((t, r) => t + r.days, 0),
+    std: perfStdDays(rules, q.year, q.quarter),
+    absent: list.some((r) => r.days === 0 && (r.note ?? "").includes(NOTE_AWOL)),
   };
 }
 
@@ -188,6 +202,8 @@ export function perfPay(status: PerfStatus, quarter: QuarterInput | null | undef
 
 /* ---------------- 日薪新制的一個月 ---------------- */
 
+export type PerfInfo = { label: string; days: number; std: number; status: PerfStatus; absent: boolean };
+
 export type NewDailyExtra = {
   /** 第 6 天上班(休息日)幾天、加給多少 */
   rest_days: number;
@@ -210,7 +226,13 @@ export type NewDailyExtra = {
   report_days: number;
   report_pay: number;
   perf_pay: number;
-  perf: { label: string; days: number; std: number; status: PerfStatus; absent: boolean } | null;
+  perf: PerfInfo | null;
+  /** 這個月所在的那一季,到月底累計幾天(薪資單上給本人看進度) */
+  progress?: PerfInfo | null;
+  /** 回報獎金一天多少 */
+  report_rate?: number;
+  /** 績效獎金一天多少 */
+  perf_rate?: number;
   /** 算進每月加班上限的時數(休息日出勤也算) */
   ot_cap_hours: number;
   /** 月底生效的日薪怎麼拆 */
@@ -230,6 +252,7 @@ export function newDailyMonth(input: {
   around?: readonly AttendanceInput[];
   holidays: readonly string[];
   quarter?: QuarterInput | null;
+  progress?: QuarterInput | null;
   rules: NewPayRules;
   dailyHours: number;
 }): { otPay: number; extra: NewDailyExtra } {
@@ -305,8 +328,17 @@ export function newDailyMonth(input: {
   const quota_total = roundHalfUp(quota);
   const due = rest_pay + weekly_pay + holiday_work_pay + holiday_off_pay;
 
-  const q = input.quarter ?? null;
-  const status = q ? perfStatus(input.perfEligible, employment.hired_on, q.start) : "none";
+  const info = (q: QuarterInput | null | undefined): PerfInfo | null =>
+    q
+      ? {
+          label: q.label,
+          days: q.days,
+          std: q.std,
+          status: perfStatus(input.perfEligible, employment.hired_on, q.start),
+          absent: q.absent,
+        }
+      : null;
+  const perf = info(input.quarter);
   // 整個月沒出工也要看得出日薪太低
   const end = splitRate(monthEndRate, monthEnd, rules, dailyHours);
 
@@ -327,8 +359,11 @@ export function newDailyMonth(input: {
       topup: Math.max(0, due - quota_total),
       report_days,
       report_pay,
-      perf_pay: perfPay(status, q, rules),
-      perf: q ? { label: q.label, days: q.days, std: q.std, status, absent: q.absent } : null,
+      report_rate: rules.report_bonus,
+      perf_pay: perfPay(perf?.status ?? "none", input.quarter, rules),
+      perf_rate: rules.perf_bonus,
+      perf,
+      progress: info(input.progress),
       ot_cap_hours: otCap,
       split: { normal: end.normal, quota: end.quota },
       below_min: below_min || end.belowMin,
