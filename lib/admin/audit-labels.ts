@@ -47,6 +47,7 @@ const FIELD_LABEL: Record<string, string> = {
   can_manage_payroll: "可處理薪資",
   hired_on: "到職日",
   left_on: "離職日",
+  tier: "系統權限級別",
   unit_price: "單價",
   total_price: "複價",
   quantity: "數量",

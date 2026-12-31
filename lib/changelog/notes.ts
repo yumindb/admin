@@ -85,6 +85,14 @@ export const TEST_DAYS: readonly TestDay[] = [
         ],
       },
       {
+        title: "人員管理：系統權限 1–4",
+        who: MANAGERS,
+        items: [
+          "「編輯」裡看得到每個人是權限幾、那一級能做什麼；只有核定人可以改，預設是權限 1。",
+          "收據、財務、AI 助理開放時會照這個級別，現在只是登記；帳號角色照舊在「帳號管理」改。",
+        ],
+      },
+      {
         title: "出勤登記：回報合格、加班換補休",
         who: MANAGERS,
         items: [

@@ -65,6 +65,26 @@ export function parseDuties(raw: unknown): Duty[] {
   return Array.isArray(raw) ? DUTIES.filter((d) => raw.includes(d)) : [];
 }
 
+/**
+ * 系統權限級別(employees.tier,migration-2.58),分法照 Phil 的人事系統。
+ * **現在只是登記,不要拿它判斷權限** — 收據、財務、AI 助理開放時才接;
+ * 級別 4 也不等於核定人(核定看帳號的角色)。
+ */
+export const TIERS = [1, 2, 3, 4] as const;
+export type Tier = (typeof TIERS)[number];
+
+export const TIER_CAN: Record<Tier, string> = {
+  1: "打卡、回報、個人資料、材料簽收",
+  2: "同 1，加上收據上傳、AI 助理",
+  3: "同 2，加上財務",
+  4: "全部功能",
+};
+
+/** 資料庫讀出來的 → 1–4;認不得的當 1 */
+export function parseTier(raw: unknown): Tier {
+  return TIERS.find((t) => t === raw) ?? 1;
+}
+
 export type SupervisorLink = { id: string; supervisorId: string | null };
 
 /** 把 employeeId 的直屬主管設成 supervisorId 會不會繞成一圈(A 的主管是 B、B 的主管又是 A) */

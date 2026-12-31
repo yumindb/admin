@@ -14,6 +14,7 @@ import {
   SUPERVISOR_ISSUE_LABEL,
   supervisorIssue,
   type Duty,
+  type Tier,
 } from "@/lib/staff/employees";
 import type { UserRole } from "@/lib/types";
 import { EmployeeModal } from "./employee-modal";
@@ -30,7 +31,7 @@ export type EmployeeRow = {
   note: string | null;
   isActive: boolean;
   /** 登入帳號;null = 沒有 */
-  account: { username: string; isActive: boolean } | null;
+  account: { username: string; isActive: boolean; role: UserRole } | null;
   /** 看不到薪資金額的人一律空的 */
   payHistory: PayProfile[];
   /** 協理、會計(只是登記,不給權限) */
@@ -39,6 +40,8 @@ export type EmployeeRow = {
   supervisorId: string | null;
   /** 有沒有季績效獎金(只有日薪人員會算) */
   perfBonus: boolean;
+  /** 系統權限級別 1–4(只是登記,不給權限) */
+  tier: Tier;
 };
 
 export type AccountOption = {
@@ -64,6 +67,8 @@ export function EmployeeList({
   freeAccounts,
   payrollAccess,
   orgReady,
+  tierReady,
+  canEditTier,
   initialPick = "",
   loadError,
 }: {
@@ -72,6 +77,10 @@ export function EmployeeList({
   payrollAccess: boolean;
   /** 直屬主管、協理、會計的欄位建好了沒(migration-2.57) */
   orgReady: boolean;
+  /** 系統權限級別的欄位建好了沒(migration-2.58) */
+  tierReady: boolean;
+  /** 只有核定人能改級別 */
+  canEditTier: boolean;
   /** 一進來就選好的篩選,薪資頁連過來時用(no-pay) */
   initialPick?: string;
   loadError: string | null;
@@ -130,6 +139,7 @@ export function EmployeeList({
     <People
       people={people}
       payrollAccess={payrollAccess}
+      tierReady={tierReady}
       bossOf={bossOf}
       onEdit={(row) => setDialog({ kind: "edit", row })}
       onPay={(row) => setDialog({ kind: "pay", row })}
@@ -215,7 +225,7 @@ export function EmployeeList({
       )}
 
       {dialog?.kind === "new" && (
-        <EmployeeModal row={null} people={rows} orgReady={orgReady} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
+        <EmployeeModal row={null} people={rows} orgReady={orgReady} tierReady={tierReady} canEditTier={canEditTier} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "edit" && (
         <EmployeeModal
@@ -223,6 +233,8 @@ export function EmployeeList({
           row={dialog.row}
           people={rows}
           orgReady={orgReady}
+          tierReady={tierReady}
+          canEditTier={canEditTier}
           payrollAccess={payrollAccess}
           freeAccounts={freeAccounts}
           onClose={() => setDialog(null)}
@@ -267,10 +279,14 @@ function DutyTags({ duties }: { duties: Duty[] }) {
   ));
 }
 
-function BossLine({ boss }: { boss: Boss }) {
-  if (!boss.name && !boss.warn) return null;
+/** 職務下面那一行:系統權限級別、直屬主管 */
+function SubLine({ tier, boss }: { tier: Tier | null; boss: Boss }) {
+  const hasBoss = Boolean(boss.name || boss.warn);
+  if (tier === null && !hasBoss) return null;
   return (
     <div className="mt-0.5 text-xs text-muted-foreground">
+      {tier !== null && `權限 ${tier}`}
+      {tier !== null && hasBoss && "・"}
       {boss.name && "主管 "}
       <BossText boss={boss} />
     </div>
@@ -307,12 +323,14 @@ function PayCell({ row, onPay }: { row: EmployeeRow; onPay: (r: EmployeeRow) => 
 function People({
   people,
   payrollAccess,
+  tierReady,
   bossOf,
   onEdit,
   onPay,
 }: {
   people: EmployeeRow[];
   payrollAccess: boolean;
+  tierReady: boolean;
   bossOf: (r: EmployeeRow) => Boss;
   onEdit: (r: EmployeeRow) => void;
   onPay: (r: EmployeeRow) => void;
@@ -347,11 +365,11 @@ function People({
             {people.map((r) => (
               <tr key={r.id} className="hover:bg-surface-hover">
                 <td className="px-4 py-2.5 font-medium text-primary">{r.name}</td>
-                {/* 直屬主管放在職務下面一行,不另開一欄 */}
+                {/* 級別、直屬主管放在職務下面一行,不另開一欄 */}
                 <td className="px-4 py-2">
                   {JOB_LABEL[r.role] ?? r.role}
                   <DutyTags duties={r.duties} />
-                  <BossLine boss={bossOf(r)} />
+                  <SubLine tier={tierReady ? r.tier : null} boss={bossOf(r)} />
                 </td>
                 <td className="px-4 py-2.5 max-xl:hidden">{getCompanyShort(r.company) || "—"}</td>
                 <td className="px-4 py-2.5 tabular-nums max-xl:hidden">{r.phone ?? "—"}</td>
@@ -378,9 +396,9 @@ function People({
           return (
           <li key={r.id} className="rounded-md border border-border bg-card p-4">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-base font-semibold text-primary">{r.name}</span>
-              <span className="shrink-0 text-sm text-muted-foreground">
-                {[JOB_LABEL[r.role], getCompanyShort(r.company)].filter(Boolean).join("・")}
+              <span className="shrink-0 text-base font-semibold text-primary">{r.name}</span>
+              <span className="text-right text-sm text-muted-foreground">
+                {[JOB_LABEL[r.role], getCompanyShort(r.company), tierReady ? `權限 ${r.tier}` : ""].filter(Boolean).join("・")}
                 <DutyTags duties={r.duties} />
               </span>
             </div>
