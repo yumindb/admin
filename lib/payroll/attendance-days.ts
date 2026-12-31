@@ -404,7 +404,14 @@ export function prefillDraft(
 export type ReportStatus = { ok: boolean; missing: string[] };
 
 export type ReportInput = {
-  punches: readonly { user_id: string | null; case_id: string | null; event_type: string; created_at: string }[];
+  /** place_name = 打在固定地點(辦公室、倉庫);跟 case_id 都沒有 = 沒選地點 */
+  punches: readonly {
+    user_id: string | null;
+    case_id: string | null;
+    place_name?: string | null;
+    event_type: string;
+    created_at: string;
+  }[];
   /** 本人送出的現場回報 */
   reports: readonly { author_id: string | null; case_id: string | null; created_at: string }[];
   /** 施工日誌;supervisor_id = 寫的人(主任或代理人),crew = 上工名單 */
@@ -416,7 +423,8 @@ export type ReportInput = {
  *
  * 去過的工地 = 打卡打在那裡、在那個工地的上工名單上、或本人在那裡送過回報 / 寫了日誌。
  * **每一個**都有本人的回報或日誌才算合格。固定地點(辦公室、倉庫)不用回報,不列入;
- * 整天都在固定地點、或沒去過任何工地 = 沒有回報可以算,不合格(Phil 版的 dayReported 也是沒有回報就不算)。
+ * 整天都在固定地點 = 沒有工地要回報,算合格(2026-12-31 Evelyn)。
+ * 有一張上班卡沒選地點、又沒去過任何工地 = 不知道人在哪,不先勾,留給會計看。
  */
 export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) => string | undefined): Record<string, ReportStatus> {
   type Person = { punches: PunchEvent[]; reports: ReportRow[]; logs: LogRow[]; crew: { day: string; case_id: string }[] };
@@ -448,6 +456,13 @@ export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) =
   }
 
   const out: Record<string, ReportStatus> = {};
+  // 「人|日期」→ 那天的上班卡是不是每一張都打在固定地點
+  const fixedOnly = new Map<string, boolean>();
+  for (const e of input.punches) {
+    if (!e.user_id || e.event_type !== "clock_in") continue;
+    const k = `${e.user_id}|${taipeiDay(e.created_at)}`;
+    fixedOnly.set(k, (fixedOnly.get(k) ?? true) && !e.case_id && !!e.place_name);
+  }
   for (const [id, p] of people) {
     const sources = { reports: p.reports, logs: p.logs };
     // 「日期|案件」→ 有沒有回報
@@ -472,6 +487,8 @@ export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) =
       status.missing.push(caseLabel(caseId) ?? "已刪除的案件");
     }
   }
+  // 上面已經有結果的 = 那天有工地(上工名單、回報、日誌),照工地的規則
+  for (const [k, fixed] of fixedOnly) if (fixed) out[k] ??= { ok: true, missing: [] };
   return out;
 }
 

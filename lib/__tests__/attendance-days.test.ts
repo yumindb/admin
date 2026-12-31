@@ -261,10 +261,26 @@ describe("回報合格(2027-01 新制,日薪人員)", () => {
     expect(run({ logs: [log("A", { crew: ["u1"] })], reports: [report("A", "2027-01-04T17:00")] })?.ok).toBe(true);
   });
 
-  it("固定地點不用回報;整天都在固定地點或沒有紀錄 = 沒有回報可以算", () => {
-    const both = [punch(null, "2027-01-04T08:00"), punch("A", "2027-01-04T10:00")];
+  const fixed = (at: string, event_type = "clock_in") => ({ ...punch(null, at, event_type), place_name: "倉庫" });
+
+  it("固定地點不用回報;整天都在固定地點 = 合格", () => {
+    const day = [fixed("2027-01-04T08:00"), fixed("2027-01-04T17:00", "clock_out")];
+    expect(run({ punches: day })).toEqual({ ok: true, missing: [] });
+    expect(run({ punches: [...day, fixed("2027-01-04T13:00")] })?.ok).toBe(true);
+  });
+
+  it("固定地點之外還去過工地 = 照工地算,不會因為去過倉庫就合格", () => {
+    const both = [fixed("2027-01-04T08:00"), punch("A", "2027-01-04T10:00")];
+    expect(run({ punches: both })).toEqual({ ok: false, missing: ["甲工地"] });
     expect(run({ punches: both, reports: [report("A", "2027-01-04T17:00")] })?.ok).toBe(true);
+    // 只打了倉庫的卡,但主任把他列在工地的上工名單
+    expect(run({ punches: [fixed("2027-01-04T08:00")], logs: [log("A", { crew: ["u1"] })] })).toEqual({ ok: false, missing: ["甲工地"] });
+  });
+
+  it("沒選地點、只有下班卡、沒有紀錄 = 不先勾", () => {
     expect(run({ punches: [punch(null, "2027-01-04T08:00")] })).toBeUndefined();
+    expect(run({ punches: [fixed("2027-01-04T08:00"), punch(null, "2027-01-04T13:00")] })).toBeUndefined();
+    expect(run({ punches: [fixed("2027-01-04T17:00", "clock_out")] })).toBeUndefined();
     expect(run({})).toBeUndefined();
   });
 

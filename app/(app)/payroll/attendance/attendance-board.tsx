@@ -898,7 +898,7 @@ function ReportToggle({
   const title = status?.missing.length
     ? `還沒回報：${status.missing.join("、")}`
     : status?.ok
-      ? "那天去過的工地都有現場回報或施工日誌"
+      ? "去過的工地都有現場回報或施工日誌；整天在辦公室、倉庫的不用回報"
       : "那天沒有回報紀錄";
   return (
     <label
