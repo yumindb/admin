@@ -61,18 +61,16 @@ export async function loadPayRun(
   return { run: data as PayRun, missing: false };
 }
 
-/** 已鎖定的月份,新的在前(薪資單頁的月份選單);讀不到 → 空 */
-export async function listClosedMonths(
-  supabase: SupabaseClient,
-): Promise<{ id: string; pay_month: string; closed_at: string | null }[]> {
+/** 最近一個已鎖定的月份(薪資單頁打開時先看它);沒有或讀不到 → null */
+export async function latestClosedMonth(supabase: SupabaseClient): Promise<string | null> {
   const { data, error } = await supabase
     .from("pay_runs")
-    .select("id, pay_month, closed_at")
+    .select("pay_month")
     .eq("status", "closed")
     .order("pay_month", { ascending: false })
-    .limit(24);
-  if (error) return [];
-  return (data ?? []) as { id: string; pay_month: string; closed_at: string | null }[];
+    .limit(1)
+    .maybeSingle();
+  return error || !data ? null : (data.pay_month as string);
 }
 
 /** 這個月是不是已經結算鎖定(查不到一律當沒鎖 — 鎖定另有 DB trigger 把關) */
@@ -109,6 +107,7 @@ export type LiveMonth = {
 type EmployeeRow = {
   id: string;
   full_name: string;
+  company: string | null;
   role: string;
   is_active: boolean;
   hired_on: string | null;
@@ -120,7 +119,7 @@ type AttendanceRow = AttendanceInput & { user_id: string };
 /** migration-2.57 的欄位還沒建立的環境:少讀那幾欄,照舊算 */
 async function loadEmployeeRows(supabase: SupabaseClient) {
   const read = (columns: string) => supabase.from("employees").select(columns).order("full_name").returns<EmployeeRow[]>();
-  const base = "id, full_name, role, is_active, hired_on, left_on";
+  const base = "id, full_name, company, role, is_active, hired_on, left_on";
   const res = await read(`${base}, perf_bonus`);
   return res.error ? read(base) : res;
 }
@@ -289,6 +288,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         user: {
           id,
           name: p.full_name,
+          company: p.company,
           group: rosterGroupOf(p.role),
           hired_on,
           left_on,

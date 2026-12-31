@@ -101,7 +101,7 @@ export function ZoneSubNav({ zones, flat }: { zones: NavZone[]; flat: boolean })
   return (
     <nav
       aria-label={`${zone.label}的頁面`}
-      className="hidden border-b border-border bg-card md:block"
+      className="hidden border-b border-border bg-card md:block print:hidden"
     >
       <div className="flex h-11 items-stretch gap-5 overflow-x-auto px-4 text-sm text-muted-foreground md:px-6 lg:gap-6 lg:px-8">
         <span className="my-auto shrink-0 border-r border-border pr-5 text-xs font-semibold tracking-[0.1em] text-accent lg:pr-6">

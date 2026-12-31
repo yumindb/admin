@@ -123,7 +123,7 @@ export default async function AppLayout({
     // 這一層只佔剩下的高度,不會每一頁都多出色條那一截的捲動
     <div className="flex flex-1 flex-col">
       <RouteProgress />
-      <header className="border-b border-border bg-primary text-primary-foreground">
+      <header className="border-b border-border bg-primary text-primary-foreground print:hidden">
         <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-5 lg:gap-7">
             <Link

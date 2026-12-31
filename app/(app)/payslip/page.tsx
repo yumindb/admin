@@ -6,6 +6,7 @@ import { NextStepHint } from "@/components/next-step-hint";
 import { links } from "@/lib/links";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import { listMySlipMonths, loadMyAttendance, loadMySlip } from "@/lib/payroll/payslip-data";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { PayslipView } from "./payslip-view";
 
 export const dynamic = "force-dynamic";
@@ -51,9 +52,10 @@ export default async function MyPayslipPage({ searchParams }: { searchParams: Se
   const wanted = isMonthKey(sp.month) ? sp.month : null;
   const month = wanted && months.some((m) => m.pay_month === wanted) ? wanted : months[0].pay_month;
 
-  const [found, attendance] = await Promise.all([
+  const [found, attendance, settings] = await Promise.all([
     loadMySlip(supabase, actor.id, month),
     loadMyAttendance(supabase, actor.id, month),
+    loadPayrollSettings(supabase),
   ]);
 
   return (
@@ -86,7 +88,13 @@ export default async function MyPayslipPage({ searchParams }: { searchParams: Se
       )}
 
       {found ? (
-        <PayslipView month={month} slip={found.slip} closedAt={found.closedAt} attendance={attendance} />
+        <PayslipView
+          month={month}
+          slip={found.slip}
+          closedAt={found.closedAt}
+          payday={settings.payday.day_of_month}
+          attendance={attendance}
+        />
       ) : (
         <NextStepHint tone="warning" title="讀不到這個月的薪資單">
           可能會計剛好重新開啟這個月在修改。過一陣子再來看，或問一下會計。

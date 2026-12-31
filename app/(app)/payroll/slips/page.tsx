@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { NextStepHint } from "@/components/next-step-hint";
+import { PrintButton } from "@/components/print-button";
+import { todayLocalDate } from "@/lib/daily-log";
 import { links } from "@/lib/links";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { PAY_GROUPS, PAY_GROUP_LABEL } from "@/lib/payroll/attendance-days";
 import type { Slip } from "@/lib/payroll/month-close";
-import { listClosedMonths, loadClosedSlips } from "@/lib/payroll/month-close-data";
+import { latestClosedMonth, loadClosedSlips, loadLiveSlips, loadPayRun } from "@/lib/payroll/month-close-data";
+import { shiftMonth } from "@/lib/payroll/pay-items";
 import { formatNTD } from "@/lib/payroll/pay-profiles";
 import { loadMyAttendance } from "@/lib/payroll/payslip-data";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import { PayslipView } from "../../payslip/payslip-view";
 
@@ -17,29 +22,24 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ month?: string; user?: string }>;
 
-
 /**
- * 薪資單(每月薪資的第 3 步):已結算的月份,每個人的薪資單。
+ * 薪資單:一個月、每個人的那一張,可以列印。
  *
- * 跟員工自己在「我的薪資單」看到的是同一張(同一個元件、同一份鎖定時的快照),
- * 所以會計在這裡看到什麼,員工就看到什麼。還沒鎖定的月份不列 — 試算中的數字在月結頁看。
+ * 跟員工自己在「我的薪資單」看到的是同一張(同一個元件)。
+ *   已鎖定 → 讀鎖定時的快照,員工也看得到。
+ *   還沒鎖 → 用現在的出勤與加減項試算,標「預覽」;員工看不到(/payslip 只讀快照)。
  */
 export default async function PayrollSlipsPage({ searchParams }: { searchParams: SearchParams }) {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
   if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
 
-  const heading = (
-    <header className="mb-5">
-      <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">薪資單</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">月結鎖定後才會出現，員工登入看到的也是這一張。</p>
-    </header>
-  );
+  const title = <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">薪資單</h1>;
 
   if (!(await hasPayrollAccess(actor))) {
     return (
       <div className="mx-auto max-w-7xl">
-        {heading}
+        <header className="mb-5">{title}</header>
         <NextStepHint tone="muted">
           這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
         </NextStepHint>
@@ -49,79 +49,84 @@ export default async function PayrollSlipsPage({ searchParams }: { searchParams:
 
   const sp = await searchParams;
   const supabase = await createClient();
-  const months = await listClosedMonths(supabase);
+  const today = todayLocalDate();
+  const thisMonth = today.slice(0, 7);
+  const month =
+    isMonthKey(sp.month) && sp.month <= thisMonth
+      ? sp.month
+      : ((await latestClosedMonth(supabase)) ?? shiftMonth(thisMonth, -1));
 
-  if (months.length === 0) {
-    return (
-      <div className="mx-auto max-w-7xl">
-        {heading}
-        <NextStepHint title="還沒有已結算的月份">
-          先到
-          <Link href="/payroll/close" className="mx-0.5 text-primary underline underline-offset-4 hover:text-accent">
-            月結
-          </Link>
-          確認數字、按「確認鎖定」，每個人的薪資單就會出現在這裡。
-        </NextStepHint>
-      </div>
-    );
-  }
-
-  const wanted = isMonthKey(sp.month) ? months.find((m) => m.pay_month === sp.month) : undefined;
-  const run = wanted ?? months[0];
-  const month = run.pay_month;
-  const slips = await loadClosedSlips(supabase, run.id);
+  const [{ run }, settings] = await Promise.all([loadPayRun(supabase, month), loadPayrollSettings(supabase)]);
+  const closed = run?.status === "closed";
+  const slips = closed ? await loadClosedSlips(supabase, run.id) : (await loadLiveSlips(supabase, month, today)).slips;
   const slip = slips.find((s) => s.user_id === sp.user) ?? slips[0];
   const attendance = slip ? await loadMyAttendance(supabase, slip.user_id, month) : [];
 
   return (
     <div className="mx-auto max-w-7xl">
-      {heading}
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        {title}
+        <div className="flex flex-wrap items-center gap-2">
+          <MonthStepper month={month} thisMonth={thisMonth} userId={slip?.user_id} />
+          {slip && <PrintButton />}
+        </div>
+      </header>
 
-      {/* 指定的月份還沒結算 → 講清楚,不要默默換成別的月份 */}
-      {isMonthKey(sp.month) && !wanted && (
-        <NextStepHint tone="muted" className="mb-5">
-          {monthLabel(sp.month)}還沒結算，先列出最近結算的{monthLabel(month)}。
-        </NextStepHint>
+      {!closed && slip && (
+        <p className="mb-5 rounded-md border border-border border-l-4 border-l-copper bg-card px-4 py-2.5 text-sm print:hidden">
+          這是預覽。{Number(month.slice(5))} 月鎖定之後，員工才看得到自己的這一張。
+        </p>
       )}
 
-      <nav aria-label="選月份" className="-mx-4 mb-5 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <ul className="flex w-max gap-2">
-          {months.map((m) => (
-            <li key={m.pay_month}>
-              <Link
-                href={links.payrollSlips(m.pay_month, slip?.user_id)}
-                aria-current={m.pay_month === month ? "true" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm tabular-nums transition-colors ${
-                  m.pay_month === month
-                    ? "border-primary bg-primary font-medium text-primary-foreground"
-                    : "border-border bg-surface text-foreground hover:border-copper"
-                }`}
-              >
-                {monthLabel(m.pay_month)}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
       {!slip ? (
-        <NextStepHint tone="warning" title="讀不到這個月的薪資單">
-          重新整理一次；還是沒有的話，到月結頁看這個月是不是剛被重新開啟。
+        <NextStepHint title="這個月沒有薪資單">
+          還沒有人設定薪制，或這個月沒有要算薪水的人。薪制在「人員管理」設定。
         </NextStepHint>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] print:block">
           <PeopleList month={month} slips={slips} current={slip.user_id} />
-          <PayslipView month={month} slip={slip} closedAt={run.closed_at ?? ""} attendance={attendance} />
+          <PayslipView
+            month={month}
+            slip={slip}
+            closedAt={closed ? run.closed_at : null}
+            payday={settings.payday.day_of_month}
+            attendance={attendance}
+          />
         </div>
       )}
     </div>
   );
 }
 
+/** ‹ 2026 年 10 月 ›;換月份時停在同一個人 */
+function MonthStepper({ month, thisMonth, userId }: { month: string; thisMonth: string; userId?: string }) {
+  const [y, m] = month.split("-").map(Number);
+  const arrow = "flex h-full w-11 items-center justify-center text-muted-foreground";
+  return (
+    <nav aria-label="選月份" className="inline-flex h-11 items-center rounded-md border border-border bg-card">
+      <Link href={links.payrollSlips(shiftMonth(month, -1), userId)} aria-label="上個月" className={`${arrow} hover:text-accent`}>
+        <ChevronLeft className="size-4" />
+      </Link>
+      <span className="min-w-[6.5rem] px-1 text-center text-sm font-medium text-primary">
+        {y} 年 {m} 月
+      </span>
+      {month < thisMonth ? (
+        <Link href={links.payrollSlips(shiftMonth(month, 1), userId)} aria-label="下個月" className={`${arrow} hover:text-accent`}>
+          <ChevronRight className="size-4" />
+        </Link>
+      ) : (
+        <span aria-hidden className={`${arrow} opacity-30`}>
+          <ChevronRight className="size-4" />
+        </span>
+      )}
+    </nav>
+  );
+}
+
 /** 左邊的名單:電腦直排,手機橫滑(一次看一個人,不用捲過整份名單才看得到薪資單) */
 function PeopleList({ month, slips, current }: { month: string; slips: Slip[]; current: string }) {
   return (
-    <nav aria-label="選員工" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+    <nav aria-label="選員工" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0 print:hidden">
       <div className="flex w-max gap-2 lg:block lg:w-auto lg:overflow-hidden lg:rounded-md lg:border lg:border-border lg:bg-card">
         {PAY_GROUPS.map((g) => {
           const list = slips.filter((s) => s.employment_type === g);
@@ -162,11 +167,4 @@ function PeopleList({ month, slips, current }: { month: string; slips: Slip[]; c
       </div>
     </nav>
   );
-}
-
-/** 2026-11 → 「11 月」;不是今年的帶年份 */
-function monthLabel(month: string): string {
-  const [y, m] = month.split("-");
-  const thisYear = new Date().toLocaleString("en-CA", { timeZone: "Asia/Taipei", year: "numeric" });
-  return y === thisYear ? `${Number(m)} 月` : `${y} 年 ${Number(m)} 月`;
 }

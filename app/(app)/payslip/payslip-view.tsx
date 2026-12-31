@@ -1,91 +1,172 @@
 import { ChevronDown } from "lucide-react";
 import { formatDays } from "@/lib/payroll/attendance-days";
-import { describeBase, holidayPayLines, perfHint, type Slip } from "@/lib/payroll/month-close";
+import { describeBase, perfHint, wageDetailText, type Slip } from "@/lib/payroll/month-close";
 import type { PerfInfo } from "@/lib/payroll/new-pay";
 import { formatNTD } from "@/lib/payroll/pay-profiles";
 import type { MyAttendanceDay } from "@/lib/payroll/payslip-data";
 
 /**
- * 員工看的那一張薪資單。資料是月結鎖定時的快照(Slip),只負責畫。
+ * 一個人一個月的薪資單。員工的「我的薪資單」和會計的「薪資單」是同一張,只負責畫。
  *
- * 跟會計月結頁展開的那一張(close-board.tsx 的 SlipDetail)同一套數字,但:
- *   - 不顯示給會計看的提醒(勞健保沒設定、月薪加班的算法…)
- *   - 沒有「改出勤／改加減項」的連結
- *   - 手機優先:上下排(應發 → 應扣 → 實領),最後是可以展開的出勤明細,讓本人對天數
+ * 兩種版面,都照 Phil 2026-12 定的:
+ *   日薪 — 薪水條,一欄由上往下:你的日薪 × 上班幾天 → 加班費、獎金、加項 → 合計 → 勞健保、扣項 → 實際領到。
+ *          正常工資與定額假日工資怎麼拆,只放在最下面的工資明細。
+ *   月薪 — 上面先寫實領,下面分應發、應扣兩欄。
  *
- * 2027 新制的日薪人員(slip.extra)照 Phil 的版本:先寫「你的日薪 × 上班幾天」,獎金與補給沒有的也列出來、
- * 寫明為什麼沒有;正常工資與定額假日工資怎麼拆放最下面小字。
+ * closedAt = null 是還沒鎖定的預覽(只有會計那一頁會這樣用,員工看不到)。
  */
 export function PayslipView({
   month,
   slip,
   closedAt,
+  payday,
   attendance,
 }: {
   month: string;
   slip: Slip;
-  closedAt: string;
+  closedAt: string | null;
+  /** 次月幾號入帳 */
+  payday: number;
   attendance: MyAttendanceDay[];
 }) {
+  return (
+    <article className="overflow-hidden rounded-md border border-border border-t-2 border-t-copper bg-card">
+      {slip.employment_type === "daily" ? (
+        <WorkerSlip month={month} slip={slip} status={closedAt ? `次月 ${payday} 日入帳` : "預覽"} />
+      ) : (
+        <MonthlySlip month={month} slip={slip} status={closedAt ? `${taipeiDate(closedAt)} 結算` : "預覽"} />
+      )}
+      {attendance.length > 0 && <AttendanceList month={month} days={attendance} showReported={!!slip.extra} />}
+    </article>
+  );
+}
+
+/** 日薪的薪水條 */
+function WorkerSlip({ month, slip, status }: { month: string; slip: Slip; status: string }) {
+  const [y, m] = month.split("-").map(Number);
+  const adds = slip.lines.filter((l) => l.kind === "add");
+  const deducts = slip.lines.filter((l) => l.kind === "deduct");
+  const x = slip.extra;
+  const rates =
+    slip.rate_rows.length > 1
+      ? slip.rate_rows.map((r) => `${formatNTD(r.rate)} 元 × ${formatDays(r.days)} 天`).join("＋")
+      : `${formatNTD(slip.rate)} 元 × 上班 ${formatDays(slip.days)} 天`;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4 md:px-6">
+        <h2 className="text-lg font-semibold">
+          {slip.name}　{y - 1911} 年 {m} 月薪水
+        </h2>
+        <span className="text-sm text-muted-foreground">{[slip.company, status].filter(Boolean).join("・")}</span>
+      </div>
+
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 bg-secondary px-5 py-4 text-lg text-primary print:[print-color-adjust:exact] md:px-6">
+        <span>你的日薪</span>
+        <span className="font-semibold tabular-nums">{rates}</span>
+        <span className="font-semibold tabular-nums max-sm:ml-auto">{formatNTD(slip.base_pay)} 元</span>
+      </div>
+
+      <ul className="divide-y divide-divider px-5 py-2 md:px-6">
+        <WorkerRow sign="＋" label="加班費" hint={`${formatDays(slip.ot_hours)} 小時`} amount={slip.ot_pay} />
+        {x && (
+          <>
+            <WorkerRow sign="＋" label="績效獎金" hint={perfHint(x)} amount={x.perf_pay} />
+            <WorkerRow
+              sign="＋"
+              label="回報獎金"
+              hint={`合格 ${formatDays(x.report_days)} 天${x.report_rate ? ` × ${formatNTD(x.report_rate)} 元` : ""}`}
+              amount={x.report_pay}
+            />
+            <WorkerRow
+              sign="＋"
+              label="國定假日、休息日補給"
+              hint={x.topup > 0 ? "日薪裡的假日工資不夠，公司補給你" : "這個月不用補"}
+              amount={x.topup}
+            />
+          </>
+        )}
+        {adds.map((l, i) => (
+          <WorkerRow key={`a${i}`} sign="＋" label={l.name} hint={l.note} amount={l.amount} />
+        ))}
+        <li className="flex items-baseline justify-between gap-4 py-2.5 font-semibold text-primary">
+          <span>合計</span>
+          <span className="tabular-nums">{formatNTD(slip.gross)} 元</span>
+        </li>
+        <WorkerRow sign="－" label="勞健保" hint="你自己負擔的部分" amount={slip.insurance.total} />
+        {deducts.map((l, i) => (
+          <WorkerRow key={`d${i}`} sign="－" label={l.name} hint={l.note} amount={l.amount} />
+        ))}
+      </ul>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 bg-primary px-5 py-4 text-lg text-primary-foreground print:[print-color-adjust:exact] md:px-6">
+        <span>實際領到</span>
+        <span className="text-3xl font-semibold tabular-nums">{money(slip.net_pay)} 元</span>
+      </div>
+
+      {x && (
+        <div className="space-y-2 px-5 py-4 md:px-6">
+          {x.progress && x.progress.status !== "none" && (
+            <p className="font-medium text-primary">{progressText(x.progress, Number(month.slice(5)))}</p>
+          )}
+          <p className="text-sm leading-relaxed text-muted-foreground">工資明細：{wageDetailText(slip.rate, x)}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 薪水條的一行;沒有金額的畫一橫,不寫 0 元 */
+function WorkerRow({ sign, label, hint, amount }: { sign: "＋" | "－"; label: string; hint?: string | null; amount: number }) {
+  return (
+    <li className="flex items-baseline justify-between gap-4 py-2.5">
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+        <span>
+          {sign} {label}
+        </span>
+        {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
+      </span>
+      <span className="shrink-0 tabular-nums">
+        {amount === 0 ? <span className="text-faint">—</span> : `${formatNTD(amount)} 元`}
+      </span>
+    </li>
+  );
+}
+
+/** 月薪的薪資單 */
+function MonthlySlip({ month, slip, status }: { month: string; slip: Slip; status: string }) {
   const [y, m] = month.split("-").map(Number);
   const adds = slip.lines.filter((l) => l.kind === "add");
   const deducts = slip.lines.filter((l) => l.kind === "deduct");
   const ins = slip.insurance;
-  const x = slip.extra;
-  const deductTotal = slip.deduct_total + ins.total;
-  const showInsurance = ins.total > 0 || ins.source === "grade";
+  const comp = slip.comp_hours ?? 0;
 
   return (
-    <article className="overflow-hidden rounded-md border border-border bg-surface">
-      {/* 表頭:哪個月、實領 */}
-      <div className="border-t-2 border-copper px-5 pt-5 pb-4 md:px-6">
+    <>
+      <div className="px-5 pt-4 pb-4 md:px-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-lg font-semibold">
             {y} 年 {m} 月薪資
           </h2>
-          <span className="text-xs text-muted-foreground">會計 {taipeiDate(closedAt)} 結算</span>
+          <span className="text-sm text-muted-foreground">{status}</span>
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          {slip.name}・{slip.employment_type === "monthly" ? "月薪" : "日薪"}
-          {slip.employment_type === "daily" ? `・出勤 ${formatDays(slip.days)} 天` : ""}
-          {slip.ot_hours > 0 ? `・加班 ${formatDays(slip.ot_hours)} 小時` : ""}
-          {(slip.comp_hours ?? 0) > 0 ? `・補休 ${formatDays(slip.comp_hours ?? 0)} 小時` : ""}
+          {[slip.company, slip.name, "月薪", slip.ot_hours > 0 ? `加班 ${formatDays(slip.ot_hours)} 小時` : ""].filter(Boolean).join("・")}
         </p>
-        <div className="mt-4 flex items-baseline gap-3">
+        <div className="mt-3 flex items-baseline gap-3">
           <span className="text-sm text-muted-foreground">實領</span>
-          <span
-            className={`text-4xl font-semibold tabular-nums ${slip.net_pay < 0 ? "text-destructive" : "text-primary"}`}
-          >
+          <span className={`text-4xl font-semibold tabular-nums ${slip.net_pay < 0 ? "text-destructive" : "text-primary"}`}>
             {money(slip.net_pay)}
           </span>
           <span className="text-sm text-muted-foreground">元</span>
         </div>
       </div>
 
-      <div className="space-y-6 border-t border-border px-5 py-5 md:px-6 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:gap-y-6 lg:space-y-0">
+      <div className="space-y-6 border-t border-border px-5 py-5 md:px-6 lg:grid lg:grid-cols-2 lg:gap-x-12 lg:space-y-0">
         <Section title="應發">
-          <Row label={x ? "你的日薪" : "本薪"} hint={describeBase(slip)} amount={slip.base_pay} />
-          {(x || slip.ot_pay > 0 || slip.ot_hours > 0) && (
-            <Row label="加班費" hint={slip.ot_hours > 0 ? `${formatDays(slip.ot_hours)} 小時` : "這個月沒有加班"} amount={slip.ot_pay} />
-          )}
-          {(slip.comp_hours ?? 0) > 0 && (
-            <Row label="加班換補休" hint={`${formatDays(slip.comp_hours ?? 0)} 小時，不算加班費`} amount={0} />
-          )}
-          {x && (
-            <>
-              <Row label="績效獎金" hint={perfHint(x)} amount={x.perf_pay} />
-              <Row
-                label="回報獎金"
-                hint={`合格 ${x.report_days} 天${x.report_rate ? ` × ${formatNTD(x.report_rate)}` : ""}`}
-                amount={x.report_pay}
-              />
-              <Row
-                label="國定假日、休息日補給"
-                hint={x.topup > 0 ? "日薪裡的假日工資不夠，公司補給你" : "日薪裡的假日工資夠付，不用補"}
-                amount={x.topup}
-              />
-            </>
-          )}
+          <Row label="本薪" hint={describeBase(slip)} amount={slip.base_pay} />
+          {slip.ot_hours > 0 && <Row label="加班費" hint={`${formatDays(slip.ot_hours)} 小時`} amount={slip.ot_pay} />}
+          {comp > 0 && <Row label="加班換補休" hint={`${formatDays(comp)} 小時，不算加班費`} amount={0} />}
           {adds.map((l, i) => (
             <Row key={`a${i}`} label={l.name} hint={lineHint(l)} amount={l.amount} />
           ))}
@@ -96,49 +177,22 @@ export function PayslipView({
           {deducts.map((l, i) => (
             <Row key={`d${i}`} label={l.name} hint={lineHint(l)} amount={-l.amount} />
           ))}
-          {showInsurance &&
-            (ins.source === "grade" ? (
-              <>
-                <Row label="勞保" hint={`投保薪資 ${formatNTD(ins.insuredSalary)}`} amount={-ins.labor} />
-                <Row
-                  label="健保"
-                  hint={ins.dependents > 0 ? `本人＋眷屬 ${ins.dependents} 人` : "本人"}
-                  amount={-ins.health}
-                />
-              </>
-            ) : (
-              <Row label="勞健保" amount={-ins.total} />
-            ))}
-          {deducts.length === 0 && !showInsurance ? (
-            <li className="py-2 text-sm text-muted-foreground">這個月沒有扣款</li>
+          {ins.source === "grade" ? (
+            <>
+              <Row label="勞保" hint={`投保薪資 ${formatNTD(ins.insuredSalary)}`} amount={-ins.labor} />
+              <Row
+                label="健保"
+                hint={ins.dependents > 0 ? `本人＋眷屬 ${ins.dependents} 人` : "本人"}
+                amount={-ins.health}
+              />
+            </>
           ) : (
-            <Row label="應扣合計" amount={-deductTotal} strong />
+            <Row label="勞健保" hint={ins.source === "none" ? "不在公司投保" : undefined} amount={-ins.total} />
           )}
+          <Row label="應扣合計" amount={-(slip.deduct_total + ins.total)} strong />
         </Section>
-
-        <div className="flex items-baseline justify-between gap-4 rounded-md bg-secondary px-4 py-3 lg:col-span-2">
-          <span className="text-sm text-secondary-foreground">
-            應發 {money(slip.gross)} − 應扣 {money(deductTotal)}
-          </span>
-          <span className="shrink-0 font-semibold tabular-nums text-primary">實領 {money(slip.net_pay)}</span>
-        </div>
       </div>
-
-      {x && (
-        <div className="space-y-2 border-t border-border px-5 py-4 md:px-6">
-          {x.progress && x.progress.status !== "none" && (
-            <p className="text-sm font-medium text-primary">{progressText(x.progress, Number(month.slice(5)))}</p>
-          )}
-          <p className="text-xs leading-relaxed text-muted-foreground">工資明細：{holidayPayLines(slip.rate, x).join("。")}。</p>
-        </div>
-      )}
-
-      {attendance.length > 0 && <AttendanceList month={month} days={attendance} showReported={!!x} />}
-
-      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground md:px-6">
-        數字有疑問，直接問會計。這張是結算當下存下來的，之後調薪或改設定都不會變動。
-      </p>
-    </article>
+    </>
   );
 }
 
@@ -216,7 +270,7 @@ function progressText(p: PerfInfo, month: number): string {
   if (p.status === "newcomer") return `${head}做滿一整季後開始算`;
   if (!(p.std > 0)) return `${head}標準天數還沒公布`;
   const left = p.std - p.days;
-  const sofar = `標準 ${formatDays(p.std)} 天，到 ${month} 月底上班 ${formatDays(p.days)} 天`;
+  const sofar = `標準 ${formatDays(p.std)} 天，到 ${month} 月底你已經上班 ${formatDays(p.days)} 天`;
   if (p.absent) return `${head}${sofar}，有曠職，這一季沒有`;
   return `${head}${sofar}，${left > 0 ? `還差 ${formatDays(left)} 天` : "已達標"}`;
 }
@@ -235,9 +289,7 @@ function dayLabel(date: string): string {
   return `${m}/${d}（${WEEKDAY[w]}）`;
 }
 
-/** ISO → 台北日期 12/3 */
+/** ISO → 台北日期 2026-12-03 */
 function taipeiDate(iso: string): string {
-  const s = new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
-  const [, m, d] = s.split("-").map(Number);
-  return `${m}/${d}`;
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
 }

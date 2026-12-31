@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSlip, checkBeforeClose, type PayFormula, type SlipInput } from "../payroll/month-close";
+import { computeSlip, checkBeforeClose, wageDetailText, type PayFormula, type SlipInput } from "../payroll/month-close";
 import {
   currentQuarter,
   dayKinds,
@@ -99,6 +99,9 @@ describe("日薪新制的薪資單", () => {
     const s = slip({ payProfiles: [pay("daily", 2450)], attendance: [4, 5, 6, 7, 8, 11].map((d) => day(d)), holidays });
     expect(s.extra).toMatchObject({ holiday_off: 1, holiday_off_pay: 2080, quota_total: 2220, topup: 0 });
     expect(s.net_pay).toBe(6 * 2450);
+    expect(wageDetailText(s.rate, s.extra!)).toBe(
+      "日薪 2,450 元＝正常工資 2,080＋定額假日工資 370。休息日上班 0 天 0 元、國定假日上班 0 天 0 元、國定假日放假 1 天 2,080 元，假日應付 2,080 元，日薪已含 2,220 元，補 0 元。",
+    );
   });
   it("定額不夠付就補差額；標「沒排班」的國定假日不給", () => {
     const attendance = [4, 5].map((d) => day(d));
@@ -121,6 +124,7 @@ describe("日薪新制的薪資單", () => {
   it("第 7 天上班會標出來；加班上限連休息日的時數一起算", () => {
     const s = slip({ payProfiles: [pay("daily", 2450)], attendance: Array.from({ length: 31 }, (_, i) => day(i + 1)) });
     expect(s.flags).toEqual(expect.arrayContaining(["weekly_work", "over_cap"]));
+    expect(wageDetailText(s.rate, s.extra!)).toContain("其中例假上班 4 天（1/10、1/17、1/24、1/31）");
   });
   it("到職日以前的國定假日不給假日工資", () => {
     const s = slip({

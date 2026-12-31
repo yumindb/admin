@@ -263,6 +263,14 @@ describe("結算前檢查", () => {
   });
 });
 
+describe("薪資單上的公司", () => {
+  it("結算當時的公司存進薪資單;沒填就是 null", () => {
+    const base = { payProfiles: [profile("a", "daily", 2450)], attendance: days(1), lines: [], insurance: null };
+    expect(slip({ ...base, user: { id: "a", name: "甲", company: "甲公司", group: "site" } }).company).toBe("甲公司");
+    expect(slip({ ...base, user: { id: "a", name: "甲", group: "site" } }).company).toBeNull();
+  });
+});
+
 describe("快照讀回", () => {
   it("存進 jsonb 再讀出來是同一張", () => {
     const s = slip({

@@ -113,6 +113,8 @@ export const SLIP_FLAG_LABEL: Record<SlipFlag, string> = {
 export type Slip = {
   user_id: string;
   name: string;
+  /** 結算當時的公司(薪資單上印的那一家);舊快照沒有 */
+  company?: string | null;
   group: RosterGroup;
   employment_type: EmploymentType;
   /** 月底生效的日薪 / 月薪 */
@@ -148,6 +150,7 @@ export type SlipInput = {
   user: {
     id: string;
     name: string;
+    company?: string | null;
     group: RosterGroup;
     hired_on?: string | null;
     left_on?: string | null;
@@ -296,6 +299,7 @@ export function computeSlip(
   return {
     user_id: input.user.id,
     name: input.user.name,
+    company: input.user.company ?? null,
     group: input.user.group,
     employment_type: type,
     rate: current.amount,
@@ -453,7 +457,22 @@ export function perfHint(x: NewDailyExtra): string {
   return `${p.label}上班 ${num(p.days)} 天，標準 ${num(p.std)} 天`;
 }
 
-/** 日薪怎麼拆、假日工資怎麼補(薪資單最下面的小字) */
+/** 薪資單最下面的「工資明細」:日薪怎麼拆、假日工資怎麼補。照 Phil 的寫法,沒有的也寫 0,本人才對得起來 */
+export function wageDetailText(rate: number, x: NewDailyExtra): string {
+  const day = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  const weekly =
+    x.weekly_dates.length > 0
+      ? `其中例假上班 ${num(x.weekly_days)} 天（${x.weekly_dates.map(day).join("、")}）${ntd(x.weekly_pay)} 元。`
+      : "";
+  return (
+    `日薪 ${ntd(rate)} 元＝正常工資 ${ntd(x.split.normal)}＋定額假日工資 ${ntd(x.split.quota)}。` +
+    `休息日上班 ${num(x.rest_days)} 天 ${ntd(x.rest_pay)} 元、` +
+    `國定假日上班 ${num(x.holiday_work)} 天 ${ntd(x.holiday_work_pay)} 元、國定假日放假 ${num(x.holiday_off)} 天 ${ntd(x.holiday_off_pay)} 元，` +
+    `假日應付 ${ntd(x.due)} 元，日薪已含 ${ntd(x.quota_total)} 元，補 ${ntd(x.topup)} 元。${weekly}`
+  );
+}
+
+/** 日薪怎麼拆、假日工資怎麼補(月結展開、Excel 明細用的短版) */
 export function holidayPayLines(rate: number, x: NewDailyExtra): string[] {
   const out = [`日薪 ${ntd(rate)}＝正常工資 ${ntd(x.split.normal)}＋定額假日工資 ${ntd(x.split.quota)}`];
   const parts = [
