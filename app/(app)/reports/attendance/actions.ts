@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { PUNCH_OFF_MESSAGE, loadPunchEnabled } from "@/lib/attendance/settings";
 import {
   buildAttendanceReportXlsx,
@@ -38,7 +39,7 @@ export async function exportAttendanceXlsx(
   | { ok: false; error: string }
 > {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("reports.manage");
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }
@@ -173,7 +174,7 @@ export async function backfillAttendanceAction(input: {
   note: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("reports.manage");
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }

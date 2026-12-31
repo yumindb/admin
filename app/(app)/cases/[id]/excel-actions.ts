@@ -16,7 +16,7 @@
 import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { wrapDbError } from "@/lib/db/wrap-error";
 import { buildCaseWorkItemsXlsx } from "@/lib/excel/case-work-items";
 import { buildCaseMonthlyReportXlsx } from "@/lib/excel/case-monthly-report";
@@ -57,12 +57,12 @@ function todayCompact(): string {
 
 /**
  * 工程進度表:標單 7 欄 + 累計完成。
- * 三角色都可下載:office_staff / owner / site_supervisor。
+ * 看得到「案件」的人都可下載。
  */
 export async function getCaseWorkItemsXlsxAction(
   caseId: string,
 ): Promise<ExcelDownloadResult> {
-  await requireRole(["office_staff", "owner", "site_supervisor"]);
+  await requirePerm("mod.cases");
   const supabase = await createClient();
 
   // fetchAllRows:1000+ 工項案件的 Excel 匯出不能被 PostgREST 上限截斷
@@ -127,7 +127,7 @@ export async function getCaseMonthlyReportXlsxAction(
   year: number,
   month: number,
 ): Promise<ExcelDownloadResult> {
-  await requireRole(["office_staff", "owner"]);
+  await requirePerm("cases.manage");
 
   if (
     !Number.isInteger(year) ||

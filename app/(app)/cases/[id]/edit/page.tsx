@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { EditCaseForm } from "./edit-case-form";
 import type { Case } from "@/lib/types";
 import { links } from "@/lib/links";
@@ -13,11 +13,7 @@ export default async function EditCasePage({
 }) {
   const { id } = await params;
   // 案件編輯只給 office_staff / owner;其他角色直接導回 case 詳情(避免 500)
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") {
-    redirect(links.case(id));
-  }
+  await requirePage("/cases/[id]/edit");
 
   const supabase = await createClient();
   const { data: caseRow } = await supabase

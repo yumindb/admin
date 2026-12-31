@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { evaluateGeofence } from "@/lib/geo";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
@@ -57,12 +57,7 @@ export type ClockResult =
  * - 同一個 client_event_id 重送 → 回原本那一筆,不會多一張卡。
  */
 export async function clockAction(formData: FormData): Promise<ClockResult> {
-  const actor = await requireRole([
-    "site_supervisor",
-    "field_assistant",
-    "office_staff",
-    "owner",
-  ]);
+  const actor = await requirePerm("mod.attendance");
 
   const mismatch = accountMismatch(formData.get("account_id"), actor.id);
   if (mismatch) return mismatch;

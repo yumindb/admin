@@ -342,7 +342,7 @@ describe("投標估價:設定與權限", () => {
     expect(isBidVersion("../x")).toBe(false);
   });
 
-  it("mod.bid:核定人預設有、在工務那一區、只有核定人能開給辦公室助理", () => {
+  it("mod.bid:核定人預設有、在工務那一區、只有核定人能開給別人", () => {
     const m = MODULES.find((x) => x.key === "bid")!;
     expect(m.path).toBe("/bid");
     expect(m.zone).toBe("office");
@@ -361,7 +361,7 @@ describe("投標估價:設定與權限", () => {
       expect(
         checkOverrideChange({ actor: owner, target: { id: "t", role: target }, permKey: BID_PERM, effect: "grant" }).ok,
         target,
-      ).toBe(false);
+      ).toBe(true);
     }
   });
 

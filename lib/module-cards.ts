@@ -5,7 +5,7 @@ import {
   MODULES,
   ZONE_LABEL,
   modPerm,
-  pageOpensFor,
+  pageOpens,
   permDef,
   type ModuleDef,
   type ModuleZone,
@@ -21,9 +21,9 @@ import type { UserRole } from "@/lib/types";
  * 一個功能一張卡片,三種結果:
  *   - 可以用   → 依清單的分區排;整張卡片連到入口頁,底下列出這個人開得了的子頁
  *   - 未開通   → 收在最下面、不能點(之後的「申請開通」按鈕就加在這種卡片上)
- *   - 不出現   → 只有系統管理者能用的(系統監控)、選單上本來就不公開的(預計時程),
- *                以及要個人開通、但不可能開給這個角色的(財務系統只開放開給辦公室助理,
- *                主任與現場人員連鎖頭都看不到),沒有的人連鎖頭都看不到
+ *   - 不出現   → 只有系統管理者能用的(系統監控)、選單上本來就不公開的(預計時程)、
+ *                跟著角色走而這個角色不可能有的(現場人員的「簽核」)、
+ *                以及清單上指定鎖頭只給某些角色看的(財務系統、投標估價),沒有的人連鎖頭都看不到
  *
  * 分區裡有分組的(目前是人事)照左側選單的分組與順序排(lib/nav.ts 的 ZONE_PAGES),兩邊同一份。
  * 入口只負責轉址的功能(薪資,清單標 cardPerPage)不畫成一張,底下每一頁各一張。
@@ -31,8 +31,7 @@ import type { UserRole } from "@/lib/types";
  * 另外一種:沒有這個功能、但有它底下某一頁(工地主任沒有「簽核」,但有「我簽過的」)
  *   → 卡片改用那一頁的名稱與說明,連到那一頁。
  *
- * 「開得了」的判斷跟現在的頁面檢查一致:要有那一頁的權限,而且角色過得了頁面自己的檢查
- * (pageOpensFor)。只有三層都改看權限的(wired,目前只有薪資金額)才單看權限。
+ * 「開得了」= 有那一頁的權限,而且頁面自己的檢查(pageOpens,跟 requirePage 同一條)也過。
  * 所以卡片上出現的每一個連結,這個人都點得進去。
  */
 export type CardBadgeSource = "approvals" | "leaves" | "messages";
@@ -154,8 +153,7 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
   const opens = (page: ResolvedPage): boolean => {
     if (punchOff && PUNCH_ONLY_PAGES.has(page.path)) return false;
     if (!input.perms.has(page.perm)) return false;
-    if (permDef(page.perm)?.wired) return true;
-    return role !== null && pageOpensFor(page, role, input.systemAdmin);
+    return role !== null && pageOpens(page, { role, perms: input.perms, systemAdmin: input.systemAdmin });
   };
 
   const open: ModuleCardModel[] = [];
@@ -215,9 +213,10 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
 
     // 跟系統管理者名單有關的(系統監控、管理員後台)、選單上不公開的:沒有的人不顯示
     if (m.systemAdmin || m.nav === false) continue;
-    // 要個人開通的功能:只有「開得給他」的角色才看得到上鎖的卡片(之後在這張卡片上申請開通)
+    // 上鎖的卡片只給「可能會有」的人看:角色本來就有(被單獨關掉了),或可以單獨開給他
     const own = permDef(modPerm(m.key));
-    if (own?.wired && !(role !== null && own.grant?.to.includes(role))) continue;
+    if (own?.wired && !(role !== null && (own.roles.includes(role) || own.grant?.to.includes(role)))) continue;
+    if (m.lockedFor && !(role !== null && m.lockedFor.includes(role))) continue;
     locked.push({
       key: m.key,
       title: m.title,

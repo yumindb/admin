@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { wrapDbError } from "@/lib/db/wrap-error";
 import { COMPANIES } from "@/lib/companies";
 import type { CaseFormState } from "@/components/case-form";
@@ -61,7 +61,7 @@ export async function updateCaseAction(
   _prev: CaseFormState,
   formData: FormData
 ): Promise<CaseFormState> {
-  await requireRole(["office_staff", "owner"]);
+  await requirePerm("cases.manage");
 
   const parsed = EditCaseSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
@@ -122,7 +122,7 @@ export async function patchCaseAction(
   input: PatchCaseInput,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }
@@ -164,7 +164,7 @@ const DeleteCaseSchema = z.object({
 });
 
 export async function deleteCaseAction(formData: FormData) {
-  await requireRole(["office_staff", "owner"]);
+  await requirePerm("cases.manage");
 
   const parsed = DeleteCaseSchema.safeParse({
     caseId: String(formData.get("caseId") ?? ""),

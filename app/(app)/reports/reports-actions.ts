@@ -10,7 +10,7 @@
  */
 import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { wrapDbError } from "@/lib/db/wrap-error";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import {
@@ -36,7 +36,7 @@ function todayCompact(): string {
 export async function getCrossCaseSummaryXlsxAction(
   caseIds: string[],
 ): Promise<ExcelDownloadResult> {
-  const actor = await requireRole(["office_staff", "owner", "site_supervisor"]);
+  const actor = await requirePerm("mod.reports");
   const supabase = await createClient();
 
   // 撈 cases — 先撈所有,再依角色 filter

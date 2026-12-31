@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import {
   buildMergeKeys,
   offsetSortPath,
@@ -66,7 +66,7 @@ type ConfirmPayload = {
 };
 
 export async function confirmImportAction(payload: ConfirmPayload) {
-  const me = await requireRole(["office_staff", "owner"]);
+  const me = await requirePerm("cases.manage");
 
   const parsedCaseId = UuidSchema.safeParse(payload.caseId);
   if (!parsedCaseId.success) {
@@ -366,7 +366,7 @@ export async function undoImportAction(payload: {
   caseId: string;
   importId: string;
 }): Promise<UndoImportResult> {
-  await requireRole(["office_staff", "owner"]);
+  await requirePerm("cases.manage");
 
   const caseIdParse = UuidSchema.safeParse(payload.caseId);
   const importIdParse = UuidSchema.safeParse(payload.importId);

@@ -1,6 +1,8 @@
 "use server";
 
 import { getActor } from "@/lib/auth/require-role";
+import { canReviseLog } from "@/lib/logs/access";
+import { getPerms } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { loadEmployeeDirectory } from "@/lib/employees";
 import { loadMyDelegations } from "@/lib/logs/proxy";
@@ -37,10 +39,9 @@ export async function loadCrewDataAction(
   }
   const role = actor.role;
   const allowed =
-    role === "site_supervisor" ||
-    role === "office_staff" ||
-    role === "owner" ||
-    (role === "field_assistant" && (await loadMyDelegations(actor.id)).length > 0);
+    role === "field_assistant"
+      ? (await loadMyDelegations(actor.id)).length > 0
+      : canReviseLog(role, await getPerms(actor), true);
   if (!allowed) return { ok: false, error: "沒有權限" };
   if (!UUID_RE.test(caseId) || !isIsoDate(logDate)) return { ok: false, error: "案件或日期不對" };
 

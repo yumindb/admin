@@ -8,7 +8,7 @@ import {
   MODULES,
   ZONE_LABEL,
   pageByPath,
-  pageOpensFor,
+  pageOpens,
 } from "../modules";
 import { effectivePerms, type PermOverride } from "../perms/effective";
 import type { UserRole } from "../types";
@@ -41,7 +41,6 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "dashboard",
         "cases",
         "logs",
-        "approvals",
         "reports",
         "ask",
         "payroll-attendance",
@@ -71,6 +70,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
       open: [
         "logs",
         "field-reports",
+        "attendance",
         "dashboard",
         "cases",
         "approvals",
@@ -87,14 +87,13 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "account",
         "accounts",
       ],
-      // 投標估價、財務系統:可以開給辦公室助理,所以沒開通的助理看得到上鎖的卡片(主任、現場人員、審閱人看不到)
-      locked: ["my-cases", "attendance", "ask", "bid", "finance"],
+      // 投標估價、財務系統:誰都可以單獨打開,但上鎖的卡片只給助理看(lib/modules.ts 的 lockedFor)
+      locked: ["ask", "bid", "finance"],
     },
     reviewer: {
       open: ["logs", "cases", "approvals", "leaves", "messages", "account"],
       locked: [
         "dashboard",
-        "my-cases",
         "field-reports",
         "attendance",
         "reports",
@@ -132,7 +131,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "admin",
         "roadmap",
       ],
-      locked: ["my-cases", "attendance", "me"],
+      locked: ["attendance", "me"],
     },
   };
 
@@ -181,7 +180,10 @@ describe("全部功能:卡片上的每一個連結,這個人都點得進去", ()
           const page = pageByPath(href);
           expect(page, `${card.key} → ${href} 不在功能清單裡`).toBeDefined();
           expect(page!.dynamic, href).toBe(false);
-          expect(pageOpensFor(page!, role, systemAdmin), `${role} 開不了 ${href}`).toBe(true);
+          expect(
+            pageOpens(page!, { role, perms: effectivePerms({ role, systemAdmin }), systemAdmin }),
+            `${role} 開不了 ${href}`,
+          ).toBe(true);
         }
       }
       for (const card of cards.locked) {
@@ -376,11 +378,11 @@ describe("全部功能:個人開通 / 關閉", () => {
     expect(lockedKeys(cards)).toContain("staff");
   });
 
-  it("資料庫裡手動塞了還沒接好的功能權限:頁面自己還是會擋,所以卡片維持上鎖", () => {
+  it("單獨打開的功能:卡片從上鎖變成可以用", () => {
     const cards = cardsFor("site_supervisor", {
       overrides: [{ perm_key: "mod.dashboard", effect: "grant" }],
     });
-    expect(findCard(cards, "dashboard")).toMatchObject({ locked: true });
+    expect(findCard(cards, "dashboard")).toMatchObject({ locked: false, href: "/dashboard" });
   });
 });
 

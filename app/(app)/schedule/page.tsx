@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import {
@@ -23,14 +23,12 @@ type SearchParams = Promise<{ week?: string }>;
 
 /**
  * /schedule 週曆(週一起)。
- * office_staff / owner 可編輯;site_supervisor 唯讀(看工班誰在哪個工地);其他角色回首頁
+ * 有「排班與班別範本」可編輯;只有「排班」的唯讀(主任看工班誰在哪個工地)
  * (工人在打卡頁看自己的「本週班表」卡)。
  */
 export default async function SchedulePage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  const canEdit = actor.role === "office_staff" || actor.role === "owner";
-  if (!canEdit && actor.role !== "site_supervisor") redirect("/");
+  const { perms } = await requirePage("/schedule");
+  const canEdit = perms.has("schedule.edit");
 
   const sp = await searchParams;
   const today = todayLocalDate();

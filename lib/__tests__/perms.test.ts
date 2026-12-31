@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { rolePermPairs } from "../modules";
+import { ALL_ROLES, PERMS, roleDefaultPerms, rolePermPairs } from "../modules";
 import { checkOverrideChange } from "../perms/rules";
 
 /* ------------------------------------------------------------------ */
@@ -10,7 +10,6 @@ import { checkOverrideChange } from "../perms/rules";
 type Result = { data: unknown; error: { code?: string; message?: string } | null };
 const db = {
   overrides: { data: [], error: null } as Result,
-  profile: { data: null, error: null } as Result,
   calls: [] as string[],
 };
 
@@ -18,11 +17,10 @@ function fakeClient() {
   return {
     from(table: string) {
       db.calls.push(table);
-      const result = table === "user_perm_overrides" ? db.overrides : db.profile;
+      const result = db.overrides;
       const chain = {
         select: () => chain,
         eq: () => chain,
-        maybeSingle: async () => result,
         then: (resolve: (r: Result) => unknown) => Promise.resolve(result).then(resolve),
       };
       return chain;
@@ -56,19 +54,18 @@ const MISSING = { data: null, error: { code: "PGRST205", message: "Could not fin
 
 beforeEach(() => {
   db.overrides = { data: [], error: null };
-  db.profile = { data: null, error: null };
   db.calls = [];
   __resetPermsCacheForTest();
 });
 
-describe("讀有效權限(migration-2.48 已套)", () => {
+describe("讀有效權限", () => {
   it("沒有個人設定:辦公室助理沒有薪資金額,核定人有", async () => {
     expect(await hasPayrollAccess({ id: "u1", role: "office_staff" })).toBe(false);
     expect(await hasPayrollAccess({ id: "u2", role: "owner" })).toBe(true);
     expect(db.calls).toEqual(["user_perm_overrides", "user_perm_overrides"]);
   });
 
-  it("助理有一筆 payroll.money 的開通 → 有薪資金額;不必再讀舊欄位", async () => {
+  it("助理有一筆 payroll.money 的開通 → 有薪資金額", async () => {
     db.overrides = { data: [{ perm_key: "payroll.money", effect: "grant" }], error: null };
     expect(await hasPayrollAccess({ id: "u1", role: "office_staff" })).toBe(true);
     expect(db.calls).toEqual(["user_perm_overrides"]);
@@ -82,7 +79,6 @@ describe("讀有效權限(migration-2.48 已套)", () => {
   it("查詢失敗(不是表不存在):個人設定當沒有,角色預設照舊", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     db.overrides = { data: null, error: { code: "08006", message: "connection failure" } };
-    db.profile = { data: { can_manage_payroll: true }, error: null };
     const perms = await getPerms({ id: "u1", role: "office_staff" });
     expect(perms.has("payroll.money")).toBe(false);
     expect(perms.has("mod.payroll")).toBe(true);
@@ -139,38 +135,20 @@ describe("財務系統只在測試站:沒開的環境,mod.finance 一律當作�
   });
 });
 
-describe("migration-2.48 還沒跑:退回「角色預設 + can_manage_payroll 欄位」", () => {
+describe("個人權限的表還沒建立的環境:照角色預設", () => {
   beforeEach(() => {
     db.overrides = MISSING;
   });
 
-  it("助理勾了「可處理薪資」→ 有;沒勾 → 沒有", async () => {
-    db.profile = { data: { can_manage_payroll: true }, error: null };
-    expect(await hasPayrollAccess({ id: "u1", role: "office_staff" })).toBe(true);
-    __resetPermsCacheForTest();
-    db.profile = { data: { can_manage_payroll: false }, error: null };
+  it("助理沒有薪資金額、核定人有,不丟錯", async () => {
     expect(await hasPayrollAccess({ id: "u1", role: "office_staff" })).toBe(false);
-  });
-
-  it("欄位也不存在(連 2.40 都沒跑)→ 沒有,不丟錯", async () => {
-    db.profile = { data: null, error: { code: "42703", message: "column does not exist" } };
-    expect(await hasPayrollAccess({ id: "u1", role: "office_staff" })).toBe(false);
-  });
-
-  it("核定人照舊有;其他角色照舊沒有,而且不去讀 profiles(舊欄位只對助理有意義)", async () => {
-    db.profile = { data: { can_manage_payroll: true }, error: null };
     expect(await hasPayrollAccess({ id: "u2", role: "owner" })).toBe(true);
-    expect(await hasPayrollAccess({ id: "u3", role: "site_supervisor" })).toBe(false);
-    expect(await hasPayrollAccess({ id: "u4", role: "field_assistant" })).toBe(false);
-    expect(await hasPayrollAccess({ id: "u5", role: "reviewer" })).toBe(false);
-    expect(db.calls.filter((c) => c === "profiles")).toEqual([]);
   });
 
   it("「表不存在」會記住一陣子:第二次不再去問那張表", async () => {
-    db.profile = { data: { can_manage_payroll: true }, error: null };
     await hasPayrollAccess({ id: "u1", role: "office_staff" });
     await hasPayrollAccess({ id: "u1", role: "office_staff" });
-    expect(db.calls).toEqual(["user_perm_overrides", "profiles", "profiles"]);
+    expect(db.calls).toEqual(["user_perm_overrides"]);
   });
 });
 
@@ -180,6 +158,7 @@ describe("誰可以改誰的權限(lib/perms/rules.ts)", () => {
   const office = { id: "o1", role: "office_staff" };
   const office2 = { id: "o2", role: "office_staff" };
   const supervisor = { id: "s1", role: "site_supervisor" };
+  const field = { id: "f1", role: "field_assistant" };
 
   const change = (
     actor: { id: string; role: string },
@@ -188,9 +167,17 @@ describe("誰可以改誰的權限(lib/perms/rules.ts)", () => {
     effect: "grant" | "deny" | null,
   ) => checkOverrideChange({ actor, target, permKey, effect });
 
-  it("核定人可以把薪資金額開給辦公室助理、也可以取消", () => {
-    expect(change(owner, office, "payroll.money", "grant")).toEqual({ ok: true });
-    expect(change(owner, office, "payroll.money", null)).toEqual({ ok: true });
+  it("核定人可以把功能單獨開給角色本來沒有的人,也可以取消", () => {
+    for (const [who, key] of [
+      [office, "payroll.money"],
+      [supervisor, "mod.dashboard"],
+      [supervisor, "cases.manage"],
+      [field, "mod.logs"],
+      [office, "mod.ask"],
+    ] as const) {
+      expect(change(owner, who, key, "grant"), key).toEqual({ ok: true });
+      expect(change(owner, who, key, null), key).toEqual({ ok: true });
+    }
   });
 
   it("沒有人能改自己的 — 核定人也不行", () => {
@@ -199,17 +186,25 @@ describe("誰可以改誰的權限(lib/perms/rules.ts)", () => {
     expect(change(office, office, "payroll.money", "grant").ok).toBe(false);
   });
 
-  it("辦公室助理不能開薪資金額給任何人(包括別的助理)", () => {
-    expect(change(office, office2, "payroll.money", "grant").ok).toBe(false);
-    expect(change(office, supervisor, "payroll.money", "grant").ok).toBe(false);
-    expect(change(office, office2, "payroll.money", null).ok).toBe(false);
-    expect(change(office, owner, "payroll.money", "deny").ok).toBe(false);
+  it("核定人以外的人不能開或關任何人的任何功能", () => {
+    for (const actor of [office, supervisor, field]) {
+      for (const p of PERMS) {
+        for (const effect of ["grant", "deny", null] as const) {
+          expect(change(actor, office2, p.key, effect).ok, `${actor.role} ${p.key}`).toBe(false);
+        }
+      }
+    }
   });
 
-  it("薪資金額只能開給辦公室助理", () => {
-    expect(change(owner, supervisor, "payroll.money", "grant").ok).toBe(false);
-    expect(change(owner, { id: "f1", role: "field_assistant" }, "payroll.money", "grant").ok).toBe(false);
-    expect(change(owner, { id: "r1", role: "reviewer" }, "payroll.money", "grant").ok).toBe(false);
+  it("寫日誌、簽核、帳號管理跟著角色走:可以關掉,不能開給別的角色", () => {
+    for (const key of ["logs.write", "mod.approvals", "approvals.history", "mod.accounts", "mod.my-cases"]) {
+      for (const role of ALL_ROLES) {
+        const byRole = roleDefaultPerms(role).includes(key);
+        const target = { id: "t", role };
+        expect(change(owner, target, key, "grant").ok, `${role} ${key}`).toBe(false);
+        expect(change(owner, target, key, "deny").ok, `${role} ${key}`).toBe(byRole);
+      }
+    }
   });
 
   it("本來就有的不用開通;本來就沒有的不能「關閉」", () => {
@@ -218,18 +213,12 @@ describe("誰可以改誰的權限(lib/perms/rules.ts)", () => {
     expect(change(owner, owner2, "payroll.money", "deny")).toEqual({ ok: true });
   });
 
-  it("系統監控誰都不能在這裡開(只看環境變數名單)", () => {
-    for (const actor of [owner, office]) {
-      expect(change(actor, office2, "mod.system", "grant").ok).toBe(false);
-      expect(change(actor, supervisor, "mod.system", "grant").ok).toBe(false);
+  it("管理員後台、預計時程、系統監控、請假這些不能個人設定", () => {
+    for (const key of ["mod.admin", "mod.roadmap", "mod.system", "mod.leaves", "mod.account", "mod.messages", "nope.nope"]) {
+      for (const effect of ["grant", "deny"] as const) {
+        expect(change(owner, office, key, effect).ok, key).toBe(false);
+      }
     }
-  });
-
-  it("還沒接好的權限(其他功能)一律不能個人設定 — 核定人也不行", () => {
-    expect(change(owner, supervisor, "mod.dashboard", "grant").ok).toBe(false);
-    expect(change(owner, office, "mod.reports", "deny").ok).toBe(false);
-    expect(change(owner, supervisor, "cases.manage", "grant").ok).toBe(false);
-    expect(change(owner, office, "nope.nope", "grant").ok).toBe(false);
   });
 });
 

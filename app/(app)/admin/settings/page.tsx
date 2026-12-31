@@ -17,7 +17,7 @@ const SETTINGS: LinkItem[] = [
 ];
 
 export default async function AdminSettingsPage() {
-  const { actor, systemAdmin } = await requireAdminConsole();
+  const who = await requireAdminConsole();
   const punchOn = await loadPunchEnabled();
   return (
     <div className="mx-auto max-w-7xl">
@@ -25,7 +25,7 @@ export default async function AdminSettingsPage() {
       <h2 className="mb-3 text-lg font-semibold text-primary">功能開關</h2>
       <PunchSwitch enabled={punchOn} />
       <h2 className="mb-3 mt-8 text-lg font-semibold text-primary">各項設定</h2>
-      <LinkList items={openLinks(SETTINGS, actor, systemAdmin)} />
+      <LinkList items={openLinks(SETTINGS, who)} />
     </div>
   );
 }

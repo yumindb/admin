@@ -2,6 +2,7 @@ import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { canUseAsk } from "@/lib/ask/access";
+import { getPerms } from "@/lib/perms/server";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { buildSystemBlocks, contextPreamble } from "@/lib/ask/prompt";
@@ -44,9 +45,6 @@ const BodySchema = z.object({
   attachment: TenderSummarySchema.optional(),
 });
 
-/** 能開新案的角色（跟 createCaseAction 的 requireRole 一致） */
-const CASE_CREATOR_ROLES = new Set(["office_staff", "owner"]);
-
 function jsonError(status: number, message: string) {
   return Response.json({ error: message }, { status });
 }
@@ -55,6 +53,7 @@ export async function POST(request: Request) {
   const actor = await tryGetActor();
   if (!actor) return jsonError(401, "請先登入");
   if (!(await canUseAsk(actor))) return jsonError(403, "沒有使用 AI 問答的權限");
+  const perms = await getPerms(actor);
   if (!askConfigured()) return jsonError(503, "AI 問答還沒設定好（伺服器少了 Claude API 金鑰）");
 
   let body: z.infer<typeof BodySchema>;
@@ -128,8 +127,8 @@ export async function POST(request: Request) {
           attachmentText: body.attachment ? tenderSummaryText(body.attachment) : undefined,
           toolContext: {
             hasAttachment: Boolean(body.attachment),
-            canCreateCase: CASE_CREATOR_ROLES.has(actor.role),
-            actor: { id: actor.id, role: actor.role },
+            canCreateCase: perms.has("cases.manage"),
+            actor: { id: actor.id, role: actor.role, perms },
           },
           onEvent: (e: AskEvent) => send(e),
           signal: request.signal,

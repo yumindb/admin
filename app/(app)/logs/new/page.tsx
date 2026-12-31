@@ -2,6 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { canWriteLogs } from "@/lib/logs/access";
+import { noAccessPath } from "@/lib/perms/page";
+import { getPerms } from "@/lib/perms/server";
 import { NewLogForm, type CaseOption } from "./new-log-form";
 import {
   loadCaseFormData,
@@ -48,8 +51,8 @@ export default async function NewLogPage({
     if (active.length === 0) redirect("/logs");
     proxy = active.find((d) => d.leaveId === sp.leave) ?? active[0];
     otherProxies = active.filter((d) => d !== proxy);
-  } else if (actor.role !== "site_supervisor" && actor.role !== "owner") {
-    redirect("/logs");
+  } else if (!canWriteLogs(actor.role, await getPerms(actor))) {
+    redirect(noAccessPath("logs.write"));
   }
   // 「複製日誌」只給主任 / 老闆 — 代理人一律從空白開始
   const fromLogId = proxy ? undefined : sp.from;

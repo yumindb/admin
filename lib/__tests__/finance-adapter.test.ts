@@ -523,16 +523,13 @@ describe("財務系統的設定與權限", () => {
     expect(FINANCE_ADAPTER_PATH).toBe("/finance-adapter.js");
   });
 
-  it("mod.finance:核定人預設有、三層都看這個權限、只有核定人能開給辦公室助理", () => {
+  it("mod.finance:核定人預設有、三層都看這個權限、只有核定人能開給別人", () => {
     const m = MODULES.find((x) => x.key === "finance")!;
     expect(m.roles).toEqual(["owner"]);
     expect(m.zone).toBe("finance");
     const def = permDef("mod.finance")!;
     expect(def.wired).toBe(true);
-    expect(def.grant).toEqual({ by: ["owner"], to: ["office_staff"] });
-    // 其他功能的 mod.* 還是只決定導覽列(沒有因為這次的改動變成可以個人開通)
-    expect(permDef("mod.payroll")!.wired).toBe(false);
-    expect(permDef("mod.cases")!.grant).toBeUndefined();
+    expect(def.grant?.by).toEqual(["owner"]);
 
     const owner = { id: "o", role: "owner" as const };
     const ok = checkOverrideChange({
@@ -546,7 +543,7 @@ describe("財務系統的設定與權限", () => {
       expect(
         checkOverrideChange({ actor: owner, target: { id: "t", role: target }, permKey: "mod.finance", effect: "grant" }).ok,
         target,
-      ).toBe(false);
+      ).toBe(true);
     }
     expect(
       checkOverrideChange({

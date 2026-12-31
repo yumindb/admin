@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ModuleCard } from "@/components/module-card";
+import { NextStepHint } from "@/components/next-step-hint";
 import { NavCountBadge } from "@/components/nav-counts";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -7,7 +8,7 @@ import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { buildModuleCards, type ModuleCardModel } from "@/lib/module-cards";
 import { moduleIcon } from "@/lib/module-icons";
-import { ALL_MODULES_TITLE, usesTileHome } from "@/lib/modules";
+import { ALL_MODULES_TITLE, permDef, usesTileHome } from "@/lib/modules";
 import { isSystemAdmin } from "@/lib/monitor/access";
 import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
@@ -27,9 +28,18 @@ import { TileHome } from "./tile-home";
  *   - 有效權限、請假代理:layout 本來就查,這裡是同一個 request 的 cache 命中
  *   - 待辦數字:layout 算好的那三個,經 <NavCountsProvider> 傳下來(<NavCountBadge>)
  */
-export default async function AllModulesPage() {
+export default async function AllModulesPage({ searchParams }: { searchParams: Promise<{ no?: string }> }) {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
+
+  // 打了沒有開給他的網址會帶著 ?no=<權限> 回到這裡(lib/perms/page.ts)
+  const { no } = await searchParams;
+  const blocked = permDef(no ?? "")?.label;
+  const notice = blocked ? (
+    <NextStepHint tone="warning" className="mb-5">
+      「{blocked}」沒有開給你的帳號，需要的話請跟核定人說。
+    </NextStepHint>
+  ) : null;
 
   const [perms, delegations, punchOn] = await Promise.all([
     getPerms(actor),
@@ -46,12 +56,18 @@ export default async function AllModulesPage() {
     punchOn,
   });
   if (usesTileHome(actor.role)) {
-    return <TileHome actor={actor} cards={cards} delegations={delegations} punchOn={punchOn} />;
+    return (
+      <>
+        {notice && <div className="mx-auto max-w-3xl">{notice}</div>}
+        <TileHome actor={actor} cards={cards} delegations={delegations} punchOn={punchOn} />
+      </>
+    );
   }
   const { groups, locked, openCount } = cards;
 
   return (
     <div className="mx-auto max-w-7xl">
+      {notice}
       <header className="mb-8 md:mb-10">
         <span aria-hidden className="block h-0.5 w-10 bg-copper" />
         <h1 className="mt-4 font-serif text-3xl font-bold text-primary md:text-4xl">

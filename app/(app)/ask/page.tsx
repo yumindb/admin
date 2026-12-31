@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getActor } from "@/lib/auth/require-role";
 import { canUseAsk } from "@/lib/ask/access";
+import { getPerms } from "@/lib/perms/server";
 import { askConfigured } from "@/lib/ask/run";
 import { AskTableMissingError, loadBudget, spentThisCycle } from "@/lib/ask/store";
 import { NextStepHint } from "@/components/next-step-hint";
@@ -32,6 +33,7 @@ const SUGGESTIONS = [
 export default async function AskPage() {
   const actor = await getActor();
   if (!(await canUseAsk(actor))) notFound();
+  const perms = await getPerms(actor);
 
   const configured = askConfigured();
   let tableReady = true;
@@ -71,7 +73,7 @@ export default async function AskPage() {
         suggestions={SUGGESTIONS}
         budgetUsd={budget.monthlyUsd}
         spentUsd={spent}
-        canCreateCase={actor.role === "office_staff" || actor.role === "owner"}
+        canCreateCase={perms.has("cases.manage")}
       />
     </div>
   );

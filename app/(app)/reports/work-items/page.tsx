@@ -1,8 +1,7 @@
 import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { CaseStatusTabs } from "@/components/case-status-tabs";
 import { countByStatus, parseCaseStatusFilter } from "@/lib/reports/case-status-filter";
 import { fetchAllRows } from "@/lib/db/fetch-all";
@@ -33,9 +32,7 @@ export default async function WorkItemsReportPage({
 }) {
   const status = parseCaseStatusFilter(await searchParams);
 
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role === "field_assistant") redirect("/");
+  const { actor } = await requirePage("/reports/work-items");
 
   const supabase = await createClient();
   // 預設只看進行中;再加 HARD_LIMIT 防爆

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { loadProfileNames } from "@/lib/logs/proxy";
+import { requirePage } from "@/lib/perms/page";
 import { formatDateTW } from "@/lib/datetime";
 import type { ApprovalStage } from "@/lib/types";
 import { links } from "@/lib/links";
@@ -44,11 +44,7 @@ function fmtDays(d: number): string {
 }
 
 export default async function SignDelaysPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role === "field_assistant" || actor.role === "site_supervisor") {
-    redirect("/");
-  }
+  await requirePage("/reports/sign-delays");
 
   const supabase = await createClient();
   const now = Date.now();
@@ -58,7 +54,7 @@ export default async function SignDelaysPage() {
   const { data: pendingLogs } = await supabase
     .from("daily_logs")
     .select(
-      "id, current_stage, submitted_at, log_date, cases(name, code), profiles!daily_logs_supervisor_id_fkey(full_name)",
+      "id, supervisor_id, current_stage, submitted_at, log_date, cases(name, code)",
     )
     .eq("status", "submitted")
     .order("submitted_at", { ascending: true });
@@ -147,8 +143,9 @@ export default async function SignDelaysPage() {
     submitted_at: string | null;
     log_date: string;
     cases: { name: string; code: string | null } | null;
-    profiles: { full_name: string } | null;
+    supervisor_id: string;
   }>;
+  const names = await loadProfileNames(pendingList.map((l) => l.supervisor_id));
 
   const rows: StageRow[] = VISIBLE_STAGES.map((stage) => {
     const stageStat = stageStats.get(stage)!;
@@ -157,7 +154,7 @@ export default async function SignDelaysPage() {
       .map((l) => ({
         id: l.id,
         label: `${l.cases?.code ?? ""}${l.cases?.code ? "｜" : ""}${l.cases?.name ?? "（已刪除）"} · ${formatDateTW(l.log_date)}`,
-        author: l.profiles?.full_name ?? "—",
+        author: names.get(l.supervisor_id) ?? "—",
         submittedAt: l.submitted_at!,
         daysWaiting: (now - new Date(l.submitted_at!).getTime()) / (24 * 60 * 60 * 1000),
       }))

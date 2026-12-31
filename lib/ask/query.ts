@@ -97,9 +97,12 @@ export function parseColumnRef(table: CatalogTable, raw: string): ColumnRef {
   };
 }
 
-function tableOrThrow(name: string): CatalogTable {
+function tableOrThrow(name: string, perms: ReadonlySet<string>): CatalogTable {
   const t = askTable(name);
   if (!t) throw new AskQueryError(`不能查 ${name}`);
+  if (t.perms && !t.perms.some((p) => perms.has(p))) {
+    throw new AskQueryError(`提問的人沒有看${t.name}的權限，請直接告訴他這部分沒有開給他的帳號`);
+  }
   return t;
 }
 
@@ -189,8 +192,9 @@ export type QueryRowsResult = {
 export async function runQueryRows(
   supabase: SupabaseClient,
   input: QueryRowsInput,
+  perms: ReadonlySet<string>,
 ): Promise<QueryRowsResult> {
-  const table = tableOrThrow(input.table);
+  const table = tableOrThrow(input.table, perms);
   const select = [...new Set(input.select.map((s) => parseColumnRef(table, s).selectExpr))].join(",");
   const limit = input.limit ?? 50;
 
@@ -291,8 +295,9 @@ export function aggregateRows(
 export async function runAggregate(
   supabase: SupabaseClient,
   input: AggregateInput,
+  perms: ReadonlySet<string>,
 ): Promise<AggregateResult> {
-  const table = tableOrThrow(input.table);
+  const table = tableOrThrow(input.table, perms);
   const groupRefs = (input.group_by ?? []).map((g) => parseColumnRef(table, g));
   const metrics = input.metrics.map((m) => {
     if (m.fn !== "count" && !m.column) throw new AskQueryError(`${m.fn} 要指定 column`);

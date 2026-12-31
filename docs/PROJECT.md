@@ -43,7 +43,7 @@
 - 「系統管理員」角色**沒有做**：帳號管理放在 `/accounts`（2026-12-21 從 `/staff` 拆出來），office_staff / owner 皆可操作。
   - **不能透過帳號管理拿到比自己大的權限**（2026-12-07，`lib/staff/manage-rules.ts`）：新增核定人帳號、把人改成核定人或把核定人改掉、
     重設核定人的密碼、停用／啟用核定人 → 只有核定人能做；「可處理薪資」助理的密碼只有核定人或同樣有薪資權限的人能重設。
-    助理改別人角色時「可處理薪資」會一併收回。畫面上對應的按鈕會收起來，真正的防線在 `app/(app)/accounts/actions.ts` 與 `lib/staff/account-active.ts`。
+    改角色時，不適用新角色的個人設定會一併清掉。畫面上對應的按鈕會收起來，真正的防線在 `app/(app)/accounts/actions.ts` 與 `lib/staff/account-active.ts`。
 - 「監工」角色（提案 #14/#22）**沒有做**，若業主重提再議。
 - **主任跨案件是設計不是漏洞**：裕民 2026-05 拍板主任可看所有案件、對任何案件建日誌
   （daily_logs / cases read-all）。但 signatures bucket 仍隔離（只能讀自己 folder）。
@@ -167,8 +167,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 
 ## 功能清單、權限、站內連結（2026-12-07，模組化地基）
 
-> 這一節是「之後每個新功能都要照著做」的地基。**現在沒有任何人看到或能做的事因為它而改變** —
-> 清單寫的是現況，導覽列有基準測試釘住。why 與待決定的事在 decisions.md 2026-12-07「模組化地基」。
+> 這一節是「之後每個新功能都要照著做」的地基。why 在 decisions.md 2026-12-07「模組化地基」與 2026-12-31「權限：一個角色＋每項功能的開關」。
 
 **三個檔案，各管一件事：**
 
@@ -188,29 +187,33 @@ if (await hasPerm(actor, "payroll.money")) { … }
 const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息可直接回給 client
 ```
 資料庫端是 `has_perm(uid, key)`（SECURITY DEFINER；登入者只能問自己的，service role 可以問任何人）。
-`has_payroll_access()` 現在就是 `has_perm(auth.uid(), 'payroll.money')`，所有薪資的 RLS policy 沒有動。
+RLS 裡寫成 `(select public.has_perm((select auth.uid()), 'key'))`，一次查詢只算一次。
+
+**頁面開頭用 `requirePage("/路徑")`**（`lib/perms/page.ts`）：沒登入 → `/login`；沒有權限 → `/home?no=<權限 key>`，那一頁會寫是哪個功能沒有開給他。
+回傳的 `opens("/別的路徑")` 用來決定連結要不要出現。**不要再在頁面裡比對角色決定進不進得去。**
 
 **資料表（migration-2.48）**：`role_perm_defaults`（角色預設，**內容由 `lib/modules.ts` 產生**，測試逐列比對 migration 檔與程式）、
 `user_perm_overrides`（個人開通／關閉，一人一個 key 最多一列）。兩張都開 RLS、沒有寫入 policy，
 只有 `lib/perms/admin.ts` 的 `setPermOverride()` 用 service role 寫；讀取只開放本人與核定人。
 
-**「可處理薪資」怎麼併進來的**：`profiles.can_manage_payroll` 欄位**留著**，`/accounts` 的勾選框照舊寫它；
-資料庫 trigger（`trg_profiles_payroll_perm`）把它同步成一列 `payroll.money` 的開通。之後要拿掉欄位，
-先把 `/accounts` 改成呼叫 `setPermOverride()`，再拿掉 trigger 與欄位。
+**每個人一個角色，每項功能可以單獨打開或關掉**（2026-12-31，migration-2.59，**只在測試站**）：
+- 角色帶出預設；`/accounts/[id]` 列出全部功能，每一項一個開關，切了立刻生效。只有核定人能切，不能切自己的。
+- 清單上標 `wired` 的功能，頁面、server action、資料庫寫入規則三層都問同一個權限。改了一層要一起改另外兩層。
+- **只能關、不能另外打開**（`grant.to` 是空的）：寫施工日誌、簽核、帳號管理、我的案場 — 簽名要看得出是哪個身分簽的，要給就改角色。
+- **沒有開關**：請假、消息、我的帳號、我的資料（每個人都有）；管理員後台（跟著角色）、系統監控（只認 `SYSTEM_ADMIN_USERNAMES`，資料庫裡寫了也不算）。
+- 換角色時，個人設定裡「新角色本來就有的開通」「新角色本來就沒有的關閉」會一併清掉（`lib/perms/plan.ts`、`resetGrantsAfterRoleChange()`）。
+- 規則在 `lib/perms/rules.ts` 的 `checkOverrideChange()`，畫面和寫入都問它；寫入走 `setAccess()`，改動留在操作紀錄。
+- ⚠ 關掉一項功能 = 進不去那些頁、做不了那些操作。案件、日誌、現場回報、打卡紀錄的**讀取**在資料庫這一層仍是登入者都讀得到（別的頁面要用到案名、工項）；
+  薪資金額、員工名冊、出勤登記、操作紀錄的讀取有擋。
 
-**誰可以開通什麼**（`lib/perms/rules.ts`，每次寫入都驗）：不能改自己的；只有清單上標 `wired` 且寫了 `grant` 規則的權限能個人設定
-（**目前三個：`payroll.money`、`mod.finance`〔財務系統，2026-12-13〕、`mod.bid`〔投標估價，2026-12-21〕，都是核定人開給辦公室助理**）；辦公室助理不能開任何權限給任何人；
-系統監控（`mod.system`）只認 `SYSTEM_ADMIN_USERNAMES`，資料庫裡寫了也不算。
-
-⚠ **`mod.*` 權限現在只決定「導覽列出不出現」**。頁面、server action、RLS 還是直接看角色（`requireRole`、`current_user_role()`）。
-要讓某個功能可以個人開通／關閉，三層都要改成問權限，才能在清單上標 `wired: true` — 沒標的 `setPermOverride()` 會拒絕，
-避免出現「選單有、點進去被擋」。
+**「可處理薪資」**：`profiles.can_manage_payroll` 欄位留著給還沒套 2.48 的環境，trigger（`trg_profiles_payroll_perm`）只在欄位真的有變時才同步成 `payroll.money` 的個人設定。
 
 **migration-2.48 還沒套的環境**（正式站 2026-12-13 已套；新建的環境才會遇到）：`getPerms()` 讀不到表 → 退回「角色預設＋`can_manage_payroll`」，
 跟以前完全一樣，畫面不報錯。
 
-**清單上的 `roles` 與 `alsoOpenTo`**：`roles` = 現在選單上有入口的角色；`alsoOpenTo` = 打網址進得去、但選單沒有入口的角色
-（現況的寬鬆處，照實登記，沒有收緊 — 要不要收是待決定事項）。`pageOpensFor()` 把兩者合起來 = 現在實際的頁面檢查。
+**清單上的 `roles` 與 `alsoOpenTo`**：`roles` = 角色預設；`alsoOpenTo` = 沒有這個權限、頁面仍放行的角色（現場人員看自己代理寫的日誌）。
+頁面還有 `onlyRoles`（核定人不能送假單）與 `orPerms`（有其中一個權限也進得去）。全部合起來 = `pageOpens()`，`requirePage()` 與卡片、導覽列都用它。
+辦公室助理 2026-12-31 起預設有「打卡」。
 
 **導覽列**（`lib/nav.ts`，2026-12-10 改版；2026-12-13 起正式站也是這一套）：**全公司一套排法**，不再每個角色一份。
 - `ZONE_PAGES` 寫每一區有哪些頁、固定順序 — 現場（打卡、日誌、現場回報、我的案場）／工務（儀表板、簽核、案件總覽、我簽過的、報表）／
@@ -245,12 +248,11 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 **「全部功能」頁（`/home`，2026-12-08）**：模組化第一個看得到的東西，2027-01 改版的首頁會從它長出來。
 - 卡片由 `lib/module-cards.ts` 的 `buildModuleCards()` 算（純函式，有測試）：一個功能一張，可以用的依清單的 `zone` 分組，
   沒開通的另外一組。卡片的名稱、說明、圖示、入口、子頁全部來自清單 — **在清單加一個功能，這一頁自動多一張卡片**。
-- 卡片上出現的連結一定點得進去：要有那一頁的權限，**而且**角色過得了頁面現在自己的檢查（`pageOpensFor`）；
-  只有 `wired` 的權限（薪資金額、財務系統）單看權限。所以核定人的「請假」沒有「申請請假」、沒被勾薪資的助理看不到「月結」。
+- 卡片上出現的連結一定點得進去：跟頁面用同一條 `pageOpens()`。
 - **人事照左側選單的分組與順序排**（2026-12-21）：`arrange()` 讀 `ZONE_PAGES` 的 `group`，兩邊同一份。
   薪資的入口只負責轉址，清單標 `cardPerPage` → 底下每一頁各一張卡片（說明與圖示寫在那一頁的 `desc`／`icon`）。
-- 沒有的功能：顯示鎖頭「未開通」。例外三種**完全不顯示**：只給系統管理者的（`systemAdmin: "only"`）、選單上不公開的（`nav: false`，預計時程）、
-  要個人開通但不可能開給這個角色的（財務系統只開放開給辦公室助理 → 主任、現場人員、審閱人看不到，沒開通的助理看得到上鎖的卡片）。
+- 沒有的功能：顯示鎖頭「未開通」— 這個角色本來有、被關掉的，以及可以另外開給這個角色的。不顯示：只給系統管理者的（`systemAdmin: "only"`）、
+  選單上不公開的（`nav: false`，預計時程）、清單寫了 `lockedFor` 又不是那幾個角色的（財務、投標估價只有助理看得到上鎖的卡片）。
 - 沒有某個功能、但有它底下的一頁（工地主任沒有「簽核」但有「我簽過的」）→ 卡片就是那一頁。
 - 現場人員當請假代理人的期間，「施工日誌」從上鎖變成可以用（跟導覽列的「代理日誌」同一個條件）。
 - **這一頁不多查資料庫**：權限與代理是 layout 同一個 request 的 cache；卡片上的待辦數字（待審核／待核定、請假待簽、未讀消息）
@@ -454,10 +456,9 @@ const actor = await requirePerm("payroll.money");    // 沒有就 throw，訊息
 ### 管理員後台（2026-12-21，migration-2.53）
 
 選單「系統」區。把散在各處的權限、設定、紀錄集中起來。各頁直接排在導覽列第二排；手機沒有第二排，頁面最上面另有一列分頁（`AdminTabsMobile`）。
-- **某個人的權限**（`/accounts/[id]`，從帳號管理按「權限」）：最上面是「可以單獨調整」— 只列標了 `wired` 且有 `grant` 規則的權限（薪資金額、財務系統、投標估價），
-  選「照角色／開通／關閉」、確認後立刻生效。選項由 `lib/admin/perm-view.ts` 問 `checkOverrideChange()` 算出來，寫入走 `setPermOverride()`，
-  兩邊同一條規則：不能改自己的、只有核定人能改（系統管理者不是核定人時唯讀）。下面是照角色能用的功能，唯讀。
-- **角色權限**：功能 × 角色，由 `lib/modules.ts` 畫出來，**唯讀**（多數頁面仍直接看角色，畫面上改了不會生效）。
+- **某個人的權限**（`/accounts/[id]`，從帳號管理按「權限」）：照分區列出全部功能，每一項寫「開著／關著」和是不是角色預設，核定人按一下就換。
+  不能切的寫原因。開關由 `lib/admin/perm-view.ts` 的 `personAccess()` 算，寫入走 `setPersonPermAction` → `setAccess()`，同一條規則。
+- **角色權限**：功能 × 角色的預設值，由 `lib/modules.ts` 畫出來，唯讀；要調整某一個人就到他的權限頁。
 - **設定、紀錄**：連到既有的頁面，看得到哪些照每一頁原本的規則。**新的設定頁做好後在 `settings/page.tsx` 加一行。**
 - **網站動態**（核定人＋系統管理者）：大家做了什麼，一條時間軸。不另外存一份，讀取時把
   `request_logs`（操作）、`audit_logs`（改了什麼）、`blocked_messages`（沒成功的原因）、`login_attempts` 合起來（`lib/admin/activity.ts`，純函式有測試）。

@@ -1,8 +1,6 @@
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
-import { canEditPayrollRules } from "@/lib/payroll/access";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PayrollSettingsForm } from "./settings-form";
 
@@ -13,9 +11,7 @@ export const dynamic = "force-dynamic";
  * 六組規則各自獨立儲存;讀出來的值已經過 zod 補預設,所以 migration 沒跑也有東西可看。
  */
 export default async function PayrollSettingsPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (!canEditPayrollRules(actor.role)) redirect("/");
+  await requirePage("/payroll/settings");
 
   const supabase = await createClient();
   const settings = await loadPayrollSettings(supabase);

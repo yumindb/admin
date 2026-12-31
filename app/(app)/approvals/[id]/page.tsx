@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { formatDateTW } from "@/lib/datetime";
 import { ApprovalActions } from "./approval-actions";
@@ -36,6 +36,7 @@ import type {
   DailyLogSnapshot,
   DailyLogWorkItem,
 } from "@/lib/types";
+import { canReviseLog } from "@/lib/logs/access";
 import { labelProxyFillers } from "@/lib/logs/proxy";
 import { links } from "@/lib/links";
 
@@ -70,8 +71,7 @@ export default async function ApprovalDetailPage({
   // 跟 layout 共用同一次 auth 驗證 + profile 查詢(require-role 的 cache(),鐵則 9)。
   // 以前這裡自己 getUser() 再 `user!.id`:layout 與 page 是平行 render 的,
   // layout 的 redirect 擋不住 page 先炸,session 一失效就是一整頁 500。
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor, perms } = await requirePage("/approvals/[id]");
   const supabase = await createClient();
   const role: UserRole = actor.role;
   // 審閱人的「加簽」不是關卡:同一頁面(摘要 / 工項 / 照片都要看),但不看 current_stage,
@@ -314,9 +314,7 @@ export default async function ApprovalDetailPage({
               權限本來就有(saveLogAction 的 post_edit + logs_office_write RLS),
               缺的是這個入口 — 助理整天待在這頁,這裡沒有按鈕等於沒有這個功能。
               改完會寫 daily_log_revisions,審核 / 核定的人看得到前後對照。 */}
-          {(role === "office_staff" ||
-            role === "owner" ||
-            (role === "site_supervisor" && l.supervisor_id === actor.id)) && (
+          {canReviseLog(role, perms, l.supervisor_id === actor.id) && (
             <Link
               href={links.logEdit(id)}
               className="inline-flex min-h-11 items-center rounded-md border border-border bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:text-accent"

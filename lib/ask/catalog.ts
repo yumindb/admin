@@ -30,11 +30,17 @@ export type CatalogTable = {
   columns: readonly CatalogColumn[];
   /** 預設排序欄位（分頁一定要有穩定排序） */
   defaultOrder: string;
+  /**
+   * 要有其中一個權限才查得到（跟畫面一致：看不到那個功能的人，問 AI 也問不到）。
+   * 沒寫 = 交給資料庫規則（請假、出勤登記、員工名冊、帳號名單）。
+   */
+  perms?: readonly string[];
 };
 
 export const ASK_TABLES: readonly CatalogTable[] = [
   {
     name: "cases",
+    perms: ["mod.cases", "mod.my-cases"],
     desc: "工程案件（三家公司共用）。",
     defaultOrder: "created_at",
     columns: [
@@ -53,6 +59,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "case_work_items",
+    perms: ["mod.cases"],
     desc:
       "案件的工項樹（從標單匯入或手動新增）。item_type：section 分類層（沒有自己的數量）、item／spec 標單工項、manual 手動工項、" +
       "extra 合約外項目、unsigned 未簽約的臨時項目。算進度請用 case_progress 工具，不要自己算。",
@@ -80,6 +87,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "extra_contracts",
+    perms: ["mod.cases"],
     desc: "追加合約（把合約外／未簽約項目打包成一份追加合約）。",
     defaultOrder: "created_at",
     columns: [
@@ -94,6 +102,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "daily_logs",
+    perms: ["mod.logs", "mod.approvals"],
     desc:
       "施工日誌，一案一天一份。流程：draft 草稿 → submitted（current_stage=audit 等辦公室審核 → approve 等核定人核定）→ approved 已核定；" +
       "任一關退回 = rejected。「等我核定」= status submitted 且 current_stage approve。",
@@ -131,6 +140,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "log_approvals",
+    perms: ["mod.logs", "mod.approvals"],
     desc:
       "日誌簽核軌跡，每簽一次一列。stage：fill 主任送出、audit 辦公室審核、approve 核定人核定、review 審閱人加簽（旁支，不擋流程）。",
     defaultOrder: "created_at",
@@ -146,6 +156,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "field_reports",
+    perms: ["mod.field-reports"],
     desc: "現場回報（現場人員拍照回報狀況）。",
     defaultOrder: "created_at",
     columns: [
@@ -197,6 +208,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "attendance_events",
+    perms: ["mod.reports", "mod.payroll-attendance"],
     desc: "GPS 打卡紀錄（只增不改）。2027-01 起全員打卡，之前很少人打；算薪水的出勤一律以 attendance_days 為準。一天到幾個工地就有幾張 clock_in，不一定每張都有對應的 clock_out。",
     defaultOrder: "created_at",
     columns: [
@@ -245,6 +257,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
   },
   {
     name: "tender_imports",
+    perms: ["cases.manage"],
     desc: "標單匯入紀錄。",
     defaultOrder: "created_at",
     columns: [

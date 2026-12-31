@@ -1,88 +1,73 @@
 import { describe, expect, it } from "vitest";
+import type { PermOverride } from "@/lib/perms/effective";
 import {
   canAssignRole,
   canChangeRole,
   canResetPassword,
   canToggleActive,
   outranks,
+  type PermSubject,
 } from "@/lib/staff/manage-rules";
 
 const ROLES = ["owner", "office_staff", "reviewer", "site_supervisor", "field_assistant"];
+const NOT_OWNER = ROLES.filter((x) => x !== "owner");
+const grant = (perm_key: string): PermOverride => ({ perm_key, effect: "grant" });
+const deny = (perm_key: string): PermOverride => ({ perm_key, effect: "deny" });
+const who = (role: string, ...overrides: PermOverride[]): PermSubject => ({ role, overrides });
 
-const owner = { role: "owner", hasPayroll: true };
-const office = { role: "office_staff", hasPayroll: false };
-const officePay = { role: "office_staff", hasPayroll: true };
+const owner = who("owner");
+const office = who("office_staff");
+const officePay = who("office_staff", grant("payroll.money"));
+/** 被關掉「人員管理」的助理 */
+const officeLess = who("office_staff", deny("mod.staff"));
 
-const tOwner = { role: "owner", canManagePayroll: false };
-const tOffice = { role: "office_staff", canManagePayroll: false };
-const tOfficePay = { role: "office_staff", canManagePayroll: true };
-const tSupervisor = { role: "site_supervisor", canManagePayroll: false };
-
-describe("人員管理:不能透過 /staff 拿到比自己大的權限", () => {
-  it("新增 / 指派核定人只有核定人能做,其他角色助理照舊可以指派", () => {
-    for (const r of ROLES) expect(canAssignRole("owner", r)).toBe(true);
-    expect(canAssignRole("office_staff", "owner")).toBe(false);
-    for (const r of ROLES.filter((x) => x !== "owner")) {
-      expect(canAssignRole("office_staff", r)).toBe(true);
-    }
+describe("帳號管理:不能透過這一頁拿到自己沒有的功能", () => {
+  it("核定人角色只有核定人能給;其他角色助理可以給", () => {
+    for (const r of ROLES) expect(canAssignRole(owner, r)).toBe(true);
+    expect(canAssignRole(office, "owner")).toBe(false);
+    for (const r of NOT_OWNER) expect(canAssignRole(office, r)).toBe(true);
   });
 
-  it("助理不能把任何人(含自己)改成核定人,也不能把核定人改掉", () => {
-    for (const from of ROLES.filter((x) => x !== "owner")) {
-      expect(canChangeRole("office_staff", from, "owner")).toBe(false);
-    }
-    for (const to of ROLES.filter((x) => x !== "owner")) {
-      expect(canChangeRole("office_staff", "owner", to)).toBe(false);
-    }
+  it("自己有功能被關掉的助理,不能給「預設就有那個功能」的角色", () => {
+    expect(canAssignRole(officeLess, "office_staff")).toBe(false);
+    expect(canAssignRole(officeLess, "site_supervisor")).toBe(true);
+    expect(canAssignRole(officeLess, "field_assistant")).toBe(true);
   });
 
-  it("沒改角色一律可以(助理還是能改核定人的姓名 / 電話)", () => {
-    for (const r of ROLES) expect(canChangeRole("office_staff", r, r)).toBe(true);
+  it("助理不能把任何人(含自己)改成核定人,也不能把核定人改掉;沒改角色一律可以", () => {
+    for (const from of NOT_OWNER) expect(canChangeRole(office, from, "owner")).toBe(false);
+    for (const to of NOT_OWNER) expect(canChangeRole(office, "owner", to)).toBe(false);
+    for (const r of ROLES) expect(canChangeRole(office, r, r)).toBe(true);
+    expect(canChangeRole(office, "site_supervisor", "field_assistant")).toBe(true);
+    for (const from of ROLES) for (const to of ROLES) expect(canChangeRole(owner, from, to)).toBe(true);
   });
 
-  it("助理之間、對主任 / 現場人員 / 審閱人的角色調整照舊", () => {
-    expect(canChangeRole("office_staff", "site_supervisor", "field_assistant")).toBe(true);
-    expect(canChangeRole("office_staff", "field_assistant", "office_staff")).toBe(true);
-    expect(canChangeRole("office_staff", "reviewer", "site_supervisor")).toBe(true);
+  it("outranks:核定人、有單獨打開而我沒有的、有我被關掉的", () => {
+    expect(outranks(office, owner)).toBe(true);
+    expect(outranks(officePay, owner)).toBe(true);
+    expect(outranks(office, officePay)).toBe(true);
+    expect(outranks(officePay, officePay)).toBe(false);
+    expect(outranks(office, office)).toBe(false);
+    expect(outranks(office, who("site_supervisor"))).toBe(false);
+    expect(outranks(office, who("site_supervisor", grant("mod.dashboard")))).toBe(false); // 助理本來就有儀表板
+    expect(outranks(office, who("site_supervisor", grant("mod.ask")))).toBe(true);
+    expect(outranks(officeLess, office)).toBe(true);
+    expect(outranks(officeLess, who("field_assistant"))).toBe(false);
+    for (const t of [owner, officePay]) expect(outranks(owner, t)).toBe(false);
   });
 
-  it("核定人什麼都能改", () => {
-    for (const from of ROLES) for (const to of ROLES) {
-      expect(canChangeRole("owner", from, to)).toBe(true);
-    }
-  });
-
-  it("outranks:核定人、以及有薪資權限的助理(對沒有薪資權限的助理而言)", () => {
-    expect(outranks(office, tOwner)).toBe(true);
-    expect(outranks(officePay, tOwner)).toBe(true);
-    expect(outranks(office, tOfficePay)).toBe(true);
-    expect(outranks(officePay, tOfficePay)).toBe(false);
-    expect(outranks(office, tOffice)).toBe(false);
-    expect(outranks(office, tSupervisor)).toBe(false);
-    expect(outranks(owner, tOwner)).toBe(false);
-    expect(outranks(owner, tOfficePay)).toBe(false);
-  });
-
-  it("旗標留在非助理身上不算(那個人當下沒有薪資權限)", () => {
-    expect(outranks(office, { role: "site_supervisor", canManagePayroll: true })).toBe(false);
-  });
-
-  it("重設密碼:助理不能重設核定人、也不能重設有薪資權限的助理;自己的不受限", () => {
-    expect(canResetPassword(office, tOwner, false)).toBe(false);
-    expect(canResetPassword(officePay, tOwner, false)).toBe(false);
-    expect(canResetPassword(office, tOfficePay, false)).toBe(false);
-    expect(canResetPassword(officePay, tOfficePay, false)).toBe(true);
-    expect(canResetPassword(office, tOffice, false)).toBe(true);
-    expect(canResetPassword(office, tSupervisor, false)).toBe(true);
-    expect(canResetPassword(officePay, tOfficePay, true)).toBe(true);
-    expect(canResetPassword(owner, tOwner, false)).toBe(true);
+  it("重設密碼:比自己多的人不行,自己的不受限", () => {
+    expect(canResetPassword(office, owner, false)).toBe(false);
+    expect(canResetPassword(office, officePay, false)).toBe(false);
+    expect(canResetPassword(officePay, officePay, false)).toBe(true);
+    expect(canResetPassword(office, office, false)).toBe(true);
+    expect(canResetPassword(officeLess, office, true)).toBe(true);
+    expect(canResetPassword(owner, owner, false)).toBe(true);
   });
 
   it("停用 / 啟用核定人只有核定人能做", () => {
     expect(canToggleActive("office_staff", "owner")).toBe(false);
     expect(canToggleActive("owner", "owner")).toBe(true);
-    for (const r of ROLES.filter((x) => x !== "owner")) {
-      expect(canToggleActive("office_staff", r)).toBe(true);
-    }
+    for (const r of NOT_OWNER) expect(canToggleActive("office_staff", r)).toBe(true);
   });
 });

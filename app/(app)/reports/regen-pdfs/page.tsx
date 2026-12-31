@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { RegenPdfsClient } from "./regen-client";
 
 // 單筆重產(撈照片 + render PDF)可能超過 serverless 預設 10s —
@@ -8,11 +7,7 @@ import { RegenPdfsClient } from "./regen-client";
 export const maxDuration = 60;
 
 export default async function RegenPdfsPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") {
-    redirect("/reports");
-  }
+  await requirePage("/reports/regen-pdfs");
 
   return (
     <div className="mx-auto max-w-7xl">

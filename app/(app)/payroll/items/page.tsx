@@ -1,9 +1,7 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
-import { hasPayrollAccess } from "@/lib/payroll/access";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { isOnMonthRoster } from "@/lib/payroll/attendance-days";
@@ -21,24 +19,11 @@ type SearchParams = Promise<{ month?: string }>;
 
 /**
  * 加減項與勞健保(每月三步驟的第 2 步):每個人這個月除了本薪以外要加什麼、扣什麼。
- * 都是金額 → 只給有薪資權限的人(核定人,或被授權「可處理薪資」的助理)。
+ * 都是金額 → 要有「薪資金額」(payroll.money)。
  * 名單沿用出勤登記的名單(payroll.roster)。
  */
 export default async function PayItemsPage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
-
-  if (!(await hasPayrollAccess(actor))) {
-    return (
-      <div className="mx-auto max-w-7xl">
-        <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">加減項與勞健保</h1>
-        <NextStepHint tone="muted" className="mt-5">
-          這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
-        </NextStepHint>
-      </div>
-    );
-  }
+  await requirePage("/payroll/items");
 
   const sp = await searchParams;
   const today = todayLocalDate();

@@ -3,14 +3,11 @@ import { ALL_ROLES } from "../modules";
 import {
   JOB_LABEL,
   JOB_ROLES,
-  TIERS,
-  TIER_CAN,
   isJobRole,
   joinsEmployeesByDefault,
   linkBlock,
   makesSupervisorLoop,
   parseDuties,
-  parseTier,
   supervisorIssue,
 } from "../staff/employees";
 
@@ -54,12 +51,6 @@ describe("員工名冊的規則(lib/staff/employees.ts)", () => {
     expect(supervisorIssue({ isActive: true, account: { isActive: false } })).toBe("account-off");
     expect(supervisorIssue({ isActive: true, account: { isActive: true } })).toBeNull();
     expect(supervisorIssue({ isActive: true, account: null })).toBeNull();
-  });
-
-  it("系統權限 1–4 都有說明;沒設定或認不得的當 1", () => {
-    expect(TIERS.map((t) => parseTier(t))).toEqual([1, 2, 3, 4]);
-    for (const t of TIERS) expect(TIER_CAN[t]).toBeTruthy();
-    for (const bad of [undefined, null, 0, 5, "4"]) expect(parseTier(bad)).toBe(1);
   });
 
   it("協理、會計可以都是;認不得的丟掉", () => {

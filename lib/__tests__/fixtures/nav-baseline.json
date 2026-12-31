@@ -1446,6 +1446,10 @@
         "label": "現場",
         "pages": [
           {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
             "href": "/logs",
             "label": "日誌"
           },
@@ -1573,6 +1577,10 @@
         "key": "field",
         "label": "現場",
         "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
           {
             "href": "/logs",
             "label": "日誌"
@@ -1705,6 +1713,10 @@
         "label": "現場",
         "pages": [
           {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
             "href": "/logs",
             "label": "日誌"
           },
@@ -1832,6 +1844,10 @@
         "key": "field",
         "label": "現場",
         "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
           {
             "href": "/logs",
             "label": "日誌"
@@ -1963,6 +1979,10 @@
         "key": "field",
         "label": "現場",
         "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
           {
             "href": "/logs",
             "label": "日誌"
@@ -2111,6 +2131,10 @@
         "key": "field",
         "label": "現場",
         "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
           {
             "href": "/logs",
             "label": "日誌"
@@ -2263,6 +2287,10 @@
         "label": "現場",
         "pages": [
           {
+            "href": "/attendance",
+            "label": "打卡"
+          },
+          {
             "href": "/logs",
             "label": "日誌"
           },
@@ -2410,6 +2438,10 @@
         "key": "field",
         "label": "現場",
         "pages": [
+          {
+            "href": "/attendance",
+            "label": "打卡"
+          },
           {
             "href": "/logs",
             "label": "日誌"

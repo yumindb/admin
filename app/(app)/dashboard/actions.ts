@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { loadAlertThresholds } from "@/lib/alerts/settings";
 import {
   DISMISSIBLE_ALERT_KINDS,
@@ -21,7 +21,7 @@ export async function dismissDashboardAlertAction(payload: {
   kind: DismissibleAlertKind;
   targetIds: string[];
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  await requireRole(["owner", "office_staff"]);
+  await requirePerm("mod.dashboard");
 
   if (!DISMISSIBLE_ALERT_KINDS.includes(payload.kind)) {
     return { ok: false, error: "警示類型不正確" };
@@ -64,7 +64,7 @@ export async function dismissDashboardAlertAction(payload: {
 export async function restoreDashboardAlertsAction(): Promise<
   { ok: true } | { ok: false; error: string }
 > {
-  await requireRole(["owner", "office_staff"]);
+  await requirePerm("mod.dashboard");
 
   const supabase = await createClient();
   const {

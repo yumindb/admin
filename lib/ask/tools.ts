@@ -186,6 +186,9 @@ export type CaseProposal = z.infer<typeof CaseProposalInput>;
 /** 工具執行時的情境（這一題有沒有附標單、這個人能不能開案、提問者是誰 — 確認卡要先檢查他能不能做） */
 export type AskToolContext = { hasAttachment: boolean; canCreateCase: boolean; actor?: CardActor };
 
+/** 不知道是誰在問 = 什麼都查不到 */
+const NO_PERMS: ReadonlySet<string> = new Set();
+
 const CaseProgressInput = z
   .object({ case_ids: z.array(z.string().uuid()).max(30).nullish() })
   .strict();
@@ -289,7 +292,7 @@ export async function runAskTool(
     if (name === "query_rows") {
       const parsed = QueryRowsInput.safeParse(rawInput);
       if (!parsed.success) return fail(`參數不對：${parsed.error.issues.map((i) => i.message).join("；")}`);
-      const r = await runQueryRows(supabase, parsed.data);
+      const r = await runQueryRows(supabase, parsed.data, ctx.actor?.perms ?? NO_PERMS);
       return {
         content: JSON.stringify(r),
         isError: false,
@@ -300,7 +303,7 @@ export async function runAskTool(
     if (name === "aggregate") {
       const parsed = AggregateInput.safeParse(rawInput);
       if (!parsed.success) return fail(`參數不對：${parsed.error.issues.map((i) => i.message).join("；")}`);
-      const r = await runAggregate(supabase, parsed.data);
+      const r = await runAggregate(supabase, parsed.data, ctx.actor?.perms ?? NO_PERMS);
       return {
         content: JSON.stringify(r),
         isError: false,
@@ -311,6 +314,7 @@ export async function runAskTool(
     if (name === "case_progress") {
       const parsed = CaseProgressInput.safeParse(rawInput ?? {});
       if (!parsed.success) return fail(`參數不對：${parsed.error.issues.map((i) => i.message).join("；")}`);
+      if (!ctx.actor?.perms.has("mod.cases")) return fail("這個人沒有「案件」的權限，請告訴他");
       const r = await caseProgress(supabase, parsed.data);
       return {
         content: JSON.stringify(r),
@@ -320,7 +324,7 @@ export async function runAskTool(
       };
     }
     if (name === "propose_new_case") {
-      if (!ctx.canCreateCase) return fail("這個人沒有開新案的權限（只有辦公室助理與核定人能開案），請告訴他");
+      if (!ctx.canCreateCase) return fail("這個人沒有開新案的權限，請告訴他");
       if (!ctx.hasAttachment) return fail("這一題沒有附標單；請使用者按輸入框旁的迴紋針上傳標單（.xlsx）再說一次");
       const parsed = CaseProposalInput.safeParse(rawInput);
       if (!parsed.success) return fail(`參數不對：${parsed.error.issues.map((i) => i.message).join("；")}`);

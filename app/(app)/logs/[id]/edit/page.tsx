@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { canReviseLog, canWriteLogs } from "@/lib/logs/access";
+import { getPerms } from "@/lib/perms/server";
 import { NewLogForm, type CaseOption } from "../../new/new-log-form";
 import {
   loadCaseFormData,
@@ -48,6 +50,7 @@ export default async function EditLogPage({
   if (l.status === "approved") redirect(links.log(id));
 
   const role = actor.role;
+  const perms = await getPerms(actor);
   const isSelf = l.supervisor_id === actor.id;
 
   // 代理人:日期要還在請假期間內、假單沒被取消 / 退回(migration-2.43)
@@ -62,14 +65,18 @@ export default async function EditLogPage({
   }
 
   let editMode: "classic" | "post-submission";
-  if (role === "site_supervisor" && isSelf && (l.status === "draft" || l.status === "rejected")) {
+  if (
+    role === "site_supervisor" &&
+    isSelf &&
+    canWriteLogs(role, perms) &&
+    (l.status === "draft" || l.status === "rejected")
+  ) {
     editMode = "classic";
   } else if (proxy) {
     editMode = "classic";
   } else if (
-    (role === "site_supervisor" && isSelf && l.status === "submitted") ||
-    (role === "office_staff" && (l.status === "submitted" || l.status === "rejected")) ||
-    (role === "owner" && (l.status === "submitted" || l.status === "rejected"))
+    canReviseLog(role, perms, isSelf) &&
+    (l.status === "submitted" || (l.status === "rejected" && role !== "site_supervisor"))
   ) {
     editMode = "post-submission";
   } else {

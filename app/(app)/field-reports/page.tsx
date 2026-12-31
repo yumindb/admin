@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChevronDown, Plus } from "lucide-react";
 import { PendingReportsCard } from "./pending-reports-card";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { formatTW } from "@/lib/datetime";
 import { getSignedUrls } from "@/lib/supabase/storage";
 import { NextStepHint } from "@/components/next-step-hint";
@@ -11,7 +11,7 @@ import { ProxyDutyCard } from "@/components/proxy-duty-card";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations, loadProfileNames } from "@/lib/logs/proxy";
-import type { FieldReport, FieldReportStatus, UserRole } from "@/lib/types";
+import type { FieldReport, FieldReportStatus } from "@/lib/types";
 import { links } from "@/lib/links";
 
 const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
@@ -20,7 +20,6 @@ const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
   archived: { label: "已封存", cls: "bg-muted text-muted-foreground border-border" },
 };
 
-const REPORTERS: UserRole[] = ["field_assistant", "site_supervisor", "owner"];
 
 // 日期範圍 quick filter — 配 logs 頁同一套邏輯
 const RANGE_OPTIONS = [
@@ -85,14 +84,13 @@ export default async function FieldReportsPage({
 }) {
   const supabase = await createClient();
   // 共用 tryGetActor(本機驗 JWT、有 cache)— 現場人員的首頁,每次開都會經過
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor, perms } = await requirePage("/field-reports");
   const user = { id: actor.id };
 
   // 2026-05-08:office_staff 從清單退出 redirect 拿掉,辦公室助理要定期處理回報
   // (下載照片、封存、刪除)。原 redirect 是早期 POC 的偷懶設定,已不符實際流程。
   const isFieldAssistant = actor.role === "field_assistant";
-  const canCreate = REPORTERS.includes(actor.role as UserRole);
+  const canCreate = perms.has("field-reports.create");
 
   const sp = await searchParams;
   const rangeKey: RangeKey = rangeFromParam(sp.range);

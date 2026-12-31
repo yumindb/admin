@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { createServiceClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { emailToUsername } from "@/lib/auth/username";
 import { formatTW } from "@/lib/datetime";
 import { isSystemAdmin } from "@/lib/monitor/access";
@@ -40,11 +40,8 @@ export default async function LoginRecordsPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
   // 系統管理者(SYSTEM_ADMIN_USERNAMES)看得到四頁籤的系統監控版面
-  const systemAdmin = isSystemAdmin(actor);
-  if (actor.role !== "office_staff" && actor.role !== "owner" && !systemAdmin) redirect("/");
+  const { systemAdmin } = await requirePage("/reports/logins");
 
   const sp = await searchParams;
   const days = DAY_OPTIONS.includes(Number(sp.days) as (typeof DAY_OPTIONS)[number])

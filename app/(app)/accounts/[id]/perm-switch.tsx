@@ -1,84 +1,61 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { PermChoice } from "@/lib/admin/perm-view";
 import { setPersonPermAction } from "@/app/(app)/admin/actions";
 
-const TEXT = (c: PermChoice) => (c === "grant" ? "開通" : c === "deny" ? "關閉" : "照角色");
-
-/** 照角色／開通／關閉 — 選了先確認再存,存了立刻生效 */
+/** 一個功能一個開關 — 按了立刻存、立刻生效 */
 export function PermSwitch({
   userId,
   userName,
   permKey,
   label,
-  byRole,
-  current,
-  choices,
+  open,
+  disabled,
 }: {
   userId: string;
   userName: string;
   permKey: string;
   label: string;
-  byRole: boolean;
-  current: PermChoice;
-  choices: PermChoice[];
+  open: boolean;
+  disabled: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [asking, setAsking] = useState<{ to: PermChoice } | null>(null);
-  const opens = (c: PermChoice) => (c === null ? byRole : c === "grant");
+  const [shown, setShown] = useOptimistic(open);
 
-  const save = (to: PermChoice) =>
+  const toggle = () =>
     start(async () => {
-      const res = await setPersonPermAction({ userId, permKey, effect: to });
-      setAsking(null);
+      const next = !open;
+      setShown(next);
+      const res = await setPersonPermAction({ userId, permKey, open: next });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-      toast.success(`${userName}：「${label}」${opens(to) ? "可以用了" : "已經不能用"}`);
+      toast.success(`${userName}：「${label}」${next ? "打開了" : "關掉了"}`);
       router.refresh();
     });
 
   return (
-    <>
-      <div
-        className="inline-flex shrink-0 overflow-hidden rounded-md border border-border"
-        role="group"
-        aria-label={`${label}的個人設定`}
+    <button
+      type="button"
+      role="switch"
+      aria-checked={shown}
+      aria-label={label}
+      disabled={disabled || pending}
+      onClick={toggle}
+      className="-my-1 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      <span
+        aria-hidden
+        className={`relative inline-block h-7 w-12 rounded-full transition-colors ${shown ? "bg-primary" : "bg-border-strong"}`}
       >
-        {choices.map((c) => (
-          <button
-            key={String(c)}
-            type="button"
-            aria-pressed={c === current}
-            disabled={pending}
-            onClick={() => c !== current && setAsking({ to: c })}
-            className={`min-h-11 border-r border-border px-4 text-sm transition-colors last:border-r-0 disabled:opacity-60 ${
-              c === current
-                ? "bg-primary text-primary-foreground"
-                : "bg-card text-muted-foreground hover:bg-surface-hover"
-            }`}
-          >
-            {TEXT(c)}
-          </button>
-        ))}
-      </div>
-      <ConfirmDialog
-        open={asking !== null}
-        title={asking ? `「${label}」改成「${TEXT(asking.to)}」？` : ""}
-        description={
-          asking ? `${userName}${opens(asking.to) ? "馬上就能使用" : "馬上就不能使用"}「${label}」。` : undefined
-        }
-        confirmText="確認"
-        pending={pending}
-        onConfirm={() => asking && save(asking.to)}
-        onCancel={() => setAsking(null)}
-      />
-    </>
+        <span
+          className={`absolute top-1 left-1 size-5 rounded-full bg-white transition-transform ${shown ? "translate-x-5" : ""}`}
+        />
+      </span>
+    </button>
   );
 }

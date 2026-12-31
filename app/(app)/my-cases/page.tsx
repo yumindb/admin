@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { noAccessPath } from "@/lib/perms/page";
+import { getPerms } from "@/lib/perms/server";
 import { formatDateTW } from "@/lib/datetime";
 import { links } from "@/lib/links";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
@@ -26,8 +28,9 @@ export default async function MyCasesPage() {
   const user = { id: actor.id };
 
   // 這頁主要給 field_assistant + supervisor 看,owner / office_staff 用「案件總覽」更全
-  if (actor.role === "owner" || actor.role === "office_staff" || actor.role === "reviewer") {
-    redirect("/cases");
+  const perms = await getPerms(actor);
+  if (!perms.has("mod.my-cases")) {
+    redirect(perms.has("mod.cases") ? "/cases" : noAccessPath("mod.my-cases"));
   }
 
   // 最近 14 天的打卡 + 回報,撈 case_id 即可
@@ -193,7 +196,7 @@ export default async function MyCasesPage() {
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {actor.role === "site_supervisor" && c.status === "active" && (
+                  {perms.has("logs.write") && c.status === "active" && (
                     <Link
                       href={links.logNew({ case: c.id })}
                       className="inline-flex h-11 items-center rounded-md border border-primary px-4 text-sm text-primary hover:bg-primary/5"
@@ -201,7 +204,7 @@ export default async function MyCasesPage() {
                       寫日誌
                     </Link>
                   )}
-                  {punchOn && (
+                  {punchOn && perms.has("mod.attendance") && (
                     <Link
                       href={links.attendanceAt(c.id)}
                       className="inline-flex h-11 items-center rounded-md border border-primary px-4 text-sm text-primary hover:bg-primary/5"

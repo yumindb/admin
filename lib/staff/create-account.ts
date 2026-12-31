@@ -1,5 +1,5 @@
 import { usernameToEmail } from "@/lib/auth/username";
-import { STAFF_RULE_MESSAGE, canAssignRole } from "@/lib/staff/manage-rules";
+import { assignRoleMessage, canAssignRole, type PermSubject } from "@/lib/staff/manage-rules";
 import { isJobRole } from "@/lib/staff/employees";
 import type { createServiceClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/lib/types";
@@ -21,15 +21,15 @@ export type CreateAccountResult =
 
 /**
  * 建一個登入帳號 — 「新增帳號」與「一次建多人」共用。
- * 呼叫前要先確認是辦公室助理或核定人;能不能建這個角色在這裡再檢查一次(lib/staff/manage-rules.ts)。
+ * 呼叫前要先確認可以管理帳號;能不能建這個角色在這裡再檢查一次(lib/staff/manage-rules.ts)。
  */
 export async function createAccount(
   admin: ReturnType<typeof createServiceClient>,
-  managerRole: string,
+  manager: PermSubject,
   data: NewAccount,
 ): Promise<CreateAccountResult> {
-  // 助理不能自己生出一個核定人帳號
-  if (!canAssignRole(managerRole, data.role)) return { ok: false, error: STAFF_RULE_MESSAGE.assignOwner };
+  // 不能生出一個權限比自己大的帳號
+  if (!canAssignRole(manager, data.role)) return { ok: false, error: assignRoleMessage(data.role) };
 
   const existing = data.employee !== "new" && data.employee !== "none" ? data.employee : null;
   let company: string | null = null;

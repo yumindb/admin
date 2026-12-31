@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { PLACES_SETTING_KEY, PlaceSchema, PlacesSchema, parsePlaces, type PunchPlace } from "@/lib/attendance/places";
 import { noteActivity } from "@/lib/monitor/server";
 import { readSetting } from "@/lib/settings";
@@ -20,7 +20,7 @@ const PATH = "/staff/places";
 async function updatePlaces(change: (list: PunchPlace[]) => PunchPlace[], detail: string): Promise<Result> {
   let actorId: string;
   try {
-    actorId = (await requireRole(["office_staff", "owner"])).id;
+    actorId = (await requirePerm("mod.staff")).id;
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }

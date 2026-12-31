@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isIsoDate } from "@/lib/payroll/schedule";
@@ -47,7 +47,7 @@ export async function saveDayAttendanceAction(
 ): Promise<PayrollActionResult & { saved?: number }> {
   let actorId: string;
   try {
-    actorId = (await requireRole(["office_staff", "owner"])).id;
+    actorId = (await requirePerm("mod.payroll-attendance")).id;
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }

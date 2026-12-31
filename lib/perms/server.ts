@@ -6,7 +6,7 @@ import { bidEnabled } from "@/lib/bid/enabled";
 import { FINANCE_PERM } from "@/lib/finance/config";
 import { financeEnabled } from "@/lib/finance/enabled";
 import { isSystemAdmin } from "@/lib/monitor/access";
-import { PERMS, permDef } from "@/lib/modules";
+import { permDef } from "@/lib/modules";
 import { createClient } from "@/lib/supabase/server";
 import { effectivePerms, type PermOverride, type PermSet } from "./effective";
 
@@ -20,9 +20,7 @@ import { effectivePerms, type PermOverride, type PermSet } from "./effective";
  * 個人開通 / 關閉存在 user_perm_overrides(migration-2.48),用登入者自己的 client 讀
  * (RLS:只讀得到自己的列)。
  *
- * **migration-2.48 還沒跑的環境照舊運作**:表不存在 → 權限 = 角色預設 + 舊欄位
- * (profiles.can_manage_payroll,跟 2.48 之前的 hasPayrollAccess 完全一樣),不顯示任何錯誤。
- * 「表不存在」這件事每台伺服器記 60 秒,不會每次換頁都去問一次。
+ * 表還沒建立的環境:當作沒有任何個人設定(= 角色預設),每台伺服器記 60 秒,不會每次換頁都去問一次。
  *
  * 查詢失敗(不是表不存在)時,個人設定一律當沒有 — 安全預設是嚴的那邊(角色預設還是有)。
  */
@@ -39,30 +37,7 @@ function isMissingTable(error: { code?: string; message?: string }): boolean {
   );
 }
 
-/** 2.48 之前的做法:個人開通只有一種 — 助理被勾了「可處理薪資」 */
-async function legacyOverrides(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  actorId: string,
-  role: string,
-): Promise<PermOverride[]> {
-  const legacy = PERMS.filter(
-    (p) => p.legacyColumn && (p.grant?.to as readonly string[] | undefined)?.includes(role),
-  );
-  if (legacy.length === 0) return [];
-  const columns = [...new Set(legacy.map((p) => p.legacyColumn!))];
-  const { data, error } = await supabase
-    .from("profiles")
-    .select(columns.join(", "))
-    .eq("id", actorId)
-    .maybeSingle();
-  if (error || !data) return [];
-  const row = data as unknown as Record<string, unknown>;
-  return legacy
-    .filter((p) => row[p.legacyColumn!] === true)
-    .map((p) => ({ perm_key: p.key, effect: "grant" as const }));
-}
-
-async function loadOverrides(actorId: string, role: string): Promise<PermOverride[]> {
+async function loadOverrides(actorId: string): Promise<PermOverride[]> {
   const supabase = await createClient();
   if (Date.now() >= overridesMissingUntil) {
     const { data, error } = await supabase
@@ -80,7 +55,7 @@ async function loadOverrides(actorId: string, role: string): Promise<PermOverrid
     }
     overridesMissingUntil = Date.now() + MISSING_RECHECK_MS;
   }
-  return legacyOverrides(supabase, actorId, role);
+  return [];
 }
 
 // cache() 用參數比對 — 拆成字串,layout 與 page 傳進來的 actor 不是同一個物件也共用一次查詢
@@ -89,7 +64,7 @@ const loadPerms = cache(async function loadPerms(
   role: string,
   systemAdmin: boolean,
 ): Promise<PermSet> {
-  const overrides = await loadOverrides(actorId, role);
+  const overrides = await loadOverrides(actorId);
   const perms = effectivePerms({ role, overrides, systemAdmin });
   // 財務系統、投標估價目前只在測試站:沒開的環境,這兩個權限一律當作沒有
   // (見 lib/finance/enabled.ts、lib/bid/enabled.ts)
@@ -119,7 +94,20 @@ export async function requirePerm(permKey: string, message?: string): Promise<Ac
   if (!(await hasPerm(actor, permKey))) {
     throw authError(
       ERROR_DIGEST.forbidden,
-      message ?? `沒有「${permDef(permKey)?.label ?? permKey}」的權限`,
+      message ?? `「${permDef(permKey)?.label ?? permKey}」沒有開給你的帳號，需要的話請跟核定人說`,
+    );
+  }
+  return actor;
+}
+
+/** 有其中任何一個就可以 */
+export async function requireAnyPerm(permKeys: readonly string[], message?: string): Promise<Actor> {
+  const actor = await getActor();
+  const perms = await getPerms(actor);
+  if (!permKeys.some((k) => perms.has(k))) {
+    throw authError(
+      ERROR_DIGEST.forbidden,
+      message ?? `「${permDef(permKeys[0])?.label ?? permKeys[0]}」沒有開給你的帳號，需要的話請跟核定人說`,
     );
   }
   return actor;

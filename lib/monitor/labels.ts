@@ -176,7 +176,6 @@ export const ACTION_LABELS: Record<string, string> = {
   // 人事 / 薪資(Phase A)
   savePayrollSettingAction: "儲存薪資規則",
   savePayProfileAction: "設定人員薪制",
-  setPayrollAccessAction: "授權助理處理薪資",
   saveHolidayAction: "新增／修改假日",
   deleteHolidayAction: "移除假日",
   // 排班(Phase B)
@@ -204,6 +203,7 @@ export const ACTION_LABELS: Record<string, string> = {
   exportActivityXlsxAction: "下載網站動態 Excel",
   // 測試站回報 / 系統監控
   submitFeedbackAction: "送出問題回報",
+  switchTestAccountAction: "切換測試身分",
   loadChangelogAction: "看版次紀錄",
   setFeedbackStatusAction: "問題回報改狀態",
 };

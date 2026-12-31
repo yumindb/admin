@@ -8,6 +8,8 @@ import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { canReviseLog, canWriteLogs } from "@/lib/logs/access";
+import { getPerms } from "@/lib/perms/server";
 import { evaluateGeofence } from "@/lib/geo";
 import { todayLocalDate } from "@/lib/daily-log";
 import { formatDateWindow, isWindowActive } from "@/lib/leave-proxy";
@@ -75,24 +77,22 @@ export async function saveLogAction(payload: SaveLogPayload) {
   const actor = await tryGetActor();
   if (!actor) return { ok: false, error: "未登入" };
   const user = { id: actor.id };
-  const role = actor.role as UserRole | null;
+  const role = actor.role as UserRole;
+  const perms = await getPerms(actor);
 
-  // ----- 角色守則 -----
+  // ----- 誰可以(lib/logs/access.ts)-----
   // draft / submit:工地主任、老闆(原本就有,owner 為了測試流程也保留)、
   //                主任請假時指定的代理人(現場人員,migration-2.43;下面再驗代理期間)
   // post_edit:    工地主任本人、辦公室助理、老闆(代理人不走這條 — 送出後要改請辦公室退回)
   const isProxyFiller = role === "field_assistant";
   if (payload.intent === "draft" || payload.intent === "submit") {
-    if (role !== "site_supervisor" && role !== "owner" && !isProxyFiller) {
-      return { ok: false, error: "只有工地主任或核定人可以填寫日誌" };
+    if (!isProxyFiller && !canWriteLogs(role, perms)) {
+      return { ok: false, error: "「寫施工日誌」沒有開給你的帳號，需要的話請跟核定人說" };
     }
   } else if (payload.intent === "post_edit") {
-    if (
-      role !== "site_supervisor" &&
-      role !== "office_staff" &&
-      role !== "owner"
-    ) {
-      return { ok: false, error: "你的角色無法編輯日誌" };
+    // 主任只能改自己的,讀到日誌之後再比對一次
+    if (!canReviseLog(role, perms, true)) {
+      return { ok: false, error: "修改日誌沒有開給你的帳號，需要的話請跟核定人說" };
     }
     if (!payload.logId) {
       return { ok: false, error: "缺少 logId" };

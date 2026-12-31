@@ -2,10 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { PAYROLL_MONEY_PERM, requirePayrollAccess } from "@/lib/payroll/access";
-import { setPermOverride } from "@/lib/perms/admin";
+import { requirePayrollAccess } from "@/lib/payroll/access";
 import {
   PAYROLL_SCHEMAS,
   PAYROLL_SECTION_LABEL,
@@ -18,9 +17,8 @@ import type { PayrollActionResult } from "./types";
  * 人事／薪資 Phase A 的 server actions。
  *
  * 權限分兩層(lib/payroll/access.ts):
- *   規則、假日 → requireRole(['office_staff','owner'])
- *   薪制金額   → requirePayrollAccess()(owner 或被授權的助理)
- *   授權旗標   → 只有 owner
+ *   規則、假日 → requirePerm("mod.payroll")
+ *   薪制金額   → requirePayrollAccess()(= payroll.money)
  * 寫入一律走 service-role(這幾張表都沒開 INSERT / UPDATE policy)。
  */
 
@@ -44,7 +42,7 @@ export async function savePayrollSettingAction(input: {
 }): Promise<PayrollActionResult> {
   let actorId: string;
   try {
-    actorId = (await requireRole(["office_staff", "owner"])).id;
+    actorId = (await requirePerm("mod.payroll")).id;
   } catch (e) {
     return fail(errorMessage(e, "權限不足"));
   }
@@ -145,38 +143,6 @@ export async function savePayProfileAction(
   return { ok: true };
 }
 
-/**
- * 核定人授權 / 取消授權某位辦公室助理處理薪資(權限 `payroll.money`)。
- * 誰能開給誰的規則在 lib/perms/rules.ts(只有核定人、只能開給辦公室助理、不能改自己的);
- * 實際寫的是 profiles.can_manage_payroll,資料庫 trigger 同步成個人開通(migration-2.48)。
- */
-export async function setPayrollAccessAction(input: {
-  userId: string;
-  enabled: boolean;
-}): Promise<PayrollActionResult> {
-  try {
-    await requireRole(["owner"]);
-  } catch (e) {
-    return fail(errorMessage(e, "只有核定人可以授權薪資權限"));
-  }
-
-  const parsed = z
-    .object({ userId: z.string().uuid(), enabled: z.boolean() })
-    .safeParse(input);
-  if (!parsed.success) return fail("輸入格式錯誤");
-
-  const res = await setPermOverride({
-    targetUserId: parsed.data.userId,
-    permKey: PAYROLL_MONEY_PERM,
-    effect: parsed.data.enabled ? "grant" : null,
-  });
-  if (!res.ok) return fail(res.error);
-
-  revalidatePath("/staff");
-  revalidatePath("/payroll");
-  return { ok: true };
-}
-
 const HolidaySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式要是 YYYY-MM-DD"),
   name: z.string().trim().min(1, "名稱必填").max(60),
@@ -189,7 +155,7 @@ export async function saveHolidayAction(
 ): Promise<PayrollActionResult> {
   let actorId: string;
   try {
-    actorId = (await requireRole(["office_staff", "owner"])).id;
+    actorId = (await requirePerm("mod.payroll")).id;
   } catch (e) {
     return fail(errorMessage(e, "權限不足"));
   }
@@ -225,7 +191,7 @@ export async function deleteHolidayAction(input: {
   date: string;
 }): Promise<PayrollActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("mod.payroll");
   } catch (e) {
     return fail(errorMessage(e, "權限不足"));
   }

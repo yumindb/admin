@@ -22,6 +22,8 @@ import { emailToUsername } from "@/lib/auth/username";
 import { countUnreadMessages } from "@/lib/notifications/messages";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { feedbackEnabled } from "@/lib/monitor/feedback";
+import { currentTestAccount } from "@/lib/test-accounts";
+import { TestAccountBar } from "@/components/test-account-bar";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
@@ -55,6 +57,7 @@ export default async function AppLayout({
   const fullName = actor.fullName ?? emailToUsername(actor.email ?? undefined) ?? "未命名使用者";
   const roleLabel = ROLE_LABEL[actor.role] ?? actor.role;
   const company = getCompanyShort(actor.company ?? "裕民");
+  const testAccount = currentTestAccount(actor.email);
 
   // 兩個 badge 彼此無關 — 平行跑,不要排隊等對方
   const stage = STAGE_FOR_ROLE[actor.role] ?? null;
@@ -123,6 +126,8 @@ export default async function AppLayout({
     // 這一層只佔剩下的高度,不會每一頁都多出色條那一截的捲動
     <div className="flex flex-1 flex-col">
       <RouteProgress />
+      {/* 測試站:測試帳號之間切換身分 */}
+      {testAccount && <TestAccountBar current={testAccount.username} />}
       <header className="border-b border-border bg-primary text-primary-foreground print:hidden">
         <div className="flex h-16 items-center justify-between gap-4 px-4 md:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-5 lg:gap-7">

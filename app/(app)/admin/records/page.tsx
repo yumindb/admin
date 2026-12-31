@@ -14,11 +14,11 @@ const RECORDS: LinkItem[] = [
 ];
 
 export default async function AdminRecordsPage() {
-  const { actor, systemAdmin } = await requireAdminConsole();
+  const who = await requireAdminConsole();
   return (
     <div className="mx-auto max-w-7xl">
       <AdminHeader active="records" />
-      <LinkList items={openLinks(RECORDS, actor, systemAdmin)} />
+      <LinkList items={openLinks(RECORDS, who)} />
     </div>
   );
 }

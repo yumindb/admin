@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
 import { formatTW, formatDateTW } from "@/lib/datetime";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { NewReportForm, type CaseOption } from "../new-report-form";
 import { deleteFieldReportAction } from "../actions";
 // migration-2.16:office_staff/owner 處理回報的工具(下載照片、封存、刪除)
 import { OfficeReportTools } from "./office-report-tools";
-import type { FieldReport, FieldReportStatus, UserRole } from "@/lib/types";
+import type { FieldReport, FieldReportStatus } from "@/lib/types";
 import { links } from "@/lib/links";
 
 const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
@@ -21,7 +21,6 @@ const STATUS: Record<FieldReportStatus, { label: string; cls: string }> = {
   archived: { label: "已封存", cls: "bg-muted text-muted-foreground border-border" },
 };
 
-const REPORTERS: UserRole[] = ["field_assistant", "site_supervisor", "owner"];
 
 export default async function FieldReportDetailPage({
   params,
@@ -34,8 +33,7 @@ export default async function FieldReportDetailPage({
   const { edit: editFlag } = await searchParams;
   const supabase = await createClient();
 
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor, perms } = await requirePage("/field-reports/[id]");
   const user = { id: actor.id };
 
   const { data: report } = await supabase
@@ -54,7 +52,7 @@ export default async function FieldReportDetailPage({
   const profile = { role: actor.role, full_name: actor.fullName };
 
   const isAuthor = r.author_id === user.id;
-  const canEdit = isAuthor && r.status === "pending";
+  const canEdit = isAuthor && r.status === "pending" && perms.has("field-reports.create");
   const isOfficeOrOwner =
     profile?.role === "office_staff" || profile?.role === "owner";
   // 辦公室助理 / 老闆:處理過後想清掉。merged 的不能實刪(daily log 反向引用),
@@ -86,7 +84,7 @@ export default async function FieldReportDetailPage({
 
   // 編輯模式 — 只有作者本人 + pending 才能進
   if (editFlag === "1") {
-    if (!canEdit || !profile || !REPORTERS.includes(profile.role as UserRole)) {
+    if (!canEdit) {
       redirect(links.fieldReport(id));
     }
 

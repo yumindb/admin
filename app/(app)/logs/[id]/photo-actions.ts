@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { requireRole, tryGetActor } from "@/lib/auth/require-role";
+import { getActor, requireRole, tryGetActor } from "@/lib/auth/require-role";
 import { extractStoragePath, getSignedUrl } from "@/lib/supabase/storage";
 
 const BUCKET = "daily-photos";
@@ -26,12 +26,9 @@ const PREVIEW_TTL = 6 * 60 * 60;
  * storage path。
  */
 export async function uploadPhotoAction(formData: FormData) {
-  const actor = await requireRole([
-    "site_supervisor",
-    "office_staff",
-    "owner",
-    "field_assistant",
-  ]);
+  // 只能放進自己的資料夾(storage policy);能不能用在日誌 / 回報,由送出那一支檢查權限。
+  // 不看角色:核定人可以把「新增現場回報」開給任何人
+  const actor = await getActor();
 
   const file = formData.get("file");
   if (!(file instanceof File)) return { ok: false as const, error: "未提供檔案" };
@@ -80,12 +77,7 @@ export async function uploadPhotoAction(formData: FormData) {
  * 只服務 daily-photos bucket。
  */
 export async function refreshPhotoUrlsAction(urls: string[]) {
-  await requireRole([
-    "site_supervisor",
-    "office_staff",
-    "owner",
-    "field_assistant",
-  ]);
+  await getActor();
 
   if (!Array.isArray(urls) || urls.length === 0) {
     return {

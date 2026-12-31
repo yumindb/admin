@@ -18,6 +18,8 @@ import {
   type CaseStats,
 } from "@/lib/case-progress";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { noAccessPath } from "@/lib/perms/page";
+import { getPerms } from "@/lib/perms/server";
 import {
   CasesKpiBar,
   type CasesKpis,
@@ -51,13 +53,13 @@ export default async function CasesOverviewPage({
 
   const supabase = await createClient();
   const actor = await tryGetActor();
-  // 現場人員視角:RLS 會把查詢結果清成空,看到空白頁很困惑。
-  // 把他們導到 /my-cases — 那邊用打卡 / 回報歷史做 ground truth。
-  if (actor?.role === "field_assistant") {
-    redirect("/my-cases");
+  if (!actor) redirect("/login");
+  const perms = await getPerms(actor);
+  // 沒有「案件」的人(現場人員)帶到 /my-cases — 那邊用打卡 / 回報歷史列出自己的案場
+  if (!perms.has("mod.cases")) {
+    redirect(perms.has("mod.my-cases") ? "/my-cases" : noAccessPath("mod.cases"));
   }
-  const canCreateCase =
-    actor?.role === "office_staff" || actor?.role === "owner";
+  const canCreateCase = perms.has("cases.manage");
 
   // 1) 案件:
   //    - 預設只撈 active + paused,選「結案」「全部」才撈 closed
@@ -186,7 +188,7 @@ export default async function CasesOverviewPage({
       (it.item_type === "extra" || it.item_type === "unsigned") &&
       !it.skipped &&
       !closedIds.has(it.case_id) &&
-      (actor?.role !== "site_supervisor" || it.created_by === actor.id) &&
+      (actor.role !== "site_supervisor" || it.created_by === actor.id) &&
       taipeiDate(it.created_at).startsWith(thisMonth),
   ).length;
 

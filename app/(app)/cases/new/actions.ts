@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { confirmImportAction } from "@/app/(app)/cases/[id]/import/actions";
 import { getNextCaseCode } from "@/lib/case-codes";
 import { COMPANIES } from "@/lib/companies";
@@ -178,7 +178,7 @@ export async function createCaseAction(
     }
   }
 
-  const actor = await requireRole(["office_staff", "owner"]);
+  const actor = await requirePerm("cases.manage");
   const supabase = await createClient();
 
   // 編號決策：

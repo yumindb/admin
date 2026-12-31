@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeTime, type ShiftTemplate } from "@/lib/payroll/schedule";
 import { NextStepHint } from "@/components/next-step-hint";
@@ -10,9 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** 班別範本(office_staff / owner)。裕民只有日班;餐飲分公司會有早 / 午 / 晚班。 */
 export default async function ShiftTemplatesPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  await requirePage("/schedule/templates");
 
   const supabase = await createClient();
   const { data, error } = await supabase

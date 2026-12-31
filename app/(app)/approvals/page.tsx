@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { getSignedUrl } from "@/lib/supabase/storage";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { findEndorsedLogIds } from "@/lib/approvals/review-stage";
@@ -53,8 +53,7 @@ export default async function ApprovalsPage({
 }) {
   const supabase = await createClient();
   // layout 已載過(cache 命中),不重打 auth server
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor } = await requirePage("/approvals");
 
   const role = actor.role as UserRole;
 

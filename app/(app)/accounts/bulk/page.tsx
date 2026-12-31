@@ -1,9 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { emailToUsername } from "@/lib/auth/username";
-import { modPerm } from "@/lib/modules";
-import { hasPerm } from "@/lib/perms/server";
 import type { KnownAccount } from "@/lib/staff/bulk";
 import { createServiceClient } from "@/lib/supabase/server";
 import { BulkAccounts, type FreeEmployee } from "./bulk-accounts";
@@ -12,9 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** 一次建多人的帳號。規則:lib/staff/bulk.ts(認人)、lib/staff/manage-rules.ts(誰能建誰) */
 export default async function BulkAccountsPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (!(await hasPerm(actor, modPerm("accounts")))) notFound();
+  const { actor } = await requirePage("/accounts/bulk");
+  // 系統管理者名單上的人看得到這一頁,但不能建
   const canManage = actor.role === "office_staff" || actor.role === "owner";
 
   const admin = createServiceClient();

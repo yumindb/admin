@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   BarChart3,
   FileCog,
@@ -13,7 +12,7 @@ import {
   Gauge,
   Clock3,
 } from "lucide-react";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { isSystemAdmin } from "@/lib/monitor/access";
 
@@ -24,14 +23,12 @@ import { isSystemAdmin } from "@/lib/monitor/access";
  *   - 案件進度總覽
  *   - 簽核延遲分析(coming soon)
  *
- * 角色:office_staff / owner / site_supervisor 可進。field_assistant 直接 redirect 回首頁。
+ * 要有「報表」;管理用的那幾張另外要有「管理用報表」。
  */
 export default async function ReportsHomePage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role === "field_assistant") redirect("/");
+  const { actor, perms } = await requirePage("/reports");
   // 卡片跟著各報表頁自己的角色限制走 — 點得到卻被踢回首頁的卡片不要出現
-  const isManager = actor.role === "office_staff" || actor.role === "owner";
+  const isManager = perms.has("reports.manage");
   const punchOn = await loadPunchEnabled();
 
   return (
@@ -80,7 +77,7 @@ export default async function ReportsHomePage() {
           }
           icon={<MapPin className="size-6" strokeWidth={1.75} />}
         />
-        {actor.role !== "site_supervisor" && (
+        {isManager && (
           <ReportCard
             href="/reports/sign-delays"
             title="簽核延遲分析"

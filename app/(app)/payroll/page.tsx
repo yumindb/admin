@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { hasPayrollAccess } from "@/lib/payroll/access";
+import { PAYROLL_MONEY_PERM } from "@/lib/payroll/access";
+import { noAccessPath } from "@/lib/perms/page";
+import { getPerms } from "@/lib/perms/server";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function PayrollHomePage() {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
-  redirect((await hasPayrollAccess(actor)) ? "/payroll/close" : "/payroll/settings");
+  const perms = await getPerms(actor);
+  if (perms.has(PAYROLL_MONEY_PERM)) redirect("/payroll/close");
+  redirect(perms.has("mod.payroll") ? "/payroll/settings" : noAccessPath("mod.payroll"));
 }

@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole, type Actor } from "@/lib/auth/require-role";
+import { type Actor } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { noteActivity } from "@/lib/monitor/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { setAccountActive } from "@/lib/staff/account-active";
-import { DUTIES, JOB_ROLES, LINK_BLOCK_MESSAGE, linkBlock, makesSupervisorLoop, TIERS } from "@/lib/staff/employees";
+import { DUTIES, JOB_ROLES, LINK_BLOCK_MESSAGE, linkBlock, makesSupervisorLoop } from "@/lib/staff/employees";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -41,8 +42,6 @@ const Fields = z.object({
       perfBonus: z.boolean().optional(),
     })
     .optional(),
-  /** 系統權限級別,只有核定人能改。沒給 = 不動 */
-  tier: z.literal(TIERS).optional(),
 });
 type Org = NonNullable<z.output<typeof Fields>["org"]>;
 const Update = Fields.extend({
@@ -64,7 +63,7 @@ function fail(error: string): { ok: false; error: string } {
 }
 
 async function manager() {
-  return requireRole(["office_staff", "owner"]);
+  return requirePerm("mod.staff");
 }
 
 function dbMessage(e: { code?: string; message: string }): string {
@@ -135,8 +134,6 @@ function orgColumns(org: Org | undefined) {
   };
 }
 
-const TIER_OWNER_ONLY = "系統權限只有核定人可以改";
-
 export async function createEmployeeAction(input: z.input<typeof Fields>): Promise<EmployeeActionResult> {
   let actor;
   try {
@@ -148,7 +145,6 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
   const d = parsed.data;
   if (!d.role) return fail("請選職務");
-  if (d.tier !== undefined && actor.role !== "owner") return fail(TIER_OWNER_ONLY);
 
   void noteActivity({ target: "/staff", detail: d.fullName });
   const admin = createServiceClient();
@@ -172,7 +168,6 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
       hired_on: d.hiredOn,
       note: d.note || null,
       ...orgColumns(d.org),
-      ...(d.tier === undefined ? {} : { tier: d.tier }),
     })
     .select("id")
     .single();
@@ -192,7 +187,6 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
   const d = parsed.data;
   if (d.hiredOn && d.leftOn && d.leftOn < d.hiredOn) return fail("離職日不能早於到職日");
-  if (d.tier !== undefined && actor.role !== "owner") return fail(TIER_OWNER_ONLY);
 
   const admin = createServiceClient();
   const cur = await admin.from("employees").select("id, is_active").eq("id", d.id).maybeSingle();
@@ -226,7 +220,6 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
       note: d.note || null,
       is_active: d.isActive,
       ...orgColumns(d.org),
-      ...(d.tier === undefined ? {} : { tier: d.tier }),
     })
     .eq("id", id);
   if (error) return fail(dbMessage(error));

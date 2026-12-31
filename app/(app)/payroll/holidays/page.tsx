@@ -1,7 +1,5 @@
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
-import { canEditPayrollRules } from "@/lib/payroll/access";
 import type { Holiday } from "@/lib/payroll/holidays";
 import { todayLocalDate } from "@/lib/daily-log";
 import { NextStepHint } from "@/components/next-step-hint";
@@ -16,9 +14,7 @@ type SearchParams = Promise<{ year?: string }>;
  * 只放「實際放假的平日」— 假日落在週六日時放補假那天;週六日本身由薪資規則決定是休息日 / 例假日。
  */
 export default async function HolidaysPage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (!canEditPayrollRules(actor.role)) redirect("/");
+  await requirePage("/payroll/holidays");
 
   const sp = await searchParams;
   const thisYear = Number(todayLocalDate().slice(0, 4));

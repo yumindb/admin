@@ -3,9 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { tryGetActor, type Actor } from "@/lib/auth/require-role";
 import { isSystemAdmin } from "@/lib/monitor/access";
-import { ALL_ROLES, modPerm, pageByPath, pageOpensFor } from "@/lib/modules";
-import type { UserRole } from "@/lib/types";
-import { hasPerm } from "@/lib/perms/server";
+import { modPerm, pageByPath, pageOpens } from "@/lib/modules";
+import type { PermSet } from "@/lib/perms/effective";
+import { getPerms } from "@/lib/perms/server";
 
 /**
  * 後台各頁共用:進門檢查、標題、連結清單。
@@ -14,11 +14,12 @@ import { hasPerm } from "@/lib/perms/server";
 
 export const ADMIN_PERM = modPerm("admin");
 
-export async function requireAdminConsole(): Promise<{ actor: Actor; systemAdmin: boolean }> {
+export async function requireAdminConsole(): Promise<{ actor: Actor; perms: PermSet; systemAdmin: boolean }> {
   const actor = await tryGetActor();
   if (!actor) redirect("/login");
-  if (!(await hasPerm(actor, ADMIN_PERM))) notFound();
-  return { actor, systemAdmin: isSystemAdmin(actor) };
+  const perms = await getPerms(actor);
+  if (!perms.has(ADMIN_PERM)) notFound();
+  return { actor, perms, systemAdmin: isSystemAdmin(actor) };
 }
 
 export type AdminTab = "accounts" | "roles" | "activity" | "settings" | "records";
@@ -70,11 +71,13 @@ export function AdminTabsMobile({ active }: { active: AdminTab }) {
 export type LinkItem = { path: string; title: string; desc: string };
 
 /** 只留這個人打得開的頁(照 lib/modules.ts;還沒登記的頁也不會出現) */
-export function openLinks(items: readonly LinkItem[], actor: Actor, systemAdmin: boolean): LinkItem[] {
-  if (!(ALL_ROLES as readonly string[]).includes(actor.role)) return [];
+export function openLinks(
+  items: readonly LinkItem[],
+  who: { actor: Actor; perms: PermSet; systemAdmin: boolean },
+): LinkItem[] {
   return items.filter((i) => {
     const page = pageByPath(i.path);
-    return page !== undefined && pageOpensFor(page, actor.role as UserRole, systemAdmin);
+    return page !== undefined && pageOpens(page, { role: who.actor.role, perms: who.perms, systemAdmin: who.systemAdmin });
   });
 }
 

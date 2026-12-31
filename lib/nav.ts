@@ -108,7 +108,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
   ai: [{ path: "/ask" }],
   field: [
     { path: "/attendance" },
-    // 現場人員平常沒有日誌入口;請假代理期間才出現,名稱寫「代理日誌」
+    // 現場人員平常沒有日誌入口;請假代理期間才出現,名稱寫「代理日誌」(單獨打開施工日誌的照一般名稱)
     { path: "/logs", via: "leave-proxy", labels: { field_assistant: "代理日誌" } },
     // 現場人員只看得到自己送的
     { path: "/field-reports", labels: { field_assistant: "我的回報" } },
@@ -249,7 +249,9 @@ export function buildNav(input: NavInput): NavResult {
         label:
           punchOff && slot.path === "/attendance"
             ? PUNCH_OFF_LABEL
-            : ((role && slot.labels?.[role]) ?? slot.label ?? pageByPath(slot.path)!.navLabel),
+            : ((role && !(slot.via && input.perms.has(pageByPath(slot.path)!.perm)) && slot.labels?.[role]) ||
+              slot.label ||
+              pageByPath(slot.path)!.navLabel),
       };
       if (slot.group !== undefined) link.group = slot.group;
       const badge = badgeOf(slot, input);

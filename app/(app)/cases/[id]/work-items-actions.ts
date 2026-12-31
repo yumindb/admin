@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/require-role";
+import { getActor } from "@/lib/auth/require-role";
+import { requireAnyPerm, requirePerm } from "@/lib/perms/server";
 import { wrapDbError } from "@/lib/db/wrap-error";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
@@ -112,7 +114,7 @@ export async function createWorkItemAction(
   formData: FormData,
 ): Promise<WorkItemActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     const parsed = CreateSchema.safeParse({
       case_id: String(formData.get("case_id") ?? ""),
@@ -183,7 +185,7 @@ export async function updateWorkItemAction(
   formData: FormData,
 ): Promise<WorkItemActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     const rawParentId = formData.get("parent_id");
     const parsed = UpdateSchema.safeParse({
@@ -347,7 +349,7 @@ export type CreateExtraUnsignedResult =
 /**
  * 新增合約外或未簽約工項。
  *
- * 任三種角色(site_supervisor / office_staff / owner)都可呼叫:
+ * 能編輯案件或寫施工日誌的人都可呼叫:
  *  - 工地主任在 /logs/new 填單時 + 點「新增臨時項」,流程內帶入 case_id + kind
  *  - 辦公室助理 / 老闆在 /cases/[id] 案件總覽,直接點「新增合約外/未簽約」
  * 另外:主任請假時的代理人(現場人員)在代理期間填日誌,可以新增「未簽約」
@@ -359,12 +361,9 @@ export async function createExtraOrUnsignedAction(
   formData: FormData,
 ): Promise<CreateExtraUnsignedResult> {
   try {
-    const actor = await requireRole([
-      "site_supervisor",
-      "office_staff",
-      "owner",
-      "field_assistant",
-    ]);
+    const actor = await getActor();
+    // 現場人員走下面的代理檢查;其他人要能「編輯案件」或「寫施工日誌」
+    if (actor.role !== "field_assistant") await requireAnyPerm(["cases.manage", "logs.write"]);
 
     const parsed = CreateExtraUnsignedSchema.safeParse({
       case_id: String(formData.get("case_id") ?? ""),
@@ -457,7 +456,7 @@ export async function markUnsignedAsSignedAction(
   formData: FormData,
 ): Promise<WorkItemActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     const parsed = MarkAsSignedSchema.safeParse({
       work_item_id: String(formData.get("work_item_id") ?? ""),
@@ -508,7 +507,7 @@ export async function deleteWorkItemAction(
   formData: FormData,
 ): Promise<WorkItemActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     const parsed = DeleteSchema.safeParse({
       work_item_id: String(formData.get("work_item_id") ?? ""),

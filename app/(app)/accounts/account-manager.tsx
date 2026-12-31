@@ -40,13 +40,6 @@ import {
   resolvePrefs,
   type NotificationCategory,
 } from "@/lib/notifications/prefs";
-import {
-  canAssignRole,
-  canChangeRole,
-  canResetPassword,
-  canToggleActive,
-  type StaffManager as StaffViewer,
-} from "@/lib/staff/manage-rules";
 import type { StaffActionResult } from "./types";
 import type { StaffRow } from "./page";
 import { linkEmployeeAction } from "../staff/actions";
@@ -115,25 +108,12 @@ const ROLES: RoleMeta[] = [
 
 const ROLE_BY_KEY = new Map(ROLES.map((r) => [r.key, r]));
 
-/**
- * 正在看這一頁的人(角色、有沒有薪資權限、看不看得到權限頁)。按鈕要不要出現照 lib/staff/manage-rules.ts:
- * 不能動權限比自己大的帳號。真正的防線在 server action,這裡只是不讓人按了才被擋。
- */
-const ViewerContext = createContext<StaffViewer & { canSeePerms: boolean }>({
-  role: "",
-  hasPayroll: false,
-  canSeePerms: false,
-});
+/** 正在看這一頁的人打不打得開每個人的權限頁(核定人與系統管理者) */
+const CanSeePermsContext = createContext(false);
 
-function useStaffButtons(staff: StaffRow, isSelf: boolean) {
-  const viewer = useContext(ViewerContext);
-  const target = { role: staff.role as string, canManagePayroll: staff.can_manage_payroll };
-  const canManage = viewer.role === "owner" || viewer.role === "office_staff";
-  return {
-    canReset: canManage && canResetPassword(viewer, target, isSelf),
-    canToggle: canManage && canToggleActive(viewer.role, target.role),
-    canSeePerms: viewer.canSeePerms,
-  };
+/** 按鈕要不要出現:伺服器照 lib/staff/manage-rules.ts 算好放在每一列上;真正的防線在 server action */
+function useStaffButtons(staff: StaffRow) {
+  return { canReset: staff.can_reset, canToggle: staff.can_toggle, canSeePerms: useContext(CanSeePermsContext) };
 }
 
 /** 最後登入時間 → 給人看的相對標籤。詳細逐筆紀錄在 /reports/logins。 */
@@ -166,7 +146,7 @@ export function AccountManager({
   currentUserId,
   currentUserRole,
   staffByRole,
-  payrollAccess,
+  lockedRoles,
   canSeePerms,
   freeEmployees,
   newFor,
@@ -175,8 +155,8 @@ export function AccountManager({
   currentUserId: string;
   currentUserRole: UserRole;
   staffByRole: Record<UserRole, StaffRow[]>;
-  /** 看得到薪資金額(owner 或被授權的助理)— 決定能不能重設同樣有薪資權限的人的密碼 */
-  payrollAccess: boolean;
+  /** 這個人不能指派的角色 */
+  lockedRoles: UserRole[];
   /** 打得開每個人的權限頁(核定人與系統管理者) */
   canSeePerms: boolean;
   /** 還沒有帳號的在職員工 */
@@ -327,7 +307,7 @@ export function AccountManager({
       </div>
 
       {/* 名單 */}
-      <ViewerContext.Provider value={{ role: currentUserRole, hasPayroll: payrollAccess, canSeePerms }}>
+      <CanSeePermsContext.Provider value={canSeePerms}>
       <div className="mt-3">
         {viewMode === "table" ? (
           <StaffTable
@@ -405,12 +385,13 @@ export function AccountManager({
             ))}
         </section>
       )}
-      </ViewerContext.Provider>
+      </CanSeePermsContext.Provider>
 
       {/* Modal */}
       {modal?.kind === "create" && (
         <CreateModal
           currentUserRole={currentUserRole}
+          lockedRoles={lockedRoles}
           freeEmployees={freeEmployees}
           forEmployee={modal.forEmployee}
           onClose={() => setModal(null)}
@@ -420,6 +401,7 @@ export function AccountManager({
         <EditModal
           staff={modal.staff}
           currentUserRole={currentUserRole}
+          lockedRoles={lockedRoles}
           freeEmployees={freeEmployees}
           onClose={() => setModal(null)}
         />
@@ -593,7 +575,7 @@ function StaffTable({
   onReset: (s: StaffRow) => void;
   onNotify: (s: StaffRow) => void;
 }) {
-  const { canSeePerms } = useContext(ViewerContext);
+  const canSeePerms = useContext(CanSeePermsContext);
   if (staff.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
@@ -659,7 +641,7 @@ function StaffTableRow({
   const role = ROLE_BY_KEY.get(staff.role as UserRole);
   const Icon = role?.icon ?? UserCog;
   const [isPending, startTransition] = useTransition();
-  const { canReset, canToggle, canSeePerms } = useStaffButtons(staff, isSelf);
+  const { canReset, canToggle, canSeePerms } = useStaffButtons(staff);
   const [confirmingToggle, setConfirmingToggle] = useState(false);
 
   function performToggle() {
@@ -895,7 +877,7 @@ function StaffCard({
 }) {
   const [isPending, startTransition] = useTransition();
   const [confirmingToggle, setConfirmingToggle] = useState(false);
-  const { canReset, canToggle, canSeePerms } = useStaffButtons(staff, isSelf);
+  const { canReset, canToggle, canSeePerms } = useStaffButtons(staff);
 
   function performToggle() {
     const next = !staff.is_active;
@@ -1173,11 +1155,13 @@ const SELECT_CLASS =
 
 function CreateModal({
   currentUserRole,
+  lockedRoles,
   freeEmployees,
   forEmployee,
   onClose,
 }: {
   currentUserRole: UserRole;
+  lockedRoles: UserRole[];
   freeEmployees: LinkOption[];
   forEmployee: string | null;
   onClose: () => void;
@@ -1299,7 +1283,7 @@ function CreateModal({
             <RoleSelector
               value={role}
               onChange={setRole}
-              isLocked={(r) => !canAssignRole(currentUserRole, r)}
+              isLocked={(r) => lockedRoles.includes(r)}
             />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -1331,26 +1315,21 @@ function CreateModal({
 function EditModal({
   staff,
   currentUserRole,
+  lockedRoles,
   freeEmployees,
   onClose,
 }: {
   staff: StaffRow;
   currentUserRole: UserRole;
+  lockedRoles: UserRole[];
   freeEmployees: LinkOption[];
   onClose: () => void;
 }) {
   const linked = staff.employee_name !== null;
   const [employee, setEmployee] = useState(linked ? staff.id : "");
   const [role, setRole] = useState<UserRole>(staff.role as UserRole);
-  const [canManagePayroll, setCanManagePayroll] = useState<boolean>(
-    staff.can_manage_payroll,
-  );
   const [state, setState] = useState<StaffActionResult | undefined>(undefined);
   const [isPending, startTransition] = useTransition();
-
-  // 「可處理薪資」只有老闆能設、只對助理有意義。表單只在這個情況下才送這個欄位
-  // (migration-2.40 沒跑時欄位不存在,送了會整筆失敗)。
-  const showPayrollAccess = currentUserRole === "owner" && role === "office_staff";
 
   useEffect(() => {
     if (state?.error) toast.error(state.error);
@@ -1361,11 +1340,6 @@ function EditModal({
     const fd = new FormData(e.currentTarget);
     fd.set("user_id", staff.id);
     fd.set("role", role);
-    fd.delete("can_manage_payroll");
-    if (showPayrollAccess || (currentUserRole === "owner" && staff.can_manage_payroll)) {
-      // 助理改成別的角色時把旗標歸零(server 端也會)
-      fd.set("can_manage_payroll", showPayrollAccess && canManagePayroll ? "true" : "false");
-    }
     startTransition(async () => {
       const res = await updateStaffAction(undefined, fd);
       setState(res);
@@ -1435,9 +1409,8 @@ function EditModal({
             <RoleSelector
               value={role}
               onChange={setRole}
-              isLocked={(r) =>
-                !canChangeRole(currentUserRole, staff.role as string, r)
-              }
+              isLocked={(r) => r !== staff.role &&
+                ((staff.role === "owner" && currentUserRole !== "owner") || lockedRoles.includes(r))}
             />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
@@ -1451,21 +1424,10 @@ function EditModal({
             </p>
           )}
         </div>
-        {showPayrollAccess && (
-          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-border bg-background/40 px-3 py-2.5">
-            <input
-              type="checkbox"
-              checked={canManagePayroll}
-              onChange={(e) => setCanManagePayroll(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-primary"
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium text-foreground">可處理薪資</span>
-              <span className="block text-xs text-muted-foreground">
-                看得到每個人的薪資金額、可以設定薪制與做月結。薪資規則與假日行事曆不需要這個授權，助理本來就能改。
-              </span>
-            </span>
-          </label>
+        {role !== staff.role && staff.adjusted && (
+          <p className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2 text-sm">
+            換角色之後，之前單獨打開的功能會收回，需要的話再到「權限」重新打開。
+          </p>
         )}
         <div className="flex items-center justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={onClose}>

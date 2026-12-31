@@ -8,8 +8,9 @@ import {
   PERMS,
   SYSTEM_ADMIN_PERMS,
   homePathFor,
+  homePathWith,
   modPerm,
-  pageOpensFor,
+  pageOpens,
   roleDefaultPerms,
 } from "../modules";
 import { ROUTE_LABELS } from "../monitor/labels";
@@ -60,18 +61,27 @@ describe("功能清單(lib/modules.ts)", () => {
     }
   });
 
-  it("子頁指定的權限存在於同一個模組,放行角色跟那個權限的角色預設一致", () => {
+  it("子頁指定的權限存在於功能清單;細項權限掛在同一個模組", () => {
     for (const p of ALL_PAGES) {
       if (p.perm === modPerm(p.module.key)) continue;
       const action = (p.module.actions ?? []).find((a) => a.key === p.perm);
-      expect(action, `${p.path} 的 ${p.perm}`).toBeDefined();
-      expect([...p.roles].sort(), p.path).toEqual([...action!.roles].sort());
+      if (p.perm.startsWith("mod.")) expect(PERMS.some((x) => x.key === p.perm), p.path).toBe(true);
+      else expect(action, `${p.path} 的 ${p.perm}`).toBeDefined();
+      for (const k of p.orPerms) expect(PERMS.some((x) => x.key === k), `${p.path} ${k}`).toBe(true);
     }
   });
 
-  it("alsoOpenTo 不跟 roles 重複", () => {
+  it("alsoOpenTo 不跟權限的角色預設重複", () => {
     for (const p of ALL_PAGES) {
-      for (const r of p.alsoOpenTo) expect(p.roles.includes(r), `${p.path} ${r}`).toBe(false);
+      const byDefault = PERMS.find((x) => x.key === p.perm)!.roles;
+      for (const r of p.alsoOpenTo) expect(byDefault.includes(r), `${p.path} ${r}`).toBe(false);
+    }
+  });
+
+  it("「跟著上一層一起關」的細項,角色預設不會比上一層多", () => {
+    for (const p of PERMS.filter((x) => x.withModule)) {
+      const parent = PERMS.find((x) => x.key === modPerm(p.module))!;
+      for (const r of p.roles) expect(parent.roles.includes(r), `${p.key} ${r}`).toBe(true);
     }
   });
 
@@ -89,8 +99,18 @@ describe("功能清單(lib/modules.ts)", () => {
     for (const role of ALL_ROLES) {
       if (homePathFor(role) === ALL_MODULES_PATH) continue; // 登入的人都開得了
       const page = ALL_PAGES.find((p) => p.path === homePathFor(role))!;
-      expect(pageOpensFor(page, role, false), role).toBe(true);
+      expect(pageOpens(page, { role, perms: effectivePerms({ role }), systemAdmin: false }), role).toBe(true);
     }
+  });
+});
+
+describe("登入後去哪一頁", () => {
+  it("角色的首頁被關掉的人改去「全部功能」", () => {
+    for (const role of ALL_ROLES) {
+      expect(homePathWith(role, effectivePerms({ role })), role).toBe(homePathFor(role));
+    }
+    const perms = effectivePerms({ role: "office_staff", overrides: [{ perm_key: "mod.dashboard", effect: "deny" }] });
+    expect(homePathWith("office_staff", perms)).toBe(ALL_MODULES_PATH);
   });
 });
 
@@ -132,6 +152,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.account",
       "mod.accounts",
       "mod.approvals",
+      "mod.attendance",
       "mod.cases",
       "mod.dashboard",
       "mod.field-reports",

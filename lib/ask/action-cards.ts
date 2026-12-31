@@ -296,13 +296,15 @@ const DownloadInput = z
 /* 卡片準備                                                             */
 /* ------------------------------------------------------------------ */
 
-export type CardActor = { id: string; role: UserRole };
+/** perms = 這個人的有效權限(lib/perms),跟按下按鈕時 server action 驗的同一套 */
+export type CardActor = { id: string; role: UserRole; perms: ReadonlySet<string> };
 
 export type CardOutcome =
   | { ok: true; card: ActionCard; summary: string; aiNote: Record<string, unknown> }
   | { ok: false; error: string };
 
-const OFFICE_OR_OWNER: UserRole[] = ["office_staff", "owner"];
+const NO_CASE_EDIT = "這個人沒有「新增、編輯案件」的權限";
+const NO_SIGN = "這個人沒有「簽核」的權限";
 const fail = (error: string): CardOutcome => ({ ok: false, error });
 const issues = (e: z.ZodError) => `參數不對：${e.issues.map((i) => i.message).join("；")}`;
 const cardId = () => crypto.randomUUID();
@@ -357,6 +359,7 @@ export async function prepareCard(
     case "propose_reject_log": {
       const p = RejectLogInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
+      if (!actor.perms.has("mod.approvals")) return fail(NO_SIGN);
       const myStage = STAGE_FOR_ROLE[actor.role];
       if (!myStage) return fail("這個人的角色沒有簽核關卡，不能退回日誌");
       const [log] = await loadLogs(supabase, [p.data.log_id]);
@@ -416,7 +419,7 @@ export async function prepareCard(
     case "propose_case_update": {
       const p = CaseUpdateInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
-      if (!OFFICE_OR_OWNER.includes(actor.role)) return fail("只有辦公室助理與核定人能改案件資料");
+      if (!actor.perms.has("cases.manage")) return fail(NO_CASE_EDIT);
       const { data: row, error } = await supabase
         .from("cases")
         .select("id, name, code, company, location, client, started_at, expected_end, notes")
@@ -448,7 +451,7 @@ export async function prepareCard(
     case "propose_case_status": {
       const p = CaseStatusInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
-      if (!OFFICE_OR_OWNER.includes(actor.role)) return fail("只有辦公室助理與核定人能改案件狀態");
+      if (!actor.perms.has("cases.manage")) return fail(NO_CASE_EDIT);
       const c = await caseName(supabase, p.data.case_id);
       if (!c) return fail("找不到這個案件");
       if (c.status === p.data.status) return fail(`這個案件已經是「${CASE_STATUS_LABEL[p.data.status]}」`);
@@ -473,7 +476,7 @@ export async function prepareCard(
     case "propose_extra_item": {
       const p = ExtraItemInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
-      if (!["office_staff", "owner", "site_supervisor"].includes(actor.role)) return fail("這個人不能新增合約外／未簽約項目");
+      if (!actor.perms.has("cases.manage") && !actor.perms.has("logs.write")) return fail("這個人不能新增合約外／未簽約項目");
       const c = await caseName(supabase, p.data.case_id);
       if (!c) return fail("找不到這個案件");
       const card: ActionCard = {
@@ -494,7 +497,7 @@ export async function prepareCard(
     case "propose_mark_signed": {
       const p = MarkSignedInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
-      if (!OFFICE_OR_OWNER.includes(actor.role)) return fail("只有辦公室助理與核定人能標記簽約");
+      if (!actor.perms.has("cases.manage")) return fail(NO_CASE_EDIT);
       const { data: it, error } = await supabase
         .from("case_work_items")
         .select("id, case_id, name, item_type, unit, quantity, unit_price, total_price")
@@ -524,7 +527,7 @@ export async function prepareCard(
     case "propose_extra_contract": {
       const p = ExtraContractInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
-      if (!OFFICE_OR_OWNER.includes(actor.role)) return fail("只有辦公室助理與核定人能建追加合約");
+      if (!actor.perms.has("cases.manage")) return fail(NO_CASE_EDIT);
       const c = await caseName(supabase, p.data.case_id);
       if (!c) return fail("找不到這個案件");
       const ids = [...new Set(p.data.work_item_ids)];
@@ -560,6 +563,7 @@ export async function prepareCard(
     case "prepare_batch_approval": {
       const p = BatchApprovalInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
+      if (!actor.perms.has("mod.approvals")) return fail(NO_SIGN);
       const myStage = STAGE_FOR_ROLE[actor.role];
       if (!myStage) return fail("這個人的角色沒有簽核關卡");
       const logs = await loadLogs(supabase, [...new Set(p.data.log_ids)]);
@@ -594,8 +598,7 @@ export async function prepareCard(
       const d = p.data;
       if (d.what === "case_work_items" || d.what === "case_monthly") {
         if (!d.case_id) return fail("要給 case_id");
-        const roles: UserRole[] = d.what === "case_monthly" ? OFFICE_OR_OWNER : [...OFFICE_OR_OWNER, "site_supervisor"];
-        if (!roles.includes(actor.role)) return fail("這個人不能下載這份報表");
+        if (!actor.perms.has(d.what === "case_monthly" ? "cases.manage" : "mod.cases")) return fail("這個人不能下載這份報表");
         const c = await caseName(supabase, d.case_id);
         if (!c) return fail("找不到這個案件");
         if (d.what === "case_work_items") {
@@ -609,7 +612,7 @@ export async function prepareCard(
       }
       if (d.what === "cross_case") {
         if (!d.case_ids?.length) return fail("要給 case_ids");
-        if (![...OFFICE_OR_OWNER, "site_supervisor"].includes(actor.role)) return fail("這個人不能下載跨案總表");
+        if (!actor.perms.has("mod.reports")) return fail("這個人不能下載跨案總表");
         const { data, error } = await supabase.from("cases").select("id, name").in("id", d.case_ids);
         if (error) throw new AskQueryError(`查案件失敗：${error.message}`);
         const found = (data ?? []) as { id: string; name: string }[];
@@ -622,7 +625,7 @@ export async function prepareCard(
       // log_pdfs
       if (!d.case_id || !d.from || !d.to) return fail("日誌 PDF 要給 case_id、from、to");
       if (d.to < d.from) return fail("結束日早於開始日");
-      if (actor.role === "field_assistant") return fail("這個人不能下載日誌 PDF");
+      if (!actor.perms.has("mod.logs")) return fail("這個人不能下載日誌 PDF");
       const c = await caseName(supabase, d.case_id);
       if (!c) return fail("找不到這個案件");
       const { data, error } = await supabase
@@ -671,7 +674,7 @@ function download(spec: DownloadSpec, summary: string): CardOutcome {
   };
 }
 
-/** 跟 getCloseChecklistAction 同一套條件（那支會再 requireRole；這裡用同一個人的 client 讀） */
+/** 跟 getCloseChecklistAction 同一套條件（那支會再驗權限；這裡用同一個人的 client 讀） */
 async function closeChecklist(supabase: SupabaseClient, caseId: string): Promise<CloseChecklistLite> {
   const [{ data: unsigned }, { count: pendingLogs }, { count: draftLogs }, { count: pendingReports }] = await Promise.all([
     supabase.from("case_work_items").select("id, name, unit_price").eq("case_id", caseId).eq("item_type", "unsigned"),

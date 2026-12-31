@@ -1,16 +1,15 @@
 import { permDef } from "@/lib/modules";
 
 /**
- * 誰可以改誰的個人權限(純函式,給 lib/perms/admin.ts 與測試用)。
+ * 誰可以改誰的個人權限(純函式,給 lib/perms/plan.ts、admin.ts 與測試用)。
  *
  * 規則:
- *   1. 不能改自己的(開通、關閉、取消都不行)— 不管是誰。
- *   2. 只有「三層都接好」(wired)而且清單上寫了 grant 規則的權限才能改;
- *      其他的頁面 / 操作 / 資料庫規則還在直接看角色,改了只會出現「選單有、點進去被擋」。
- *   3. 只有清單上 grant.by 的角色可以動(目前都是核定人)。辦公室助理不能開通任何權限給任何人。
- *   4. 開通:對象的角色要在 grant.to 裡(薪資金額只開給辦公室助理)。
- *   5. 關閉:只能關「對象的角色預設就有」的(例:不讓某位核定人看薪資金額);
- *      要拿掉先前的開通,用「取消」(effect = null),不是關閉。
+ *   1. 不能改自己的(打開、關掉都不行)— 不管是誰。
+ *   2. 只有清單上 wired 而且寫了 grant 規則的權限才能改;沒寫的是每個人都有的
+ *      (請假、消息、我的帳號)或跟著角色 / 名單走的(管理員後台、系統監控)。
+ *   3. 只有清單上 grant.by 的角色可以動(目前都是核定人)。辦公室助理不能開任何權限給任何人。
+ *   4. 開通:對象的角色要在 grant.to 裡(寫日誌、簽核跟著角色走,不能另外開給別的角色)。
+ *   5. 關閉:只能關「對象的角色預設就有」的;要拿掉先前的開通是「取消」(effect = null)。
  *   6. 系統監控這類只看環境變數名單的權限,這裡一律不能改。
  */
 export type OverrideChange = {
@@ -30,20 +29,20 @@ export function checkOverrideChange(change: OverrideChange): RuleResult {
   if (!def) return no("沒有這個權限");
   if (def.envOnly) return no("這個權限由系統管理者名單決定，不能在這裡調整");
   if (change.actor.id === change.target.id) return no("不能調整自己的權限");
-  if (!def.wired || !def.grant) return no(`「${def.label}」還沒開放個人設定`);
+  if (!def.wired || !def.grant) return no(`「${def.label}」不能對個人調整`);
   if (!(def.grant.by as readonly string[]).includes(change.actor.role)) {
-    return no(`只有核定人可以調整「${def.label}」`);
+    return no("只有核定人可以調整別人的權限");
   }
 
   const targetHasByRole = (def.roles as readonly string[]).includes(change.target.role);
   if (change.effect === "grant") {
     if (targetHasByRole) return no(`這個角色本來就有「${def.label}」，不用另外開通`);
     if (!(def.grant.to as readonly string[]).includes(change.target.role)) {
-      return no(`「${def.label}」不能開給這個角色`);
+      return no(`「${def.label}」跟著角色走，要給他請改他的角色`);
     }
   }
   if (change.effect === "deny" && !targetHasByRole) {
-    return no(`這個角色本來就沒有「${def.label}」；要拿掉先前的開通請用「取消」`);
+    return no(`這個角色本來就沒有「${def.label}」`);
   }
   return { ok: true };
 }

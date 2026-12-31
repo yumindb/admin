@@ -4,7 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { describe, expect, it } from "vitest";
 import { buildHomeTiles } from "../home-tiles";
 import { buildModuleCards } from "../module-cards";
-import { ALL_MODULES_PATH, ALL_PAGES, pageOpensFor, usesTileHome } from "../modules";
+import { ALL_MODULES_PATH, ALL_PAGES, pageOpens, usesTileHome } from "../modules";
 import { buildNav } from "../nav";
 import { effectivePerms } from "../perms/effective";
 import type { UserRole } from "../types";
@@ -17,8 +17,8 @@ import type { UserRole } from "../types";
  *
  * 檢查四件事,都是「功能清單 / 權限說的」對「畫面實際出來的」:
  *   1. 每個帳號的導覽列(桌機 + 手機)= buildNav 用角色預設算出來的(紅色數字不比)
- *   2. 清單裡每一個固定網址:進得去 / 進不去 = pageOpensFor
- *   3. 薪資金額只有核定人與被勾選的助理看得到;系統監控只有名單上的人進得去
+ *   2. 清單裡每一個固定網址:進得去 / 進不去 = pageOpens
+ *   3. 薪資金額只有核定人與被開通的助理看得到;系統監控只有名單上的人進得去
  *   4. 「全部功能」頁:卡片(哪些可以用、哪些上鎖、各連到哪)= buildModuleCards 算出來的,
  *      而且卡片上每一個連結實際點得進去。現場人員與工地主任的這一頁是大圖示首頁(2026-12-23):
  *      比大圖示＋下方小清單(buildHomeTiles),沒有上鎖的
@@ -58,8 +58,6 @@ const ACCOUNTS: { username: string; role: UserRole; payroll: boolean }[] = [
   { username: "supb", role: "site_supervisor", payroll: false },
   { username: "fieldc", role: "field_assistant", payroll: false },
 ];
-
-const NO_PAYROLL_HINT = "勾成「可處理薪資」才看得到";
 
 async function cookieFor(username: string): Promise<string> {
   const jar = new Map<string, string>();
@@ -191,16 +189,15 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       // 1. 導覽列 — 從 /account 這頁看(每個角色都進得去)
       const home = await visit(cookie, "/account");
       expect(home.outcome).toBe("open");
+      const perms = effectivePerms({
+        role: account.role,
+        systemAdmin,
+        overrides:
+          account.payroll && account.role !== "owner" ? [{ perm_key: "payroll.money", effect: "grant" }] : [],
+      });
       const expected = buildNav({
         role: account.role,
-        perms: effectivePerms({
-          role: account.role,
-          systemAdmin,
-          overrides:
-            account.payroll && account.role !== "owner"
-              ? [{ perm_key: "payroll.money", effect: "grant" }]
-              : [],
-        }),
+        perms,
         approvalsBadge: 0,
         leavesBadge: 0,
         proxyActive: false,
@@ -211,7 +208,7 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       // 2. 清單裡每一個固定網址
       for (const page of ALL_PAGES) {
         if (page.dynamic) continue;
-        const want = pageOpensFor(page, account.role, systemAdmin);
+        const want = pageOpens(page, { role: account.role, perms, systemAdmin });
         const { outcome } = await visit(cookie, page.path);
         // 入口頁自己轉到底下的子頁(/system → /system/usage)也算進得去
         const opened = outcome === "open" || outcome.startsWith(`redirect:${page.path}/`);
@@ -220,17 +217,11 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
         }
       }
 
-      // 3. 薪資金額
+      // 3. 薪資金額、系統監控
       for (const path of ["/payroll/items", "/payroll/close", "/payroll/slips"]) {
-        const { outcome, html } = await visit(cookie, path);
-        if (outcome !== "open") continue; // 進不去的角色上面已經比過
-        const blocked = html.includes(NO_PAYROLL_HINT);
-        if (blocked === account.payroll) {
-          problems.push(`${path}: 應該${account.payroll ? "看得到" : "看不到"}金額`);
-        }
+        const { outcome } = await visit(cookie, path);
+        if ((outcome === "open") !== account.payroll) problems.push(`${path}: 實際 ${outcome}`);
       }
-
-      // 系統監控
       const system = await visit(cookie, "/system/timeline");
       if ((system.outcome === "open") !== systemAdmin) {
         problems.push(`/system/timeline: 實際 ${system.outcome}`);
@@ -241,14 +232,7 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       expect(all.outcome).toBe("open");
       const cards = buildModuleCards({
         role: account.role,
-        perms: effectivePerms({
-          role: account.role,
-          systemAdmin,
-          overrides:
-            account.payroll && account.role !== "owner"
-              ? [{ perm_key: "payroll.money", effect: "grant" }]
-              : [],
-        }),
+        perms,
         systemAdmin,
         proxyActive: false,
       });

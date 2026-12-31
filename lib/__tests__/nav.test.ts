@@ -164,9 +164,10 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     // 獨立一格:桌機上層直接連到 /ask,不是分區
     expect(owner.zones[0]).toMatchObject({ standalone: true, label: "AI 問答" });
     expect(owner.zones.slice(1).every((z) => !z.standalone)).toBe(true);
-    // 助理多一格「我的資料」(核定人通常不打卡、沒有薪資單)
+    // 助理多「打卡」與「我的資料」(核定人通常不打卡、沒有薪資單)
     expect(hrefsByZone(navFor(plain("office_staff")))).toEqual({
       ...MANAGER,
+      field: ["/attendance", ...MANAGER.field],
       hr: [...MANAGER.hr.filter((p) => !MONEY.includes(p)), "/me"],
       system: ["/accounts"],
     });

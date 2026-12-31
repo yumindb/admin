@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { canReviseLog, canWriteLogs, onlyOwnLogs } from "@/lib/logs/access";
+import { requirePage } from "@/lib/perms/page";
 import { formatTW, formatDateTW } from "@/lib/datetime";
 import { Button } from "@/components/ui/button";
 import { ExtraItemsTable } from "@/components/extra-items-table";
@@ -112,8 +113,7 @@ export default async function LogDetailPage({
   // 角色守則:field_assistant 只能看自己代理寫的 log(主任請假時的代理人,migration-2.43);
   //   其他角色都能看。工地主任也看得到別人的(唯讀):主任跨案件是裕民 2026-05 定的,
   //   清單本來就列出別人的日誌,點進來不該被彈回去。能不能改看下面的 canEdit。
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor, perms } = await requirePage("/logs/[id]");
 
   const supabase = await createClient();
 
@@ -134,7 +134,7 @@ export default async function LogDetailPage({
     } | null;
   };
 
-  if (actor.role === "field_assistant" && l.supervisor_id !== actor.id) {
+  if (onlyOwnLogs(actor.role, perms) && l.supervisor_id !== actor.id) {
     redirect("/");
   }
 
@@ -164,12 +164,12 @@ export default async function LogDetailPage({
     role === "field_assistant"
       ? proxyCanStillEdit
       : l.status === "draft"
-        ? isOwnerOfLog && role === "site_supervisor"
+        ? isOwnerOfLog && role === "site_supervisor" && canWriteLogs(role, perms)
         : l.status === "rejected" || l.status === "submitted"
-          ? (role === "site_supervisor" && isOwnerOfLog) ||
-            role === "office_staff" ||
-            role === "owner"
+          ? canReviseLog(role, perms, isOwnerOfLog)
           : false;
+  /** 有「簽核」才看得到前往審核 / 核定、加簽、撤回核定 */
+  const canSign = perms.has("mod.approvals");
 
   // 這三筆彼此無關,平行撈 — 序列跑等於白等兩趟 round trip。
   //   1. 表報編號需要該案件當日序號 — 算 created_at <= 自己的同日同案 row 數
@@ -477,6 +477,7 @@ export default async function LogDetailPage({
           )}
           {/* 審閱人加簽(2026-09-13):辦公室審核通過後隨時可簽,這一輪簽過就不再顯示 */}
           {role === "reviewer" &&
+            canSign &&
             canEndorseLog(l) &&
             !apList.some(
               (a) =>
@@ -493,6 +494,7 @@ export default async function LogDetailPage({
             )}
           {l.status === "submitted" &&
             !!l.current_stage &&
+            canSign &&
             STAGE_FOR_ROLE[role] === l.current_stage && (
             <Button
               asChild
@@ -503,8 +505,8 @@ export default async function LogDetailPage({
               </Link>
             </Button>
           )}
-          {/* PDF 下載限主任 / 辦公室 / 審閱人 / 老闆(pdf-actions 的 PDF_VIEWERS);代理人看不到按鈕 */}
-          {l.status === "approved" && role !== "field_assistant" && (
+          {/* PDF 下載要有「施工日誌」(pdf-actions);代理人看不到按鈕 */}
+          {l.status === "approved" && perms.has("mod.logs") && (
             <PdfDownloadButton
               logId={id}
               hasPdf={!!l.pdf_path}
@@ -514,10 +516,11 @@ export default async function LogDetailPage({
           )}
           {/* 已核定的日誌不開放直接編輯 — 要改先撤回到審核關(助理 / 老闆) */}
           {l.status === "approved" &&
+            canSign &&
             (role === "office_staff" || role === "owner") && (
               <RevokeApprovalButton logId={id} />
             )}
-          {(role === "site_supervisor" || role === "owner") && (
+          {canWriteLogs(role, perms) && (
             <Button
               asChild
               variant="outline"
@@ -583,7 +586,7 @@ export default async function LogDetailPage({
       {/* 簽核中的 status hint:依 current_stage × 角色 細分 */}
       {l.status === "submitted" && (() => {
         const stage = l.current_stage;
-        const myStage = STAGE_FOR_ROLE[role] ?? null;
+        const myStage = canSign ? (STAGE_FOR_ROLE[role] ?? null) : null;
         const isMyTurn = stage && myStage === stage;
         const short = stage ? STAGE_LABEL_SHORT[stage] ?? "簽核" : "簽核";
         if (isMyTurn) {

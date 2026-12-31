@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   addDays,
@@ -30,7 +30,7 @@ function errorMessage(e: unknown, fallback: string): string {
 
 async function requireScheduler(): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   try {
-    const actor = await requireRole(["office_staff", "owner"]);
+    const actor = await requirePerm("schedule.edit");
     return { ok: true, id: actor.id };
   } catch (e) {
     return { ok: false, error: errorMessage(e, "只有辦公室助理或核定人可以排班") };

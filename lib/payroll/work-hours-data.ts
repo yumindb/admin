@@ -1,3 +1,4 @@
+import { createServiceClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import type { LeaveType } from "@/lib/types";
@@ -55,7 +56,8 @@ export async function loadWorkHours(
   const toIsoEnd = `${addDays(to, 1)}T00:00:00+08:00`;
   const missingTables: string[] = [];
 
-  let profileQuery = supabase
+  // 名字用 service role:單獨打開「管理用報表」的主任 / 現場人員讀不到別人的 profiles(RLS)
+  let profileQuery = createServiceClient()
     .from("profiles")
     .select("id, full_name, role")
     .eq("is_active", true)

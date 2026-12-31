@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { links } from "@/lib/links";
 
 /**
@@ -36,7 +36,7 @@ export type ChecklistResult =
 
 export async function getCloseChecklistAction(caseId: string): Promise<ChecklistResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }
@@ -98,7 +98,7 @@ export async function setCaseStatusAction(
   status: "active" | "paused" | "closed",
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }

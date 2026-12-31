@@ -11,10 +11,12 @@ import type { UserRole } from "@/lib/types";
  *   - 之後:首頁卡片、說明文字、AI 助理(desc 就是寫給人看、也給 AI 看的那一句)
  *
  * ⚠ 這份清單描述的是**現在的系統**,不是理想狀態。
- *   roles      = 這個功能現在是給哪些角色用的(有入口、頁面也放行)
- *   alsoOpenTo = 沒有入口、但頁面本身沒擋,直接打網址進得來的角色(現況的寬鬆處,要不要收是待決定事項)
- *   改這裡的 roles **不會**改變誰進得了頁面 — 頁面、操作(server action)、資料庫規則(RLS)
- *   目前仍各自檢查角色。只有 wired: true 的權限是三層都改看這裡的(目前是 payroll.money、mod.finance、mod.bid)。
+ *   roles      = 角色預設:選了這個角色就有
+ *   wired      = 頁面、操作(server action)、資料庫規則(RLS)都問這個權限,不直接看角色(2026-12-31 起,
+ *                除了「每個人都有」的那幾項之外都是)。所以可以對個人單獨打開 / 關掉,關了就真的進不去。
+ *   grant.to   = 角色預設沒有、但可以單獨打開的角色;空的 = 只能關、不能另外打開
+ *                (寫日誌、簽核跟著角色走:簽名要看得出是哪個身分簽的)。
+ *   alsoOpenTo = 沒有這個權限、但頁面仍然放行的角色(例:現場人員看自己代理寫的日誌)
  *
  * 這個檔是純資料,不 import 任何伺服器端的東西(client component、測試、腳本都能用)。
  */
@@ -55,10 +57,7 @@ export type ModuleAction = {
   desc: string;
   /** 角色預設 */
   roles: readonly UserRole[];
-  /**
-   * true = 頁面、操作、資料庫規則三層都已經改看這個權限(可以放心對個人開通 / 關閉)。
-   * 沒寫 = 只是把現況記下來,程式還是直接看角色。
-   */
+  /** true = 頁面、操作、資料庫規則都看這個權限,可以對個人單獨打開 / 關掉 */
   wired?: boolean;
   /**
    * 誰可以把這個權限開給別人、可以開給哪些角色。沒寫 = 目前不開放個人開通。
@@ -66,10 +65,10 @@ export type ModuleAction = {
    */
   grant?: { by: readonly UserRole[]; to: readonly UserRole[] };
   /**
-   * 過渡期:這個權限的「個人開通」由 profiles 的舊欄位同步而來(資料庫 trigger),
-   * 要開通 / 取消就寫那個欄位,不要直接寫 user_perm_overrides。
+   * true = 上一層功能關掉時一起關(關掉「案件」,開案與修改也跟著關)。
+   * 沒寫 = 各自獨立(例:沒有「簽核」的工地主任也看得到「我簽過的」)。
    */
-  legacyColumn?: "can_manage_payroll";
+  withModule?: boolean;
 };
 
 export type ModulePage = {
@@ -78,11 +77,13 @@ export type ModulePage = {
   desc?: string;
   /** 「全部功能」頁的圖示(只有 cardPerPage 的功能用得到;沒寫 = 跟功能一樣) */
   icon?: string;
-  /** 這一頁現在放行的角色;沒寫 = 跟模組的 roles 一樣 */
-  roles?: readonly UserRole[];
-  /** 這一頁對應的細項權限(ModuleAction.key);導覽列用它判斷要不要顯示 */
+  /** 這一頁要哪個權限;沒寫 = 這個功能的 `mod.<key>` */
   perm?: string;
-  /** 頁面沒擋、但沒有入口的角色(見檔頭說明) */
+  /** 有其中任何一個權限也開得了(除了 perm 之外) */
+  orPerms?: readonly string[];
+  /** 有權限之外,角色還要是這幾種才開得了(例:核定人沒有上一層可以簽,不能送假單) */
+  onlyRoles?: readonly UserRole[];
+  /** 沒有這個權限、頁面仍然放行的角色(見檔頭說明) */
   alsoOpenTo?: readonly UserRole[];
   /** 系統管理者(SYSTEM_ADMIN_USERNAMES)不論角色也能開 */
   systemAdmin?: boolean;
@@ -105,7 +106,7 @@ export type ModuleDef = {
   zone: ModuleZone;
   /** 角色預設:哪些角色有 `mod.<key>` */
   roles: readonly UserRole[];
-  /** 入口頁沒擋、但沒有入口的角色 */
+  /** 沒有這個權限、入口頁仍然放行的角色 */
   alsoOpenTo?: readonly UserRole[];
   /**
    * 系統管理者(環境變數 SYSTEM_ADMIN_USERNAMES,不是資料庫角色):
@@ -115,13 +116,16 @@ export type ModuleDef = {
   systemAdmin?: "only" | "also";
   /** false = 不放進導覽列(例:右上角圖示進入的消息 / 我的帳號、不公開的預計時程) */
   nav?: false;
-  /**
-   * true = 這個功能的頁面、路由、資料三層都只看 `mod.<key>` 這個權限(不直接看角色),
-   * 所以可以放心對個人開通 / 關閉。沒寫 = `mod.<key>` 只決定導覽列出不出現(見檔頭說明)。
-   */
+  /** 權限畫面上的名稱(功能名稱講不清楚範圍時才寫) */
+  permLabel?: string;
+  /** 權限畫面上的一句說明(比 desc 短;沒寫就用 desc) */
+  permDesc?: string;
+  /** true = 頁面、操作、資料庫規則都看 `mod.<key>`,可以對個人單獨打開 / 關掉(見檔頭說明) */
   wired?: boolean;
   /** 誰可以把這個功能開給別人、可以開給哪些角色(要先 wired)。沒寫 = 不開放個人開通。 */
   grant?: ModuleAction["grant"];
+  /** 沒開通時,「全部功能」頁的鎖頭卡片只給這些角色看(沒寫 = 可以開給他的都看得到) */
+  lockedFor?: readonly UserRole[];
   actions?: readonly ModuleAction[];
   /** 入口頁以外的子頁 */
   pages?: readonly ModulePage[];
@@ -137,6 +141,15 @@ export type ModuleDef = {
 const MANAGERS = [OFFICE, OWNER] as const;
 const NOT_FIELD = [SUP, OFFICE, REVIEWER, OWNER] as const;
 
+/** 角色預設是 roles;其他角色可以單獨打開,有的人也可以單獨關掉。只有核定人能動 */
+function switchable(roles: readonly UserRole[]) {
+  return { roles, wired: true, grant: { by: [OWNER], to: ALL_ROLES.filter((r) => !roles.includes(r)) } };
+}
+/** 跟著角色走:只能對個人關掉,不能開給別的角色 */
+function closeOnly(roles: readonly UserRole[]) {
+  return { roles, wired: true, grant: { by: [OWNER], to: [] as readonly UserRole[] } };
+}
+
 export const MODULES: readonly ModuleDef[] = [
   {
     key: "dashboard",
@@ -144,14 +157,15 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "LayoutDashboard",
     path: "/dashboard",
     desc: "一眼看完今天要處理的事：待簽的日誌、各案件進度的紅黃綠燈、需要注意的警示。",
+    permDesc: "全公司的紅綠燈：待簽、進度落後、沒打卡、合約外金額。",
     zone: "office",
-    roles: MANAGERS,
+    ...switchable(MANAGERS),
     pages: [
       {
         path: "/dashboard/reminders",
         title: "提醒天數",
         desc: "幾天沒處理要提醒、進度落後多少算落後。",
-        roles: [OWNER],
+        onlyRoles: [OWNER],
       },
     ],
   },
@@ -162,27 +176,29 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "FolderKanban",
     path: "/cases",
     desc: "所有工程案件：基本資料、標單工項與累計進度、合約外與未簽約項目、追加合約、出勤時間軸。",
+    permDesc: "看全部案件、工項與進度。",
     zone: "office",
-    roles: NOT_FIELD,
-    note: "現場人員開 /cases 會被帶到「我的案場」。",
+    ...switchable(NOT_FIELD),
+    note: "沒有「案件」但有「我的案場」的人開 /cases 會被帶到「我的案場」。",
     actions: [
       {
         key: "cases.manage",
         label: "開案與修改案件",
-        desc: "新增案件、修改案件資料、匯入標單、補工項報價與追加合約。",
-        roles: MANAGERS,
+        desc: "新增與修改案件、匯入標單、看金額、補報價與追加合約。",
+        ...switchable(MANAGERS),
+        withModule: true,
       },
     ],
     pages: [
-      { path: "/cases/new", title: "新增案件", perm: "cases.manage", roles: MANAGERS },
+      { path: "/cases/new", title: "新增案件", perm: "cases.manage" },
       {
         path: "/cases/[id]",
         title: "案件詳情",
-        roles: ALL_ROLES,
-        note: "現場人員從「我的案場」點進來；金額與編輯按鈕只有辦公室助理、核定人看得到。",
+        orPerms: ["mod.my-cases"],
+        note: "現場人員從「我的案場」點進來；金額與編輯按鈕要有「開案與修改案件」才看得到。",
       },
-      { path: "/cases/[id]/edit", title: "編輯案件", perm: "cases.manage", roles: MANAGERS },
-      { path: "/cases/[id]/import", title: "匯入標單", perm: "cases.manage", roles: MANAGERS },
+      { path: "/cases/[id]/edit", title: "編輯案件", perm: "cases.manage" },
+      { path: "/cases/[id]/import", title: "匯入標單", perm: "cases.manage" },
     ],
   },
   {
@@ -191,9 +207,10 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "HardHat",
     path: "/my-cases",
     desc: "現場的人自己有在跑的案場清單，點進去看案件與工項。",
+    permDesc: "自己最近有去的案場。",
     zone: "field",
-    roles: [FIELD, SUP],
-    note: "辦公室助理、審閱人、核定人開這頁會被帶到「案件總覽」。",
+    ...closeOnly([FIELD, SUP]),
+    note: "其他角色看「案件總覽」，開這頁會被帶過去。",
   },
   {
     key: "logs",
@@ -202,8 +219,9 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "FileText",
     path: "/logs",
     desc: "每天的施工日誌：勾工項、填數量、出工與點工人數、照片、天氣；送出後依序審核、核定，核定完自動產生 PDF。",
+    permDesc: "看全部的施工日誌。",
     zone: "field",
-    roles: NOT_FIELD,
+    ...switchable(NOT_FIELD),
     alsoOpenTo: [FIELD],
     note: "現場人員平常沒有入口（開了只看得到自己代理寫的日誌）；被主任指定為請假代理人的期間，導覽列才出現「代理日誌」。",
     actions: [
@@ -211,7 +229,8 @@ export const MODULES: readonly ModuleDef[] = [
         key: "logs.write",
         label: "寫施工日誌",
         desc: "新建、填寫並簽名送出施工日誌。",
-        roles: [SUP, OWNER],
+        ...closeOnly([SUP, OWNER]),
+        withModule: true,
       },
     ],
     pages: [
@@ -219,19 +238,21 @@ export const MODULES: readonly ModuleDef[] = [
         path: "/logs/new",
         title: "寫施工日誌",
         perm: "logs.write",
-        roles: [SUP, OWNER],
         note: "現場人員在請假代理期間也能開。",
       },
       {
         path: "/logs/[id]",
         title: "日誌詳情",
-        roles: ALL_ROLES,
-        note: "現場人員只能開自己代理寫的那幾份。",
+        alsoOpenTo: [FIELD],
+        note: "沒有「施工日誌」的現場人員只能開自己代理寫的那幾份。",
       },
       {
         path: "/logs/[id]/edit",
         title: "修改日誌",
-        roles: [SUP, OFFICE, OWNER],
+        perm: "logs.write",
+        orPerms: ["mod.approvals"],
+        onlyRoles: [FIELD, SUP, OFFICE, OWNER],
+        alsoOpenTo: [FIELD],
         note: "主任改自己的草稿 / 退件；辦公室助理、核定人可改送出後的日誌；已核定要先撤回。代理人可改自己的草稿 / 退件。",
       },
     ],
@@ -242,15 +263,16 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "ClipboardCheck",
     path: "/approvals",
     desc: "等我處理的施工日誌：辦公室助理審核、核定人核定簽名、審閱人加簽。",
+    permDesc: "辦公室助理審核、核定人核定、審閱人加簽。",
     zone: "office",
-    roles: [OFFICE, REVIEWER, OWNER],
-    note: "同一個網址，每個角色看到的清單不同；主任、現場人員開了會被帶回日誌。",
+    ...closeOnly([OFFICE, REVIEWER, OWNER]),
+    note: "同一個網址，每個角色看到的清單不同。",
     actions: [
       {
         key: "approvals.history",
         label: "我簽過的",
         desc: "回頭看自己簽過、退回過的日誌。",
-        roles: NOT_FIELD,
+        ...closeOnly(NOT_FIELD),
       },
     ],
     pages: [
@@ -259,7 +281,6 @@ export const MODULES: readonly ModuleDef[] = [
         path: "/approvals/history",
         title: "我簽過的",
         perm: "approvals.history",
-        roles: NOT_FIELD,
       },
     ],
   },
@@ -269,15 +290,16 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Camera",
     path: "/field-reports",
     desc: "現場隨手拍照回報狀況；主任寫日誌時可以併進去，辦公室可以下載照片、封存。",
+    permDesc: "看現場拍照回報的清單。",
     zone: "field",
-    roles: [FIELD, SUP, OFFICE, OWNER],
-    alsoOpenTo: [REVIEWER],
+    ...switchable([FIELD, SUP, OFFICE, OWNER]),
     actions: [
       {
         key: "field-reports.create",
         label: "新增現場回報",
         desc: "在現場拍照、寫說明送出一則回報。",
-        roles: [FIELD, SUP, OWNER],
+        ...switchable([FIELD, SUP, OWNER]),
+        withModule: true,
       },
     ],
     pages: [
@@ -285,9 +307,8 @@ export const MODULES: readonly ModuleDef[] = [
         path: "/field-reports/new",
         title: "新增現場回報",
         perm: "field-reports.create",
-        roles: [FIELD, SUP, OWNER],
       },
-      { path: "/field-reports/[id]", title: "現場回報詳情", roles: ALL_ROLES },
+      { path: "/field-reports/[id]", title: "現場回報詳情" },
     ],
   },
   {
@@ -296,9 +317,10 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "MapPin",
     path: "/attendance",
     desc: "到工地用手機定位打上下班卡；同一頁也看得到自己這週的班表、可以標排休。",
+    permDesc: "用手機打上下班卡、看自己的班表、標排休。",
     zone: "field",
-    roles: [FIELD, SUP],
-    alsoOpenTo: [OFFICE, REVIEWER, OWNER],
+    // 辦公室助理也打卡(固定地點「辦公室」)
+    ...switchable([FIELD, SUP, OFFICE]),
   },
   {
     key: "leaves",
@@ -313,10 +335,10 @@ export const MODULES: readonly ModuleDef[] = [
       {
         path: "/leaves/new",
         title: "申請請假",
-        roles: [FIELD, SUP, OFFICE, REVIEWER],
+        onlyRoles: [FIELD, SUP, OFFICE, REVIEWER],
         note: "核定人沒有上一層可以簽，所以不能送假單。",
       },
-      { path: "/leaves/[id]", title: "假單詳情", roles: ALL_ROLES, note: "只看得到自己的、或輪到自己簽的。" },
+      { path: "/leaves/[id]", title: "假單詳情", note: "只看得到自己的、或輪到自己簽的。" },
     ],
   },
   {
@@ -345,34 +367,34 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "ChartColumn",
     path: "/reports",
     desc: "跨案件的統計與盤點：工項累計、未簽約、案件進度、出勤、簽核延遲、登入與操作紀錄，可下載 Excel。",
+    permDesc: "工項累計、未簽約、案件進度、出勤明細。",
     zone: "office",
-    roles: [SUP, OFFICE, OWNER],
-    alsoOpenTo: [REVIEWER],
+    ...switchable([SUP, OFFICE, OWNER]),
     actions: [
       {
         key: "reports.manage",
         label: "管理用報表",
-        desc: "今日打卡、工時對帳、操作紀錄、PDF 批次重產這幾張只給辦公室助理與核定人。",
-        roles: MANAGERS,
+        desc: "今日打卡、工時對帳、簽核延遲、登入與操作紀錄，下載與補登。",
+        ...switchable(MANAGERS),
+        withModule: true,
       },
     ],
     pages: [
-      { path: "/reports/work-items", title: "工項累計報表", roles: NOT_FIELD },
-      { path: "/reports/unsigned", title: "合約外／未簽約報表", roles: NOT_FIELD },
-      { path: "/reports/cases-overview", title: "案件進度總覽", roles: NOT_FIELD },
-      { path: "/reports/attendance", title: "出勤明細報表", roles: NOT_FIELD },
-      { path: "/reports/sign-delays", title: "簽核延遲分析", roles: [OFFICE, REVIEWER, OWNER] },
-      { path: "/reports/today-attendance", title: "今日打卡儀表板", perm: "reports.manage", roles: MANAGERS },
-      { path: "/reports/work-hours", title: "工時對帳", perm: "reports.manage", roles: MANAGERS },
+      { path: "/reports/work-items", title: "工項累計報表" },
+      { path: "/reports/unsigned", title: "合約外／未簽約報表" },
+      { path: "/reports/cases-overview", title: "案件進度總覽" },
+      { path: "/reports/attendance", title: "出勤明細報表" },
+      { path: "/reports/sign-delays", title: "簽核延遲分析", perm: "reports.manage" },
+      { path: "/reports/today-attendance", title: "今日打卡儀表板", perm: "reports.manage" },
+      { path: "/reports/work-hours", title: "工時對帳", perm: "reports.manage" },
       {
         path: "/reports/audit",
         title: "操作紀錄",
         perm: "reports.manage",
-        roles: MANAGERS,
         note: "薪資類的紀錄只有有薪資金額權限的人看得到（資料庫規則）。",
       },
-      { path: "/reports/regen-pdfs", title: "PDF 批次重產", perm: "reports.manage", roles: MANAGERS },
-      { path: "/reports/logins", title: "登入紀錄", roles: MANAGERS, systemAdmin: true },
+      { path: "/reports/regen-pdfs", title: "PDF 批次重產", perm: "reports.manage" },
+      { path: "/reports/logins", title: "登入紀錄", perm: "reports.manage", systemAdmin: true },
     ],
   },
   {
@@ -381,9 +403,10 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Sparkles",
     path: "/ask",
     desc: "用講的問系統、叫它準備要做的事：哪些日誌等我核定、把這份退回、下載月報。都要你按確認才執行，薪資與個資不提供給 AI。",
+    permDesc: "用講的查資料、準備要做的事；查得到的跟他自己看得到的一樣。",
     zone: "ai",
-    // 只開給核定人（2026-12-18 Evelyn：「目前只能讓老闆身分用」；原本系統管理者也可以）。頁面另外在 lib/ask/access.ts 擋角色
-    roles: [OWNER],
+    // 預設只有核定人（2026-12-18 Evelyn：「目前只能讓老闆身分用」），其他人由核定人單獨打開
+    ...switchable([OWNER]),
   },
   {
     key: "payroll-attendance",
@@ -391,8 +414,9 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "ListChecks",
     path: "/payroll/attendance",
     desc: "會計每天點名：每個人今天全天、半天還是沒來，在哪個工地、加班幾小時。月底算薪水只看這張表。",
+    permDesc: "每天點名：誰來、在哪個工地、加班幾小時。",
     zone: "hr",
-    roles: MANAGERS,
+    ...switchable(MANAGERS),
   },
   {
     key: "schedule",
@@ -400,19 +424,20 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "CalendarDays",
     path: "/schedule",
     desc: "每週的班表：誰哪天排哪個班、在哪個工地；員工可以先標排休。",
+    permDesc: "看全部人的班表。",
     zone: "hr",
-    roles: [SUP, OFFICE, OWNER],
-    note: "工地主任只能看。",
+    ...switchable([SUP, OFFICE, OWNER]),
     actions: [
       {
         key: "schedule.edit",
         label: "排班與班別範本",
         desc: "排班、複製上週、維護班別範本。",
-        roles: MANAGERS,
+        ...switchable(MANAGERS),
+        withModule: true,
       },
     ],
     pages: [
-      { path: "/schedule/templates", title: "班別範本", perm: "schedule.edit", roles: MANAGERS },
+      { path: "/schedule/templates", title: "班別範本", perm: "schedule.edit" },
     ],
   },
   {
@@ -421,18 +446,17 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Wallet",
     path: "/payroll",
     desc: "每個月三步：加減項與勞健保、月結、薪資單。薪資規則和假日行事曆也在這裡。金額的部分要另外授權才看得到。",
+    permLabel: "薪資規則與假日",
+    permDesc: "加班費怎麼算、勞健保費率、發薪日、假日行事曆。",
     zone: "hr",
-    roles: MANAGERS,
+    ...switchable(MANAGERS),
     cardPerPage: true,
     actions: [
       {
         key: "payroll.money",
         label: "薪資金額",
-        desc: "看與改薪資金額：每個人的薪制、加減項、勞健保，做月結與重新開啟。核定人預設就有，也可以開給辦公室助理。",
-        roles: [OWNER],
-        wired: true,
-        grant: { by: [OWNER], to: [OFFICE] },
-        legacyColumn: "can_manage_payroll",
+        desc: "看與改每個人的薪水：薪制、加減項、勞健保、月結、薪資單。",
+        ...switchable([OWNER]),
       },
     ],
     pages: [
@@ -454,9 +478,6 @@ export const MODULES: readonly ModuleDef[] = [
         desc: "每個人的津貼、獎金、代墊、扣款，還有勞健保自付額。",
         icon: "ListPlus",
         perm: "payroll.money",
-        roles: [OWNER],
-        alsoOpenTo: [OFFICE],
-        note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
       },
       {
         path: "/payroll/close",
@@ -464,9 +485,6 @@ export const MODULES: readonly ModuleDef[] = [
         desc: "看這個月每個人實領多少、怎麼算出來的，確認後鎖定，可以下載 Excel。",
         icon: "Calculator",
         perm: "payroll.money",
-        roles: [OWNER],
-        alsoOpenTo: [OFFICE],
-        note: "沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
       },
       {
         path: "/payroll/slips",
@@ -474,9 +492,7 @@ export const MODULES: readonly ModuleDef[] = [
         desc: "每個人一個月一張，可以列印；還沒結算的月份先看預覽。",
         icon: "ReceiptText",
         perm: "payroll.money",
-        roles: [OWNER],
-        alsoOpenTo: [OFFICE],
-        note: "還沒鎖定的月份是預覽，員工看不到。沒有薪資金額權限的辦公室助理開得了這頁，但只看到「要先授權」的說明。",
+        note: "還沒鎖定的月份是預覽，員工看不到。",
       },
     ],
   },
@@ -486,8 +502,9 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Users",
     path: "/staff",
     desc: "全部員工的名冊，沒有登入帳號的也在：職務、公司、到職與離職、連到哪個帳號；有薪資金額權限的人可以在這裡設每個人的薪制。",
+    permDesc: "員工名冊、職務、到職離職、打卡地點。",
     zone: "hr",
-    roles: MANAGERS,
+    ...switchable(MANAGERS),
     pages: [
       {
         path: "/staff/places",
@@ -525,12 +542,11 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Calculator",
     path: "/bid",
     desc: "從業主標單到簽約：拆包詢價、查材料價格、加成報價、議價、簽約標單。目前是 Phil 版接進來的第一版，先在測試系統試用。",
+    permDesc: "拆包詢價、查材料價格、報價、簽約標單。",
     zone: "office",
-    roles: [OWNER],
     // 頁面、/api/bid/* 路由都只問 mod.bid;資料表只有伺服器(service role)碰得到
-    wired: true,
-    grant: { by: [OWNER], to: [OFFICE] },
-    note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
+    ...switchable([OWNER]),
+    lockedFor: [OFFICE],
   },
   {
     key: "finance",
@@ -538,12 +554,11 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "Landmark",
     path: "/finance",
     desc: "付款給廠商、日常支出、收款與發票、報表與主檔。目前是原樣接進來的第一版，先在測試系統試用。",
+    permDesc: "付款、日常支出、收款與發票。",
     zone: "finance",
-    roles: [OWNER],
     // 頁面、/api/finance/* 路由都只問 mod.finance;資料表只有伺服器(service role)碰得到
-    wired: true,
-    grant: { by: [OWNER], to: [OFFICE] },
-    note: "核定人預設就有；其他人要個人開通（目前只開放開給辦公室助理）。沒有權限的人打網址是 404。",
+    ...switchable([OWNER]),
+    lockedFor: [OFFICE],
   },
   {
     key: "accounts",
@@ -551,8 +566,10 @@ export const MODULES: readonly ModuleDef[] = [
     icon: "KeyRound",
     path: "/accounts",
     desc: "登入用的帳號：新增、改角色、重設密碼、停用、LINE 通知設定。員工資料在人事的人員管理，兩邊可以互相連結。",
+    permDesc: "新增帳號、改角色、重設密碼、停用。",
     zone: "system",
-    roles: MANAGERS,
+    // 能開帳號的人等於能給權限 → 不開給其他角色
+    ...closeOnly(MANAGERS),
     // 系統管理者不是核定人 / 助理時看得到,但不能改(app/(app)/accounts/actions.ts)
     systemAdmin: "also",
     pages: [
@@ -564,7 +581,7 @@ export const MODULES: readonly ModuleDef[] = [
       {
         path: "/accounts/[id]",
         title: "某個人的權限",
-        roles: [OWNER],
+        perm: "mod.admin",
         note: "放行條件跟管理員後台一樣（mod.admin），辦公室助理打網址是 404。",
       },
     ],
@@ -643,6 +660,14 @@ export function homePathFor(role: string | null | undefined): string {
   return (role && (ROLE_HOME as Record<string, string>)[role]) || DEFAULT_HOME;
 }
 
+/** 登入後真正去的那一頁:角色的首頁被關掉的人改去「全部功能」(那一頁登入的人都開得了) */
+export function homePathWith(role: string | null | undefined, perms: ReadonlySet<string>): string {
+  const path = homePathFor(role);
+  if (path === ALL_MODULES_PATH) return path;
+  const page = pageByPath(path);
+  return page && perms.has(page.perm) ? path : ALL_MODULES_PATH;
+}
+
 /**
  * 「全部功能」頁(2026-12-08)— 把這份清單畫成一張張卡片的那一頁(lib/module-cards.ts)。
  * 它是清單的目錄,不是清單裡的一個功能:登入的人都看得到、沒有自己的權限 key
@@ -677,7 +702,8 @@ export type PermDef = {
   roles: readonly UserRole[];
   wired: boolean;
   grant?: ModuleAction["grant"];
-  legacyColumn?: ModuleAction["legacyColumn"];
+  /** 上一層功能關掉時一起關(只有細項有) */
+  withModule: boolean;
   /** 只由伺服器環境變數的系統管理者名單決定,資料庫的開通 / 關閉對它無效 */
   envOnly: boolean;
 };
@@ -686,13 +712,14 @@ export type PermDef = {
 export const PERMS: readonly PermDef[] = MODULES.flatMap((m) => [
   {
     key: modPerm(m.key),
-    label: m.title,
-    desc: m.desc,
+    label: m.permLabel ?? m.title,
+    desc: m.permDesc ?? m.desc,
     module: m.key,
     kind: "module" as const,
     roles: m.roles,
     wired: m.wired === true,
     grant: m.grant,
+    withModule: false,
     envOnly: m.systemAdmin === "only",
   },
   ...(m.actions ?? []).map((a) => ({
@@ -704,7 +731,7 @@ export const PERMS: readonly PermDef[] = MODULES.flatMap((m) => [
     roles: a.roles,
     wired: a.wired === true,
     grant: a.grant,
-    legacyColumn: a.legacyColumn,
+    withModule: a.withModule === true,
     envOnly: false,
   })),
 ]);
@@ -747,10 +774,12 @@ export type ResolvedPage = {
   title: string;
   /** 導覽列上的名稱(入口頁用模組短名) */
   navLabel: string;
-  /** 導覽列用來判斷要不要顯示的權限 key */
+  /** 這一頁要的權限 key(導覽列也用它判斷要不要顯示) */
   perm: string;
-  /** 現在放行的角色(不含 alsoOpenTo) */
-  roles: readonly UserRole[];
+  /** 有其中任何一個也開得了 */
+  orPerms: readonly string[];
+  /** 有權限之外,角色還要是這幾種;沒寫 = 不限 */
+  onlyRoles?: readonly UserRole[];
   alsoOpenTo: readonly UserRole[];
   systemAdmin: boolean;
   /** 路徑裡有 [id] 這類動態段 */
@@ -765,7 +794,7 @@ export const ALL_PAGES: readonly ResolvedPage[] = MODULES.flatMap((m) => {
     title: m.title,
     navLabel: m.short ?? m.title,
     perm: modPerm(m.key),
-    roles: m.roles,
+    orPerms: [],
     alsoOpenTo: m.alsoOpenTo ?? [],
     systemAdmin: m.systemAdmin !== undefined,
     dynamic: false,
@@ -777,7 +806,8 @@ export const ALL_PAGES: readonly ResolvedPage[] = MODULES.flatMap((m) => {
       title: p.title,
       navLabel: p.title,
       perm: p.perm ?? modPerm(m.key),
-      roles: p.roles ?? m.roles,
+      orPerms: p.orPerms ?? [],
+      onlyRoles: p.onlyRoles,
       alsoOpenTo: p.alsoOpenTo ?? [],
       systemAdmin: p.systemAdmin === true || m.systemAdmin !== undefined,
       dynamic: p.path.includes("["),
@@ -797,15 +827,26 @@ export function moduleByKey(key: string): ModuleDef | undefined {
 }
 
 /**
- * 依現行的頁面檢查,這個角色打這個網址進不進得去(只看角色與系統管理者名單;
- * 不含「代理期間」這類跟資料有關的條件)。lib/__tests__/live-access.test.ts 拿它跟實際登入的結果比對。
+ * 這個人打這個網址進不進得去(不含「代理期間」這類跟資料有關的條件)。
+ * 頁面自己的檢查(lib/perms/page.ts 的 requirePage)跟它是同一條規則;
+ * lib/__tests__/live-access.test.ts 拿它跟實際登入的結果比對。
  */
-export function pageOpensFor(
+export function pageOpens(
   page: ResolvedPage,
-  role: UserRole,
-  systemAdmin: boolean,
+  who: { role: string | null | undefined; perms: ReadonlySet<string>; systemAdmin: boolean },
 ): boolean {
-  if (page.module.systemAdmin === "only") return systemAdmin;
-  if (page.systemAdmin && systemAdmin) return true;
-  return page.roles.includes(role) || page.alsoOpenTo.includes(role);
+  if (page.module.systemAdmin === "only") return who.systemAdmin;
+  if (page.systemAdmin && who.systemAdmin) return true;
+  const role = (who.role ?? "") as UserRole;
+  if (page.onlyRoles && !page.onlyRoles.includes(role)) return false;
+  return (
+    who.perms.has(page.perm) || page.orPerms.some((k) => who.perms.has(k)) || page.alsoOpenTo.includes(role)
+  );
+}
+
+/** 功能底下「跟著一起關」的細項 */
+export function childPerms(permKey: string): PermDef[] {
+  const def = permDef(permKey);
+  if (!def || def.kind !== "module") return [];
+  return PERMS.filter((p) => p.module === def.module && p.withModule);
 }

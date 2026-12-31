@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -17,9 +17,7 @@ type SearchParams = Promise<{ month?: string; user?: string }>;
  * office_staff / owner。只有時數沒有金額,所以不需要薪資權限;月結(Phase D)才乘時薪。
  */
 export default async function WorkHoursReportPage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  await requirePage("/reports/work-hours");
   if (!(await loadPunchEnabled())) redirect("/reports");
 
   const sp = await searchParams;

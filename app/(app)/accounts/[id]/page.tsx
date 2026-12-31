@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Check } from "lucide-react";
 import { loadAdminPeople } from "@/lib/admin/people-query";
 import { overrideSummary, personAccess } from "@/lib/admin/perm-view";
 import { loadEmployeeNames } from "@/lib/employees";
@@ -12,7 +11,7 @@ import { PermSwitch } from "./perm-switch";
 
 export const dynamic = "force-dynamic";
 
-/** /accounts/[id] — 某個人能用哪些功能;可以單獨調整的放最上面 */
+/** /accounts/[id] — 某個人能用哪些功能:角色帶出預設,每一項可以單獨打開或關掉 */
 export default async function AdminPersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { actor, systemAdmin } = await requireAdminConsole();
   const { id } = await params;
@@ -23,15 +22,14 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  const { adjustable, zones } = personAccess({
+  const { zones, always } = personAccess({
     actor: { id: actor.id, role: actor.role },
     target: { id: person.id, role: person.role },
     overrides: person.overrides,
     systemAdmin: person.systemAdmin,
   });
   const roleLabel = ROLE_LABEL[person.role] ?? person.role;
-  // 整頁都不能改(自己的、不是核定人)→ 講一次就好,不要每列重複
-  const pageLock =
+  const lock =
     actor.id === person.id ? "不能調整自己的權限。" : actor.role !== "owner" ? "只有核定人可以調整，這裡只能看。" : null;
 
   return (
@@ -51,7 +49,7 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
           {!person.isActive && "・已停用"}
         </span>
         <span className="rounded-full bg-copper-soft px-2.5 py-1 text-sm text-accent">
-          {overrideSummary(person.overrides) ?? "照角色，沒有個人調整"}
+          {overrideSummary(person.overrides) ?? `照「${roleLabel}」的預設`}
         </span>
         {systemAdmin && (
           <Button asChild variant="outline" className="ml-auto">
@@ -59,75 +57,43 @@ export default async function AdminPersonPage({ params }: { params: Promise<{ id
           </Button>
         )}
       </div>
+      {lock && <p className="mb-4 text-sm text-muted-foreground">{lock}</p>}
 
-      <section className="mb-8">
-        <h2 className="mb-2 font-semibold text-primary">可以單獨調整</h2>
-        {pageLock && <p className="mb-2 text-sm text-muted-foreground">{pageLock}</p>}
-        <ul className="divide-y divide-divider rounded-md border border-border bg-card">
-          {adjustable.map((r) => (
-            <li key={r.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
-              <div className="min-w-0 flex-1 basis-64">
-                <p className="font-medium text-foreground">
-                  {r.label}
-                  <span
-                    className={`ml-2 text-sm font-normal ${r.effective ? "text-success-strong" : "text-muted-foreground"}`}
-                  >
-                    {r.effective ? "可以用" : "不能用"}
-                  </span>
-                </p>
-                <p className="text-sm text-muted-foreground">{r.desc}</p>
-              </div>
-              {r.choices.length > 0 ? (
-                <PermSwitch
-                  userId={person.id}
-                  userName={person.name}
-                  permKey={r.key}
-                  label={r.label}
-                  byRole={r.byRole}
-                  current={r.current}
-                  choices={r.choices}
-                />
-              ) : (
-                !pageLock && <span className="text-sm text-muted-foreground">{r.locked}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h2 className="mb-2 font-semibold text-primary">照「{roleLabel}」的功能</h2>
-        <div className="divide-y divide-divider rounded-md border border-border bg-card">
-          {zones.map((z) => (
-            <div key={z.zone} className="grid gap-x-4 gap-y-2 px-4 py-3.5 md:grid-cols-[7rem_1fr]">
-              <p className="text-sm text-muted-foreground md:pt-1">{z.label}</p>
-              <ul className="flex flex-wrap gap-2">
-                {z.modules.map((m) => {
-                  const actions = m.actions.filter((a) => a.open).map((a) => a.label);
-                  return (
-                    <li
-                      key={m.key}
-                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-sm ${
-                        m.open
-                          ? "border-border bg-surface text-foreground"
-                          : "border-dashed border-border-strong text-muted-foreground"
-                      }`}
-                    >
-                      {m.open && <Check className="size-3.5 shrink-0 text-success" aria-hidden />}
-                      <span>
-                        {m.title}
-                        {!m.open && <span className="sr-only">（不能用）</span>}
-                        {actions.length > 0 && <span className="text-muted-foreground">：{actions.join("、")}</span>}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">打勾＝可以用，虛線＝不能用。要換角色請到帳號管理。</p>
-      </section>
+      <div className="gap-5 lg:columns-2">
+        {zones.map((z) => (
+          <section key={z.zone} className="mb-5 break-inside-avoid" aria-labelledby={`access-${z.zone}`}>
+            <h2 id={`access-${z.zone}`} className="mb-2 font-semibold text-primary">
+              {z.label}
+            </h2>
+            <ul className="divide-y divide-divider rounded-md border border-border bg-card">
+              {z.rows.map((r) => (
+                <li key={r.key} className={`flex items-center gap-4 py-3 pr-4 ${r.child ? "pl-9" : "pl-4"}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
+                      {r.label}
+                      {r.custom && (
+                        <span className="rounded-full bg-copper-soft px-2 py-0.5 text-xs font-normal whitespace-nowrap text-accent">
+                          {r.custom === "grant" ? "單獨打開" : "單獨關掉"}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{r.desc}</p>
+                  </div>
+                  <PermSwitch
+                    userId={person.id}
+                    userName={person.name}
+                    permKey={r.key}
+                    label={r.label}
+                    open={r.open}
+                    disabled={!r.canToggle}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">另外固定有：{always.join("、")}。</p>
     </div>
   );
 }

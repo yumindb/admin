@@ -65,6 +65,7 @@
 | 59 | [`migration-2.55.sql`](migration-2.55.sql) | **打卡上線**：`attendance_events` 加 `received_at`（系統收到的時間；`created_at` 維持「按下去的時間」）、`client_event_id`（同一次打卡重送只會有一筆）、`place_id`／`place_name`（辦公室、倉庫等固定地點）；新增打卡的守門 trigger `guard_attendance_event`（未來、7 天前、自稱補登的都擋）；`field_reports` 加 `client_id`（重送不重複）；`role_perm_defaults` 補 `mod.me`。**⚠ 要先套再部署程式**，沒套的話打卡會失敗；先套、程式還是舊的不影響。測試站 2026-12-23 已套；正式站 ✅ 2026-12-31 已套(套前手動備份;自我檢查通過,套完與測試站逐項比對相同、原有資料筆數不變) |
 | 61 | [`migration-2.57.sql`](migration-2.57.sql) | **2027-01 薪資新制要用的欄位**（2.56 是第二批，在另一條分支）：`attendance_days` 加 `reported`（回報合格）、`ot_comp`（月薪加班換補休或給加班費）；`employees` 加 `supervisor_id`（直屬主管）、`duties`（協理／會計）、`perf_bonus`（有沒有季績效獎金）— 只登記、不給權限；`pay_runs.reopen_reason` 與要寫原因的 `reopen_pay_month(text, uuid, text)`。只加不改，程式還是舊的也沒關係。需先跑 2.44、2.46、2.54。測試站、正式站都在 2026-12-31 已套。 |
 | 62 | [`migration-2.58.sql`](migration-2.58.sql) | **員工的系統權限級別**：`employees` 加 `tier`（1–4，預設 1）。只登記，現在沒有程式或 RLS 看它；4 不等於核定人；只有核定人能改（server action 擋）。只加不改，程式還是舊的也沒關係。需先跑 2.54。測試站、正式站都在 2026-12-31 已套。 |
+| 63 | [`migration-2.59.sql`](migration-2.59.sql) | **每項功能可以對個人單獨打開／關掉**：寫入規則改成「角色對，而且這個人有這項權限」— 案件、工項、追加合約、標單匯入看 `cases.manage`，主任與助理寫日誌看 `logs.write`／`mod.approvals`，五種簽名看各自的簽核權限，現場回報看 `field-reports.create`，打卡與排休看 `mod.attendance`；員工名冊、出勤登記、月結紀錄、排班、排休、操作紀錄的讀取也改問權限。`role_perm_defaults` 補一列（辦公室助理預設有打卡）；`trg_profiles_payroll_perm` 改成欄位真的有變才同步，不會蓋掉個人設定。假單、profiles、代理人規則沒動。案件、日誌、回報、打卡紀錄的**讀取**仍是登入者都讀得到。需先跑 2.48、2.54、2.55、2.57。**只套了測試站（2026-12-31），正式站還沒**；先套再部署程式。 |
 
 ## 排錯
 

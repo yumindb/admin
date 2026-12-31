@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { AUDIT_TABLES, auditLines, auditSubject } from "@/lib/admin/audit-labels";
 import { formatTW } from "@/lib/datetime";
 import { loadProfileNames } from "@/lib/logs/proxy";
@@ -39,9 +38,7 @@ type AuditRow = {
 };
 
 export default async function AuditPage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  await requirePage("/reports/audit");
 
   const sp = await searchParams;
   const days = DAY_OPTIONS.includes(Number(sp.days) as (typeof DAY_OPTIONS)[number])

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { wrapDbError } from "@/lib/db/wrap-error";
 import { links } from "@/lib/links";
 
@@ -61,7 +61,7 @@ export async function createExtraContractAction(
   formData: FormData,
 ): Promise<ExtraContractActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     // 工項 ids 由 formData 多值或 JSON 陣列字串傳入,這邊兩種寫法都收
     const rawIds = formData.getAll("work_item_id");
@@ -175,7 +175,7 @@ export async function updateExtraContractAction(
   formData: FormData,
 ): Promise<ExtraContractActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     const parsed = UpdateContractSchema.safeParse({
       contract_id: String(formData.get("contract_id") ?? ""),
@@ -224,7 +224,7 @@ export async function unbundleExtraContractAction(
   formData: FormData,
 ): Promise<ExtraContractActionResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("cases.manage");
 
     const parsed = DeleteSchema.safeParse({
       contract_id: String(formData.get("contract_id") ?? ""),

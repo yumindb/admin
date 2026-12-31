@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { links } from "@/lib/links";
+import { modPerm } from "@/lib/modules";
 import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { z } from "zod";
@@ -9,12 +10,14 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { usernameSchema } from "@/lib/auth/username";
 import { CATEGORY_KEYS } from "@/lib/notifications/prefs";
-import { hasPayrollAccess } from "@/lib/payroll/access";
+import { resetGrantsAfterRoleChange } from "@/lib/perms/admin";
+import { hasPerm } from "@/lib/perms/server";
+import { loadPermSubject } from "@/lib/perms/subject";
 import {
   STAFF_RULE_MESSAGE,
+  assignRoleMessage,
   canChangeRole,
   canResetPassword,
-  type StaffTarget,
 } from "@/lib/staff/manage-rules";
 import { setAccountActive } from "@/lib/staff/account-active";
 import { BULK_CHUNK, matchPerson, type KnownAccount, type KnownEmployee } from "@/lib/staff/bulk";
@@ -30,39 +33,23 @@ import type { StaffActionResult } from "./types";
 async function requireManager() {
   const actor = await tryGetActor();
   if (!actor) return { ok: false as const, error: "未登入" };
-  if (actor.role !== "office_staff" && actor.role !== "owner") {
-    return { ok: false as const, error: "只有辦公室助理或核定人可以管理人員" };
+  // 系統管理者名單上的人看得到這一頁,但不能改 → 角色也要對
+  if ((actor.role !== "office_staff" && actor.role !== "owner") || !(await hasPerm(actor, modPerm("accounts")))) {
+    return { ok: false as const, error: "「帳號管理」沒有開給你的帳號" };
   }
-  return { ok: true as const, currentUserId: actor.id, role: actor.role };
+  try {
+    const manager = await loadPermSubject(createServiceClient(), actor.id);
+    if (!manager) return { ok: false as const, error: "未登入" };
+    return { ok: true as const, currentUserId: actor.id, role: actor.role, manager };
+  } catch (e) {
+    return { ok: false as const, error: e instanceof Error ? e.message : "讀取權限失敗" };
+  }
 }
 
 /** 姓名與電話兩邊同步,所以人事那邊的名單也要更新 */
 function revalidateAccounts() {
   revalidatePath("/accounts");
   revalidatePath("/staff");
-}
-
-/**
- * 要動的那個人現在的角色與薪資旗標(service role 讀)。
- * can_manage_payroll 是 migration-2.40 的欄位;欄位不存在的環境退回只讀角色、旗標當 false。
- */
-async function loadTarget(
-  admin: ReturnType<typeof createServiceClient>,
-  userId: string,
-): Promise<StaffTarget | null> {
-  const full = await admin
-    .from("profiles")
-    .select("role, can_manage_payroll")
-    .eq("id", userId)
-    .maybeSingle();
-  if (!full.error) {
-    if (!full.data) return null;
-    const row = full.data as { role: string; can_manage_payroll?: boolean | null };
-    return { role: row.role, canManagePayroll: row.can_manage_payroll === true };
-  }
-  const basic = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();
-  if (basic.error || !basic.data) return null;
-  return { role: (basic.data as { role: string }).role, canManagePayroll: false };
 }
 
 const CreateSchema = z.object({
@@ -103,7 +90,7 @@ export async function createStaffAction(
     };
   }
   const data = parsed.data;
-  const res = await createAccount(createServiceClient(), auth.role, {
+  const res = await createAccount(createServiceClient(), auth.manager, {
     username: data.username,
     password: data.password,
     fullName: data.full_name,
@@ -189,7 +176,7 @@ export async function createAccountsAction(
         continue;
       }
     }
-    const res = await createAccount(admin, auth.role, {
+    const res = await createAccount(admin, auth.manager, {
       username: d.username,
       password: d.password,
       fullName: d.name,
@@ -222,11 +209,6 @@ const UpdateSchema = z.object({
     "field_assistant",
   ]),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
-  /**
-   * 「可處理薪資」旗標(migration-2.40)。表單只在老闆編輯助理時才送這個欄位;
-   * 沒送就完全不碰(migration 沒跑時欄位不存在,碰了會整筆失敗)。
-   */
-  can_manage_payroll: z.enum(["true", "false"]).optional(),
 });
 
 export async function updateStaffAction(
@@ -241,7 +223,6 @@ export async function updateStaffAction(
     full_name: formData.get("full_name"),
     role: formData.get("role"),
     phone: formData.get("phone") ?? "",
-    can_manage_payroll: formData.get("can_manage_payroll") ?? undefined,
   });
   if (!parsed.success) {
     return {
@@ -252,38 +233,26 @@ export async function updateStaffAction(
   const data = parsed.data;
 
   const admin = createServiceClient();
-  const target = await loadTarget(admin, data.user_id);
+  const target = await loadPermSubject(admin, data.user_id);
   if (!target) return { ok: false, error: "找不到這位人員" };
   // 改成核定人、或把核定人改掉,只有核定人能做(助理改自己也一樣)。姓名 / 電話不受限。
-  if (!canChangeRole(auth.role, target.role, data.role)) {
+  if (!canChangeRole(auth.manager, target.role, data.role)) {
     return {
       ok: false,
-      error:
-        data.role === "owner"
-          ? STAFF_RULE_MESSAGE.assignOwner
-          : STAFF_RULE_MESSAGE.changeOwner,
+      error: target.role === "owner" ? STAFF_RULE_MESSAGE.changeOwner : assignRoleMessage(data.role),
     };
   }
 
-  const patch: Record<string, unknown> = {
-    full_name: data.full_name,
-    role: data.role,
-    phone: data.phone || null,
-  };
-  if (data.can_manage_payroll !== undefined) {
-    // 只有老闆能授權;而且只有助理需要這個旗標(改成別的角色一律歸零)
-    if (auth.role !== "owner") {
-      return { ok: false, error: "只有核定人可以設定「可處理薪資」" };
-    }
-    patch.can_manage_payroll =
-      data.role === "office_staff" && data.can_manage_payroll === "true";
-  } else if (target.canManagePayroll && data.role !== target.role) {
-    // 角色換了、而且這次沒有核定人明確設定 → 「可處理薪資」一律收回。
-    // 以前助理改別人角色時旗標會留著,之後角色改回助理,薪資權限就自己回來,沒有人重新勾過。
-    patch.can_manage_payroll = false;
+  // 換角色 → 之前單獨打開的功能一律收回(新角色要什麼重新給);單獨關掉的留著。
+  // 先收回再換角色:中間失敗時,寧可少給也不要多給
+  if (data.role !== target.role) {
+    const failed = await resetGrantsAfterRoleChange(data.user_id);
+    if (failed) return { ok: false, error: "儲存失敗：" + failed };
   }
-
-  const upd = await admin.from("profiles").update(patch).eq("id", data.user_id);
+  const upd = await admin
+    .from("profiles")
+    .update({ full_name: data.full_name, role: data.role, phone: data.phone || null })
+    .eq("id", data.user_id);
   if (upd.error) return { ok: false, error: upd.error.message };
 
   void noteActivity({ target: links.adminPerson(data.user_id) });
@@ -331,22 +300,15 @@ export async function resetPasswordAction(
 
   const admin = createServiceClient();
   // 重設別人的密碼 = 可以用那個人的身分登入 → 不能重設權限比自己大的人
-  // (核定人;或有薪資權限的助理,而自己沒有)。改自己的不受限。
+  // (lib/staff/manage-rules.ts 的 outranks)。改自己的不受限。
   const isSelf = userId === auth.currentUserId;
   if (!isSelf && auth.role !== "owner") {
-    const target = await loadTarget(admin, userId);
+    const target = await loadPermSubject(admin, userId);
     if (!target) return { ok: false, error: "找不到這位人員" };
-    const manager = {
-      role: auth.role,
-      hasPayroll: await hasPayrollAccess({ id: auth.currentUserId, role: auth.role }),
-    };
-    if (!canResetPassword(manager, target, isSelf)) {
+    if (!canResetPassword(auth.manager, target, isSelf)) {
       return {
         ok: false,
-        error:
-          target.role === "owner"
-            ? STAFF_RULE_MESSAGE.resetOwner
-            : STAFF_RULE_MESSAGE.resetPayroll,
+        error: target.role === "owner" ? STAFF_RULE_MESSAGE.resetOwner : STAFF_RULE_MESSAGE.resetMore,
       };
     }
   }

@@ -3,21 +3,20 @@ import { Check } from "lucide-react";
 import { ALL_ROLES, MODULES, PERMS, ZONE_LABEL, modPerm, type PermDef } from "@/lib/modules";
 import { ZONE_ORDER } from "@/lib/module-cards";
 import { loadAdminPeople } from "@/lib/admin/people-query";
-import { adjustablePerms, permEnabled } from "@/lib/admin/perm-view";
+import { permEnabled } from "@/lib/admin/perm-view";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { AdminHeader, requireAdminConsole } from "../admin-ui";
 
 export const dynamic = "force-dynamic";
 
 /**
- * /admin/roles — 功能 × 角色:每個角色預設能用什麼。唯讀 —
- * 角色預設寫在 lib/modules.ts,多數頁面仍直接看角色,在畫面上改了不會生效,所以不給改。
+ * /admin/roles — 功能 × 角色:選了這個角色,預設能用什麼。唯讀(預設寫在 lib/modules.ts);
+ * 對某一個人打開或關掉在 /accounts/[id]。
  */
 export default async function AdminRolesPage() {
   await requireAdminConsole();
   const people = (await loadAdminPeople()).filter((p) => p.isActive);
   const roles = [...ALL_ROLES].reverse();
-  const adjustable = new Set(adjustablePerms().map((p) => p.key));
 
   const row = (p: PermDef) => (
     <tr key={p.key}>
@@ -28,11 +27,6 @@ export default async function AdminRolesPage() {
         }`}
       >
         {p.label}
-        {adjustable.has(p.key) && (
-          <span className="ml-2 rounded-full bg-copper-soft px-2 py-0.5 text-xs whitespace-nowrap text-accent">
-            可單獨調整
-          </span>
-        )}
       </th>
       {roles.map((role) => (
         <td key={role} className="border-b border-divider px-2 py-2.5 text-center">
@@ -91,7 +85,7 @@ export default async function AdminRolesPage() {
         </table>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        這一頁只能看。角色的預設要改請告訴系統管理者；單一個人的調整在「帳號管理」。
+        這是選了角色之後的預設。要對某個人單獨打開或關掉，到「帳號管理」點那個人的「權限」。
       </p>
     </div>
   );

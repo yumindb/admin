@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COMPANIES, getCompanyShort } from "@/lib/companies";
+import { links } from "@/lib/links";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { payProfileOn } from "@/lib/payroll/pay-profiles";
 import {
@@ -19,15 +20,11 @@ import {
   JOB_LABEL,
   JOB_ROLES,
   SUPERVISOR_ISSUE_LABEL,
-  TIERS,
-  TIER_CAN,
   isJobRole,
   makesSupervisorLoop,
-  parseTier,
   supervisorIssue,
   type Duty,
   type JobRole,
-  type Tier,
 } from "@/lib/staff/employees";
 import { createEmployeeAction, deleteEmployeeAction, updateEmployeeAction } from "./actions";
 import type { AccountOption, EmployeeRow } from "./employee-list";
@@ -40,8 +37,7 @@ export function EmployeeModal({
   row,
   people,
   orgReady,
-  tierReady,
-  canEditTier,
+  canSeePerms,
   payrollAccess,
   freeAccounts,
   onClose,
@@ -51,10 +47,8 @@ export function EmployeeModal({
   people: EmployeeRow[];
   /** 直屬主管、協理、會計的欄位建好了沒 */
   orgReady: boolean;
-  /** 系統權限級別的欄位建好了沒 */
-  tierReady: boolean;
-  /** 只有核定人能改級別,其他人看得到 */
-  canEditTier: boolean;
+  /** 打得開「某個人的權限」那一頁 */
+  canSeePerms: boolean;
   payrollAccess: boolean;
   freeAccounts: AccountOption[];
   onClose: () => void;
@@ -77,8 +71,7 @@ export function EmployeeModal({
   const [supervisorId, setSupervisorId] = useState(row?.supervisorId ?? "");
   const [perfBonus, setPerfBonus] = useState(row?.perfBonus ?? true);
 
-  const [tier, setTier] = useState<Tier>(row?.tier ?? 1);
-  // 選著的帳號是什麼角色(現在真正決定能用哪些功能的是它,不是級別)
+  // 選著的帳號是什麼角色(決定預設能用哪些功能)
   const accountRole =
     accountId === "" ? null : row?.account && accountId === row.id ? row.account.role : freeAccounts.find((a) => a.id === accountId)?.role;
 
@@ -120,7 +113,6 @@ export function EmployeeModal({
           ? { org: { duties, supervisorId: supervisorId || null, ...(askPerfBonus ? { perfBonus } : {}) } }
           : {}),
         // 有改才送;伺服器只收核定人的
-        ...(tierReady && canEditTier && tier !== (row?.tier ?? 1) ? { tier } : {}),
       };
       const res = row
         ? await updateEmployeeAction({
@@ -296,48 +288,20 @@ export function EmployeeModal({
               )}
             </>
           )}
-          {tierReady && (
-            <div className="border-t border-divider pt-4 sm:col-span-2">
-              {canEditTier ? (
-                <>
-                  <Label htmlFor="emp-tier">系統權限</Label>
-                  <select id="emp-tier" className={SELECT} value={tier} onChange={(e) => setTier(parseTier(Number(e.target.value)))}>
-                    {TIERS.map((t) => (
-                      <option key={t} value={t}>
-                        權限 {t}：{TIER_CAN[t]}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : (
-                <>
-                  <span className="text-sm font-medium">系統權限</span>
-                  <p className="mt-1 text-sm">
-                    權限 {tier}：{TIER_CAN[tier]}
-                    <span className="ml-2 text-muted-foreground">只有核定人可以改</span>
-                  </p>
-                </>
-              )}
-              <p className="mt-2 text-sm text-muted-foreground">收據、財務、AI 助理開放時會照這個級別，現在只是登記。</p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-                {accountRole ? (
-                  <span>
-                    現在能用哪些功能，看帳號角色：<span className="text-foreground">{ROLE_LABEL[accountRole] ?? accountRole}</span>
-                  </span>
-                ) : (
-                  "還沒有登入帳號。"
-                )}
-                {/* 開新分頁:這裡填到一半的不會不見 */}
-                <Link
-                  href="/accounts"
-                  target="_blank"
-                  className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:text-accent hover:underline md:min-h-0"
-                >
-                  到帳號管理{accountRole ? "改角色" : "開帳號"}
-                </Link>
-              </p>
-            </div>
-          )}
+          <div className="border-t border-divider pt-4 sm:col-span-2">
+            <span className="text-sm font-medium">能用哪些功能</span>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+              {accountRole ? (ROLE_LABEL[accountRole] ?? accountRole) : "還沒有登入帳號"}
+              {/* 開新分頁:這裡填到一半的不會不見 */}
+              <Link
+                href={accountRole && canSeePerms ? links.adminPerson(accountId) : "/accounts"}
+                target="_blank"
+                className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:text-accent hover:underline md:min-h-0"
+              >
+                {!accountRole ? "到帳號管理開帳號" : canSeePerms ? "看他的權限" : "到帳號管理"}
+              </Link>
+            </p>
+          </div>
           <div className="sm:col-span-2">
             <Label htmlFor="emp-note">備註（選填）</Label>
             <Input id="emp-note" className="mt-1" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />

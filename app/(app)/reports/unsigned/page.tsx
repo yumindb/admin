@@ -1,8 +1,7 @@
 import { COUNTED_LOG_STATUS_LIST } from "@/lib/case-progress";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import type {
   Case,
   CaseWorkItem,
@@ -56,9 +55,7 @@ export default async function UnsignedReportPage({
 }: {
   searchParams: Promise<{ period?: string }>;
 }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role === "field_assistant") redirect("/");
+  const { actor } = await requirePage("/reports/unsigned");
 
   const sp = await searchParams;
   const period = sp.period === "month" ? "month" : "all";

@@ -12,7 +12,7 @@ import {
   type ProgressMap,
 } from "@/components/work-items-tree";
 import { WorkItemsTreeSection } from "@/components/work-items-tree-section";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { getCompanyShort } from "@/lib/companies";
 import { UndoImportButton } from "./undo-import-button";
 import { DeleteCaseButton } from "./delete-case-button";
@@ -56,7 +56,6 @@ import type {
 } from "@/lib/types";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { links } from "@/lib/links";
-import { hasPerm } from "@/lib/perms/server";
 import { FINANCE_PERM } from "@/lib/finance/config";
 import {
   CaseVendorPayments,
@@ -172,8 +171,7 @@ export default async function CaseDetailPage({
   const c = caseRow as Case;
 
   // 下面的名字走 service role — 先確認是登入中、沒被停用的帳號(layout 已查過,cache 命中)
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { perms, opens } = await requirePage("/cases/[id]");
 
   // 打卡時間軸 + 大事記的簽核人 / 回報人名字,一次另外查(service role):
   // 主任讀不到別人的 profile(RLS)— 以前主任看打卡時間軸除了自己全是「未命名」,
@@ -210,12 +208,11 @@ export default async function CaseDetailPage({
       created_at: row.created_at,
     };
   });
-  const canEditWorkItems =
-    actor?.role === "office_staff" || actor?.role === "owner";
+  const canEditWorkItems = perms.has("cases.manage");
   // 跟 /logs/new 的檢查一致:主任與核定人才能直接寫
-  const canWriteLog = actor?.role === "site_supervisor" || actor?.role === "owner";
+  const canWriteLog = perms.has("logs.write");
   // 「付款給廠商」只給有財務系統權限的人(權限是 layout 同一個 request 算過的,這裡不多查)
-  const showVendorPay = await hasPerm(actor, FINANCE_PERM);
+  const showVendorPay = perms.has(FINANCE_PERM);
   // 打卡功能關掉時,有以前的紀錄才顯示「工地出勤」
   const showAttendance = timelineEvents.length > 0 || (await loadPunchEnabled());
   const items = (workItems ?? []) as CaseWorkItem[];
@@ -577,7 +574,7 @@ export default async function CaseDetailPage({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(actor?.role === "site_supervisor" || actor?.role === "owner" || actor?.role === "office_staff") && (
+          {(canEditWorkItems || canWriteLog) && (
             <CaseQrCodeButton caseId={c.id} caseName={c.name} />
           )}
           {canWriteLog && c.status === "active" && (
@@ -719,7 +716,7 @@ export default async function CaseDetailPage({
         {items.length > 0 && (
           <div className="flex flex-wrap items-end gap-3">
             <WorkItemsXlsxButton caseId={c.id} />
-            {(actor?.role === "office_staff" || actor?.role === "owner") && (
+            {canEditWorkItems && (
               <MonthlyReportXlsxButton caseId={c.id} />
             )}
           </div>

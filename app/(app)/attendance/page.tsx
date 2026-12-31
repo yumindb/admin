@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { canWriteLogs } from "@/lib/logs/access";
+import { requirePage } from "@/lib/perms/page";
 import { loadRecentPunches, loadReportSources, requestNow } from "@/lib/attendance/my-punches";
 import { PunchPanel, type CaseOption } from "./punch-panel";
 import { WeekScheduleCard } from "@/components/week-schedule-card";
@@ -18,13 +18,12 @@ export default async function AttendancePage({
 }: {
   searchParams: Promise<{ case?: string }>;
 }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor, perms } = await requirePage("/attendance");
   if (!(await loadPunchEnabled())) return <ScheduleOnly userId={actor.id} role={actor.role} />;
   const sp = await searchParams;
 
   const supabase = await createClient();
-  const canReport = ["site_supervisor", "field_assistant", "owner"].includes(actor.role);
+  const canReport = perms.has("field-reports.create");
 
   const [{ data: caseRows }, places, events, sources] = await Promise.all([
     // active + paused 案件給打卡選擇(closed 案件不該再打卡)
@@ -77,12 +76,12 @@ export default async function AttendancePage({
         accountId={actor.id}
         cases={cases}
         places={places.filter((p) => p.active)}
-        canSetPlaces={(actor.role === "office_staff" || actor.role === "owner") && !places.some((p) => p.active)}
+        canSetPlaces={perms.has("mod.staff") && !places.some((p) => p.active)}
         initialEvents={events}
         serverNow={requestNow()}
         initialCaseId={sp.case}
         canReport={canReport}
-        canWriteLog={actor.role === "site_supervisor" || actor.role === "owner"}
+        canWriteLog={canWriteLogs(actor.role, perms)}
         sources={sources}
       />
       </div>

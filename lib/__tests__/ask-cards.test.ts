@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CARD_TOOLS, CARD_TOOL_LABEL, prepareCard, taipeiMinute } from "@/lib/ask/action-cards";
+import { CARD_TOOLS, CARD_TOOL_LABEL, prepareCard, taipeiMinute, type CardActor } from "@/lib/ask/action-cards";
 import { ASK_TOOLS, runAskTool } from "@/lib/ask/tools";
+import { effectivePerms } from "@/lib/perms/effective";
+import type { UserRole } from "@/lib/types";
 
 /**
  * AI 問答確認卡（2026-12-16）：AI 只放卡片、不寫資料。
@@ -50,8 +52,17 @@ function fakeDb(tables: Record<string, Row[]>): SupabaseClient & { writes: numbe
   return db as unknown as SupabaseClient & { writes: number };
 }
 
-const OWNER = { id: "00000000-0000-4000-8000-000000000001", role: "owner" as const };
-const OFFICE = { id: "00000000-0000-4000-8000-000000000002", role: "office_staff" as const };
+/** 這個角色的人,個人設定可以多開或關掉幾項 */
+function as(id: string, role: UserRole, change: { grant?: string[]; deny?: string[] } = {}): CardActor {
+  const overrides = [
+    ...(change.grant ?? []).map((perm_key) => ({ perm_key, effect: "grant" as const })),
+    ...(change.deny ?? []).map((perm_key) => ({ perm_key, effect: "deny" as const })),
+  ];
+  return { id, role, perms: effectivePerms({ role, overrides }) };
+}
+
+const OWNER = as("00000000-0000-4000-8000-000000000001", "owner");
+const OFFICE = as("00000000-0000-4000-8000-000000000002", "office_staff");
 const SUP = "00000000-0000-4000-8000-000000000003";
 const CASE = "10000000-0000-4000-8000-000000000001";
 const LOG_APPROVE = "20000000-0000-4000-8000-000000000001";
@@ -137,7 +148,7 @@ describe("假單", () => {
   });
 
   it("自己的假單不能自己簽", async () => {
-    const me = { id: SUP, role: "owner" as const };
+    const me = as(SUP, "owner");
     expect((await prepareCard(db(), me, "propose_leave_decision", { request_id: LEAVE, decision: "approve" })).ok).toBe(false);
   });
 });
@@ -192,8 +203,36 @@ describe("合約外與追加合約", () => {
   });
 
   it("現場人員不能新增合約外項目", async () => {
-    const fa = { id: SUP, role: "field_assistant" as const };
+    const fa = as(SUP, "field_assistant");
     expect((await prepareCard(db(), fa, "propose_extra_item", { case_id: CASE, kind: "unsigned", name: "改管" })).ok).toBe(false);
+  });
+});
+
+describe("卡片照這個人現在的權限放,不只看角色", () => {
+  it("被關掉「簽核」的助理不能退回日誌、不能批簽;被關掉「新增、編輯案件」的不能改案件", async () => {
+    const noSign = as(OFFICE.id, "office_staff", { deny: ["mod.approvals"] });
+    expect((await prepareCard(db(), OFFICE, "propose_reject_log", { log_id: LOG_AUDIT, reason: "x" })).ok).toBe(true);
+    expect((await prepareCard(db(), noSign, "propose_reject_log", { log_id: LOG_AUDIT, reason: "x" })).ok).toBe(false);
+    expect((await prepareCard(db(), noSign, "prepare_batch_approval", { log_ids: [LOG_AUDIT] })).ok).toBe(false);
+    const noCase = as(OFFICE.id, "office_staff", { deny: ["cases.manage"] });
+    expect((await prepareCard(db(), noCase, "propose_case_status", { case_id: CASE, status: "paused" })).ok).toBe(false);
+  });
+
+  it("單獨打開「新增、編輯案件」的主任可以改案件狀態", async () => {
+    const sup = as(SUP, "site_supervisor", { grant: ["cases.manage"] });
+    expect((await prepareCard(db(), as(SUP, "site_supervisor"), "propose_case_status", { case_id: CASE, status: "paused" })).ok).toBe(false);
+    expect((await prepareCard(db(), sup, "propose_case_status", { case_id: CASE, status: "paused" })).ok).toBe(true);
+  });
+
+  it("查資料:看不到的功能,問 AI 也查不到;不知道是誰在問就什麼都不給", async () => {
+    const ask = (actor: CardActor | undefined, table: string, select: string[]) =>
+      runAskTool(db(), "query_rows", { table, select }, { hasAttachment: false, canCreateCase: false, actor });
+    const field = as(SUP, "field_assistant", { grant: ["mod.ask"] });
+    expect((await ask(field, "case_work_items", ["name", "unit_price"])).isError).toBe(true);
+    expect((await ask(field, "daily_logs", ["log_date"])).isError).toBe(true);
+    expect((await ask(field, "field_reports", ["note"])).isError).toBe(false);
+    expect((await ask(OWNER, "case_work_items", ["name", "unit_price"])).isError).toBe(false);
+    expect((await ask(undefined, "cases", ["name"])).isError).toBe(true);
   });
 });
 

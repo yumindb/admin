@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
-import { createClient } from "@/lib/supabase/server";
+import { requirePage } from "@/lib/perms/page";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { todayLocalDate } from "@/lib/daily-log";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
@@ -58,9 +57,7 @@ const ROW_COLUMNS = "user_id, work_date, days, ot_hours, sites, note, source";
  * 一次把整個月撈回來(~25 人 × 31 天),切日期 / 切總表都在前端,不用再打伺服器。
  */
 export default async function AttendanceSheetPage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  const { actor } = await requirePage("/payroll/attendance");
 
   const sp = await searchParams;
   const today = todayLocalDate();
@@ -103,8 +100,9 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     loadPayrollSettings(supabase),
     isMonthClosed(supabase, month),
     supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
-    // 寫日誌、送回報的人不一定在員工名冊裡(例:核定人),名字另外查
-    supabase.from("profiles").select("id, full_name"),
+    // 寫日誌、送回報的人不一定在員工名冊裡(例:核定人),名字另外查。
+    // service role(上面已確認有「出勤登記」):單獨開通的主任自己讀不到別人的 profile
+    createServiceClient().from("profiles").select("id, full_name"),
     loadRowsWithNew(),
     // 全部狀態都撈:工地下拉只給進行中 / 暫停的,但日誌可能掛在已結案的案件上,名稱要對得到
     supabase.from("cases").select("id, code, name, status").order("created_at", { ascending: false }).limit(500),

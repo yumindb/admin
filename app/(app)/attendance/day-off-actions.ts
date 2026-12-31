@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getActor } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { createClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { dayOffBlockedReason, loadPayrollSettings } from "@/lib/payroll/settings";
@@ -24,7 +24,7 @@ export async function toggleDayOffAction(input: {
 }): Promise<PayrollActionResult> {
   let actorId: string;
   try {
-    actorId = (await getActor()).id;
+    actorId = (await requirePerm("mod.attendance")).id;
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "請先登入" };
   }

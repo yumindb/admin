@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { NewReportForm, type CaseOption } from "../new-report-form";
-import type { UserRole } from "@/lib/types";
 
-const REPORTERS: UserRole[] = ["field_assistant", "site_supervisor", "owner"];
 
 export default async function NewFieldReportPage({
   searchParams,
@@ -14,11 +11,7 @@ export default async function NewFieldReportPage({
 }) {
   const { case: presetCaseId } = await searchParams;
   const supabase = await createClient();
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (!REPORTERS.includes(actor.role)) {
-    redirect("/field-reports");
-  }
+  const { actor } = await requirePage("/field-reports/new");
 
   // migration-2.20 起加 lat/lng 給 CasePicker 依距離排序;
   // geofence_radius_m 給「人在工地範圍內就自動選好案場」用

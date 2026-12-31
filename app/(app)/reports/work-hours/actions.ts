@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { createClient } from "@/lib/supabase/server";
 import { isMonthKey, loadWorkHours, monthRange } from "@/lib/payroll/work-hours-data";
 import { buildWorkHoursXlsx } from "@/lib/excel/work-hours-report";
@@ -13,7 +13,7 @@ export async function exportWorkHoursXlsxAction(input: {
   userId?: string | null;
 }): Promise<ExcelDownloadResult> {
   try {
-    await requireRole(["office_staff", "owner"]);
+    await requirePerm("reports.manage");
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }

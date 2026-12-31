@@ -1,7 +1,7 @@
 "use server";
 
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { generatePdfForLog } from "@/lib/pdf/generate";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 
@@ -30,7 +30,7 @@ export async function listRegenTargetsAction(opts?: {
     }
   | { ok: false; error: string }
 > {
-  await requireRole(["office_staff", "owner"]);
+  await requirePerm("reports.manage");
 
   const supabase = createServiceClient();
   const { data, error } = await fetchAllRows((from, to) => {
@@ -64,7 +64,7 @@ export async function listRegenTargetsAction(opts?: {
 export async function regenerateOnePdfAction(
   logId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  await requireRole(["office_staff", "owner"]);
+  await requirePerm("reports.manage");
   if (typeof logId !== "string" || !logId) {
     return { ok: false, error: "缺少 logId" };
   }

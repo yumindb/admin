@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { createClient } from "@/lib/supabase/server";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PrintButton } from "@/components/print-button";
 import { todayLocalDate } from "@/lib/daily-log";
 import { links } from "@/lib/links";
-import { hasPayrollAccess } from "@/lib/payroll/access";
 import { PAY_GROUPS, PAY_GROUP_LABEL } from "@/lib/payroll/attendance-days";
 import type { Slip } from "@/lib/payroll/month-close";
 import { latestClosedMonth, loadClosedSlips, loadLiveSlips, loadPayRun } from "@/lib/payroll/month-close-data";
@@ -30,22 +28,9 @@ type SearchParams = Promise<{ month?: string; user?: string }>;
  *   還沒鎖 → 用現在的出勤與加減項試算,標「預覽」;員工看不到(/payslip 只讀快照)。
  */
 export default async function PayrollSlipsPage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") redirect("/");
+  await requirePage("/payroll/slips");
 
   const title = <h1 className="text-2xl font-semibold tracking-wide text-primary md:text-3xl">薪資單</h1>;
-
-  if (!(await hasPayrollAccess(actor))) {
-    return (
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-5">{title}</header>
-        <NextStepHint tone="muted">
-          這一頁都是薪資金額。要由核定人在帳號管理頁把你的帳號勾成「可處理薪資」才看得到。
-        </NextStepHint>
-      </div>
-    );
-  }
 
   const sp = await searchParams;
   const supabase = await createClient();

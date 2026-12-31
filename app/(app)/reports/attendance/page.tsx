@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { todayLocalDate } from "@/lib/daily-log";
 import { loadProfileNames } from "@/lib/logs/proxy";
@@ -39,11 +38,9 @@ export default async function AttendanceReportPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role === "field_assistant") redirect("/");
+  const { perms } = await requirePage("/reports/attendance");
   // 主任看得到明細(打卡 read-all、跨案件是設計),下載 Excel 與補登只給辦公室 / 老闆
-  const isManager = actor.role === "office_staff" || actor.role === "owner";
+  const isManager = perms.has("reports.manage");
 
   const sp = await searchParams;
   const from = sp.from ?? firstOfMonthLocalIsoDate();

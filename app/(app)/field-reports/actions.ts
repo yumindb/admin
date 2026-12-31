@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
+import { tryGetActor, type Actor } from "@/lib/auth/require-role";
+import { hasPerm } from "@/lib/perms/server";
 import { createClient } from "@/lib/supabase/server";
 import { evaluateGeofence } from "@/lib/geo";
 import { accountMismatch } from "@/lib/offline-account";
 import { normalizePhotoPaths } from "@/lib/supabase/storage";
-import type { FieldReportPhoto, UserRole } from "@/lib/types";
+import type { FieldReportPhoto } from "@/lib/types";
 import { links } from "@/lib/links";
 import { resolvePressedAt } from "@/lib/attendance/punch";
 
@@ -21,23 +23,18 @@ export type SubmitLocationInput = {
   accuracy_m: number | null;
 };
 
-const REPORTERS: UserRole[] = ["field_assistant", "site_supervisor", "owner"];
-
 async function requireReporter() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false as const, error: "未登入" };
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (!profile || !REPORTERS.includes(profile.role as UserRole)) {
-    return { ok: false as const, error: "沒有權限上傳現場回報" };
+  const actor = await tryGetActor();
+  if (!actor) return { ok: false as const, error: "未登入" };
+  if (!(await hasPerm(actor, "field-reports.create"))) {
+    return { ok: false as const, error: "「新增回報」沒有開給你的帳號，需要的話請跟核定人說" };
   }
-  return { ok: true as const, supabase, userId: user.id, role: profile.role as UserRole };
+  return { ok: true as const, supabase: await createClient(), userId: actor.id, role: actor.role };
+}
+
+/** 刪除 / 封存別人的回報:辦公室助理、核定人,而且要看得到「現場回報」 */
+async function canManageReports(actor: Actor): Promise<boolean> {
+  return (actor.role === "office_staff" || actor.role === "owner") && (await hasPerm(actor, "mod.field-reports"));
 }
 
 type ReportPayload = {
@@ -207,16 +204,8 @@ export async function deleteFieldReportAction(formData: FormData) {
   const reportId = String(formData.get("reportId") ?? "");
   if (!reportId) return;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return;
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  const role = profile?.role as UserRole | undefined;
+  const actor = await tryGetActor();
+  if (!actor) return;
 
   const { data: existing } = await supabase
     .from("field_reports")
@@ -225,10 +214,9 @@ export async function deleteFieldReportAction(formData: FormData) {
     .maybeSingle();
   if (!existing) return;
 
-  const isOfficeOrOwner = role === "office_staff" || role === "owner";
   const isAuthorPending =
-    existing.author_id === user.id && existing.status === "pending";
-  if (!isOfficeOrOwner && !isAuthorPending) return;
+    existing.author_id === actor.id && existing.status === "pending";
+  if (!isAuthorPending && !(await canManageReports(actor))) return;
 
   // merged 的不允許實刪 — 改用封存。讓辦公室助理改按「封存」按鈕。
   if (existing.status === "merged") return;
@@ -249,17 +237,9 @@ export async function archiveFieldReportAction(formData: FormData) {
   if (!reportId) return { ok: false, error: "缺少回報編號" };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "未登入" };
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  const role = profile?.role as UserRole | undefined;
-  if (role !== "office_staff" && role !== "owner") {
+  const actor = await tryGetActor();
+  if (!actor) return { ok: false, error: "未登入" };
+  if (!(await canManageReports(actor))) {
     return { ok: false, error: "只有辦公室助理或核定人可以封存回報" };
   }
 

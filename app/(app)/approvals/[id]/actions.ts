@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadAlertThresholds } from "@/lib/alerts/settings";
 import { tryGetActor } from "@/lib/auth/require-role";
+import { hasPerm } from "@/lib/perms/server";
 import { generatePdfForLog } from "@/lib/pdf/generate";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { REVIEW_STAGE, canEndorseLog } from "@/lib/approvals/review-stage";
@@ -64,8 +65,12 @@ type ActPayload = {
 async function getActor() {
   const supabase = await createClient();
   const actor = await tryGetActor();
-  if (!actor) return { supabase, user: null, role: null as UserRole | null };
-  return { supabase, user: { id: actor.id }, role: actor.role };
+  if (!actor) return { supabase, user: null, role: null as UserRole | null, denied: "未登入" };
+  if (!(await hasPerm(actor, "mod.approvals"))) {
+    const denied = "「簽核」沒有開給你的帳號，需要的話請跟核定人說";
+    return { supabase, user: null, role: null as UserRole | null, denied };
+  }
+  return { supabase, user: { id: actor.id }, role: actor.role, denied: "" };
 }
 
 /**
@@ -100,8 +105,8 @@ export async function approveStageAction(
   // 改由批次結束後送彙總通知(省官方帳號訊息額度)。client 端不會帶。
   internal?: { suppressNotify?: boolean },
 ) {
-  const { supabase, user, role } = await getActor();
-  if (!user || !role) return { ok: false as const, error: "未登入" };
+  const { supabase, user, role, denied } = await getActor();
+  if (!user || !role) return { ok: false as const, error: denied };
 
   const log = await loadLogStage(supabase, payload.logId);
   if (!log) return { ok: false as const, error: "找不到日誌" };
@@ -274,8 +279,8 @@ export async function approveStageAction(
  * - 有寫意見才發站內消息(跟其他關一致)
  */
 export async function endorseLogAction(payload: ActPayload) {
-  const { supabase, user, role } = await getActor();
-  if (!user || !role) return { ok: false as const, error: "未登入" };
+  const { supabase, user, role, denied } = await getActor();
+  if (!user || !role) return { ok: false as const, error: denied };
   if (role !== "reviewer") {
     return { ok: false as const, error: "只有審閱人可以加簽" };
   }
@@ -343,8 +348,8 @@ export async function endorseLogAction(payload: ActPayload) {
  * supervisor 編輯後重送會回到 review。
  */
 export async function rejectStageAction(payload: ActPayload) {
-  const { supabase, user, role } = await getActor();
-  if (!user || !role) return { ok: false as const, error: "未登入" };
+  const { supabase, user, role, denied } = await getActor();
+  if (!user || !role) return { ok: false as const, error: denied };
   if (!payload.comment?.trim())
     return { ok: false as const, error: "退回需要填原因" };
 
@@ -521,8 +526,8 @@ export async function forceRejectStuckLogAction(payload: {
   logId: string;
   comment: string;
 }) {
-  const { supabase, user, role } = await getActor();
-  if (!user || !role) return { ok: false as const, error: "未登入" };
+  const { supabase, user, role, denied } = await getActor();
+  if (!user || !role) return { ok: false as const, error: denied };
   if (role !== "office_staff" && role !== "owner") {
     return { ok: false as const, error: "只有辦公室助理或核定人可強制處理" };
   }
@@ -615,8 +620,8 @@ export async function revokeApprovalAction(payload: {
   logId: string;
   reason: string;
 }) {
-  const { supabase, user, role } = await getActor();
-  if (!user || !role) return { ok: false as const, error: "未登入" };
+  const { supabase, user, role, denied } = await getActor();
+  if (!user || !role) return { ok: false as const, error: denied };
   if (role !== "office_staff" && role !== "owner") {
     return { ok: false as const, error: "只有辦公室助理或核定人可以撤回核定" };
   }
@@ -694,8 +699,8 @@ export async function revokeApprovalAction(payload: {
  * 照片 / PDF 不另刪 — 走每日 cleanup-orphan-photos cron 自動清。
  */
 export async function forceDeleteStuckLogAction(payload: { logId: string }) {
-  const { supabase, user, role } = await getActor();
-  if (!user || !role) return { ok: false as const, error: "未登入" };
+  const { supabase, user, role, denied } = await getActor();
+  if (!user || !role) return { ok: false as const, error: denied };
   if (role !== "office_staff" && role !== "owner") {
     return { ok: false as const, error: "只有辦公室助理或核定人可強制刪除" };
   }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { requirePage } from "@/lib/perms/page";
 import { formatDistance } from "@/lib/geo";
 import { todayLocalDate } from "@/lib/daily-log";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
@@ -65,11 +65,7 @@ const LIGHT_META: Record<Light, { label: string; cls: string; sort: number }> = 
 };
 
 export default async function TodayAttendancePage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "owner" && actor.role !== "office_staff") {
-    redirect("/");
-  }
+  await requirePage("/reports/today-attendance");
   if (!(await loadPunchEnabled())) redirect("/reports");
 
   const supabase = await createClient();
@@ -81,7 +77,8 @@ export default async function TodayAttendancePage() {
   const toIso = `${ymd}T23:59:59+08:00`;
 
   // 撈所有 active 主任 + 現場人員
-  const profilesQuery = supabase
+  // 名單用 service role 讀(上面已確認有「管理用報表」):單獨開通的主任自己讀不到別人的 profile
+  const profilesQuery = createServiceClient()
     .from("profiles")
     .select("id, full_name, role, company")
     .in("role", ["site_supervisor", "field_assistant"])

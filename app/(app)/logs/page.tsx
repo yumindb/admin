@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { canWriteLogs, onlyOwnLogs } from "@/lib/logs/access";
+import { requirePage } from "@/lib/perms/page";
 import { Button } from "@/components/ui/button";
 import { BulkPdfDownloadButton } from "@/components/bulk-pdf-download-button";
 import {
@@ -79,8 +79,7 @@ export default async function LogsPage({
   const supabase = await createClient();
   // layout 已經載過同一份 actor(require-role 的 cache()),這裡是 cache 命中,
   // 不會再打一次 auth server + profile。
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
+  const { actor, perms } = await requirePage("/logs");
 
   const sp = await searchParams;
   const caseFilterId = sp.case ?? null;
@@ -90,15 +89,15 @@ export default async function LogsPage({
   const isOfficeStaff = role === "office_staff";
   // 現場人員:只有主任請假時「代理」寫的日誌(migration-2.43)— 只看自己的,
   // 代理期間(含補寫寬限)才能開新日誌
-  const isProxyRole = role === "field_assistant";
+  // (單獨打開「施工日誌」的現場人員看得到全部)
+  const isProxyRole = onlyOwnLogs(role, perms);
   const today = todayLocalDate();
-  const proxyDuty = isProxyRole
+  const proxyDuty = role === "field_assistant"
     ? splitDelegations(await loadMyDelegations(actor.id), today)
     : null;
-  const canCreateLog =
-    isSupervisor || role === "owner" || (proxyDuty?.active.length ?? 0) > 0;
+  const canCreateLog = canWriteLogs(role, perms) || (proxyDuty?.active.length ?? 0) > 0;
   // 複製日誌只給主任 / 老闆(代理人一律從空白開始,日期也限請假期間)
-  const canCopyLog = isSupervisor || role === "owner";
+  const canCopyLog = canWriteLogs(role, perms);
 
   // 預設 scope = "all":工地主任視角反映「要找上週同事的灌漿日誌複製」也常見,
   // mine 仍然 1 click 可切。原本 supervisor 預設 mine 但反而讓人找不到歷史日誌。
@@ -154,7 +153,7 @@ export default async function LogsPage({
       : Promise.resolve({ data: [] }),
     loadProfileNames(proxyForIds),
     // 退件提示只給會填日誌的人(主任 / 代理人);不受上面的期間與 scope 篩選影響
-    isSupervisor || isProxyRole
+    isSupervisor || role === "field_assistant"
       ? loadMyRejectedLogs(supabase, actor.id)
       : Promise.resolve({ logs: [], total: 0 }),
   ]);

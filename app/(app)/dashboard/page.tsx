@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
+import { requirePage } from "@/lib/perms/page";
+import { loadStaffDirectory } from "@/lib/staff-directory";
 import { formatDateTW, startOfMonthTaipei, startOfTodayTaipei } from "@/lib/datetime";
 import {
   COUNTED_LOG_STATUS_LIST,
@@ -42,11 +43,9 @@ export const dynamic = "force-dynamic";
  *   4. 合約外 + 未簽約金額:全公司累計
  */
 export default async function DashboardPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "owner" && actor.role !== "office_staff") {
-    redirect("/");
-  }
+  const { actor, perms, opens } = await requirePage("/dashboard");
+  // 自己有關卡的(核定人、辦公室助理)看自己那一關;單獨開通的其他角色看全部還在簽的
+  const stage = perms.has("mod.approvals") ? STAGE_FOR_ROLE[actor.role] : undefined;
 
   const supabase = await createClient();
   const now = Date.now();
@@ -68,12 +67,13 @@ export default async function DashboardPage() {
     limits,
   ] = await Promise.all([
     // 1) 待核定 (owner 才有意義;office_staff 看自己的待審 audit stage)
-    supabase
-      .from("daily_logs")
-      .select("id, submitted_at, case_id, cases(code, name)")
-      .eq("status", "submitted")
-      .eq("current_stage", actor.role === "owner" ? "approve" : "audit")
-      .order("submitted_at", { ascending: true }),
+    (() => {
+      const q = supabase
+        .from("daily_logs")
+        .select("id, submitted_at, case_id, cases(code, name)")
+        .eq("status", "submitted");
+      return (stage ? q.eq("current_stage", stage) : q).order("submitted_at", { ascending: true });
+    })(),
     // 2) 進度落後 + 到期提醒計算需要 cases + 工項 + 日誌
     supabase
       .from("cases")
@@ -89,13 +89,7 @@ export default async function DashboardPage() {
           .gte("created_at", todayStart.toISOString())
       : Promise.resolve({ data: [] }),
     // 4) 所有 active site_supervisor 給 anti-join 用
-    punchOn
-      ? supabase
-          .from("profiles")
-          .select("id, full_name, role")
-          .eq("is_active", true)
-          .in("role", ["site_supervisor"])
-      : Promise.resolve({ data: [] }),
+    punchOn ? loadStaffDirectory({ roles: ["site_supervisor"], activeOnly: true }) : Promise.resolve([]),
     // 今天請假(已核准)的人不算「未打卡」
     punchOn
       ? loadOnLeave(supabase, todayStart.toISOString(), tomorrowStart.toISOString())
@@ -206,11 +200,7 @@ export default async function DashboardPage() {
   behindCases.sort((a, b) => a.pct - b.pct);
 
   // 3. 今日未打卡主任 = active supervisors − today 打卡過的 − 今天請假的
-  const supervisors = (activeSupervisors.data ?? []) as Array<{
-    id: string;
-    full_name: string;
-    role: string;
-  }>;
+  const supervisors = activeSupervisors.map((p) => ({ id: p.id, full_name: p.name, role: p.role as string }));
   const clockedInToday = new Set(
     (todaysAttendance.data ?? []).map((e) => e.user_id as string),
   );
@@ -395,7 +385,10 @@ export default async function DashboardPage() {
     groupRejectedBySupervisor(stuckLogs.filter((l) => dismissedKeys.has(`rejected:${l.id}`))).length +
     (staleList.length - shownStale.length);
 
-  const isOwner = actor.role === "owner";
+  const title = stage === "approve" ? "待核定" : stage === "audit" ? "待審核" : "簽核中";
+  /** 那一頁沒有開給這個人的話,卡片只看數字、不放連結 */
+  const cta = (href: string, label: string) =>
+    opens(href.split("?")[0]) ? { href, label } : undefined;
   const pendingOverdue =
     oldestPendingDays !== null && oldestPendingDays >= limits.pending_days;
 
@@ -403,7 +396,7 @@ export default async function DashboardPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-primary md:text-3xl">
-          {isOwner ? "儀表板" : "辦公室儀表板"}
+          {actor.role === "office_staff" ? "辦公室儀表板" : "儀表板"}
         </h1>
         <p className="mt-1.5 text-base text-muted-foreground">
           全公司今天的紅綠燈，有紅燈再點進去處理
@@ -419,7 +412,7 @@ export default async function DashboardPage() {
         {/* 卡 1：待核定 / 待審 */}
         <DashCard
           tone={pendingCount > 0 ? (pendingOverdue ? "red" : "amber") : "green"}
-          title={isOwner ? "待核定" : "待審核"}
+          title={title}
           value={pendingCount.toString()}
           unit="份"
           hint={
@@ -431,7 +424,7 @@ export default async function DashboardPage() {
                   ? `最久等了 ${oldestPendingDays} 天`
                   : "今天剛送出的"
           }
-          cta={pendingCount > 0 ? { href: "/approvals", label: "跳去簽" } : undefined}
+          cta={pendingCount > 0 && stage ? cta("/approvals", "跳去簽") : undefined}
         />
 
         {/* 卡 2：進度落後 */}
@@ -450,7 +443,7 @@ export default async function DashboardPage() {
           }
           cta={
             behindCases.length > 0
-              ? { href: "/cases?filter=behind", label: "查看案件" }
+              ? cta("/cases?filter=behind", "查看案件")
               : undefined
           }
         />
@@ -482,7 +475,7 @@ export default async function DashboardPage() {
           }
           cta={
             overdueCases.length + dueSoonCases.length > 0
-              ? { href: "/reports/cases-overview", label: "看案件總覽" }
+              ? cta("/reports/cases-overview", "看案件總覽")
               : undefined
           }
         />
@@ -509,7 +502,7 @@ export default async function DashboardPage() {
             }
             cta={
               supervisors.length > 0
-                ? { href: "/reports/today-attendance", label: "看紅綠燈" }
+                ? cta("/reports/today-attendance", "看紅綠燈")
                 : undefined
             }
           />
@@ -528,13 +521,13 @@ export default async function DashboardPage() {
           }
           cta={
             monthExtraSum > 0
-              ? { href: "/reports/unsigned", label: "看明細" }
+              ? cta("/reports/unsigned", "看明細")
               : undefined
           }
         />
       </div>
 
-      {isOwner && (
+      {opens("/dashboard/reminders") && (
         <p className="mt-5 text-right text-sm">
           <Link
             href="/dashboard/reminders"

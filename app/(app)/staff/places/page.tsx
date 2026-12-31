@@ -1,15 +1,12 @@
-import { notFound, redirect } from "next/navigation";
 import { loadPunchPlaces } from "@/lib/attendance/settings";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { PlacesEditor } from "./places-editor";
 
 export const dynamic = "force-dynamic";
 
 /** 固定打卡地點(辦公室、倉庫)。辦公室助理與核定人都能設 */
 export default async function PunchPlacesPage() {
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") notFound();
+  await requirePage("/staff/places");
   const places = await loadPunchPlaces();
   return (
     <div className="mx-auto max-w-3xl">

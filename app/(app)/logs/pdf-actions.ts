@@ -2,17 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePerm } from "@/lib/perms/server";
 import { generatePdfForLog } from "@/lib/pdf/generate";
 import { todayLocalDate } from "@/lib/daily-log";
 import { links } from "@/lib/links";
-
-const PDF_VIEWERS = [
-  "site_supervisor",
-  "office_staff",
-  "reviewer",
-  "owner",
-] as const;
 
 /**
  * 取得該日誌 PDF 的 signed URL(60 秒有效,給瀏覽器下載用)。
@@ -21,7 +14,7 @@ const PDF_VIEWERS = [
 export async function getPdfDownloadUrlAction(
   logId: string
 ): Promise<{ ok: true; url: string; fileName: string } | { ok: false; error: string }> {
-  await requireRole([...PDF_VIEWERS]);
+  await requirePerm("mod.logs");
   const supabase = await createClient();
 
   const { data: log } = await supabase
@@ -64,7 +57,7 @@ export async function getPdfDownloadUrlAction(
 export async function regeneratePdfAction(
   logId: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  await requireRole([...PDF_VIEWERS]);
+  await requirePerm("mod.logs");
   const supabase = await createClient();
   const service = createServiceClient();
 
@@ -127,7 +120,7 @@ export async function bulkDownloadPdfsAction(logIds: string[]): Promise<
     }
   | { ok: false; error: string }
 > {
-  await requireRole([...PDF_VIEWERS]);
+  await requirePerm("mod.logs");
 
   if (logIds.length === 0) return { ok: false, error: "未選任何日誌" };
   if (logIds.length > 100) return { ok: false, error: "一次最多 100 份" };

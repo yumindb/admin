@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { formatDateTW, formatTW } from "@/lib/datetime";
 import type { ApprovalDecision, ApprovalStage } from "@/lib/types";
 import { HistoryFilters } from "./history-filters";
@@ -29,19 +28,7 @@ type Row = {
 };
 
 export default async function ApprovalsHistoryPage() {
-  // 角色守則:只有有簽核權限的角色看自己歷程。
-  // field_assistant 不簽核 → 拒入。
-  let actor;
-  try {
-    actor = await requireRole([
-      "site_supervisor",
-      "office_staff",
-      "reviewer",
-      "owner",
-    ]);
-  } catch {
-    redirect("/logs");
-  }
+  const { actor } = await requirePage("/approvals/history");
 
   const supabase = await createClient();
 

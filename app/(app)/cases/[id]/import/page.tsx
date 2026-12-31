@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { tryGetActor } from "@/lib/auth/require-role";
+import { requirePage } from "@/lib/perms/page";
 import { ImportPreview } from "@/components/import-preview";
 import type { Case } from "@/lib/types";
 import { links } from "@/lib/links";
@@ -13,11 +13,7 @@ export default async function ImportPage({
 }) {
   const { id } = await params;
   // 匯入工項只給 office_staff / owner
-  const actor = await tryGetActor();
-  if (!actor) redirect("/login");
-  if (actor.role !== "office_staff" && actor.role !== "owner") {
-    redirect(links.case(id));
-  }
+  await requirePage("/cases/[id]/import");
 
   const supabase = await createClient();
   const [{ data: caseRow }, { count: existingCount }] = await Promise.all([
