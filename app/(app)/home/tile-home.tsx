@@ -118,7 +118,11 @@ export async function TileHome({
                 </li>
               );
             })}
+            {/* 最後一排沒排滿就補白,不然會露出灰色的底(手機兩欄、電腦三欄) */}
             {more.length % 2 === 1 && <li aria-hidden className="bg-card md:hidden" />}
+            {more.length % 3 > 0 && (
+              <li aria-hidden className={`hidden bg-card md:block ${more.length % 3 === 1 ? "md:col-span-2" : ""}`} />
+            )}
           </ul>
         </section>
       )}
