@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
 import { NextStepHint } from "@/components/next-step-hint";
-import { ROLE_LABEL, canApplyLeave, getApprovalChain } from "@/lib/leave";
+import { ROLE_LABEL, canApplyLeave, getApprovalChain, leaveDayOf } from "@/lib/leave";
 import { canDesignateProxy } from "@/lib/leave-proxy";
 import { isProxyFeatureReady, loadProxyCandidates } from "@/lib/logs/proxy";
 import { LeaveRequestForm } from "./leave-request-form";
@@ -55,10 +55,13 @@ export default async function NewLeavePage() {
             </span>
           ))}
           。每一關都通過才算核准；任一關退回，整份就結束，要請假得重新送一份。
+          <span className="mt-1.5 block">
+            請假一律事先申請；臨時狀況請當下通知主管，並馬上送出這張單。
+          </span>
         </NextStepHint>
       </div>
 
-      <LeaveRequestForm proxyCandidates={proxyCandidates} />
+      <LeaveRequestForm day={leaveDayOf(me.role)} proxyCandidates={proxyCandidates} />
     </div>
   );
 }

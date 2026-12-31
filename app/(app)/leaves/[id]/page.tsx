@@ -7,6 +7,7 @@ import { NextStepHint } from "@/components/next-step-hint";
 import {
   LEAVE_STATUS_CLS,
   LEAVE_STATUS_LABEL,
+  isLateLeave,
   LEAVE_TYPE_LABEL,
   ROLE_LABEL,
   canActOnLeave,
@@ -142,7 +143,11 @@ export default async function LeaveDetailPage({
       <section className="mb-7 grid grid-cols-1 gap-3 md:grid-cols-2">
         <InfoCard label="起始" value={formatTW(r.start_at)} />
         <InfoCard label="結束" value={formatTW(r.end_at)} />
-        <InfoCard label="送出時間" value={formatTW(r.submitted_at)} />
+        <InfoCard
+          label="送出時間"
+          value={formatTW(r.submitted_at)}
+          note={isLateLeave(r) ? "未事先申請" : undefined}
+        />
         {r.resolved_at && (
           <InfoCard
             label={status === "approved" ? "核准時間" : "退回時間"}
@@ -235,12 +240,13 @@ export default async function LeaveDetailPage({
   );
 }
 
-function InfoCard({ label, value }: { label: string; value: string }) {
+function InfoCard({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-md border border-border bg-white px-4 py-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium text-primary tabular-nums">
         {value}
+        {note && <span className="ml-2 font-medium text-warning-strong">{note}</span>}
       </div>
     </div>
   );

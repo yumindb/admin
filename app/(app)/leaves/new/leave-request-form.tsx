@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitLeaveAction } from "../actions";
-import { LEAVE_DAY, LEAVE_TYPE_LABEL, leaveHours } from "@/lib/leave";
+import { LEAVE_TYPE_LABEL, leaveHours, type LeaveDay } from "@/lib/leave";
 import type { LeaveType } from "@/lib/types";
 import { links } from "@/lib/links";
 
@@ -18,37 +18,33 @@ const TYPES: LeaveType[] = [
   "other",
 ];
 
-/**
- * 預設值:今天 08:00 → 今天 17:00(跟班別一致)。datetime-local 用「使用者本地時間」格式,
- * server 端把它當台北時間(UTC+8)解析。
- */
-function defaultStart(): string {
-  return formatLocalInput(setHM(new Date(), LEAVE_DAY.start, 0));
-}
-function defaultEnd(): string {
-  return formatLocalInput(setHM(new Date(), LEAVE_DAY.end, 0));
-}
-function setHM(d: Date, h: number, m: number): Date {
+/** datetime-local 用「使用者本地時間」格式,server 端把它當台北時間(UTC+8)解析。hour 可以是 8.5 */
+function setHour(d: Date, hour: number): Date {
   const r = new Date(d);
-  r.setHours(h, m, 0, 0);
+  r.setHours(Math.floor(hour), (hour % 1) * 60, 0, 0);
   return r;
 }
+/** 8 → 08、8.5 → 08:30 */
+const hourLabel = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}${h % 1 ? ":30" : ""}`;
 function formatLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function LeaveRequestForm({
+  day,
   proxyCandidates,
 }: {
+  /** 這個人一天的上班時間(現場、辦公室不一樣) */
+  day: LeaveDay;
   /** 工地主任才有:可以指定為代理人的現場人員(沒給 = 不顯示代理人欄) */
   proxyCandidates?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [leaveType, setLeaveType] = useState<LeaveType>("personal");
   const [proxyId, setProxyId] = useState("");
-  const [startAt, setStartAt] = useState(defaultStart());
-  const [endAt, setEndAt] = useState(defaultEnd());
+  const [startAt, setStartAt] = useState(() => formatLocalInput(setHour(new Date(), day.start)));
+  const [endAt, setEndAt] = useState(() => formatLocalInput(setHour(new Date(), day.end)));
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -56,9 +52,9 @@ export function LeaveRequestForm({
   const hoursPreview = useMemo(() => {
     if (!startAt || !endAt) return null;
     // 欄位填的是台灣時間,跟 server 一樣當 +08:00 算
-    const h = leaveHours(`${startAt}:00+08:00`, `${endAt}:00+08:00`);
+    const h = leaveHours(`${startAt}:00+08:00`, `${endAt}:00+08:00`, day);
     return h > 0 ? h : null;
-  }, [startAt, endAt]);
+  }, [startAt, endAt, day]);
 
   function submit() {
     setError(null);
@@ -88,16 +84,8 @@ export function LeaveRequestForm({
 
   function pickPreset(preset: "half_am" | "half_pm" | "full") {
     const base = new Date(startAt);
-    if (preset === "half_am") {
-      setStartAt(formatLocalInput(setHM(base, LEAVE_DAY.start, 0)));
-      setEndAt(formatLocalInput(setHM(base, LEAVE_DAY.lunchStart, 0)));
-    } else if (preset === "half_pm") {
-      setStartAt(formatLocalInput(setHM(base, LEAVE_DAY.lunchEnd, 0)));
-      setEndAt(formatLocalInput(setHM(base, LEAVE_DAY.end, 0)));
-    } else {
-      setStartAt(formatLocalInput(setHM(base, LEAVE_DAY.start, 0)));
-      setEndAt(formatLocalInput(setHM(base, LEAVE_DAY.end, 0)));
-    }
+    setStartAt(formatLocalInput(setHour(base, preset === "half_pm" ? day.lunchEnd : day.start)));
+    setEndAt(formatLocalInput(setHour(base, preset === "half_am" ? day.lunchStart : day.end)));
   }
 
   return (
@@ -134,13 +122,13 @@ export function LeaveRequestForm({
         </label>
         <div className="flex flex-wrap gap-2">
           <PresetButton onClick={() => pickPreset("half_am")}>
-            上午半天（08–12）
+            上午（{hourLabel(day.start)}–{hourLabel(day.lunchStart)}）
           </PresetButton>
           <PresetButton onClick={() => pickPreset("half_pm")}>
-            下午半天（13–17）
+            下午（{hourLabel(day.lunchEnd)}–{hourLabel(day.end)}）
           </PresetButton>
           <PresetButton onClick={() => pickPreset("full")}>
-            整天（08–17）
+            整天（{hourLabel(day.start)}–{hourLabel(day.end)}）
           </PresetButton>
         </div>
       </div>

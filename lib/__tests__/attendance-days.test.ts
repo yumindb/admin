@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ABSENT_NOTE_PRESETS,
+  awolAlerts,
   buildEvidence,
   buildSiteOptions,
   findMismatches,
@@ -184,7 +185,7 @@ describe("出勤登記先帶好", () => {
   it("沒有線索 = 不帶,留給會計點;只打上班卡、沒選地點的算有來、案場留空", () => {
     expect(prefillDraft(undefined, undefined)).toBeNull();
     expect(prefillDraft([], undefined)).toBeNull();
-    const clock = { in: "08:00", otHours: null };
+    const clock = { in: "08:00", otHours: null, days: null, hours: null, unsure: false };
     expect(prefillDraft(undefined, clock)).toMatchObject({ days: 1, otHours: 0, sites: [], note: "" });
   });
 });
@@ -210,6 +211,16 @@ describe("打卡跟上工名單對不起來", () => {
     });
   });
 
+  it("請整天假、那天又有打卡 → 標出來", () => {
+    const out = findMismatches({
+      crews: [],
+      accounts,
+      punches: [{ user_id: "a", case_id: null, date: "2027-01-04" }],
+      fullDayLeaves: new Set(["a|2027-01-04", "b|2027-01-04"]),
+    });
+    expect(out).toEqual({ "a|2027-01-04": ["請整天假，但是有打卡"] });
+  });
+
   it("那天沒有人打卡、或工地沒有名單 → 沒得比,不標", () => {
     expect(findMismatches({ crews, accounts, punches: [] })).toEqual({});
     expect(
@@ -222,6 +233,30 @@ describe("打卡跟上工名單對不起來", () => {
   });
 });
 
+describe("曠職提醒", () => {
+  const r = (work_date: string, note: string | null = "曠職", days = 0) => ({ user_id: "u", work_date, days, note });
+
+  it("連續 3 個工作日(跨月也算,中間沒登記的假日不中斷);中間來過就重算", () => {
+    const run = [r("2026-12-31"), r("2027-01-04"), r("2027-01-05")];
+    expect(awolAlerts(run, "2027-01")).toEqual([
+      { user_id: "u", reason: "streak", dates: ["2026-12-31", "2027-01-04", "2027-01-05"] },
+    ]);
+    expect(awolAlerts([r("2027-01-04"), r("2027-01-05"), r("2027-01-06", null, 1), r("2027-01-07")], "2027-01")).toEqual([]);
+    expect(awolAlerts([r("2027-01-04"), r("2027-01-05"), r("2027-01-06", "病假")], "2027-01")).toEqual([]);
+    // 上個月就滿的,這個月不再提醒
+    expect(awolAlerts([r("2026-12-29"), r("2026-12-30"), r("2026-12-31")], "2027-01")).toEqual([]);
+  });
+
+  it("沒有連續,但一個月滿 6 天", () => {
+    const days = ["04", "06", "08", "12", "14", "18"].flatMap((d) => [
+      r(`2027-01-${d}`),
+      r(`2027-01-${String(Number(d) + 1).padStart(2, "0")}`, null, 1),
+    ]);
+    expect(awolAlerts(days, "2027-01")).toMatchObject([{ reason: "month", dates: { length: 6 } }]);
+    expect(awolAlerts(days.slice(0, 10), "2027-01")).toEqual([]);
+  });
+});
+
 describe("回報合格(2027-01 新制,日薪人員)", () => {
   const label = (id: string) => ({ A: "甲工地", B: "乙工地" })[id];
   const punch = (case_id: string | null, at: string, event_type = "clock_in") => ({
@@ -230,7 +265,12 @@ describe("回報合格(2027-01 新制,日薪人員)", () => {
     event_type,
     created_at: `${at}:00+08:00`,
   });
-  const report = (case_id: string, at: string) => ({ author_id: "u1", case_id, created_at: `${at}:00+08:00` });
+  const report = (case_id: string, at: string, note: string | null = "二樓配管做完") => ({
+    author_id: "u1",
+    case_id,
+    note,
+    created_at: `${at}:00+08:00`,
+  });
   const log = (case_id: string, p: Partial<{ supervisor_id: string; crew: string[]; status: string; log_date: string }> = {}) => ({
     id: `${case_id}-log`,
     case_id,
@@ -293,10 +333,22 @@ describe("回報合格(2027-01 新制,日薪人員)", () => {
     expect(run(input, "u1", "2027-01-05")).toBeUndefined();
   });
 
+  it("只有照片、沒有說明的不算回報,但那個工地算去過", () => {
+    const input = { punches: [], reports: [report("A", "2027-01-04T17:00", null), report("B", "2027-01-04T17:01")] };
+    expect(run(input)).toEqual({ ok: false, missing: ["甲工地"] });
+  });
+
   it("帶入時一起帶;沒來就沒有回報合格,沒加班就沒有補休或加班費", () => {
     const d = prefillDraft([{ case_id: "A", label: "甲工地", kinds: ["clock"] }], undefined, true)!;
     expect(d.reported).toBe(true);
     expect(normalizeDraft({ ...d, days: 0 })).toMatchObject({ reported: false, sites: [], otComp: null });
+    // 那天只來加班:加班、工地、給加班費還是補休都留著
+    expect(normalizeDraft({ ...d, days: 0, otHours: 3, otComp: false })).toMatchObject({
+      reported: false,
+      otHours: 3,
+      otComp: false,
+      sites: [{ case_id: "A", label: "甲工地" }],
+    });
     expect(normalizeDraft({ ...d, otHours: 2, otComp: false }).otComp).toBe(false);
     expect(normalizeDraft({ ...d, otHours: 0, otComp: false }).otComp).toBeNull();
     expect(sameDraft(d, { ...d, reported: false })).toBe(false);

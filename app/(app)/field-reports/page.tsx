@@ -478,11 +478,9 @@ function ReportCard({
         <p className="line-clamp-3 whitespace-pre-line px-4 py-3 text-base text-foreground">
           {note}
         </p>
-      ) : !firstPhoto ? (
-        <p className="px-4 py-6 text-center text-base text-muted-foreground">
-          （空白）
-        </p>
-      ) : null}
+      ) : (
+        <p className="px-4 py-3 text-base text-muted-foreground">沒有說明，不算回報</p>
+      )}
     </Link>
   );
 }

@@ -75,6 +75,11 @@ export type PunchState = {
   today: PunchEvent[];
   /** 今天以前最後一張是上班卡、而且已經不算上班中 = 那天忘了打下班 */
   forgotten: PunchEvent | null;
+  /**
+   * 今天已經收工的那一張下班卡。下班卡一天只能打一次(2026-12-27 Phil),有這張今天就不能再打;
+   * 真的又回來上班由辦公室補登。早上下班的夜班不算,當天還可以再上班
+   */
+  done: PunchEvent | null;
 };
 
 /** 現在的狀態。events 給最近幾天的就好(含還沒送出的),順序不拘 */
@@ -103,6 +108,12 @@ export function punchState(events: readonly PunchEvent[], now: number): PunchSta
     today,
     forgotten:
       lastBefore?.event_type === "clock_in" && !overnight && !closedOvernight ? lastBefore : null,
+    done:
+      last?.event_type === "clock_out" &&
+      taipeiDay(last.at) === todayKey &&
+      !(closedOvernight && today.length === 1)
+        ? last
+        : null,
   };
 }
 
@@ -114,11 +125,12 @@ export type PunchAction = {
   site: "selected" | "current" | "pick";
 };
 
-/** 主按鈕(一顆,依狀態變)與下面的次要按鈕。selected = 畫面上選到的地點 */
+/** 主按鈕(一顆,依狀態變)與下面的次要按鈕。selected = 畫面上選到的地點;今天收工了就沒有按鈕 */
 export function punchActions(
   state: PunchState,
   selected: PunchSite | null,
-): { main: PunchAction; others: PunchAction[] } {
+): { main: PunchAction; others: PunchAction[] } | null {
+  if (state.done) return null;
   if (state.status === "on" && state.current) {
     const out: PunchAction = { type: "clock_out", label: "下班打卡", site: "current" };
     if (state.overnight) {
@@ -132,14 +144,20 @@ export function punchActions(
     }
     return { main: out, others: [{ type: "clock_in", label: "到下一個工地", site: "pick" }] };
   }
-  const onlyOut: PunchAction = { type: "clock_out", label: "忘了打上班卡，只打下班", site: "selected" };
-  const last = state.today[state.today.length - 1];
-  const main: PunchAction = !last
-    ? { type: "clock_in", label: "上班打卡", site: "selected" }
-    : selected && sameSite(selected, last)
-      ? { type: "clock_in", label: "回來繼續上班", site: "selected" }
-      : { type: "clock_in", label: "到下一個工地", site: "selected" };
-  return { main, others: [onlyOut] };
+  return {
+    main: { type: "clock_in", label: "上班打卡", site: "selected" },
+    others: [{ type: "clock_out", label: "忘了打上班卡，只打下班", site: "selected" }],
+  };
+}
+
+export const DONE_MESSAGE = "今天已經打過下班卡，不能再打卡。真的又回來上班，請辦公室補登";
+
+/** 上班不到這麼久就按下班 → 再問一次(下班卡打了,今天就不能再打) */
+const EARLY_OUT_HOURS = 7;
+
+export function isEarlyOut(state: PunchState, now: number): boolean {
+  const first = state.today.find((e) => e.event_type === "clock_in");
+  return !state.overnight && first !== undefined && now - Date.parse(first.at) < EARLY_OUT_HOURS * HOUR;
 }
 
 /* ------------------------------------------------------------------ */

@@ -373,11 +373,15 @@ export function dayOffBlockedReason(
   return null;
 }
 
-/** 一次讀六組(單一查詢);任何一組讀不到就用預設 */
+/**
+ * 一次讀六組(單一查詢);任何一組讀不到就用預設。
+ * 要給 service role 的連線:這些規則員工讀不到(migration-2.60,2026-12-26 Phil:員工看不到比例、上限、門檻),
+ * 用登入者的連線會安靜地拿到預設值。傳到瀏覽器前只挑那一頁要用的欄位。
+ */
 export async function loadPayrollSettings(
-  supabase: SupabaseClient,
+  service: SupabaseClient,
 ): Promise<PayrollSettings> {
-  const raw = await readSettings(supabase, Object.values(PAYROLL_SETTING_KEYS));
+  const raw = await readSettings(service, Object.values(PAYROLL_SETTING_KEYS));
   const out = defaultPayrollSettings();
   for (const section of Object.keys(PAYROLL_SETTING_KEYS) as PayrollSettingSection[]) {
     const key = PAYROLL_SETTING_KEYS[section];

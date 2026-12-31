@@ -57,7 +57,7 @@ export async function TileHome({
 
   const text: Record<string, string> = {
     logs: logStatus,
-    "field-reports": "拍照、寫一句話",
+    "field-reports": "寫做了什麼、附照片",
     me: "打卡紀錄、薪資單、請假",
   };
   const rest = tiles.filter((t) => !(punchOn && t.key === "attendance"));

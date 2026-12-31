@@ -13,6 +13,7 @@ import { PAY_GROUPS, PAY_GROUP_LABEL, formatDays } from "@/lib/payroll/attendanc
 import {
   SLIP_FLAG_LABEL,
   describeBase,
+  groupByCompany,
   holidayPayLines,
   perfHint,
   runTotals,
@@ -90,6 +91,7 @@ export function CloseBoard({
   const warnings = check?.warnings ?? [];
   const hasExtra = slips.some((s) => s.extra);
   const cols = hasExtra ? 10 : 9;
+  const companies = groupByCompany(slips);
   const newPay = !!formula?.newPay && isNewPayMonth(formula.newPay, month);
   const missingTotal = missingDays.reduce((n, p) => n + p.dates.length, 0);
   const canClose = !closed && !readOnly && blockers.length === 0;
@@ -286,11 +288,24 @@ export function CloseBoard({
               </tr>
             </thead>
             <tbody>
-              {PAY_GROUPS.map((g) => {
-                const list = slips.filter((s) => s.employment_type === g);
+              {companies.flatMap((c) => PAY_GROUPS.map((g) => ({ c, g }))).map(({ c, g }) => {
+                const list = c.slips.filter((s) => s.employment_type === g);
                 if (list.length === 0) return null;
+                // 兩家公司以上:每家第一組的上面多一列公司名稱與小計
+                const first =
+                  companies.length > 1 && PAY_GROUPS.find((x) => c.slips.some((s) => s.employment_type === x)) === g;
                 return (
-                  <Fragment key={g}>
+                  <Fragment key={`${c.company ?? ""}|${g}`}>
+                    {first && (
+                      <tr className="border-t border-border bg-primary text-primary-foreground">
+                        <td colSpan={cols} className="px-5 py-2 text-sm font-semibold">
+                          {c.company ?? "沒填公司"}
+                          <span className="ml-2 font-normal">
+                            {c.slips.length} 人・{money(c.slips.reduce((n, s) => n + s.net_pay, 0))}
+                          </span>
+                        </td>
+                      </tr>
+                    )}
                     <tr className="border-t border-border bg-surface">
                       <td colSpan={cols} className="px-5 py-1.5 text-xs font-semibold tracking-wider text-primary">
                         {PAY_GROUP_LABEL[g]}

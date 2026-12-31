@@ -59,6 +59,8 @@ export type CreateFieldReportResult =
   | { ok: true; reportId: string }
   | { ok: false; error: string; accountMismatch?: boolean; retry?: boolean };
 
+const NOTE_REQUIRED = "請寫說明，只有照片不算回報";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function createFieldReportAction(
@@ -72,8 +74,9 @@ export async function createFieldReportAction(
 
   if (!payload.caseId) return { ok: false, error: "請選案場" };
   const trimmedNote = payload.note.trim();
-  if (!trimmedNote && payload.photos.length === 0) {
-    return { ok: false, error: "至少要寫文字或加照片" };
+  // 帶 pressedAt 的是手機裡補送的:更新前就存著的可能只有照片,照收(只有照片不算有回報),不要卡在手機裡
+  if (!trimmedNote && (payload.photos.length === 0 || !payload.pressedAt)) {
+    return { ok: false, error: NOTE_REQUIRED };
   }
 
   // 隱式 GPS 戳記 — 算距離 + within
@@ -158,9 +161,7 @@ export async function updateFieldReportAction(payload: ReportPayload & { reportI
   if (!payload.reportId) return { ok: false, error: "缺少回報編號" };
   if (!payload.caseId) return { ok: false, error: "請選案場" };
   const trimmedNote = payload.note.trim();
-  if (!trimmedNote && payload.photos.length === 0) {
-    return { ok: false, error: "至少要寫文字或加照片" };
-  }
+  if (!trimmedNote) return { ok: false, error: NOTE_REQUIRED };
 
   // 只能改自己的 pending
   const { data: existing } = await supabase

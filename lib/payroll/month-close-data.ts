@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
-import { isOnMonthRoster, rosterGroupOf } from "./attendance-days";
+import { fullDayLeaveDates } from "@/lib/leave";
+import { createServiceClient } from "@/lib/supabase/server";
+import { awolAlerts, isOnMonthRoster, rosterGroupOf } from "./attendance-days";
 import { isInsuranceMode, type EmployeeInsurance } from "./insurance";
 import {
   checkBeforeClose,
@@ -142,6 +144,46 @@ async function loadAttendanceRows(supabase: SupabaseClient, from: string, to: st
   return res.error ? read(base) : res;
 }
 
+/**
+ * 請整天假、那天又有打卡的(人 → 日期)。只是提醒,讀不到就當沒有。
+ * 先查假單,有整天假的人才查打卡。
+ */
+async function loadLeavePunches(supabase: SupabaseClient, from: string, to: string): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  const start = `${from}T00:00:00+08:00`;
+  const end = `${addDays(to, 1)}T00:00:00+08:00`;
+  const { data: leaves } = await supabase
+    .from("leave_requests")
+    .select("applicant_id, start_at, end_at")
+    .eq("status", "approved")
+    .lt("start_at", end)
+    .gt("end_at", start)
+    .limit(1000);
+  const days = new Set(
+    (leaves ?? []).flatMap((l) =>
+      fullDayLeaveDates(l.start_at as string, l.end_at as string).map((d) => `${l.applicant_id as string}|${d}`),
+    ),
+  );
+  if (days.size === 0) return out;
+  const { data: punches } = await supabase
+    .from("attendance_events")
+    .select("user_id, created_at")
+    .eq("event_type", "clock_in")
+    .in("user_id", [...new Set([...days].map((k) => k.split("|")[0]))])
+    .gte("created_at", start)
+    .lt("created_at", end)
+    .order("created_at")
+    .limit(1000);
+  for (const p of punches ?? []) {
+    const id = p.user_id as string;
+    const date = new Date(p.created_at as string).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+    if (!days.has(`${id}|${date}`)) continue;
+    const list = out.get(id) ?? out.set(id, []).get(id)!;
+    if (!list.includes(date)) list.push(date);
+  }
+  return out;
+}
+
 /** 即時試算一個月。today = 台北今天(YYYY-MM-DD) */
 export async function loadLiveSlips(supabase: SupabaseClient, month: string, today: string): Promise<LiveMonth> {
   const { from, to } = monthRange(month);
@@ -149,12 +191,12 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const aroundFrom = addDays(from, -6);
   const aroundTo = addDays(to, 6);
   // 績效獎金:發放月要上一季,其他月份只要這一季到目前的天數
-  const settings = await loadPayrollSettings(supabase);
+  const settings = await loadPayrollSettings(createServiceClient());
   const newPay = isNewPayMonth(settings.new_pay, month);
   const payout = newPay ? payoutQuarter(month) : null;
   const current = currentQuarter(month);
 
-  const [employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes, holidaysRes, quarterRes] = await Promise.all([
+  const [employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes, holidaysRes, quarterRes, leavePunches] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
     loadEmployeeRows(supabase),
     supabase
@@ -189,6 +231,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
             .range(lo, hi),
         )
       : { data: [], error: null },
+    loadLeavePunches(supabase, from, to),
   ]);
 
   const missingTables = !!(
@@ -332,7 +375,21 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   slips.sort((a, b) => (a.employment_type === b.employment_type ? 0 : a.employment_type === "daily" ? -1 : 1));
 
   // 上一季系統裡沒有出勤的人(例:上線前的季度):獎金算不出來,講清楚,不要默默變成 0
-  const check = checkBeforeClose({ today, monthEnd: to, slips, unpaid, inactiveNames, newPay });
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
+  const named = (id: string, dates: string[]) => (nameOf.has(id) ? [{ name: nameOf.get(id)!, dates }] : []);
+  const check = checkBeforeClose({
+    today,
+    monthEnd: to,
+    slips,
+    unpaid,
+    inactiveNames,
+    newPay,
+    leavePunches: [...leavePunches].flatMap(([id, dates]) => named(id, dates)),
+    awol: awolAlerts(
+      attendanceRes.data.map((a) => ({ user_id: a.user_id, work_date: a.work_date, days: Number(a.days) || 0, note: a.note ?? null })),
+      month,
+    ).flatMap((a) => named(a.user_id, a.dates)),
+  });
   const noQuarter = payout ? slips.filter((s) => s.extra?.perf?.status === "ok" && s.extra.perf.days === 0) : [];
   if (payout && noQuarter.length > 0) {
     check.warnings.push(

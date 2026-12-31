@@ -5,7 +5,7 @@
  */
 import * as XLSX from "xlsx";
 import { ROSTER_GROUP_LABEL } from "@/lib/payroll/attendance-days";
-import { describeBase, holidayPayLines, perfHint, runTotals, type PayFormula, type Slip } from "@/lib/payroll/month-close";
+import { describeBase, groupByCompany, holidayPayLines, perfHint, runTotals, type PayFormula, type Slip } from "@/lib/payroll/month-close";
 import { isNewPayMonth } from "@/lib/payroll/new-pay";
 import { EMPLOYMENT_TYPE_LABEL } from "@/lib/payroll/pay-profiles";
 
@@ -38,14 +38,16 @@ export function buildPayrollMonthXlsx(input: {
   const wb = XLSX.utils.book_new();
   const adds = itemNames(slips, "add");
   const deducts = itemNames(slips, "deduct");
-  const totals = runTotals(slips);
   // 2027 新制的月份才有這幾欄,舊月份的表長得跟以前一樣
   const hasExtra = slips.some((s) => s.extra);
   const hasComp = slips.some((s) => (s.comp_hours ?? 0) > 0);
-  const extraSum = (pick: (x: NonNullable<Slip["extra"]>) => number) => slips.reduce((n, s) => n + (s.extra ? pick(s.extra) : 0), 0);
+  // 照公司分段、各有小計;只有一家公司就只有最後的合計
+  const companies = groupByCompany(slips);
+  const hasCompany = companies.some((c) => c.company !== null);
 
   const header: Cell[] = [
     "姓名",
+    ...(hasCompany ? ["公司"] : []),
     "類別",
     "薪制",
     "日薪／月薪",
@@ -64,9 +66,9 @@ export function buildPayrollMonthXlsx(input: {
     "實領",
   ];
   const rows: Cell[][] = [[`${y} 年 ${m} 月薪資總表`], [statusLabel], [], header];
-  for (const s of slips) {
-    rows.push([
+  const slipRow = (s: Slip): Cell[] => [
       s.name,
+      ...(hasCompany ? [s.company ?? ""] : []),
       ROSTER_GROUP_LABEL[s.group],
       EMPLOYMENT_TYPE_LABEL[s.employment_type],
       s.rate,
@@ -84,10 +86,13 @@ export function buildPayrollMonthXlsx(input: {
       s.insurance.source === "grade" ? s.insurance.health : "",
       s.insurance.total,
       s.net_pay,
-    ]);
-  }
-  rows.push([
-    "合計",
+    ];
+  const totalRow = (label: string, slips: readonly Slip[]): Cell[] => {
+    const totals = runTotals(slips);
+    const extraSum = (pick: (x: NonNullable<Slip["extra"]>) => number) => slips.reduce((n, s) => n + (s.extra ? pick(s.extra) : 0), 0);
+    return [
+    label,
+    ...(hasCompany ? [""] : []),
     `${totals.people} 人`,
     "",
     "",
@@ -104,7 +109,13 @@ export function buildPayrollMonthXlsx(input: {
     "",
     totals.insurance,
     totals.net,
-  ]);
+    ];
+  };
+  for (const c of companies) {
+    rows.push(...c.slips.map(slipRow));
+    if (companies.length > 1) rows.push(totalRow(`${c.company ?? "沒填公司"} 小計`, c.slips), []);
+  }
+  rows.push(totalRow("合計", slips));
   if (formula) {
     rows.push(
       [],

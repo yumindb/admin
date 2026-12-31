@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { tryGetActor } from "@/lib/auth/require-role";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { NextStepHint } from "@/components/next-step-hint";
 import { links } from "@/lib/links";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
@@ -55,7 +55,7 @@ export default async function MyPayslipPage({ searchParams }: { searchParams: Se
   const [found, attendance, settings] = await Promise.all([
     loadMySlip(supabase, actor.id, month),
     loadMyAttendance(supabase, actor.id, month),
-    loadPayrollSettings(supabase),
+    loadPayrollSettings(createServiceClient()),
   ]);
 
   return (

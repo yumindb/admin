@@ -65,6 +65,7 @@ export async function loadReportSources(supabase: SupabaseClient, userId: string
       .from("field_reports")
       .select("case_id, created_at")
       .eq("author_id", userId)
+      .not("note", "is", null) // 只有照片、沒有說明的不算回報
       .gte("created_at", since.toISOString())
       .limit(200),
     supabase

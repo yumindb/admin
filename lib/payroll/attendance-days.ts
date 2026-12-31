@@ -132,10 +132,15 @@ export function toDraft(row: AttendanceDay | undefined | null): DayDraft {
   };
 }
 
-/** 對不起來的欄位收乾淨:沒來就沒有加班、案場、回報合格;沒加班就沒有補休或加班費 */
+/**
+ * 對不起來的欄位收乾淨:沒來就沒有案場、回報合格;沒加班就沒有補休或加班費。
+ * 「沒來」可以有加班 = 那天沒有正常出工,只來加班(案場留著,成本才歸得到)。
+ */
 export function normalizeDraft(d: DayDraft): DayDraft {
-  if (d.days === null || d.days === 0) return { ...d, otHours: 0, sites: [], reported: false, otComp: null };
-  return d.otHours > 0 ? d : { ...d, otComp: null };
+  if (d.days === null) return { ...d, otHours: 0, sites: [], reported: false, otComp: null };
+  const otComp = d.otHours > 0 ? d.otComp : null;
+  if (d.days === 0) return { ...d, sites: d.otHours > 0 ? d.sites : [], reported: false, otComp };
+  return { ...d, otComp };
 }
 
 export function sameDraft(a: DayDraft, b: DayDraft): boolean {
@@ -313,20 +318,63 @@ export function rollHeadcountAt(caseId: string, drafts: readonly DayDraft[]): nu
 
 export type ClockEventLite = { user_id: string | null; event_type: string; created_at: string };
 
-/** 某人某天的打卡:第一張上班卡、最後一張下班卡(台北時間 HH:MM),以及建議的加班小時 */
+/** 某人某天的打卡:第一張上班卡、最後一張下班卡(台北時間 HH:MM),以及換算出來的天數與加班小時 */
 export type ClockDay = {
   in?: string;
   out?: string;
   /** 上下班卡都有才算;只有一張 = null(畫面標黃,讓會計自己判斷) */
   otHours: number | null;
+  /** 換算出來是全天、半天還是沒有正常出工;只有一張卡 = null */
+  days: DayValue | null;
+  /** 上班時間內做了幾小時(扣掉中午);只有一張卡 = null */
+  hours: number | null;
+  /** 時數不上不下(不到半天,或超過半天但不到全天)→ 先往上算,請人確認 */
+  unsure: boolean;
 };
 
-export type ClockRules = {
-  daily_hours: number;
-  /** 一天待超過幾小時才扣休息 */
-  auto_break_after_hours: number;
-  auto_break_minutes: number;
+/**
+ * 打卡怎麼換算(業主 2026-12 定的):
+ *   現場 08:00–17:00、辦公室 08:30–17:30,中午 12:00–13:00 不算。
+ *   上班時間內做滿 7.5 小時 = 全天;3.5–4.5 小時 = 半天;其他時數先往上算,請人確認。
+ *   早到、下班後一小時內才打卡都不算加班;超過一小時才下班的,從下班時間起算,每滿半小時算一次。
+ *   辦公室的加班要另外申請,不從打卡帶。
+ */
+const LUNCH = [12 * 60, 13 * 60] as const;
+export const CLOCK_DAY: Record<RosterGroup, { start: number; end: number; autoOt: boolean }> = {
+  site: { start: 8 * 60, end: 17 * 60, autoOt: true },
+  office: { start: 8 * 60 + 30, end: 17 * 60 + 30, autoOt: false },
 };
+const OT_BUFFER_MIN = 60;
+
+const overlap = (a: number, b: number, from: number, to: number) => Math.max(0, Math.min(b, to) - Math.max(a, from));
+
+/** 一天的工作段(分鐘,從 0 點起算)→ 幾天、加班幾小時 */
+export function convertClockDay(
+  spans: readonly (readonly [number, number])[],
+  group: RosterGroup,
+): Pick<ClockDay, "days" | "otHours" | "hours" | "unsure"> {
+  const { start, end, autoOt } = CLOCK_DAY[group];
+  const last = spans.reduce((n, [, to]) => Math.max(n, to), 0);
+  const countOt = autoOt && last > end + OT_BUFFER_MIN;
+  let normal = 0;
+  let late = 0;
+  let done = 0; // 重疊的時間只算一次
+  for (const [from, to] of [...spans].sort((a, b) => a[0] - b[0])) {
+    const a = Math.max(from, done);
+    done = Math.max(done, to);
+    if (to <= a) continue;
+    normal += overlap(a, to, start, end) - overlap(a, to, LUNCH[0], LUNCH[1]);
+    if (countOt) late += overlap(a, to, end, Number.POSITIVE_INFINITY);
+  }
+  const hours = Math.round((normal / 60) * 100) / 100;
+  const otHours = Math.floor(late / 30) / 2;
+  return {
+    hours,
+    days: hours > 4.5 ? 1 : hours > 0 ? 0.5 : 0,
+    otHours,
+    unsure: hours < 3.5 ? hours > 0 || otHours === 0 : hours > 4.5 && hours < 7.5,
+  };
+}
 
 const tpeParts = (iso: string) => {
   const d = new Date(iso);
@@ -338,44 +386,56 @@ const tpeParts = (iso: string) => {
 };
 
 /**
- * 建議的加班小時 = (最後下班 − 第一次上班 − 休息) − 每日正常工時,以 0.5 小時無條件捨去。
- * 只是預填:會計看過、按儲存才算。跨午夜的晚班不在裕民的情境裡,下班卡算在它自己那天。
+ * 「人|日期」→ 那天的打卡摘要。只是預填:會計看過、按儲存才算。
+ * 換工地只打一張上班卡,所以一段 = 上班卡到下一張卡;最後沒有下班卡的那天不換算。
+ * 跨午夜的晚班不在裕民的情境裡,下班卡算在它自己那天。
  */
-export function suggestOtHours(inMs: number, outMs: number, rules: ClockRules): number {
-  if (!(outMs > inMs)) return 0;
-  let minutes = (outMs - inMs) / 60_000;
-  if (minutes / 60 > rules.auto_break_after_hours) minutes -= rules.auto_break_minutes;
-  const ot = minutes / 60 - rules.daily_hours;
-  return ot <= 0 ? 0 : normalizeOtHours(Math.floor(ot * 2) / 2);
-}
-
-/** 「人|日期」→ 那天的打卡摘要 */
-export function summarizeClocks(events: readonly ClockEventLite[], rules: ClockRules): Record<string, ClockDay> {
-  const acc: Record<string, { in?: { hm: string; ms: number }; out?: { hm: string; ms: number } }> = {};
+export function summarizeClocks(
+  events: readonly ClockEventLite[],
+  groupOf: (userId: string) => RosterGroup,
+): Record<string, ClockDay> {
+  const byDay = new Map<string, { hm: string; ms: number; type: string }[]>();
   for (const e of events) {
     if (!e.user_id || (e.event_type !== "clock_in" && e.event_type !== "clock_out")) continue;
     const p = tpeParts(e.created_at);
-    const slot = (acc[`${e.user_id}|${p.date}`] ??= {});
-    if (e.event_type === "clock_in") {
-      if (!slot.in || p.ms < slot.in.ms) slot.in = { hm: p.hm, ms: p.ms };
-    } else if (!slot.out || p.ms > slot.out.ms) {
-      slot.out = { hm: p.hm, ms: p.ms };
-    }
+    const k = `${e.user_id}|${p.date}`;
+    (byDay.get(k) ?? byDay.set(k, []).get(k)!).push({ hm: p.hm, ms: p.ms, type: e.event_type });
   }
+  const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
   const out: Record<string, ClockDay> = {};
-  for (const [k, v] of Object.entries(acc)) {
+  for (const [k, list] of byDay) {
+    list.sort((a, b) => a.ms - b.ms);
+    const firstIn = list.find((e) => e.type === "clock_in");
+    const lastOut = list.filter((e) => e.type === "clock_out").at(-1);
+    const spans: [number, number][] = [];
+    let from: number | null = null;
+    for (const e of list) {
+      if (from !== null) spans.push([from, minutesOf(e.hm)]);
+      from = e.type === "clock_in" ? minutesOf(e.hm) : null;
+    }
+    // 最後一張是上班卡 = 還沒下班,或忘了打
+    const complete = firstIn !== undefined && lastOut !== undefined && lastOut.ms > firstIn.ms && from === null;
     out[k] = {
-      in: v.in?.hm,
-      out: v.out?.hm,
-      otHours: v.in && v.out && v.out.ms > v.in.ms ? suggestOtHours(v.in.ms, v.out.ms, rules) : null,
+      in: firstIn?.hm,
+      out: lastOut?.hm,
+      ...(complete
+        ? convertClockDay(spans, groupOf(k.slice(0, k.indexOf("|"))))
+        : { otHours: null, days: null, hours: null, unsure: false }),
     };
   }
   return out;
 }
 
+/** 照線索算幾天。「沒來」只有一種情況會帶:上班時間沒有出工、只有加班 */
+export function suggestDays(evidence: readonly Evidence[], clock: ClockDay | undefined): DayValue {
+  const listed = evidence.length > 0 ? evidenceDays(evidence) : 1;
+  if (listed === 0.5 || !clock || clock.days === null) return listed;
+  return clock.days === 0 && !clock.otHours ? listed : clock.days;
+}
+
 /**
  * 還沒點名的人,照線索先帶好的樣子;沒有線索 = null(留給會計自己點)。
- * 上工名單標半天就半天;上下班卡都有才算加班,只有一張卡不猜。
+ * 主任的上工名單標半天就半天;不然上下班卡都有的照打卡時數換算,只有一張卡不猜(先算全天)。
  * 打了上班卡但沒選地點(在路上)的人也算有來,案場留空。
  */
 export function prefillDraft(
@@ -386,14 +446,53 @@ export function prefillDraft(
 ): DayDraft | null {
   const ev = evidence ?? [];
   if (ev.length === 0 && !clock?.in) return null;
-  return {
-    days: ev.length > 0 ? evidenceDays(ev) : 1,
+  return normalizeDraft({
+    days: suggestDays(ev, clock),
     otHours: clock?.otHours ?? 0,
     sites: ev.slice(0, MAX_SITES).map((e) => ({ ...(e.case_id ? { case_id: e.case_id } : {}), label: e.label })),
     note: "",
     reported,
     otComp: null,
-  };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 曠職提醒                                                             */
+/* ------------------------------------------------------------------ */
+
+/** 連續曠職滿幾個工作日、一個月滿幾天要提醒(勞基法 12 條的門檻)。只提醒,帳號要不要停用由人決定 */
+export const AWOL_ALERT = { streak: 3, month: 6 } as const;
+
+export type AwolAlert = { user_id: string; dates: string[]; reason: "streak" | "month" };
+
+/**
+ * 看出勤登記的「曠職」。rows 可以含上個月底的幾天(連續的判斷要跨月);month = 要提醒的月份 YYYY-MM。
+ * 連續 = 中間沒有別的出勤紀錄(沒登記的日子,例:假日,不算中斷)。
+ */
+export function awolAlerts(
+  rows: readonly { user_id: string; work_date: string; days: number; note: string | null }[],
+  month: string,
+): AwolAlert[] {
+  const byUser = new Map<string, typeof rows[number][]>();
+  for (const r of rows) (byUser.get(r.user_id) ?? byUser.set(r.user_id, []).get(r.user_id)!).push(r);
+  const out: AwolAlert[] = [];
+  for (const [user_id, list] of byUser) {
+    list.sort((a, b) => a.work_date.localeCompare(b.work_date));
+    let run: string[] = [];
+    let longest: string[] = [];
+    const inMonth: string[] = [];
+    for (const r of list) {
+      const awol = r.days === 0 && (r.note ?? "").includes(NOTE_AWOL);
+      run = awol ? [...run, r.work_date] : [];
+      if (awol && r.work_date.startsWith(month)) {
+        inMonth.push(r.work_date);
+        if (run.length > longest.length) longest = run;
+      }
+    }
+    if (longest.length >= AWOL_ALERT.streak) out.push({ user_id, dates: longest, reason: "streak" });
+    else if (inMonth.length >= AWOL_ALERT.month) out.push({ user_id, dates: inMonth, reason: "month" });
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -412,8 +511,8 @@ export type ReportInput = {
     event_type: string;
     created_at: string;
   }[];
-  /** 本人送出的現場回報 */
-  reports: readonly { author_id: string | null; case_id: string | null; created_at: string }[];
+  /** 本人送出的現場回報;沒有說明(note)、只有照片的不算回報,但代表他去過 */
+  reports: readonly { author_id: string | null; case_id: string | null; note: string | null; created_at: string }[];
   /** 施工日誌;supervisor_id = 寫的人(主任或代理人),crew = 上工名單 */
   logs: readonly { id: string; case_id: string | null; supervisor_id: string | null; log_date: string; status: string; crew: readonly string[] }[];
 };
@@ -422,16 +521,22 @@ export type ReportInput = {
  * 「人|日期」→ 那天的回報合不合格(規則在 lib/attendance/site-report.ts,跟打卡頁同一份)。
  *
  * 去過的工地 = 打卡打在那裡、在那個工地的上工名單上、或本人在那裡送過回報 / 寫了日誌。
- * **每一個**都有本人的回報或日誌才算合格。固定地點(辦公室、倉庫)不用回報,不列入;
+ * **每一個**都有本人的回報(要有說明)或日誌才算合格。固定地點(辦公室、倉庫)不用回報,不列入;
  * 整天都在固定地點 = 沒有工地要回報,算合格(2026-12-31 Evelyn)。
  * 有一張上班卡沒選地點、又沒去過任何工地 = 不知道人在哪,不先勾,留給會計看。
  */
 export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) => string | undefined): Record<string, ReportStatus> {
-  type Person = { punches: PunchEvent[]; reports: ReportRow[]; logs: LogRow[]; crew: { day: string; case_id: string }[] };
+  type Person = {
+    punches: PunchEvent[];
+    reports: ReportRow[];
+    photoOnly: ReportRow[];
+    logs: LogRow[];
+    crew: { day: string; case_id: string }[];
+  };
   const people = new Map<string, Person>();
   const of = (id: string) => {
     let p = people.get(id);
-    if (!p) people.set(id, (p = { punches: [], reports: [], logs: [], crew: [] }));
+    if (!p) people.set(id, (p = { punches: [], reports: [], photoOnly: [], logs: [], crew: [] }));
     return p;
   };
   input.punches.forEach((e, i) => {
@@ -447,7 +552,8 @@ export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) =
     });
   });
   for (const r of input.reports) {
-    if (r.author_id && r.case_id) of(r.author_id).reports.push({ case_id: r.case_id, at: r.created_at });
+    if (!r.author_id || !r.case_id) continue;
+    of(r.author_id)[r.note?.trim() ? "reports" : "photoOnly"].push({ case_id: r.case_id, at: r.created_at });
   }
   for (const l of input.logs) {
     if (!l.case_id) continue;
@@ -474,7 +580,7 @@ export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) =
     };
     p.crew.forEach((c) => visit(c.day, c.case_id));
     p.logs.forEach((l) => visit(l.log_date, l.case_id));
-    for (const r of p.reports) {
+    for (const r of [...p.reports, ...p.photoOnly]) {
       const day = taipeiDay(r.at);
       // 夜班過了午夜才送的回報算前一天的,不要變成第二天也有去
       if (!isOvernightReport(p.punches, r)) visit(day, r.case_id);
@@ -492,17 +598,17 @@ export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) =
   return out;
 }
 
-/** 前一天打了上班卡、過了午夜還沒下班時送的(或下班那一刻送的)回報 */
+/** 前一天打了上班卡、過了午夜還沒下班時送的(或下班那一刻送的)回報;那一班去過的工地都算 */
 function isOvernightReport(punches: readonly PunchEvent[], r: ReportRow): boolean {
   const at = Date.parse(r.at);
   const last = punches
     .filter((e) => e.event_type === "clock_in" && Date.parse(e.at) <= at)
     .reduce<PunchEvent | null>((a, e) => (!a || Date.parse(e.at) > Date.parse(a.at) ? e : a), null);
+  if (!last || at - Date.parse(last.at) > OVERNIGHT_HOURS * 3_600_000) return false;
+  const day = taipeiDay(last.at);
   return (
-    last !== null &&
-    last.case_id === r.case_id &&
-    taipeiDay(last.at) !== taipeiDay(r.at) &&
-    at - Date.parse(last.at) <= OVERNIGHT_HOURS * 3_600_000
+    day !== taipeiDay(r.at) &&
+    punches.some((e) => e.event_type === "clock_in" && e.case_id === r.case_id && taipeiDay(e.at) === day)
   );
 }
 
@@ -529,6 +635,8 @@ export function findMismatches(input: {
   punches: readonly { user_id: string | null; case_id: string | null; date: string }[];
   /** 有登入帳號(能打卡)的人 */
   accounts: ReadonlySet<string>;
+  /** 「人|日期」:核准的假涵蓋一整天 */
+  fullDayLeaves?: ReadonlySet<string>;
 }): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   const add = (user: string, date: string, text: string) => {
@@ -545,6 +653,11 @@ export function findMismatches(input: {
     const set = punched.get(k) ?? new Set<string>();
     if (p.case_id) set.add(p.case_id);
     punched.set(k, set);
+  }
+
+  for (const k of input.fullDayLeaves ?? []) {
+    const [id, date] = k.split("|");
+    if (punched.has(k)) add(id, date, "請整天假，但是有打卡");
   }
 
   // 同一天同一個工地可能有兩份日誌 → 名單合起來看

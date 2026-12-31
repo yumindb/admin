@@ -1,5 +1,6 @@
 import { requirePage } from "@/lib/perms/page";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { hasPayrollAccess } from "@/lib/payroll/access";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PayrollSettingsForm } from "./settings-form";
@@ -11,10 +12,14 @@ export const dynamic = "force-dynamic";
  * 六組規則各自獨立儲存;讀出來的值已經過 zod 補預設,所以 migration 沒跑也有東西可看。
  */
 export default async function PayrollSettingsPage() {
-  await requirePage("/payroll/settings");
+  const { actor } = await requirePage("/payroll/settings");
 
   const supabase = await createClient();
-  const settings = await loadPayrollSettings(supabase);
+  const [settings, holidaysRes, canEditPay] = await Promise.all([
+    loadPayrollSettings(createServiceClient()),
+    supabase.from("holidays").select("holiday_date").eq("is_workday", false).limit(1000),
+    hasPayrollAccess(actor),
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -28,7 +33,11 @@ export default async function PayrollSettingsPage() {
         遲到扣款預設關閉 — 裕民目前不扣，機制先留著。
       </NextStepHint>
 
-      <PayrollSettingsForm initial={settings} />
+      <PayrollSettingsForm
+        initial={settings}
+        holidays={(holidaysRes.data ?? []).map((h) => h.holiday_date as string)}
+        canEditPay={canEditPay}
+      />
     </div>
   );
 }

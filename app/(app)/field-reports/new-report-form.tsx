@@ -372,8 +372,8 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       toast.error("請先選案場");
       return;
     }
-    if (!note.trim() && photos.length === 0) {
-      toast.error("請至少寫幾個字或加一張照片");
+    if (!note.trim()) {
+      toast.error("請寫說明，只有照片不算回報");
       return;
     }
 
@@ -417,7 +417,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
     });
   }
 
-  const canSubmit = !!caseId && (note.trim().length > 0 || photos.length > 0);
+  const canSubmit = !!caseId && note.trim().length > 0;
 
   return (
     <div className="space-y-5">
@@ -430,14 +430,21 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       {/* 1. 案場 */}
       <CasePicker cases={cases} value={caseId} onChange={setCaseId} />
 
-      {/* 2. 文字 */}
-      <textarea
-        rows={5}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="今天現場有什麼狀況？（選填）&#10;例：屋主要多打一道牆 / 1F 廁所地磚要換款"
-        className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg lg:min-h-64 leading-relaxed outline-none focus-visible:border-accent"
-      />
+      {/* 2. 文字 — 必填:回報以說明為主,照片為輔(2026-12-28 Phil) */}
+      <div>
+        <textarea
+          rows={5}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-label="說明"
+          aria-describedby="report-note-rule"
+          placeholder="誰、在哪裡、做什麼、做到哪裡？&#10;例：2F 浴室防水第二道塗完，明天試水"
+          className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg lg:min-h-64 leading-relaxed outline-none focus-visible:border-accent"
+        />
+        <p id="report-note-rule" className="mt-1.5 text-sm text-muted-foreground">
+          說明一定要寫，只有照片不算回報。
+        </p>
+      </div>
 
       </div>
 

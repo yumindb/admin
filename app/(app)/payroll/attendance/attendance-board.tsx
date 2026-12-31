@@ -21,6 +21,7 @@ import {
   normalizeDraft,
   normalizeOtHours,
   prefillDraft,
+  suggestDays,
   rollHeadcountAt,
   sameDraft,
   toDraft,
@@ -237,8 +238,8 @@ export function AttendanceBoard({
                   user_id: e.userId,
                   work_date: savingDate,
                   days: e.days,
-                  ot_hours: e.days === 0 ? 0 : normalizeOtHours(e.otHours),
-                  sites: e.days === 0 ? [] : e.sites,
+                  ot_hours: normalizeOtHours(e.otHours),
+                  sites: e.sites,
                   note: e.note || null,
                   source: "manual",
                   reported: e.reported ?? before?.reported,
@@ -705,7 +706,7 @@ function PersonRow({
   const [noteOpen, setNoteOpen] = useState(false);
   const noteRef = useRef<HTMLInputElement>(null);
   const extraCell =
-    !working || !extra ? null : extra === "report" ? (
+    !extra || (extra === "report" && !working) ? null : extra === "report" ? (
       <ReportToggle
         name={person.name}
         on={draft.reported}
@@ -733,7 +734,7 @@ function PersonRow({
             tag:
               Array.from(new Set(evidence.flatMap((e) => e.kinds))).map((k) => EVIDENCE_LABEL[k]).join("・") +
               (evidenceDays(evidence) === 0.5 ? "・半天" : ""),
-            days: evidenceDays(evidence),
+            days: suggestDays(evidence, clock),
             strong: true,
           }
         : working && lastSites && lastSites.length > 0
@@ -757,10 +758,17 @@ function PersonRow({
           </div>
           {clock && (
             <div
-              className={`mt-0.5 whitespace-nowrap text-xs ${clock.otHours === null ? "text-warning-strong" : "text-muted-foreground"}`}
-              title={clock.otHours === null ? "只有一張卡：全天或半天、有沒有加班，請自己判斷" : "GPS 打卡時間"}
+              className={`mt-0.5 whitespace-nowrap text-xs ${clock.days === null || clock.unsure ? "text-warning-strong" : "text-muted-foreground"}`}
+              title={
+                clock.days === null
+                  ? "只有一張卡：全天或半天、有沒有加班，請自己判斷"
+                  : clock.unsure
+                    ? "上班時間內的時數不到半天，或超過半天但不到全天，請確認算幾天"
+                    : "GPS 打卡時間"
+              }
             >
               打卡 {clock.in ?? "？"}–{clock.out ?? "？"}
+              {clock.unsure && `，${formatDays(Math.round((clock.hours ?? 0) * 10) / 10)} 小時`}
             </div>
           )}
         </div>
@@ -803,12 +811,12 @@ function PersonRow({
         name={person.name}
         sites={draft.sites}
         options={siteOptions}
-        disabled={readOnly || draft.days === 0}
+        disabled={readOnly || (draft.days === 0 && draft.otHours === 0)}
         onChange={(sites) => onChange(draft.days === null && sites.length > 0 ? { days: 1, sites } : { sites })}
       />
 
-      {/* 加班 */}
-      <OtStepper disabled={readOnly || !working} value={draft.otHours} onChange={(otHours) => onChange({ otHours })} />
+      {/* 加班;「沒來」也能填 = 那天只來加班 */}
+      <OtStepper disabled={readOnly || draft.days === null} value={draft.otHours} onChange={(otHours) => onChange({ otHours })} />
 
       {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示。
           開不開都留同樣的寬度,上下列的案場、加班才對得齊(手機一欄一列,沒東西就不佔位) */}
@@ -966,7 +974,7 @@ function OtPayChoice({
   );
 }
 
-type SiteHint = { sites: AttendanceSite[]; tag: string; strong: boolean; /** 還沒點名時帶入幾天 */ days?: 0.5 | 1 };
+type SiteHint = { sites: AttendanceSite[]; tag: string; strong: boolean; /** 還沒點名時帶入幾天 */ days?: DayValue };
 
 const CUSTOM = "__custom__";
 const KEEP = "__keep__";
@@ -1225,7 +1233,7 @@ function MonthGrid({
 }
 
 function cellTitle(r: AttendanceDay): string {
-  const parts = [DAY_VALUE_LABEL[String(r.days)]];
+  const parts = [r.days === 0 && r.ot_hours > 0 ? "只來加班" : DAY_VALUE_LABEL[String(r.days)]];
   if (r.sites.length > 0) parts.push(r.sites.map((s) => s.label).join("、"));
   if (r.ot_hours > 0) parts.push(`加班 ${formatDays(r.ot_hours)} 小時`);
   if (r.reported) parts.push("回報合格");
@@ -1240,11 +1248,12 @@ const HalfDot = () => (
 
 function CellMark({ row }: { row: AttendanceDay }) {
   if (row.days === 0) {
-    return <span className="text-xs text-destructive/80">{row.note ? row.note.slice(0, 1) : "✕"}</span>;
+    // 只來加班的那天沒有原因,角落的加班時數就說明了
+    if (row.ot_hours === 0) return <span className="text-xs text-destructive/80">{row.note ? row.note.slice(0, 1) : "✕"}</span>;
   }
   return (
     <>
-      {row.days === 1 ? <FullDot /> : <HalfDot />}
+      {row.days === 1 ? <FullDot /> : row.days === 0.5 ? <HalfDot /> : null}
       {row.ot_hours > 0 && (
         <span className="absolute right-0.5 top-0.5 text-[10px] font-semibold leading-none tabular-nums text-accent">+{formatDays(row.ot_hours)}</span>
       )}

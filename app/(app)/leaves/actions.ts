@@ -6,16 +6,19 @@ import { after } from "next/server";
 import { z } from "zod";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requireRole, getActor } from "@/lib/auth/require-role";
+import { formatTW } from "@/lib/datetime";
 import {
+  LEAVE_STATUS_LABEL,
   canActOnLeave,
   canApplyLeave,
   getApprovalChain,
+  leaveDayOf,
   leaveHours,
   nextStep,
 } from "@/lib/leave";
 import { canBeProxy, canDesignateProxy, isLeaveOver } from "@/lib/leave-proxy";
 import { isProxyFeatureReady } from "@/lib/logs/proxy";
-import type { LeaveType, UserRole } from "@/lib/types";
+import type { LeaveStatus, LeaveType, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
 
 const LEAVE_TYPES = [
@@ -97,6 +100,7 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
     "field_assistant",
     "site_supervisor",
     "office_staff",
+    "reviewer",
   ]);
 
   if (!canApplyLeave(me.role)) {
@@ -139,7 +143,7 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   if (new Date(endISO).getTime() <= new Date(startISO).getTime()) {
     return { ok: false, error: "結束時間必須晚於起始時間" };
   }
-  const total = leaveHours(startISO, endISO);
+  const total = leaveHours(startISO, endISO, leaveDayOf(me.role));
   if (total <= 0) {
     return { ok: false, error: "這段時間是午休，不用請假" };
   }
@@ -151,6 +155,26 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
 
   const chain = getApprovalChain(me.role);
   const supabase = await createClient();
+
+  // 同一段時間已經請過(簽核中或已核准)就不能再請一次
+  const { data: clash, error: clashErr } = await supabase
+    .from("leave_requests")
+    .select("start_at, end_at, status")
+    .eq("applicant_id", me.id)
+    .in("status", ["pending", "approved"])
+    .lt("start_at", endISO)
+    .gt("end_at", startISO)
+    .order("start_at")
+    .limit(1)
+    .maybeSingle();
+  if (clashErr) return { ok: false, error: "讀取之前的假單失敗：" + clashErr.message };
+  if (clash) {
+    const when = { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" } as const;
+    return {
+      ok: false,
+      error: `這段時間已經請過假了（${formatTW(clash.start_at as string, when)}–${formatTW(clash.end_at as string, when)}，${LEAVE_STATUS_LABEL[clash.status as LeaveStatus]}）。要改時間，先取消原本那份再送`,
+    };
+  }
 
   const insertRow: Record<string, unknown> = {
     applicant_id: me.id,

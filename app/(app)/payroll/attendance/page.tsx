@@ -3,7 +3,7 @@ import { requirePage } from "@/lib/perms/page";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { todayLocalDate } from "@/lib/daily-log";
-import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import { LEAVE_TYPE_LABEL, fullDayLeaveDates } from "@/lib/leave";
 import type { LeaveType } from "@/lib/types";
 import { addDays, isIsoDate } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
@@ -12,6 +12,7 @@ import { hasPayrollAccess } from "@/lib/payroll/access";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import {
+  awolAlerts,
   buildEvidence,
   findMismatches,
   isDayValue,
@@ -96,8 +97,8 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     const res = await loadRows(`${ROW_COLUMNS}, reported, ot_comp`);
     return res.error ? { ...(await loadRows(ROW_COLUMNS)), hasNew: false } : { ...res, hasNew: true };
   };
-  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn] = await Promise.all([
-    loadPayrollSettings(supabase),
+  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn, prevRes] = await Promise.all([
+    loadPayrollSettings(createServiceClient()),
     isMonthClosed(supabase, month),
     supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
     // 寫日誌、送回報的人不一定在員工名冊裡(例:核定人),名字另外查。
@@ -123,10 +124,10 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .order("log_date")
       .limit(1000),
     // 每天兩張以上的卡、下班又會回報,一個月會超過單次 1000 筆的上限 → 分頁撈完
-    fetchAllRows<{ author_id: string | null; case_id: string | null; created_at: string }>((lo, hi) =>
+    fetchAllRows<{ author_id: string | null; case_id: string | null; note: string | null; created_at: string }>((lo, hi) =>
       supabase
         .from("field_reports")
-        .select("id, author_id, case_id, created_at")
+        .select("id, author_id, case_id, note, created_at")
         .gte("created_at", punchFrom)
         .lt("created_at", punchTo)
         .order("created_at")
@@ -150,12 +151,20 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       ? supabase.from("employee_pay_profiles").select("user_id, employment_type, effective_from, created_at")
       : null,
     loadPunchEnabled(),
+    // 上個月底的曠職:連續幾天要跨月看
+    supabase
+      .from("attendance_days")
+      .select("user_id, work_date, days, note")
+      .gte("work_date", addDays(from, -10))
+      .lt("work_date", from)
+      .limit(1000),
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
   const nameById = new Map(
     [...(profilesRes.data ?? []), ...(employeesRes.data ?? [])].map((p) => [p.id as string, p.full_name as string]),
   );
+  const roleById = new Map((employeesRes.data ?? []).map((p) => [p.id as string, p.role as string]));
   const tpeDate = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
 
   const inMonth = (r: { created_at: string }) => {
@@ -204,7 +213,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       event_type: c.event_type as string,
       created_at: c.created_at as string,
     })),
-    settings.work_rules,
+    (id) => rosterGroupOf(roleById.get(id) ?? "field_assistant"),
   );
 
   // 打卡跟主任的上工名單對不起來的人(排最上面);打卡功能關掉就不比
@@ -227,6 +236,11 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
           .filter((c) => c.event_type === "clock_in")
           .map((c) => ({ user_id: c.user_id, case_id: c.case_id, date: tpeDate(c.created_at) })),
         accounts: new Set((profilesRes.data ?? []).map((p) => p.id as string)),
+        fullDayLeaves: new Set(
+          (leavesRes.data ?? []).flatMap((l) =>
+            fullDayLeaveDates(l.start_at as string, l.end_at as string).map((d) => `${l.applicant_id as string}|${d}`),
+          ),
+        ),
       })
     : {};
 
@@ -305,6 +319,11 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       ot_comp: r.ot_comp ?? null,
     }));
 
+  const awol = awolAlerts([...((prevRes.data ?? []) as typeof rows), ...rows], month).map((a) => ({
+    ...a,
+    name: nameById.get(a.user_id) ?? "—",
+  }));
+
   // 核准的假:攤成「人|日期 → 假別」給點名時提示(只是提示,不會自動記)
   const leaveMarks: Record<string, string> = {};
   for (const l of leavesRes.data ?? []) {
@@ -329,6 +348,17 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
           這個月的出勤只能看、不能改。發現記錯了，請有薪資權限的人到{" "}
           <Link href={links.payrollClose(month)} className="text-primary underline underline-offset-4 hover:text-accent">月結頁</Link>
           {" "}重新開啟，改完再結一次。
+        </NextStepHint>
+      )}
+
+      {awol.length > 0 && (
+        <NextStepHint tone="warning" title="曠職提醒" className="mb-5">
+          {awol.map((a) => (
+            <span key={a.user_id} className="block">
+              {a.name} {a.reason === "streak" ? "連續" : "這個月"}曠職 {a.dates.length} 天（
+              {a.dates.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`).join("、")}）
+            </span>
+          ))}
         </NextStepHint>
       )}
 

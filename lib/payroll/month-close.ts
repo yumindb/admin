@@ -349,6 +349,18 @@ export function runTotals(slips: readonly Slip[]): RunTotals {
   return t;
 }
 
+/** 照公司分組(照第一次出現的順序,沒填公司的放最後)。只有一家公司時就是一組 */
+export function groupByCompany(slips: readonly Slip[]): { company: string | null; slips: Slip[] }[] {
+  const map = new Map<string | null, Slip[]>();
+  for (const s of slips) {
+    const k = s.company?.trim() || null;
+    (map.get(k) ?? map.set(k, []).get(k)!).push(s);
+  }
+  return [...map.entries()]
+    .sort((a, b) => Number(a[0] === null) - Number(b[0] === null))
+    .map(([company, list]) => ({ company, slips: list }));
+}
+
 /** 名單上沒設薪制的人。hasData = 這個月有出勤 / 加減項(不處理的話會漏發) */
 export type UnpaidPerson = { id: string; name: string; hasData: boolean };
 
@@ -374,6 +386,10 @@ export function checkBeforeClose(input: {
   inactiveNames?: readonly string[];
   /** 照新制算的月份:月薪的加班換補休,提醒的文字不一樣 */
   newPay?: boolean;
+  /** 請整天假、那天又有打卡的人 */
+  leavePunches?: readonly { name: string; dates: readonly string[] }[];
+  /** 曠職滿 3 個工作日(連續)或一個月 6 天的人 */
+  awol?: readonly { name: string; dates: readonly string[] }[];
 }): CloseCheck {
   const { today, monthEnd, slips, unpaid, inactiveNames = [] } = input;
   const blockers: string[] = [];
@@ -399,6 +415,11 @@ export function checkBeforeClose(input: {
   if (inactiveNames.length > 0) {
     warnings.push(`${inactiveNames.join("、")} 已離職，但這個月有出勤或加減項，所以照樣列入。月薪人員要填離職日，底薪才會照在職天數算`);
   }
+  const md = (dates: readonly string[]) => dates.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`).join("、");
+  for (const p of input.leavePunches ?? []) {
+    warnings.push(`${p.name} ${md(p.dates)} 請整天假，但是有打卡，請確認那天算請假還是上班`);
+  }
+  for (const a of input.awol ?? []) warnings.push(`${a.name} 曠職 ${a.dates.length} 天（${md(a.dates)}）`);
   const weekly = names("weekly_work");
   if (weekly.length > 0) warnings.push(`${weekly.join("、")} 有一週第 7 天上班，照休息日的方式計算，請主管確認原因`);
   const part = names("part_month");

@@ -186,6 +186,17 @@ export function perfStdDays(rules: NewPayRules, year: number, quarter: number): 
   return rules.perf_std[String(pick)][quarter - 1] ?? 0;
 }
 
+/** 那一季每週休 1 天(週日)、國定假日也放假,最多可以上班幾天。設標準天數時拿來對照 */
+export function maxWorkDays(year: number, quarter: number, holidays: readonly string[]): number {
+  const { from, to } = quarterOf(year, quarter);
+  const off = new Set(holidays);
+  let days = 0;
+  for (const t = new Date(`${from}T00:00:00Z`); t.toISOString().slice(0, 10) <= to; t.setUTCDate(t.getUTCDate() + 1)) {
+    if (t.getUTCDay() !== 0 && !off.has(t.toISOString().slice(0, 10))) days += 1;
+  }
+  return days;
+}
+
 /** 那一季第一天以前就到職 = 做滿一整季,才算;沒填到職日當作做滿 */
 export function perfStatus(eligible: boolean, hiredOn: string | null | undefined, quarterStart: string): PerfStatus {
   if (!eligible) return "none";

@@ -91,19 +91,26 @@ export function hoursBetween(startISO: string, endISO: string): number {
   return Math.round(hours * 2) / 2;
 }
 
-/** 一天的上班時間(台北):08:00–17:00、午休 12:00–13:00,一天算 8 小時 */
-export const LEAVE_DAY = { start: 8, end: 17, lunchStart: 12, lunchEnd: 13, hours: 8 } as const;
+export type LeaveDay = { start: number; end: number; lunchStart: number; lunchEnd: number; hours: number };
+
+/** 一天的上班時間(台北):現場 08:00–17:00、辦公室 08:30–17:30(2026-12-27 Phil);午休 12:00–13:00,一天都算 8 小時 */
+export const LEAVE_DAY: LeaveDay = { start: 8, end: 17, lunchStart: 12, lunchEnd: 13, hours: 8 };
+export const OFFICE_LEAVE_DAY: LeaveDay = { ...LEAVE_DAY, start: 8.5, end: 17.5 };
+
+export function leaveDayOf(role: UserRole): LeaveDay {
+  return role === "field_assistant" || role === "site_supervisor" ? LEAVE_DAY : OFFICE_LEAVE_DAY;
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 const TAIPEI_OFFSET_MS = 8 * HOUR_MS;
 
 /**
  * 請假時數(表單預覽與 server 都用這一支),單位 0.5 小時:
- *   - 同一天:時間差扣掉午休,最多 8 小時(08:00–17:00 = 8、08:00–12:00 = 4)
+ *   - 同一天:時間差扣掉午休,最多 8 小時(現場 08:00–17:00 = 8、08:00–12:00 = 4)
  *   - 跨好幾天:每天只算上班時間那一段,整天就是 8 小時
  *   - 跨日但完全沒碰到上班時間(例:晚班 22:00–02:00)→ 照實際時間差
  */
-export function leaveHours(startISO: string, endISO: string): number {
+export function leaveHours(startISO: string, endISO: string, work: LeaveDay = LEAVE_DAY): number {
   const plain = hoursBetween(startISO, endISO);
   if (plain <= 0) return 0;
   // 換成「台北時間的毫秒數」,日界與整點就能直接用除法算(台灣沒有夏令時間)
@@ -117,17 +124,42 @@ export function leaveHours(startISO: string, endISO: string): number {
   let total = 0;
   for (let day = firstDay; day <= lastDay; day++) {
     const at = (hour: number) => day * dayMs + hour * HOUR_MS;
-    const from = sameDay ? s : Math.max(s, at(LEAVE_DAY.start));
-    const to = sameDay ? e : Math.min(e, at(LEAVE_DAY.end));
+    const from = sameDay ? s : Math.max(s, at(work.start));
+    const to = sameDay ? e : Math.min(e, at(work.end));
     if (to <= from) continue;
     const lunch = Math.max(
       0,
-      Math.min(to, at(LEAVE_DAY.lunchEnd)) - Math.max(from, at(LEAVE_DAY.lunchStart)),
+      Math.min(to, at(work.lunchEnd)) - Math.max(from, at(work.lunchStart)),
     );
-    total += Math.min(LEAVE_DAY.hours, (to - from - lunch) / HOUR_MS);
+    total += Math.min(work.hours, (to - from - lunch) / HOUR_MS);
   }
-  if (total === 0 && !sameDay) return Math.min(plain, LEAVE_DAY.hours);
+  if (total === 0 && !sameDay) return Math.min(plain, work.hours);
   return Math.round(total * 2) / 2;
+}
+
+const taipeiDate = (iso: string) => new Date(new Date(iso).getTime() + TAIPEI_OFFSET_MS).toISOString().slice(0, 10);
+
+/** 一段假涵蓋一整天的那幾天(台北日期)。現場 8–17、辦公室 8:30–17:30,兩種請滿一天都算 */
+export function fullDayLeaveDates(startISO: string, endISO: string): string[] {
+  const s = new Date(startISO).getTime() + TAIPEI_OFFSET_MS;
+  const e = new Date(endISO).getTime() + TAIPEI_OFFSET_MS;
+  const dayMs = 24 * HOUR_MS;
+  const out: string[] = [];
+  for (let day = Math.floor(s / dayMs); day * dayMs < e; day++) {
+    if (s <= day * dayMs + OFFICE_LEAVE_DAY.start * HOUR_MS && e >= day * dayMs + LEAVE_DAY.end * HOUR_MS) {
+      out.push(new Date(day * dayMs).toISOString().slice(0, 10));
+    }
+  }
+  return out;
+}
+
+/**
+ * 沒有事先申請:請假的第一天已經過了才送出。當天臨時請的不算(規定是當下通知並送出)。
+ * 給簽核的人看,不擋送出。
+ */
+export function isLateLeave(r: Pick<LeaveRequest, "start_at" | "submitted_at">): boolean {
+  if (!r.submitted_at) return false;
+  return taipeiDate(r.submitted_at) > taipeiDate(r.start_at);
 }
 
 /**

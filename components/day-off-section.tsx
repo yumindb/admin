@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { addDays } from "@/lib/payroll/schedule";
@@ -15,7 +15,7 @@ export async function DayOffSection({ userId }: { userId: string }) {
   const until = addDays(today, 62);
 
   const [settings, offRes, schedRes] = await Promise.all([
-    loadPayrollSettings(supabase),
+    loadPayrollSettings(createServiceClient()),
     supabase
       .from("day_off_requests")
       .select("off_date, note")

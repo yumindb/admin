@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { requirePage } from "@/lib/perms/page";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PrintButton } from "@/components/print-button";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -41,7 +41,7 @@ export default async function PayrollSlipsPage({ searchParams }: { searchParams:
       ? sp.month
       : ((await latestClosedMonth(supabase)) ?? shiftMonth(thisMonth, -1));
 
-  const [{ run }, settings] = await Promise.all([loadPayRun(supabase, month), loadPayrollSettings(supabase)]);
+  const [{ run }, settings] = await Promise.all([loadPayRun(supabase, month), loadPayrollSettings(createServiceClient())]);
   const closed = run?.status === "closed";
   const slips = closed ? await loadClosedSlips(supabase, run.id) : (await loadLiveSlips(supabase, month, today)).slips;
   const slip = slips.find((s) => s.user_id === sp.user) ?? slips[0];

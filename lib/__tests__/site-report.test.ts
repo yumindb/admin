@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PunchEvent } from "../attendance/punch";
+import { reportStatuses } from "../payroll/attendance-days";
 import { draftLogOf, reportedBy, siteDays, type LogRow, type ReportRow } from "../attendance/site-report";
 
 const at = (tpe: string) => new Date(`${tpe.replace(" ", "T")}:00+08:00`).toISOString();
@@ -63,6 +64,22 @@ describe("逐個工地、逐天看有沒有回報", () => {
     ]);
     // 第二天下午才送的不算那一班的
     expect(brief(night, [r("A", "2027-01-05 15:00")])).toEqual(["01-04 A 離開 沒回報"]);
+  });
+
+  it("夜班跑兩個工地,下班時一起回報:都算上班那天,不會變成第二天去過", () => {
+    const night = [p("in", "2027-01-04 18:00", "A"), p("in", "2027-01-04 22:00", "B"), p("out", "2027-01-05 02:00", "B")];
+    const both = [r("A", "2027-01-05 02:00"), r("B", "2027-01-05 02:01")];
+    expect(brief(night, both)).toEqual(["01-04 A 離開 report", "01-04 B 離開 report"]);
+    expect(brief([...night, p("in", "2027-01-05 13:00", "A")], both)[2]).toBe("01-05 A 還在 沒回報");
+    const status = reportStatuses(
+      {
+        punches: night.map((e) => ({ user_id: "u", case_id: e.case_id, event_type: e.event_type, created_at: e.at })),
+        reports: both.map((x) => ({ author_id: "u", case_id: x.case_id, note: "做完了", created_at: x.at })),
+        logs: [],
+      },
+      (id) => id,
+    );
+    expect(status).toEqual({ "u|2027-01-04": { ok: true, missing: [] } });
   });
 
   it("忘了打上班卡、只打下班:那個工地一樣要回報", () => {

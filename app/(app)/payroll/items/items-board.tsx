@@ -792,7 +792,7 @@ function CatalogDialog({ items, readOnly, onClose }: { items: PayItem[]; readOnl
     <Modal
       wide
       title="項目設定"
-      subtitle="加一筆時可以選的項目。停用的不會出現在選單，之前記的紀錄不受影響。"
+      subtitle="加一筆時可以選的項目。停用之後，每月固定的那幾筆也不再算；已結算的月份不變。"
       onClose={onClose}
       footer={
         <>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/perms/page";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
@@ -32,7 +32,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
 
   const supabase = await createClient();
   const [settings, monthLocked, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([
-    loadPayrollSettings(supabase),
+    loadPayrollSettings(createServiceClient()),
     isMonthClosed(supabase, month),
     supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
     supabase

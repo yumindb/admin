@@ -222,11 +222,14 @@ export default async function FieldReportDetailPage({
       )}
 
       <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-      <Section title="文字紀錄">
+      <Section title="說明">
         {r.note ? (
-          <p className="whitespace-pre-line text-sm">{r.note}</p>
+          <>
+            <p className="whitespace-pre-line text-sm">{r.note}</p>
+            <p className="mt-2 text-xs text-muted-foreground">回報以說明為主，照片為輔</p>
+          </>
         ) : (
-          <p className="text-sm text-muted-foreground">（沒有文字）</p>
+          <p className="border-l-4 border-warning pl-3 text-sm text-foreground">只有照片、沒有說明，不算回報</p>
         )}
       </Section>
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   groupPunchDays,
+  isEarlyOut,
   isLateSync,
   mergePunches,
   punchActions,
@@ -22,7 +23,7 @@ function p(id: string, type: "in" | "out", tpe: string, site: PunchSite = C1, ex
 
 describe("打卡主按鈕", () => {
   const main = (events: PunchEvent[], now: string, selected: PunchSite | null = C1) =>
-    punchActions(punchState(events, ms(now)), selected);
+    punchActions(punchState(events, ms(now)), selected)!;
 
   it("一整天三個地方:上班 → 下一個工地 → 下班", () => {
     const e = [p("1", "in", "2027-01-04 08:02")];
@@ -34,9 +35,34 @@ describe("打卡主按鈕", () => {
     expect(moved.others.some((a) => a.type === "clock_out")).toBe(true);
     e.push(p("2", "in", "2027-01-04 13:00", C2));
     expect(main(e, "2027-01-04 17:00", C2).main.type).toBe("clock_out");
-    e.push(p("3", "out", "2027-01-04 17:00", C2));
-    // 下班之後又到別處
-    expect(main(e, "2027-01-04 18:00", { case_id: "c3", place_id: null }).main.label).toBe("到下一個工地");
+  });
+
+  it("下班卡一天只能打一次:打了當天沒有按鈕,隔天恢復", () => {
+    const e = [p("1", "in", "2027-01-04 08:00"), p("2", "out", "2027-01-04 12:00")];
+    const s = punchState(e, ms("2027-01-04 13:00"));
+    expect(s.done?.id).toBe("2");
+    expect(punchActions(s, C2)).toBeNull();
+    expect(main(e, "2027-01-05 08:00").main.label).toBe("上班打卡");
+    // 忘了打上班、只打下班的也一樣
+    expect(punchState([e[1]], ms("2027-01-04 13:00")).done?.id).toBe("2");
+    // 辦公室補登上班之後就能打下班
+    const back = punchState([...e, p("3", "in", "2027-01-04 13:00")], ms("2027-01-04 17:00"));
+    expect([back.done, punchActions(back, C1)?.main.type]).toEqual([null, "clock_out"]);
+  });
+
+  it("早上下班的夜班:當天還可以再上班,之後再下班才算收工", () => {
+    const night = [p("1", "in", "2027-01-04 20:00"), p("2", "out", "2027-01-05 05:00")];
+    expect(punchState(night, ms("2027-01-05 09:00")).done).toBeNull();
+    const again = [...night, p("3", "in", "2027-01-05 13:00"), p("4", "out", "2027-01-05 18:00")];
+    expect(punchState(again, ms("2027-01-05 19:00")).done?.id).toBe("4");
+  });
+
+  it("上班不到 7 小時就按下班要再問一次;夜班不問", () => {
+    const early = (events: PunchEvent[], now: string) => isEarlyOut(punchState(events, ms(now)), ms(now));
+    const day = [p("1", "in", "2027-01-04 08:00"), p("2", "in", "2027-01-04 13:00", C2)];
+    expect(early(day, "2027-01-04 14:00")).toBe(true);
+    expect(early(day, "2027-01-04 17:00")).toBe(false);
+    expect(early([p("1", "in", "2027-01-04 20:00")], "2027-01-05 01:00")).toBe(false);
   });
 
   it("忘了打上班卡:可以只打下班", () => {
@@ -47,13 +73,13 @@ describe("打卡主按鈕", () => {
     const s = punchState([p("1", "in", "2027-01-04 08:00")], ms("2027-01-05 08:00"));
     expect(s.status).toBe("off");
     expect(s.forgotten?.id).toBe("1");
-    expect(punchActions(s, C1).main.label).toBe("上班打卡");
+    expect(punchActions(s, C1)!.main.label).toBe("上班打卡");
   });
 
   it("夜班跨過午夜:還算上班中,可以下班,也可以重新上班", () => {
     const s = punchState([p("1", "in", "2027-01-04 20:00")], ms("2027-01-05 02:00"));
     expect(s).toMatchObject({ status: "on", overnight: true, forgotten: null });
-    const a = punchActions(s, C1);
+    const a = punchActions(s, C1)!;
     expect([a.main.type, a.others[0].type]).toEqual(["clock_out", "clock_in"]);
     // 打了下班之後,不會說昨天忘了打
     const done = punchState([p("1", "in", "2027-01-04 20:00"), p("2", "out", "2027-01-05 02:00")], ms("2027-01-05 03:00"));

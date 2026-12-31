@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import { maxWorkDays } from "@/lib/payroll/new-pay";
 import {
   PAYROLL_SECTION_LABEL,
   WEEKDAY_LABEL,
@@ -129,12 +130,15 @@ function SectionCard({
   value,
   children,
   onSaved,
+  lockedNote,
 }: {
   section: PayrollSettingSection;
   description: string;
   value: unknown;
   children: (errors: Errors) => React.ReactNode;
   onSaved?: () => void;
+  /** 有值 = 這個人只能看,寫誰能改 */
+  lockedNote?: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -162,11 +166,17 @@ function SectionCard({
           <h2 className="text-base font-semibold text-primary">{PAYROLL_SECTION_LABEL[section]}</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
         </div>
-        <Button type="button" onClick={save} disabled={isPending} size="sm">
-          {isPending ? "儲存中…" : "儲存這一組"}
-        </Button>
+        {lockedNote ? (
+          <span className="text-sm text-muted-foreground">{lockedNote}</span>
+        ) : (
+          <Button type="button" onClick={save} disabled={isPending} size="sm">
+            {isPending ? "儲存中…" : "儲存這一組"}
+          </Button>
+        )}
       </div>
-      <div className="space-y-4 px-5 py-4">{children(errors)}</div>
+      <fieldset disabled={!!lockedNote} className="min-w-0 space-y-4 px-5 py-4">
+        {children(errors)}
+      </fieldset>
     </section>
   );
 }
@@ -264,7 +274,16 @@ function TierEditor({
 /* 主表單                                                              */
 /* ------------------------------------------------------------------ */
 
-export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
+export function PayrollSettingsForm({
+  initial,
+  holidays,
+  canEditPay,
+}: {
+  initial: PayrollSettings;
+  holidays: readonly string[];
+  /** 核定人,或能處理薪資的人 */
+  canEditPay: boolean;
+}) {
   const [work, setWork] = useState<WorkRules>(initial.work_rules);
   const [ot, setOt] = useState<OvertimeRules>(initial.overtime);
   const [late, setLate] = useState<LateRules>(initial.late);
@@ -290,7 +309,7 @@ export function PayrollSettingsForm({ initial }: { initial: PayrollSettings }) {
 
   return (
     <div className="space-y-6">
-      <NewPayCard value={newPay} onChange={setNewPay} />
+      <NewPayCard value={newPay} onChange={setNewPay} holidays={holidays} canEdit={canEditPay} />
 
       <SectionCard
         section="work_rules"
@@ -730,9 +749,21 @@ function monthText(month: string): string {
 /* 2027 年薪資新制                                                      */
 /* ------------------------------------------------------------------ */
 
-function NewPayCard({ value, onChange }: { value: NewPayRules; onChange: (v: NewPayRules) => void }) {
+function NewPayCard({
+  value,
+  onChange,
+  holidays,
+  canEdit,
+}: {
+  value: NewPayRules;
+  onChange: (v: NewPayRules) => void;
+  /** 放假的國定假日 YYYY-MM-DD */
+  holidays: readonly string[];
+  canEdit: boolean;
+}) {
   const years = Object.keys(value.perf_std).sort();
   const nextYear = String(Number(years.at(-1) ?? new Date().getFullYear()) + 1);
+  const knownYear = (y: string) => holidays.some((d) => d.startsWith(`${y}-`));
   const setStd = (year: string, i: number, n: number) => {
     const row = [...value.perf_std[year]] as [number, number, number, number];
     row[i] = n;
@@ -743,6 +774,7 @@ function NewPayCard({ value, onChange }: { value: NewPayRules; onChange: (v: New
       section="new_pay"
       description={`${monthText(value.start_month)}的薪水開始用。改了只影響還沒鎖定的月份`}
       value={value}
+      lockedNote={canEdit ? undefined : "核定人或能處理薪資的人才能改"}
     >
       {(errors) => (
         <div className="space-y-6">
@@ -790,6 +822,7 @@ function NewPayCard({ value, onChange }: { value: NewPayRules; onChange: (v: New
             <div className="text-sm font-medium text-foreground">季績效獎金的標準天數</div>
             <p className="mb-2 text-xs text-muted-foreground">
               第 1 季在 5 月的薪水發，第 2 季 8 月，第 3 季 11 月，第 4 季隔年 2 月。沒填的年度沿用最近一年。
+              「最多」是每週休 1 天、國定假日也放假算出來的，標準比它高就沒有人拿得到。
             </p>
             <div className="space-y-3">
               {years.map((y) => (
@@ -805,7 +838,13 @@ function NewPayCard({ value, onChange }: { value: NewPayRules; onChange: (v: New
                         min={0}
                         onChange={(v) => setStd(y, i, v)}
                         suffix="天"
-                        error={firstError(errors, `perf_std.${y}.${i}`)}
+                        error={
+                          firstError(errors, `perf_std.${y}.${i}`) ??
+                          (knownYear(y) && n > maxWorkDays(Number(y), i + 1, holidays)
+                            ? `最多 ${maxWorkDays(Number(y), i + 1, holidays)} 天`
+                            : undefined)
+                        }
+                        help={knownYear(y) ? `最多 ${maxWorkDays(Number(y), i + 1, holidays)} 天` : "還沒有假日資料"}
                       />
                     </div>
                   ))}

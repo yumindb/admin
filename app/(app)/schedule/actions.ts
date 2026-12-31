@@ -5,12 +5,16 @@ import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
 import { requirePerm } from "@/lib/perms/server";
+import { loadEmployeeNames } from "@/lib/employees";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
+  MAX_RUN_DAYS,
   addDays,
   isIsoDate,
   isValidTime,
   normalizeTime,
+  shortDateLabel,
+  tooLongRun,
   weekDates,
 } from "@/lib/payroll/schedule";
 import type { PayrollActionResult } from "../payroll/types";
@@ -41,6 +45,35 @@ function revalidateSchedule() {
   revalidatePath("/schedule");
   revalidatePath("/schedule/templates");
   revalidatePath("/attendance");
+}
+
+/**
+ * 排下去會不會有人連續超過 6 天。added = 這次要排的「人 → 日子」;
+ * replaced = 這次會整天重寫的日子(舊的班不算)。有的話回一句說明,沒有就 null
+ */
+async function longRunMessage(added: ReadonlyMap<string, readonly string[]>, replaced: readonly string[] = []): Promise<string | null> {
+  const dates = [...added.values()].flat().sort();
+  if (dates.length === 0) return null;
+  const { data, error } = await createServiceClient()
+    .from("schedule_entries")
+    .select("user_id, work_date")
+    .in("user_id", [...added.keys()])
+    .gte("work_date", addDays(dates[0], -MAX_RUN_DAYS))
+    .lte("work_date", addDays(dates[dates.length - 1], MAX_RUN_DAYS));
+  if (error) return "讀取班表失敗：" + error.message;
+  const gone = new Set(replaced);
+  const hits: { userId: string; run: NonNullable<ReturnType<typeof tooLongRun>> }[] = [];
+  for (const [userId, days] of added) {
+    const existing = (data ?? []).filter((e) => e.user_id === userId && !gone.has(e.work_date as string)).map((e) => e.work_date as string);
+    const run = tooLongRun(existing, days);
+    if (run) hits.push({ userId, run });
+  }
+  if (hits.length === 0) return null;
+  const shown = hits.slice(0, 3);
+  const names = await loadEmployeeNames(shown.map((h) => h.userId));
+  const list = shown.map((h) => `${names.get(h.userId) ?? "有人"}（${shortDateLabel(h.run.from)}–${shortDateLabel(h.run.to)}）`).join("、");
+  const more = hits.length > shown.length ? `等 ${hits.length} 人` : "";
+  return `這樣排會連續上班超過 ${MAX_RUN_DAYS} 天：${list}${more}。先空出休息日再排`;
 }
 
 const timeSchema = z
@@ -193,6 +226,11 @@ export async function setDayScheduleAction(
       return true;
     });
 
+  if (rows.length > 0) {
+    const tooLong = await longRunMessage(new Map([[d.userId, [d.workDate]]]));
+    if (tooLong) return fail(tooLong);
+  }
+
   const del = await admin
     .from("schedule_entries")
     .delete()
@@ -278,6 +316,10 @@ export async function fillWeekScheduleAction(
     }
   }
   if (rows.length > 0) {
+    const added = new Map<string, string[]>();
+    for (const r of rows) added.set(r.user_id, [...(added.get(r.user_id) ?? []), r.work_date]);
+    const tooLong = await longRunMessage(added);
+    if (tooLong) return fail(tooLong);
     const ins = await admin.from("schedule_entries").insert(rows);
     if (ins.error) return fail("儲存失敗：" + ins.error.message);
   }
@@ -317,6 +359,14 @@ export async function copyWeekScheduleAction(
     (new Date(`${toWeekStart}T00:00:00Z`).getTime() - new Date(`${fromWeekStart}T00:00:00Z`).getTime()) /
       86_400_000,
   );
+
+  const added = new Map<string, string[]>();
+  for (const e of source) {
+    const id = e.user_id as string;
+    added.set(id, [...(added.get(id) ?? []), addDays(e.work_date as string, offset)]);
+  }
+  const tooLong = await longRunMessage(added, weekDates(toWeekStart));
+  if (tooLong) return fail(tooLong);
 
   const del = await admin
     .from("schedule_entries")

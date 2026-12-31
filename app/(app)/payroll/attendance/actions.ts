@@ -76,14 +76,17 @@ export async function saveDayAttendanceAction(
       user_id: e.userId,
       work_date: date,
       days: e.days as number,
-      // 沒來就不會有加班與工地
-      ot_hours: e.days === 0 ? 0 : normalizeOtHours(e.otHours),
-      sites: e.days === 0 ? [] : e.sites.map((s) => (s.case_id ? { case_id: s.case_id, label: s.label } : { label: s.label })),
+      // 「沒來」可以有加班 = 那天只來加班;連加班都沒有的才不留工地
+      ot_hours: normalizeOtHours(e.otHours),
+      sites:
+        e.days === 0 && normalizeOtHours(e.otHours) === 0
+          ? []
+          : e.sites.map((s) => (s.case_id ? { case_id: s.case_id, label: s.label } : { label: s.label })),
       note: e.note ? e.note : null,
       source: "manual",
       updated_by: actorId,
       ...(e.reported === undefined ? {} : { reported: e.days !== 0 && e.reported }),
-      ...(e.otComp === undefined ? {} : { ot_comp: e.days !== 0 && normalizeOtHours(e.otHours) > 0 ? e.otComp : null }),
+      ...(e.otComp === undefined ? {} : { ot_comp: normalizeOtHours(e.otHours) > 0 ? e.otComp : null }),
     }));
   const clears = entries.filter((e) => e.days === null).map((e) => e.userId);
 

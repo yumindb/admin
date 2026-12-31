@@ -7,6 +7,7 @@ import { formatTW } from "@/lib/datetime";
 import {
   LEAVE_STATUS_CLS,
   LEAVE_STATUS_LABEL,
+  isLateLeave,
   LEAVE_TYPE_LABEL,
   ROLE_LABEL,
   canApplyLeave,
@@ -193,8 +194,9 @@ function RequestCard({
           {LEAVE_STATUS_LABEL[status]}
         </span>
       </div>
-      {(stepLabel || r.proxy_id) && (
+      {(stepLabel || r.proxy_id || isLateLeave(r)) && (
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {isLateLeave(r) && <span className="font-medium text-warning-strong">未事先申請</span>}
           {stepLabel && <span>{stepLabel}</span>}
           {r.proxy_id && <span>代理人：{names.get(r.proxy_id) ?? "—"}</span>}
         </div>

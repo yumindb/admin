@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requirePerm } from "@/lib/perms/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { dayOffBlockedReason, loadPayrollSettings } from "@/lib/payroll/settings";
 import { isIsoDate } from "@/lib/payroll/schedule";
@@ -52,7 +52,7 @@ export async function toggleDayOffAction(input: {
     return { ok: true };
   }
 
-  const settings = await loadPayrollSettings(supabase);
+  const settings = await loadPayrollSettings(createServiceClient());
   const rules = settings.day_off;
   if (!rules.enabled) return { ok: false, error: "排休功能目前沒有開放" };
 

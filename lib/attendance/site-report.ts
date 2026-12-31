@@ -4,15 +4,15 @@ import { OVERNIGHT_HOURS, taipeiDay, type PunchEvent } from "./punch";
  * 「這個人、這一天、這個工地,有沒有回報」的規則(純函式)— 打卡頁用它決定要不要先問回報;
  * 之後算回報獎金也用這一份,不要另外寫一套。
  *
- *   - 一天跑幾個工地就要回報幾次,一個一個算
- *   - 本人送過那個工地的現場回報 = 回報了
+ *   - 一天跑幾個工地就要回報幾次,一個一個算;收工打下班卡時一次問完,換工地不問(2026-12-27 Phil)
+ *   - 本人送過那個工地的現場回報 = 回報了。要有說明,只有照片不算(2026-12-28 Phil)
  *   - 本人那天送出過那個工地的施工日誌 = 也算回報了(存成草稿還沒送出的不算;被退回的算,他寫過了)
  *   - 固定地點(辦公室、倉庫)和「不在任何工地」不用回報
  *
- * 「哪一天」看上班卡那天:夜班跨過午夜,離開時的回報算在上班那天。
+ * 「哪一天」看上班卡那天:夜班跨過午夜,下班時的回報算在上班那天(那一班去過的每個工地都是)。
  */
 
-/** at = 按下去的時間(field_reports.created_at) */
+/** 只放有說明的回報。at = 按下去的時間(field_reports.created_at) */
 export type ReportRow = { case_id: string; at: string };
 /** log_date = YYYY-MM-DD */
 export type LogRow = { id: string; case_id: string; log_date: string; status: string };
@@ -22,7 +22,7 @@ export type ReportSources = { reports: readonly ReportRow[]; logs: readonly LogR
 /** log = 施工日誌、report = 現場回報、null = 還沒 */
 export type ReportedBy = "log" | "report" | null;
 
-/** 夜班離開時的回報跟下班卡是同一刻按的,兩邊換算成伺服器時間會差一點點 */
+/** 夜班的回報跟下班卡是同一刻按的,兩邊換算成伺服器時間會差一點點 */
 const SLACK_MS = 60 * 60_000;
 
 const WRITTEN = ["submitted", "approved", "rejected"];
@@ -61,6 +61,22 @@ export type SiteDay = {
 };
 
 /**
+ * 第 i 張卡那一班最後一張卡的時間:同一天換幾個工地都是同一班,到下班卡為止;
+ * 下一張是隔天的上班卡就停在那裡(忘了打下班)。後面沒有卡、或隔太久 = null
+ */
+function shiftEnd(sorted: readonly PunchEvent[], i: number): string | null {
+  let end: string | null = null;
+  for (let j = i; j + 1 < sorted.length; j++) {
+    const cur = sorted[j];
+    const next = sorted[j + 1];
+    if (Date.parse(next.at) - Date.parse(cur.at) > OVERNIGHT_HOURS * 3_600_000) break;
+    end = next.at;
+    if (next.event_type === "clock_out" || taipeiDay(next.at) !== taipeiDay(cur.at)) break;
+  }
+  return end;
+}
+
+/**
  * 打卡紀錄 → 每一天去過的每個工地各一筆,附上有沒有回報。
  * 同一天去兩次同一個工地算一筆;早的在前。
  */
@@ -79,12 +95,7 @@ export function siteDays(events: readonly PunchEvent[], sources: ReportSources):
         Date.parse(e.at) - Date.parse(prev.at) <= OVERNIGHT_HOURS * 3_600_000;
       if (opened) return; // 跟前面那張上班卡是同一段,已經算過
     }
-    const to =
-      e.event_type === "clock_out"
-        ? e.at
-        : next && Date.parse(next.at) - Date.parse(e.at) <= OVERNIGHT_HOURS * 3_600_000
-          ? next.at
-          : null;
+    const to = e.event_type === "clock_out" ? e.at : shiftEnd(sorted, i);
     const key = `${day}|${e.case_id}`;
     const row = out.get(key);
     out.set(key, {
@@ -97,7 +108,7 @@ export function siteDays(events: readonly PunchEvent[], sources: ReportSources):
       to,
     });
   });
-  // 夜班離開時的回報已經算在前一天,不能再算成第二天的
+  // 夜班的回報已經算在前一天,不能再算成第二天的
   const nights = [...out.values()].filter((v) => v.to && taipeiDay(v.to) !== v.day);
   const inNight = (r: ReportRow, v: { case_id: string; from: string; to: string | null }) => {
     const t = Date.parse(r.at);

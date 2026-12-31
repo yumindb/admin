@@ -51,6 +51,15 @@ export async function savePayrollSettingAction(input: {
   if (!sectionParsed.success) return fail("不認識的設定分類");
   const section = sectionParsed.data;
 
+  // 計薪方式與季獎金標準:核定人,或被授權處理薪資的人才能改
+  if (section === "new_pay") {
+    try {
+      await requirePayrollAccess();
+    } catch (e) {
+      return fail(errorMessage(e, "權限不足"));
+    }
+  }
+
   const schema = PAYROLL_SCHEMAS[section];
   const raw =
     input.value && typeof input.value === "object" && !Array.isArray(input.value)

@@ -10,6 +10,7 @@ import {
 import {
   buildPayLines,
   formatSigned,
+  payItemNameProblem,
   payLineTotals,
   shiftMonth,
   sortPayItems,
@@ -135,6 +136,18 @@ describe("薪資加減項", () => {
       "month:借支",
     ]);
     expect(payLineTotals(lines)).toEqual({ add: 8951, deduct: 5000, net: 3951 });
+  });
+
+  it("停用的項目:每月固定的不再算;當月特地記的那一筆照算", () => {
+    const items = ITEMS.map((i) => (i.id === "skill" ? { ...i, is_active: false } : i));
+    const lines = buildPayLines("D", items, [rec("D", "skill", 2000), rec("D", "bonus", 6000)], [one("D", "skill", 500)]);
+    expect(lines.map((l) => `${l.scope}:${l.name}:${l.amount}`)).toEqual(["recurring:績效獎金:6000", "month:技能加給:500"]);
+  });
+
+  it("勞健保、代墊款不能加成項目", () => {
+    expect(payItemNameProblem("勞健保")).toContain("勞健保");
+    expect(payItemNameProblem("代墊材料費")).toContain("代墊");
+    expect(payItemNameProblem("伙食津貼")).toBeNull();
   });
 
   it("對不到目錄的列略過,不讓整頁壞掉", () => {

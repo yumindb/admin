@@ -5,46 +5,42 @@ import { toast } from "sonner";
 import { Camera, NotebookPen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { taipeiClock, taipeiDay } from "@/lib/attendance/punch";
+import { taipeiClock } from "@/lib/attendance/punch";
 import { preparePhotoForUpload } from "@/lib/compress-photo";
 import type { NewClock } from "@/lib/offline-clock-queue";
 import { removeReport } from "@/lib/offline-report-queue";
 import { useBodyScrollLock } from "@/lib/use-modal-behavior";
 import { sendStoredReport, storeReport } from "../field-reports/send-report";
 
-/** 正要離開的工地;day = 那一段是哪一天(YYYY-MM-DD) */
-export type Leaving = { case_id: string; label: string; day: string };
+/** 今天去過、還沒回報的一個工地;day = 那一班是哪一天(YYYY-MM-DD) */
+export type ReportSite = { case_id: string; label: string; day: string };
 
 /**
- * 按下「下班打卡」或「到下一個工地」那一刻的卡:時間在那時候就定了,回報寫再久也不會變晚。
- * 到下一個工地的時候,卡是下一個工地的上班卡,回報是正要離開的那一個(leaving)。
+ * 按下「下班打卡」那一刻的卡:時間在那時候就定了,回報寫再久也不會變晚。
+ * sites = 這一班要回報的工地(照去的順序),at = 問到第幾個。卡跟著第一個一起打。
  */
-export type ClockOutIntent = { clock: NewClock; pressedAt: string; leaving?: Leaving };
-
-/** 更新前存在手機裡的沒有 leaving:那時候只有下班會問,離開的就是下班卡那個工地 */
-export function leavingOf({ clock, pressedAt, leaving }: ClockOutIntent): Leaving | null {
-  if (leaving) return leaving;
-  if (!clock.case_id) return null;
-  return { case_id: clock.case_id, label: clock.site_label ?? "", day: taipeiDay(pressedAt) };
-}
+export type ClockOutIntent = { clock: NewClock; sites: ReportSite[]; at: number };
 
 const MAX_PHOTOS = 6;
 
 /**
- * 離開工地先回報(2026-12-23):下班、到下一個工地都會問,一個工地問一次。
+ * 收工回報(2026-12-27 Phil):換工地不問,打下班卡時把今天去過、還沒回報的工地一個一個問完。
+ * 這個視窗一次問一個工地;第一個連下班卡一起送,後面的只送回報(alreadyPunched)。
  *
  * 順序:回報先存進手機 → 打卡 → 送回報。
  *   - 卡跟回報分開送,回報傳不上去不影響卡
  *   - 送到一半斷線或關掉:卡與回報都還在手機裡,各自補送;重送不會變兩筆
- *   - 主任可以改成寫施工日誌:先打卡,再打開日誌;已經寫了幾句的話一起送成回報,日誌裡帶得進去
+ *   - 說明一定要寫,只有照片不算回報
+ *   - 主任可以改成寫施工日誌:先打卡,再打開日誌;已經寫了幾句或拍了照的話一起送成回報,日誌裡帶得進去
  *   - 卡打不進去(打卡功能關掉之類)→ 留在這一頁,寫好的內容不會不見
  */
 export function ClockOutSheet({
   accountId,
   clock,
-  pressedAt,
-  leaving,
-  reportedCount,
+  site,
+  nth,
+  total,
+  alreadyPunched,
   logHref,
   logStarted,
   logWritten,
@@ -53,9 +49,12 @@ export function ClockOutSheet({
 }: {
   accountId: string;
   clock: NewClock;
-  pressedAt: string;
-  leaving: Leaving;
-  reportedCount: number;
+  site: ReportSite;
+  /** 第幾個工地 / 一共幾個 */
+  nth: number;
+  total: number;
+  /** 下班卡在前一個工地就打好了,這裡只剩回報 */
+  alreadyPunched: boolean;
   /** 寫這個工地的施工日誌要去哪;null = 不能寫日誌的人 */
   logHref: string | null;
   /** 今天已經存了草稿 */
@@ -63,16 +62,16 @@ export function ClockOutSheet({
   /** 問到一半去把日誌寫完了再回來 → 不用再回報,只剩打卡 */
   logWritten: boolean;
   punch: (clock: NewClock) => Promise<boolean>;
-  /** reportSent = 這次有回報送到伺服器;openLog = 接著打開日誌 */
-  onClose: (done: { reportSent: boolean; openLog?: string }) => void;
+  /** reportSent = 這次有回報送到伺服器;openLog = 接著打開日誌;stay = 還沒要下班,卡沒有打 */
+  onClose: (done: { reportSent: boolean; openLog?: string; stay?: boolean }) => void;
 }) {
-  /** 不是下班,是要去下一個地方 */
-  const moving = clock.event_type === "clock_in";
+  const pressedAt = clock.client_created_at;
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [step, setStep] = useState<"idle" | "photos" | "punching" | "reporting">("idle");
-  /** 卡已經打好,只剩回報沒送成 */
-  const [punched, setPunched] = useState(false);
+  const [punched, setPunched] = useState(alreadyPunched);
+  /** 這個工地的回報送過一次、沒送成 */
+  const [retrying, setRetrying] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const urls = useRef<string[]>([]);
   useBodyScrollLock(true);
@@ -83,7 +82,7 @@ export function ClockOutSheet({
   }, []);
 
   const busy = step !== "idle";
-  const hasReport = text.trim() !== "" || photos.length > 0;
+  const hasReport = text.trim() !== "";
 
   async function pick(files: FileList | null) {
     if (!files?.length) return;
@@ -113,14 +112,15 @@ export function ClockOutSheet({
     try {
       const report = withReport
         ? await storeReport(accountId, {
-            case_id: leaving.case_id,
+            case_id: site.case_id,
             client_created_at: pressedAt,
             note: text.trim(),
             photos: [],
             files: photos.map((p) => ({ blob: p.file, name: p.file.name })),
-            submit_lat: clock.lat,
-            submit_lng: clock.lng,
-            submit_accuracy_m: clock.accuracy_m,
+            // 人在最後一個工地打下班卡,前面工地的回報不能帶這裡的位置
+            ...(site.case_id === clock.case_id
+              ? { submit_lat: clock.lat, submit_lng: clock.lng, submit_accuracy_m: clock.accuracy_m }
+              : { submit_lat: null, submit_lng: null, submit_accuracy_m: null }),
           })
         : null;
       if (!punched) {
@@ -137,7 +137,8 @@ export function ClockOutSheet({
         setStep("reporting");
         const res = await sendStoredReport(accountId, report);
         if (res.status === "failed") {
-          toast.error("卡已經打了，回報沒送出去", { description: res.error });
+          setRetrying(true);
+          toast.error("下班卡已經打了，回報沒送出去", { description: res.error });
           return;
         }
         reportSent = res.status === "sent";
@@ -161,31 +162,32 @@ export function ClockOutSheet({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="離開工地回報"
+      aria-label="下班回報"
       className="fixed inset-0 z-50 flex flex-col bg-black/40"
     >
       <div className="mt-auto max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:m-auto md:max-w-lg md:rounded-2xl">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-semibold text-primary">
-              {punched
+              {retrying
                 ? "卡打好了，再送一次回報"
-                : `${taipeiClock(pressedAt)} ${moving ? "離開，在這裡做了什麼？" : "下班，今天做了什麼？"}`}
+                : punched
+                  ? "今天在這裡做了什麼？"
+                  : `${taipeiClock(pressedAt)} 下班，今天在這裡做了什麼？`}
             </h2>
-            <p className="mt-1 break-words text-base font-medium text-foreground">{leaving.label}</p>
-            {moving && (
-              <p className="mt-0.5 break-words text-sm text-muted-foreground">接著到 {clock.site_label || "下一個地方"}</p>
-            )}
-            {reportedCount > 0 && (
-              <p className="mt-0.5 text-sm text-muted-foreground">這裡今天已經回報過 {reportedCount} 則</p>
+            <p className="mt-1 break-words text-base font-medium text-foreground">{site.label}</p>
+            {total > 1 && (
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                今天去過的工地要各回報一次，這是第 {nth} 個，共 {total} 個
+              </p>
             )}
           </div>
           {!punched && (
             <button
               type="button"
-              onClick={() => onClose({ reportSent: false })}
+              onClick={() => onClose({ reportSent: false, stay: true })}
               disabled={busy}
-              aria-label={moving ? "還沒要離開，關掉" : "還沒要下班，關掉"}
+              aria-label="還沒要下班，關掉"
               className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background disabled:opacity-50"
             >
               <X className="size-6" aria-hidden />
@@ -199,21 +201,21 @@ export function ClockOutSheet({
             <Button
               type="button"
               disabled={busy}
-              onClick={() => void finish(false)}
+              onClick={() => (punched ? onClose({ reportSent: false }) : void finish(false))}
               className="mt-4 h-16 w-full rounded-lg text-xl font-semibold"
             >
-              {busy ? "打卡中…" : moving ? "打卡離開" : "下班打卡"}
+              {punched ? (nth < total ? "下一個工地" : "好") : busy ? "打卡中…" : "下班打卡"}
             </Button>
           </>
         )}
         {!logWritten && (
         <>
-        {logHref && !punched && (
+        {logHref && !retrying && (
           <>
             <Button
               type="button"
               disabled={busy}
-              onClick={() => void finish(hasReport, true)}
+              onClick={() => void finish(hasReport || photos.length > 0, true)}
               className="mt-4 h-14 w-full rounded-lg text-lg font-semibold"
             >
               <NotebookPen className="size-5" aria-hidden />
@@ -230,9 +232,13 @@ export function ClockOutSheet({
           maxLength={2000}
           disabled={busy}
           aria-label="回報內容"
-          placeholder="一句話就好，或拍一張照片"
-          className={`text-lg ${logHref && !punched ? "mt-1.5" : "mt-4"}`}
+          aria-describedby="site-report-rule"
+          placeholder="誰、在哪裡、做什麼、做到哪裡？"
+          className={`text-lg ${logHref && !retrying ? "mt-1.5" : "mt-4"}`}
         />
+        <p id="site-report-rule" className="mt-1.5 text-sm text-muted-foreground">
+          說明一定要寫，只有照片不算回報。
+        </p>
 
         <ul className="mt-3 grid grid-cols-4 gap-2">
           {photos.map((p) => (
@@ -282,11 +288,11 @@ export function ClockOutSheet({
           {step === "punching"
             ? "打卡中…"
             : step === "reporting"
-              ? "卡打好了，回報送出中…"
-              : punched
+              ? "回報送出中…"
+              : retrying
                 ? "再送一次回報"
-                : moving
-                  ? "送出回報並離開"
+                : punched
+                  ? "送出回報"
                   : "送出回報並下班"}
         </Button>
         <Button
@@ -296,7 +302,7 @@ export function ClockOutSheet({
           onClick={() => (punched ? onClose({ reportSent: false }) : void finish(false))}
           className="mt-3 h-14 w-full rounded-lg text-lg"
         >
-          {punched ? "不回報了" : moving ? "這次先不回報，直接離開" : "這次先不回報，直接下班"}
+          {punched ? "這個工地先不回報" : "這個工地先不回報，下班打卡"}
         </Button>
         </>
         )}

@@ -10,7 +10,8 @@ import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { accountMismatch } from "@/lib/offline-account";
 import { PUNCH_OFF_MESSAGE, loadPunchEnabled, loadPunchPlaces } from "@/lib/attendance/settings";
-import { resolvePressedAt } from "@/lib/attendance/punch";
+import { loadMyPunches } from "@/lib/attendance/my-punches";
+import { DONE_MESSAGE, punchState, resolvePressedAt } from "@/lib/attendance/punch";
 
 const Blank = z.literal("").transform(() => null);
 
@@ -55,6 +56,7 @@ export type ClockResult =
  * - 沒選案件也沒選固定地點時 note 必填。
  * - 時間記「按下去的時間」(resolvePressedAt),伺服器收到的時間由資料庫另外蓋(received_at)。
  * - 同一個 client_event_id 重送 → 回原本那一筆,不會多一張卡。
+ * - 那天已經打過下班卡 → 不收(2026-12-27 Phil:下班卡一天只能打一次)。
  */
 export async function clockAction(formData: FormData): Promise<ClockResult> {
   const actor = await requirePerm("mod.attendance");
@@ -90,14 +92,23 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
   const hasFix = data.lat !== null && data.lng !== null;
 
   const supabase = await createClient();
-  const [punchOn, places, caseRes] = await Promise.all([
+  const [punchOn, places, caseRes, before] = await Promise.all([
     loadPunchEnabled(),
     data.place_id && !data.case_id ? loadPunchPlaces() : Promise.resolve([]),
     data.case_id
       ? supabase.from("cases").select("lat, lng, geofence_radius_m").eq("id", data.case_id).maybeSingle()
       : Promise.resolve(null),
+    // 看按下去那一刻以前的卡(補送的可能是昨天按的)。讀不到不能擋打卡
+    loadMyPunches(
+      supabase,
+      actor.id,
+      new Date(time.at.getTime() - 48 * 3_600_000).toISOString(),
+      time.at.toISOString(),
+    ).catch(() => []),
   ]);
   if (!punchOn) return { ok: false, error: PUNCH_OFF_MESSAGE };
+  const resend = data.client_event_id !== null && before.some((e) => e.client_id === data.client_event_id);
+  if (!resend && punchState(before, time.at.getTime()).done) return { ok: false, error: DONE_MESSAGE };
   if (caseRes?.error) return { ok: false, error: "讀取案件失敗：" + caseRes.error.message, retry: true };
   if (caseRes && !caseRes.data) return { ok: false, error: "找不到此案件" };
 

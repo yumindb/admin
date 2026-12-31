@@ -10,6 +10,7 @@ import {
   normalizeTime,
   resolveEntryTimes,
   shiftDurationMinutes,
+  tooLongRun,
   weekDates,
   weekStartOf,
   type ScheduleEntry,
@@ -98,6 +99,16 @@ describe("週與日期", () => {
     expect(weekStartOf("2027-01-01")).toBe("2026-12-28");
     expect(addDays("2026-02-28", 1)).toBe("2026-03-01");
     expect(weekDates("2026-09-28")[6]).toBe("2026-10-04");
+  });
+
+  it("連續排超過 6 天擋下:跨週、跨月一起看;補中間的空格也算", () => {
+    const days = (from: string, n: number) => Array.from({ length: n }, (_, i) => addDays(from, i));
+    expect(tooLongRun([], days("2027-01-04", 6))).toBeNull();
+    expect(tooLongRun(days("2026-12-28", 6), ["2027-01-03"])).toEqual({ from: "2026-12-28", to: "2027-01-03", days: 7 });
+    expect(tooLongRun([...days("2027-01-04", 3), ...days("2027-01-08", 3)], ["2027-01-07"])?.days).toBe(7);
+    expect(tooLongRun(days("2027-01-04", 6), ["2027-01-11"])).toBeNull();
+    // 以前就排超過的,改別的日子不會被擋
+    expect(tooLongRun(days("2027-01-04", 8), ["2027-01-20"])).toBeNull();
   });
 
   it("分組", () => {

@@ -1,8 +1,10 @@
 /**
  * 薪資加減項(pay_items / employee_pay_items / pay_month_items,migration-2.45)。
  *
- * 老闆娘 Excel 下半部那一串:績效獎金、伙食津貼、技能加給、運動津貼、借支、代墊費用…
- *   - 目錄(pay_items):名稱 + 加項 / 扣項。不刪只停用。
+ * 老闆娘 Excel 下半部那一串:績效獎金、伙食津貼、技能加給、運動津貼、借支…
+ *   - 目錄(pay_items):名稱 + 加項 / 扣項。不刪只停用;停用之後,每月固定的那幾筆就不再算進還沒結算的月份
+ *     (當月單筆是有人特地記的,照算;已結算的月份是快照,不會變)。
+ *   - 代墊款不進薪水(業主 2026-12):名稱含「代墊」的不能加,走請款。
  *   - 每月固定(employee_pay_items):一人一項一列,每個月都帶。
  *   - 當月單筆(pay_month_items):只算在那個薪資月份,同項目可以多筆。
  * 金額一律存正整數,加還是扣看項目的 kind。勞健保另外算(lib/payroll/insurance.ts),不在目錄裡。
@@ -59,6 +61,15 @@ export function isPayItemKind(v: unknown): v is PayItemKind {
   return v === "add" || v === "deduct";
 }
 
+/** 不能放進目錄的名稱 → 要跟使用者說的話;可以放 = null */
+export function payItemNameProblem(name: string): string | null {
+  if (name.includes("勞健保") || name === "勞保" || name === "健保") {
+    return "勞健保不用加在這裡 — 在每個人的「勞健保」那一行設定，系統會自動算";
+  }
+  if (name.includes("代墊")) return "代墊款不進薪水，請走請款";
+  return null;
+}
+
 /** 目錄排序:加項在前、扣項在後,同類照 sort_order、再照名稱 */
 export function sortPayItems<T extends Pick<PayItem, "kind" | "sort_order" | "name">>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => {
@@ -80,6 +91,7 @@ export function buildPayLines(
 ): PayLine[] {
   const itemById = new Map(items.map((i) => [i.id, i]));
   const order = new Map(sortPayItems(items).map((i, idx) => [i.id, idx]));
+  const live = recurring.filter((r) => itemById.get(r.item_id)?.is_active !== false);
   const toLines = (rows: readonly RecurringPayItem[], scope: PayLineScope): PayLine[] =>
     rows
       .filter((r) => r.user_id === userId && itemById.has(r.item_id))
@@ -97,7 +109,7 @@ export function buildPayLines(
         };
       })
       .sort((a, b) => (order.get(a.item_id) ?? 0) - (order.get(b.item_id) ?? 0));
-  return [...toLines(recurring, "recurring"), ...toLines(monthItems, "month")];
+  return [...toLines(live, "recurring"), ...toLines(monthItems, "month")];
 }
 
 export type PayLineTotals = {

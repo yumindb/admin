@@ -132,6 +132,26 @@ export function shortDateLabel(dateIso: string): string {
   return `${Number(m)}/${Number(d)}`;
 }
 
+/** 班表最多連續排幾天(2026-12-27 Phil:休息日來上班可以打卡,但班表不能排) */
+export const MAX_RUN_DAYS = 6;
+
+/**
+ * 加了這幾天之後,有沒有連續超過 MAX_RUN_DAYS 天。只看包含「這次加的日子」的那一段,
+ * 以前就排超過的不擋。existing 要給前後各 MAX_RUN_DAYS 天(會跨月、跨週)。
+ */
+export function tooLongRun(existing: Iterable<string>, added: readonly string[]): { from: string; to: string; days: number } | null {
+  const all = new Set([...existing, ...added]);
+  for (const d of added) {
+    let from = d;
+    let to = d;
+    while (all.has(addDays(from, -1))) from = addDays(from, -1);
+    while (all.has(addDays(to, 1))) to = addDays(to, 1);
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+    if (days > MAX_RUN_DAYS) return { from, to, days };
+  }
+  return null;
+}
+
 /** 把一批班表依 user_id → work_date 分組 */
 export function groupEntries(
   entries: readonly ScheduleEntry[],

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePayrollAccess } from "@/lib/payroll/access";
+import { payItemNameProblem } from "@/lib/payroll/pay-items";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import type { PayrollActionResult } from "../types";
 
@@ -75,9 +76,9 @@ export async function savePayItemAction(input: z.input<typeof PayItemSchema>): P
     return fail(parsed.error.issues[0]?.message ?? "輸入格式錯誤", parsed.error.flatten().fieldErrors as Record<string, string[]>);
   }
   const data = parsed.data;
-  if (data.name.includes("勞健保") || data.name === "勞保" || data.name === "健保") {
-    return fail("勞健保不用加在這裡 — 在每個人的「勞健保」那一行設定，系統會自動算");
-  }
+  // 停用不擋:目錄裡本來就有的「代墊費用」要停用得掉
+  const problem = data.isActive ? payItemNameProblem(data.name) : null;
+  if (problem) return fail(problem);
 
   const admin = createServiceClient();
   if (data.id) {

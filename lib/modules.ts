@@ -475,7 +475,7 @@ export const MODULES: readonly ModuleDef[] = [
       {
         path: "/payroll/items",
         title: "加減項與勞健保",
-        desc: "每個人的津貼、獎金、代墊、扣款，還有勞健保自付額。",
+        desc: "每個人的津貼、獎金、扣款，還有勞健保自付額。",
         icon: "ListPlus",
         perm: "payroll.money",
       },

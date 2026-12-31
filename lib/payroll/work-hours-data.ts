@@ -93,7 +93,7 @@ export async function loadWorkHours(
   if (opts.userIds && opts.userIds.length > 0) leaveQuery = leaveQuery.in("applicant_id", opts.userIds);
 
   const [settings, profilesRes, eventsRes, scheduleRes, templatesRes, holidaysRes, leavesRes] = await Promise.all([
-    loadPayrollSettings(supabase),
+    loadPayrollSettings(createServiceClient()),
     profileQuery,
     fetchAllRows<{ id: string; user_id: string; event_type: "clock_in" | "clock_out"; created_at: string; case_id: string | null; place_id: string | null; source: string | null }>(eventQuery),
     scheduleQuery,

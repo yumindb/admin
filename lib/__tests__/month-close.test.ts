@@ -9,6 +9,7 @@ import {
   checkBeforeClose,
   computeSlip,
   describeBase,
+  groupByCompany,
   overtimePay,
   parseSlip,
   runTotals,
@@ -268,6 +269,55 @@ describe("薪資單上的公司", () => {
     const base = { payProfiles: [profile("a", "daily", 2450)], attendance: days(1), lines: [], insurance: null };
     expect(slip({ ...base, user: { id: "a", name: "甲", company: "甲公司", group: "site" } }).company).toBe("甲公司");
     expect(slip({ ...base, user: { id: "a", name: "甲", group: "site" } }).company).toBeNull();
+  });
+});
+
+describe("兩家公司", () => {
+  const of = (id: string, company: string | undefined, rate: number) =>
+    slip({
+      user: { id, name: id, company, group: "site" },
+      payProfiles: [profile(id, "daily", rate)],
+      attendance: days(10),
+      lines: [],
+      insurance: ins(id, 29500),
+    });
+  const list = [of("甲", "甲公司", 2000), of("乙", undefined, 2100), of("丙", "乙公司", 2200), of("丁", "甲公司", 2300)];
+
+  it("照公司分組,沒填的放最後", () => {
+    expect(groupByCompany(list).map((g) => [g.company, g.slips.map((s) => s.name)])).toEqual([
+      ["甲公司", ["甲", "丁"]],
+      ["乙公司", ["丙"]],
+      [null, ["乙"]],
+    ]);
+  });
+
+  it("Excel 照公司分段、各有小計,最後的合計是全部", () => {
+    const read = (slips: typeof list) => {
+      const wb = XLSX.read(buildPayrollMonthXlsx({ month: "2026-10", statusLabel: "試算", slips, formula }), { type: "buffer" });
+      return XLSX.utils.sheet_to_json<(string | number)[]>(wb.Sheets["薪資總表"], { header: 1 });
+    };
+    const rows = read(list);
+    const net = (rows[3] as string[]).indexOf("實領");
+    const by = (name: string) => rows.find((r) => r[0] === name)?.[net];
+    expect(by("甲公司 小計")).toBe(list[0].net_pay + list[3].net_pay);
+    expect(by("沒填公司 小計")).toBe(list[1].net_pay);
+    expect(by("合計")).toBe(list.reduce((n, s) => n + s.net_pay, 0));
+    // 只有一家就沒有小計
+    expect(read([list[0], list[3]]).filter((r) => String(r[0]).includes("小計"))).toEqual([]);
+  });
+
+  it("請整天假又有打卡、曠職的人列進結算前的提醒", () => {
+    const r = checkBeforeClose({
+      today: "2026-11-03",
+      monthEnd: END,
+      slips: list,
+      unpaid: [],
+      leavePunches: [{ name: "甲", dates: ["2026-10-05", "2026-10-06"] }],
+      awol: [{ name: "丁", dates: ["2026-10-07", "2026-10-08", "2026-10-09"] }],
+    });
+    expect(r.warnings).toContain("甲 10/5、10/6 請整天假，但是有打卡，請確認那天算請假還是上班");
+    expect(r.warnings).toContain("丁 曠職 3 天（10/7、10/8、10/9）");
+    expect(r.blockers).toEqual([]);
   });
 });
 

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MapPin, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { CasePicker, type CasePickerExtraOption } from "@/components/case-picker";
 import { OfflineOthersNote } from "@/components/offline-others-note";
@@ -13,6 +14,7 @@ import { PunchList } from "@/components/punch-list";
 import { useGeolocation, type GeoFix } from "@/lib/use-geolocation";
 import { evaluateGeofence, formatDistance } from "@/lib/geo";
 import {
+  isEarlyOut,
   punchActions,
   punchStatusText,
   taipeiClock,
@@ -26,7 +28,7 @@ import { draftLogOf, reportedBy, siteDays, type ReportSources } from "@/lib/atte
 import { MAX_ATTEMPTS, newClientId, type NewClock, type PendingClock } from "@/lib/offline-clock-queue";
 import { accountDraftKey } from "@/lib/form-draft";
 import { links } from "@/lib/links";
-import { ClockOutSheet, leavingOf, type ClockOutIntent } from "./clock-out-sheet";
+import { ClockOutSheet, type ClockOutIntent } from "./clock-out-sheet";
 import { submitPunch } from "./send-punch";
 import { usePunches } from "./use-punches";
 
@@ -55,8 +57,8 @@ function siteOf(key: string): PunchSite {
 
 type Spot = { key: string; name: string; lat: number | null; lng: number | null; radius: number };
 
-/** 按了下班(或到下一個工地)、還在回報那一步:記在手機裡,關掉再打開還接得回來 */
-const INTENT_KEY = "yumin-clockout-intent";
+/** 按了下班、還在回報第一個工地(卡還沒打):記在手機裡,關掉再打開還接得回來 */
+const INTENT_KEY = "yumin-clockout-intent-2";
 const INTENT_MAX_AGE_MS = 12 * 3_600_000;
 
 /** 頁面開著走到別的地方,舊定位不能拿來用 */
@@ -105,6 +107,10 @@ export function PunchPanel({
   const [noteOpen, setNoteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [intent, setIntent] = useState<ClockOutIntent | null>(null);
+  /** 還早就按了下班:先問一次 */
+  const [early, setEarly] = useState<NewClock | null>(null);
+  /** 這次收工有回報送到伺服器了(問完全部工地才重新整理) */
+  const reportSentRef = useRef(false);
 
   // 定位放久了就重抓(人可能已經到別的工地)
   const fixTime = geo.status === "ok" ? geo.fix.timestamp : null;
@@ -162,7 +168,7 @@ export function PunchPanel({
       const raw = localStorage.getItem(accountDraftKey(INTENT_KEY, accountId));
       if (!raw) return;
       const saved = JSON.parse(raw) as ClockOutIntent;
-      if (Date.now() - Date.parse(saved.pressedAt) < INTENT_MAX_AGE_MS) {
+      if (Date.now() - Date.parse(saved.clock.client_created_at) < INTENT_MAX_AGE_MS) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- 從 localStorage 還原一次
         setIntent(saved);
       } else {
@@ -261,28 +267,49 @@ export function PunchPanel({
     const clock = buildClock(action.type, { case_id: site.case_id, place_id: site.place_id }, label, fix);
     if (key === NO_SITE && !clock.note) clock.note = label;
 
-    // 離開一個工地(下班,或到下一個工地)要先回報那個工地。
-    // 昨天的上班卡、今天重新上班的不問:那是忘了打下班,不是現在離開
-    const leaving =
-      action.type === "clock_out"
-        ? { case_id: clock.case_id, label, day: taipeiDay(action.site === "current" ? state.current!.at : clock.client_created_at) }
-        : state.current && !state.overnight
-          ? { case_id: state.current.case_id, label: state.current.label, day: taipeiDay(state.current.at) }
-          : null;
-    let extra: string | undefined;
-    if (canReport && leaving?.case_id) {
-      if (reportedBy(allSources, leaving.case_id, leaving.day) !== "log") {
+    if (action.type === "clock_out") {
+      // 收工:今天去過、還沒回報的工地一個一個問完,第一個連下班卡一起送
+      const shiftDay = taipeiDay(state.current?.at ?? clock.client_created_at);
+      const out: PunchEvent = {
+        id: clock.id,
+        client_id: clock.id,
+        case_id: clock.case_id,
+        place_id: clock.place_id ?? null,
+        event_type: "clock_out",
+        at: clock.client_created_at,
+        label,
+      };
+      const sites = canReport
+        ? siteDays([...punches.events, out], allSources).filter((s) => s.day === shiftDay && !s.reported)
+        : [];
+      if (sites.length > 0) {
         const next: ClockOutIntent = {
           clock,
-          pressedAt: clock.client_created_at,
-          leaving: { ...leaving, case_id: leaving.case_id },
+          sites: sites.map((s) => ({ case_id: s.case_id, label: s.label, day: s.day })),
+          at: 0,
         };
+        reportSentRef.current = false;
         rememberIntent(next);
         setIntent(next);
         return;
       }
-      extra = "這個工地的施工日誌寫好了，不用再回報";
+      if (isEarlyOut(state, Date.parse(clock.client_created_at))) {
+        setEarly(clock);
+        return;
+      }
+      await send(clock);
+      return;
     }
+    // 換工地:上一個工地收工時再一起回報
+    const left = state.overnight ? null : state.current;
+    const later =
+      canReport && left?.case_id && !reportedBy(allSources, left.case_id, taipeiDay(left.at))
+        ? "上一個工地下班時再一起回報"
+        : undefined;
+    await send(clock, later);
+  }
+
+  async function send(clock: NewClock, extra?: string) {
     setBusy(true);
     try {
       await punch(clock, extra);
@@ -317,12 +344,13 @@ export function PunchPanel({
   }
 
   const today = taipeiDay(punches.now);
-  const missing = canReport
-    ? siteDays(punches.events, allSources).filter((s) => s.day === today && s.left && !s.reported)
-    : [];
-  const leavingNow = intent ? leavingOf(intent) : null;
-  const leavingDraft =
-    leavingNow && canWriteLog ? draftLogOf(sources.logs, leavingNow.case_id, leavingNow.day) : null;
+  // 還在上班的時候不催:收工打下班卡時會一起問
+  const missing =
+    canReport && state.status === "off"
+      ? siteDays(punches.events, allSources).filter((s) => s.day === today && !s.reported)
+      : [];
+  const asking = intent?.sites[intent.at] ?? null;
+  const askingDraft = asking && canWriteLog ? draftLogOf(sources.logs, asking.case_id, asking.day) : null;
 
   const showNote = noteOpen || (selectedKey === NO_SITE && (state.status === "off" || currentKey !== NO_SITE));
 
@@ -341,6 +369,12 @@ export function PunchPanel({
           </p>
         )}
 
+        {!actions ? (
+          <p className="mt-3 text-base text-foreground">
+            下班卡一天只能打一次，今天不能再打了。真的又回來上班，請跟辦公室說，由辦公室補登。
+          </p>
+        ) : (
+        <>
         <div className="mt-4">
           <CasePicker
             cases={pickerCases}
@@ -394,6 +428,11 @@ export function PunchPanel({
             {a.label}
           </Button>
         ))}
+        {state.status === "on" && !state.overnight && (
+          <p className="mt-2 text-sm text-foreground">
+            今天收工才打下班。一天只能打一次，打了今天就不能再打卡；午休、換工地都不用打。
+          </p>
+        )}
         {/* 放在按鈕下面:小手機上「下班打卡」才不會被底部列蓋住 */}
         {!showNote && (
           <button
@@ -403,6 +442,8 @@ export function PunchPanel({
           >
             ＋ 加備註
           </button>
+        )}
+        </>
         )}
       </section>
 
@@ -437,45 +478,61 @@ export function PunchPanel({
             </div>
           ))}
           <p className="border-t border-divider px-4 py-3 text-sm text-muted-foreground">
-            打錯了：照現在的情況再打一張，或請辦公室補登。
+            打錯了或漏打，請跟辦公室說，由辦公室補登。
           </p>
         </section>
       )}
 
-      {intent && leavingNow && (
+      <ConfirmDialog
+        open={early !== null}
+        title="今天要收工了嗎？"
+        description="下班卡一天只能打一次，打了今天就不能再打卡。午休、換工地都不用打下班。"
+        confirmText="收工，打下班"
+        cancelText="還沒"
+        pending={busy}
+        onCancel={() => setEarly(null)}
+        onConfirm={() => {
+          if (early) void send(early).finally(() => setEarly(null));
+        }}
+      />
+
+      {intent && asking && (
         <ClockOutSheet
+          key={asking.case_id}
           accountId={accountId}
           clock={intent.clock}
-          pressedAt={intent.pressedAt}
-          leaving={leavingNow}
-          reportedCount={
-            allSources.reports.filter((r) => r.case_id === leavingNow.case_id && taipeiDay(r.at) === leavingNow.day).length
-          }
+          site={asking}
+          nth={intent.at + 1}
+          total={intent.sites.length}
+          alreadyPunched={intent.at > 0}
           logHref={
             !canWriteLog
               ? null
-              : leavingDraft
-                ? links.logEdit(leavingDraft.id)
-                : links.logNew({ case: leavingNow.case_id })
+              : askingDraft
+                ? links.logEdit(askingDraft.id)
+                : links.logNew({ case: asking.case_id })
           }
-          logStarted={leavingDraft !== null}
-          logWritten={reportedBy(allSources, leavingNow.case_id, leavingNow.day) === "log"}
+          logStarted={askingDraft !== null}
+          logWritten={reportedBy(allSources, asking.case_id, asking.day) === "log"}
           punch={async (clock) => {
             const ok = await punch(clock);
             if (ok) rememberIntent(null);
             return ok;
           }}
-          onClose={({ reportSent, openLog }) => {
+          onClose={({ reportSent, openLog, stay }) => {
             rememberIntent(null);
-            setIntent(null);
+            reportSentRef.current ||= reportSent;
+            const more = !stay && !openLog && intent.at + 1 < intent.sites.length;
+            setIntent(more ? { ...intent, at: intent.at + 1 } : null);
+            if (more) return;
             void punches.refreshPending();
             if (openLog) {
               router.push(openLog);
               return;
             }
-            // 只有回報真的送到了才重新整理(更新「今天回報過幾則」)。
+            // 只有回報真的送到了才重新整理(更新「還沒回報」那幾列)。
             // 沒網路時重新整理會變成瀏覽器的錯誤頁,看起來像沒打到卡
-            if (reportSent) router.refresh();
+            if (reportSentRef.current) router.refresh();
           }}
         />
       )}

@@ -3,6 +3,7 @@ import { computeSlip, checkBeforeClose, wageDetailText, type PayFormula, type Sl
 import {
   currentQuarter,
   dayKinds,
+  maxWorkDays,
   missingDays,
   missingDaysKey,
   payoutQuarter,
@@ -13,6 +14,15 @@ import {
 } from "../payroll/new-pay";
 import type { PayProfile } from "../payroll/pay-profiles";
 import { defaultPayrollSettings, parsePayrollSection } from "../payroll/settings";
+
+describe("季標準天數的對照", () => {
+  it("每週休 1 天、國定假日也放假,最多可上幾天", () => {
+    // 2027 第 1 季 90 天、13 個週日 → 77;落在週日的假日不會多扣
+    const sundays = 13;
+    expect(maxWorkDays(2027, 1, [])).toBe(90 - sundays);
+    expect(maxWorkDays(2027, 1, ["2027-01-01", "2027-01-03"])).toBe(90 - sundays - 1);
+  });
+});
 
 const settings = defaultPayrollSettings();
 const rules = settings.new_pay;
