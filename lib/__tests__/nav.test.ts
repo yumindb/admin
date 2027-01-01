@@ -148,6 +148,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       "/payroll/slips",
       "/payroll/yearly",
       "/staff",
+      "/onboarding",
       "/staff/grades",
       "/staff/places",
       "/payroll/settings",
@@ -197,6 +198,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       ["每月薪資", "薪資單"],
       ["每月薪資", "年度薪資總表"],
       ["人員與設定", "人員管理"],
+      ["人員與設定", "報到"],
       ["人員與設定", "日薪職等"],
       ["人員與設定", "打卡地點"],
       ["人員與設定", "薪資規則"],
@@ -245,12 +247,12 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(nav.flat).toBe(false);
   });
 
-  it("審閱人:9 頁,分兩層(攤成一排會跟右邊的圖示重疊)", () => {
+  it("審閱人:10 頁,分兩層(攤成一排會跟右邊的圖示重疊)", () => {
     const nav = navFor(plain("reviewer"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/logs"],
       office: ["/approvals", "/cases", "/approvals/history"],
-      hr: ["/leaves", "/overtime", "/requests", "/certs", "/leaving"],
+      hr: ["/leaves", "/overtime", "/requests", "/certs", "/leaving", "/onboarding"],
     });
     expect(nav.flat).toBe(false);
   });

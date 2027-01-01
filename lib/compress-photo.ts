@@ -31,13 +31,14 @@ export async function preparePhotoForUpload(file: File): Promise<PreparedPhoto> 
   return { ok: true, file: compressed };
 }
 
-export async function compressPhoto(file: File): Promise<File> {
+/** small:證件照這種一次要送好幾張的,壓得更小 */
+export async function compressPhoto(file: File, { small = false }: { small?: boolean } = {}): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
-  if (file.size <= SKIP_BELOW_BYTES) return file;
+  if (file.size <= (small ? 300 * 1024 : SKIP_BELOW_BYTES)) return file;
 
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, (small ? 1300 : MAX_SIDE) / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
 
@@ -52,7 +53,7 @@ export async function compressPhoto(file: File): Promise<File> {
     bitmap.close();
 
     let blob: Blob | null = null;
-    for (const quality of QUALITY_STEPS) {
+    for (const quality of small ? [0.7] : QUALITY_STEPS) {
       blob = await new Promise<Blob | null>((resolve) => {
         canvas.toBlob(resolve, "image/jpeg", quality);
       });

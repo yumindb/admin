@@ -45,6 +45,8 @@ export type NavInput = {
   requestsBadge?: number;
   /** 等這個人簽收的離職單;沒給 = 0 */
   leavingBadge?: number;
+  /** 報到與員工資料等這個人處理的;沒給 = 0 */
+  onboardingBadge?: number;
   /** 自己要上傳、要簽的,加上等這個人確認的證照;沒給 = 0 */
   certsBadge?: number;
   /** 等核定人核定的職等;沒給 = 0 */
@@ -90,7 +92,7 @@ export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["a
 export const FLAT_MAX = 6;
 
 /** "hr" = 人事那幾個加起來(手機只有一格的時候) */
-type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "grades" | "dayCheck" | "hr";
+type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "onboarding" | "certs" | "grades" | "dayCheck" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -160,6 +162,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     // 會計、協理不一定有薪資金額的權限,這兩頁另外開(payroll.totals)
     { path: "/payroll/yearly", group: "每月薪資" },
     { path: "/staff", group: "人員與設定" },
+    { path: "/onboarding", badge: "onboarding", group: "人員與設定" },
     { path: "/staff/grades", badge: "grades", group: "人員與設定" },
     { path: "/staff/places", group: "人員與設定" },
     { path: "/payroll/settings", label: "薪資規則", group: "人員與設定" },
@@ -249,6 +252,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
   const overtime = input.overtimeBadge ?? 0;
   const requests = input.requestsBadge ?? 0;
   const leaving = input.leavingBadge ?? 0;
+  const onboarding = input.onboardingBadge ?? 0;
   const certs = input.certsBadge ?? 0;
   const grades = input.gradesBadge ?? 0;
   const dayCheck = input.dayCheckBadge ?? 0;
@@ -263,6 +267,8 @@ function badgeOf(slot: Slot, input: NavInput): number {
       return requests;
     case "leaving":
       return leaving;
+    case "onboarding":
+      return onboarding;
     case "certs":
       return certs;
     case "grades":
@@ -270,7 +276,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
     case "dayCheck":
       return dayCheck;
     case "hr":
-      return input.leavesBadge + overtime + requests + leaving + certs + grades + dayCheck;
+      return input.leavesBadge + overtime + requests + leaving + onboarding + certs + grades + dayCheck;
   }
 }
 
@@ -311,8 +317,8 @@ export function buildNav(input: NavInput): NavResult {
       pages.push({ href: m.path, label: m.short ?? m.title });
     }
     if (pages.length === 0) continue;
-    // 有小標的組不到兩組(工地主任、現場人員)就不分組:幾頁而已,加小標反而囉嗦
-    if (new Set(pages.map((p) => p.group).filter(Boolean)).size < 2) {
+    // 頁數不多(工地主任、現場人員、審閱人)或有小標的組不到兩組,就不分組:幾頁而已,加小標反而囉嗦
+    if (pages.length < 8 || new Set(pages.map((p) => p.group).filter(Boolean)).size < 2) {
       for (const p of pages) delete p.group;
     }
     const navZone: NavZone = { key: zone, label: ZONE_NAV_LABEL[zone], pages };

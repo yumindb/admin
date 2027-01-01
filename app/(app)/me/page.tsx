@@ -11,6 +11,8 @@ import { formatTW } from "@/lib/datetime";
 import { todayLocalDate } from "@/lib/daily-log";
 import { LEAVE_STATUS_CLS, LEAVE_STATUS_LABEL, LEAVE_TYPE_LABEL, canApplyLeave } from "@/lib/leave";
 import { links } from "@/lib/links";
+import { loadDetails, loadEdits, loadMyOnboarding } from "@/lib/onboarding/data";
+import { DOC_LABEL } from "@/lib/onboarding/rules";
 import { loadMyComp } from "@/lib/overtime/data";
 import { hasPerm } from "@/lib/perms/server";
 import { listMySlipMonths } from "@/lib/payroll/payslip-data";
@@ -41,7 +43,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
   const now = requestNow();
 
   const supabase = await createClient();
-  const [punchOn, events, slips, leavesRes, comp, requestsOn, certsOn, certTodo, grade, noticesRes] = await Promise.all([
+  const [punchOn, events, slips, leavesRes, comp, requestsOn, certsOn, certTodo, grade, details, [edit], joined, noticesRes] = await Promise.all([
     loadPunchEnabled(),
     // 前後各多抓半天:跨日的下班卡要跟上班那一張放在一起
     loadMyPunches(supabase, actor.id, `${addDays(from, -1)}T12:00:00+08:00`, `${addDays(to, 1)}T12:00:00+08:00`),
@@ -59,6 +61,9 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
     hasPerm(actor, "mod.certs"),
     loadCertTodo(actor.id),
     loadMyGrade(actor.id),
+    loadDetails(actor.id),
+    loadEdits(actor.id, 1),
+    loadMyOnboarding(actor.id),
     // 職等、調薪的通知:還沒按「知道了」的放最上面
     supabase
       .from("app_messages")
@@ -121,6 +126,33 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
             </span>
             <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
           </Link>
+        )}
+
+        {!details.missing && canApplyLeave(actor.role) && (
+          <section className="rounded-md border border-border bg-card">
+            <Link href="/me/profile" className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface">
+              <span className="min-w-0 flex-1 text-base font-semibold text-primary">基本資料</span>
+              {edit?.status === "review" ? (
+                <span className="text-sm text-muted-foreground">等會計確認</span>
+              ) : edit?.status === "rejected" ? (
+                <span className="text-sm text-destructive">更新被退回</span>
+              ) : (
+                !details.details && <span className="text-sm text-warning-strong">還沒填</span>
+              )}
+              <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+            </Link>
+            {joined && joined.docs.length > 0 && (
+              <ul className="flex flex-wrap gap-x-4 border-t border-divider px-4">
+                {joined.docs.map((d) => (
+                  <li key={d.kind}>
+                    <Link href={links.myPaper(d.kind)} className="inline-flex min-h-11 items-center text-sm text-accent underline-offset-4 hover:underline">
+                      {DOC_LABEL[d.kind]}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
 
         {requestsOn && canApplyLeave(actor.role) && (

@@ -29,7 +29,7 @@ export const NOTIFICATION_CATEGORIES = [
   {
     key: "leaves_to_review",
     label: "請假、加班、預支津貼待簽核",
-    description: "有請假單、加班單、補打卡、預支或津貼申請、離職單、職等調整等這個人處理時通知",
+    description: "有請假單、加班單、補打卡、預支或津貼申請、離職單、職等調整、新人報到、員工資料更新等這個人處理時通知",
   },
   {
     key: "leave_results",
@@ -87,6 +87,10 @@ export const EVENT_CATEGORY: Record<string, NotificationCategory> = {
   cert_rejected: "leave_results",
   cert_training: "leave_results",
   cert_expiring: "leave_results",
+  onboarding_review: "leaves_to_review",
+  onboarding_approve: "leaves_to_review",
+  onboarding_arrive: "leaves_to_review",
+  detail_edit: "leaves_to_review",
   grade_proposed: "leaves_to_review",
   grade_changed: "leave_results",
   pay_changed: "leave_results",

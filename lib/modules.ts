@@ -335,6 +335,14 @@ export const MODULES: readonly ModuleDef[] = [
     permDesc: "確認現場人員每天的出工、補打卡申請。只看得到自己可以確認的人；可以點名的人看得到全部。",
     zone: "field",
     ...switchable([SUP, OFFICE, OWNER]),
+    pages: [
+      {
+        path: "/day-check/first-aid",
+        title: "急救資料",
+        unlisted: true,
+        note: "只有工地主任、會計、可處理薪資的人和核定人。看誰的都會留紀錄。",
+      },
+    ],
   },
   {
     key: "leaves",
@@ -445,6 +453,32 @@ export const MODULES: readonly ModuleDef[] = [
         title: "訓練服務約定書",
         note: "公司出錢進修、有約定服務期間的才有。本人簽名；會計、協理、可處理薪資的人看得到。",
       },
+    ],
+  },
+  {
+    key: "onboarding",
+    title: "報到與員工資料",
+    short: "報到",
+    icon: "UserPlus",
+    path: "/onboarding",
+    desc: "錄取的人傳一個連結，用手機填資料、上傳證件、簽契約；審核、核薪、核定後開帳號，來上班那天確認到職。員工基本資料也在這裡。",
+    permDesc: "產生報到連結、看進度。審核給協理和會計，核定給核定人，員工資料只給會計和可處理薪資的人。",
+    zone: "hr",
+    roles: [OFFICE, REVIEWER, OWNER],
+    wired: true,
+    // 跟離職一樣:有證件、薪水,工地主任的帳號看不到
+    grant: { by: [OWNER], to: [FIELD] },
+    lockedFor: [OFFICE],
+    pages: [
+      { path: "/onboarding/[id]", title: "報到進度", note: "證件、薪水只有協理、會計、可處理薪資的人和核定人看得到。" },
+      { path: "/onboarding/[id]/paper/[kind]", title: "簽好的報到文件", note: "協理、會計、可處理薪資的人和核定人。" },
+      {
+        path: "/onboarding/people/[id]",
+        title: "員工基本資料",
+        handlersOnly: true,
+        note: "只有會計和可處理薪資的人。看完整號碼和健康資料會留紀錄。",
+      },
+      { path: "/onboarding/docs/[kind]", title: "改報到文件", unlisted: true, handlersOnly: true, note: "只有會計和可處理薪資的人。改了只影響之後報到的人。" },
     ],
   },
   {
@@ -681,6 +715,8 @@ export const MODULES: readonly ModuleDef[] = [
         unlisted: true,
         note: "只看得到自己的。要在員工名冊裡（人事的人員管理）才能送。",
       },
+      { path: "/me/profile", title: "我的基本資料", unlisted: true, note: "只看得到自己的。改了要會計確認才生效。" },
+      { path: "/me/papers/[kind]", title: "我簽的報到文件", note: "只看得到自己的。" },
     ],
   },
   {

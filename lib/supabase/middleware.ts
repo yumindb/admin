@@ -9,6 +9,8 @@ function isPublicPath(pathname: string): boolean {
     pathname === "/manual.html" ||
     // 教學影片:跟說明書一樣免登入(速查卡的影片連結;新員工拿到帳號前就能先看)
     pathname.startsWith("/videos/") ||
+    // 新人報到:還沒有帳號。頁面自己用連結代碼 + 手機末 4 碼守門(lib/onboarding/join.ts)
+    pathname.startsWith("/join/") ||
     pathname.startsWith("/_next") ||
     // Cron 用 CRON_SECRET bearer 守門,proxy 不擋(否則 Vercel Cron 會被重導到 /login)
     pathname.startsWith("/api/cron/") ||

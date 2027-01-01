@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, HeartPulse } from "lucide-react";
 import { NextStepHint } from "@/components/next-step-hint";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -7,6 +7,7 @@ import { loadDayCheck, loadSiteWork, type DayCheckView } from "@/lib/day-check/d
 import type { Checker } from "@/lib/day-check/rules";
 import { dayLabel } from "@/lib/leaves/rules";
 import { links } from "@/lib/links";
+import { canSeeFirstAid } from "@/lib/onboarding/access";
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import { addDays, isIsoDate } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
@@ -41,7 +42,18 @@ export default async function DayCheckPage({
 
   return (
     <div className="mx-auto max-w-7xl">
-      <h1 className="mb-5 text-2xl font-semibold text-primary md:text-3xl">出工核對</h1>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold text-primary md:text-3xl">出工核對</h1>
+        {(await canSeeFirstAid(actor)) && (
+          <Link
+            href="/day-check/first-aid"
+            className="inline-flex h-11 items-center gap-2 rounded-md border border-border bg-card px-5 text-sm text-destructive hover:border-destructive"
+          >
+            <HeartPulse className="size-5" aria-hidden />
+            急救資料
+          </Link>
+        )}
+      </div>
       <nav hidden={!canSites} className="mb-6 flex gap-1 overflow-x-auto border-b border-border [&[hidden]]:hidden" aria-label="出工核對的分頁">
         {tabs.map((t) => (
           <Link

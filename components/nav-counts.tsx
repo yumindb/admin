@@ -14,6 +14,7 @@ export type NavCounts = {
   overtime: number;
   requests: number;
   leaving: number;
+  onboarding: number;
   certs: number;
   grades: number;
   /** 出工核對:還沒確認的人次+補打卡申請 */
@@ -23,7 +24,7 @@ export type NavCounts = {
 
 export type NavCountSource = keyof NavCounts;
 
-const NavCountsContext = createContext<NavCounts>({ approvals: 0, leaves: 0, overtime: 0, requests: 0, leaving: 0, certs: 0, grades: 0, dayCheck: 0, messages: 0 });
+const NavCountsContext = createContext<NavCounts>({ approvals: 0, leaves: 0, overtime: 0, requests: 0, leaving: 0, onboarding: 0, certs: 0, grades: 0, dayCheck: 0, messages: 0 });
 
 export function NavCountsProvider({
   value,

@@ -46,6 +46,8 @@ const Fields = z.object({
       perfBonus: z.boolean().optional(),
     })
     .optional(),
+  /** 單位、職稱。沒給 = 不動(migration-2.69) */
+  place: z.object({ unit: z.string().trim().max(40, "單位太長"), title: z.string().trim().max(40, "職稱最多 40 個字") }).optional(),
   /** 津貼用的身分、近一年出勤天數(null = 看出勤登記)。沒給 = 不動 */
   allowance: z
     .object({
@@ -160,6 +162,10 @@ function allowanceColumns(a: AllowanceInfo) {
   return a ? { rank: a.rank, year_days: a.yearDays } : {};
 }
 
+function placeColumns(p: z.output<typeof Fields>["place"]) {
+  return p ? { unit: p.unit || null, title: p.title || null } : {};
+}
+
 function annualColumns(a: z.output<typeof Fields>["annualBefore"]) {
   return a === undefined ? {} : { annual_used: a?.days ?? null, annual_used_from: a?.from ?? null };
 }
@@ -207,6 +213,7 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
       hired_on: d.hiredOn,
       note: d.note || null,
       ...orgColumns(d.org),
+      ...placeColumns(d.place),
       ...allowanceColumns(d.allowance),
       ...annualColumns(d.annualBefore),
     })
@@ -263,6 +270,7 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
       note: d.note || null,
       is_active: d.isActive,
       ...orgColumns(d.org),
+      ...placeColumns(d.place),
       ...allowanceColumns(d.allowance),
       ...annualColumns(d.annualBefore),
     })

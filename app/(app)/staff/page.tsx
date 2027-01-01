@@ -24,13 +24,14 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   const admin = createServiceClient();
   const [payrollAccess, canLeave] = await Promise.all([hasPayrollAccess(actor), canHandleLeaving(actor)]);
-  const [employeesRes, orgRes, rankRes, annualRes, profilesRes, usersRes, payRes] = await Promise.all([
+  const [employeesRes, orgRes, placeRes, rankRes, annualRes, profilesRes, usersRes, payRes] = await Promise.all([
     supabase
       .from("employees")
       .select("id, full_name, role, company, phone, hired_on, left_on, note, is_active")
       .order("full_name"),
     // 分開讀:這幾欄還沒建立的環境(migration-2.57 沒套)只是不顯示,名單照常
     supabase.from("employees").select("id, duties, supervisor_id, perf_bonus"),
+    supabase.from("employees").select("id, unit, title"), // migration-2.69
     supabase.from("employees").select("id, rank, year_days"), // migration-2.62
     supabase.from("employees").select("id, annual_used, annual_used_from"), // migration-2.63
     admin.from("profiles").select("id, full_name, role, phone, company, is_active").order("full_name"),
@@ -47,6 +48,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     (payByUser.get(p.user_id) ?? payByUser.set(p.user_id, []).get(p.user_id)!).push(p);
   }
   const orgById = new Map((orgRes.data ?? []).map((o) => [o.id as string, o]));
+  const placeById = new Map((placeRes.data ?? []).map((o) => [o.id as string, o]));
   const rankById = new Map((rankRes.data ?? []).map((o) => [o.id as string, o]));
   const annualById = new Map((annualRes.data ?? []).map((o) => [o.id as string, o]));
   const usernameById = new Map((usersRes.data?.users ?? []).map((u) => [u.id, emailToUsername(u.email) ?? u.email ?? ""]));
@@ -72,6 +74,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     duties: parseDuties(orgById.get(e.id as string)?.duties),
     supervisorId: (orgById.get(e.id as string)?.supervisor_id as string | null | undefined) ?? null,
     perfBonus: orgById.get(e.id as string)?.perf_bonus !== false,
+    unit: (placeById.get(e.id as string)?.unit as string | null | undefined) ?? null,
+    title: (placeById.get(e.id as string)?.title as string | null | undefined) ?? null,
     rank: parseRank(rankById.get(e.id as string)?.rank),
     yearDays: (rankById.get(e.id as string)?.year_days as number | null | undefined) ?? null,
     annualBefore: annualById.get(e.id as string)?.annual_used_from
@@ -98,6 +102,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       freeAccounts={freeAccounts}
       payrollAccess={payrollAccess}
       orgReady={!orgRes.error}
+      placeReady={!placeRes.error}
       rankReady={!rankRes.error}
       annualReady={!annualRes.error}
       canSeePerms={opens("/accounts/[id]")}

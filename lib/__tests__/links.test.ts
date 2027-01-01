@@ -36,6 +36,14 @@ describe("links", () => {
     expect(links.overtimeMonth("2027-01")).toBe("/overtime?view=all&month=2027-01");
     expect(links.request(id)).toBe(`/requests/${id}`);
     expect(links.leaving(id)).toBe(`/leaving/${id}`);
+    expect(links.onboarding(id)).toBe(`/onboarding/${id}`);
+    expect(links.join("ab12")).toBe("/join/ab12");
+    expect(links.onboardingPaper(id, "job")).toBe(`/onboarding/${id}/paper/job`);
+    expect(links.onboardingFile(id, "id1")).toBe(`/onboarding/${id}/file/id1`);
+    expect(links.employeeDetails(id)).toBe(`/onboarding/people/${id}`);
+    expect(links.employeeDetailsFile(id, "book")).toBe(`/onboarding/people/${id}/file/book`);
+    expect(links.hrDocument("job")).toBe("/onboarding/docs/job");
+    expect(links.myPaper("job")).toBe("/me/papers/job");
     expect(links.certAgreement(id)).toBe(`/certs/${id}/agreement`);
     expect(links.certFile(id, 2)).toBe(`/certs/${id}/file/2`);
     expect(links.allowanceCheck(id)).toBe(`/requests?view=check&person=${id}`);
@@ -100,6 +108,9 @@ describe("沒有人再手拼已經收進 links 的連結", () => {
     /`\/overtime\/\$\{[^`{}]+\}`/,
     /`\/requests\/\$\{[^`{}]+\}`/,
     /`\/leaving\/\$\{[^`{}]+\}`/,
+    /`\/onboarding\/\$\{[^`{}]+\}/,
+    /`\/onboarding\/people\/\$\{[^`{}]+\}/,
+    /`\/join\/\$\{[^`{}]+\}/,
     /`\/certs\/\$\{[^`{}]+\}/,
     /`\/attendance\?case=\$\{[^`{}]+\}`/,
     /`\/schedule\?week=\$\{[^`{}]+\}`/,

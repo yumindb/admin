@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COMPANIES, getCompanyShort } from "@/lib/companies";
 import { annualYear } from "@/lib/leaving/annual";
+import { LEAVING_UNITS } from "@/lib/leaving/types";
 import { links } from "@/lib/links";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { payProfileOn } from "@/lib/payroll/pay-profiles";
@@ -39,6 +40,7 @@ export function EmployeeModal({
   row,
   people,
   orgReady,
+  placeReady,
   rankReady,
   annualReady,
   canSeePerms,
@@ -52,6 +54,8 @@ export function EmployeeModal({
   people: EmployeeRow[];
   /** 直屬主管、協理、會計的欄位建好了沒 */
   orgReady: boolean;
+  /** 單位、職稱的欄位建好了沒 */
+  placeReady: boolean;
   rankReady: boolean;
   annualReady: boolean;
   /** 打得開「某個人的權限」那一頁 */
@@ -79,6 +83,8 @@ export function EmployeeModal({
   const [duties, setDuties] = useState<Duty[]>(row?.duties ?? []);
   const [supervisorId, setSupervisorId] = useState(row?.supervisorId ?? "");
   const [perfBonus, setPerfBonus] = useState(row?.perfBonus ?? true);
+  const [unit, setUnit] = useState(row?.unit ?? "");
+  const [title, setTitle] = useState(row?.title ?? "");
   const [rank, setRank] = useState<Rank>(row?.rank ?? "staff");
   const [yearDays, setYearDays] = useState(row?.yearDays == null ? "" : String(row.yearDays));
   // 以前那一輪填的不算了,當成空白
@@ -134,6 +140,7 @@ export function EmployeeModal({
         ...(orgReady
           ? { org: { duties, supervisorId: supervisorId || null, ...(askPerfBonus ? { perfBonus } : {}) } }
           : {}),
+        ...(placeReady ? { place: { unit, title } } : {}),
         ...(rankReady ? { allowance: { rank, yearDays: yearDays.trim() === "" ? null : Number(yearDays) } } : {}),
         ...(askAnnual
           ? { annualBefore: Number(annualUsed) > 0 ? { days: Number(annualUsed), from: annualNow.from } : null }
@@ -235,6 +242,26 @@ export function EmployeeModal({
               ))}
             </select>
           </div>
+          {placeReady && (
+            <>
+              <div>
+                <Label htmlFor="emp-unit">單位</Label>
+                <select id="emp-unit" className={SELECT} value={unit} onChange={(e) => setUnit(e.target.value)}>
+                  <option value="">未填</option>
+                  {unit && !(LEAVING_UNITS as readonly string[]).includes(unit) && <option value={unit}>{unit}</option>}
+                  {LEAVING_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="emp-title">職稱（選填）</Label>
+                <Input id="emp-title" className="mt-1" value={title} maxLength={40} placeholder="例：水電技術員" onChange={(e) => setTitle(e.target.value)} />
+              </div>
+            </>
+          )}
           <div>
             <Label htmlFor="emp-hired">到職日（選填）</Label>
             <Input id="emp-hired" className="mt-1" type="date" value={hiredOn} onChange={(e) => setHiredOn(e.target.value)} />

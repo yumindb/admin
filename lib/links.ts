@@ -69,6 +69,21 @@ export const links = {
 
   /* ---------- 離職 ---------- */
   leaving: (leavingId: string) => `/leaving/${leavingId}`,
+  /* ---------- 報到、員工資料 ---------- */
+  onboarding: (onboardingId: string) => `/onboarding/${onboardingId}`,
+  /** 新人用手機打開的報到連結(不用登入) */
+  join: (token: string) => `/join/${token}`,
+  /** 簽好的報到文件 */
+  onboardingPaper: (onboardingId: string, kind: string) => `/onboarding/${onboardingId}/paper/${kind}`,
+  /** 報到附的檔案;會轉到 5 分鐘的暫時連結 */
+  onboardingFile: (onboardingId: string, key: string) => `/onboarding/${onboardingId}/file/${key}`,
+  /** 一位員工的基本資料卡 */
+  employeeDetails: (employeeId: string) => `/onboarding/people/${employeeId}`,
+  employeeDetailsFile: (employeeId: string, key: string) => `/onboarding/people/${employeeId}/file/${key}`,
+  hrDocument: (kind: string) => `/onboarding/docs/${kind}`,
+  /** 自己簽的報到文件 */
+  myPaper: (kind: string) => `/me/papers/${kind}`,
+
   /** 訓練服務約定書 */
   certAgreement: (certId: string) => `/certs/${certId}/agreement`,
   /** 證照的檔案(n 從 1 開始);會轉到 5 分鐘的暫時連結 */

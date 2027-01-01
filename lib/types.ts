@@ -405,6 +405,10 @@ export type AppMessageEvent =
   | "grade_changed" // 職等核定、調整(migration-2.67)
   | "grade_decided" // 自己提出的職等調整被核定 / 退回
   | "pay_changed" // 薪水調整
+  | "onboarding_arrived" // 新人確認到職,要加保(migration-2.69)
+  | "detail_done" // 員工基本資料的更新,會計確認 / 退回
+  | "detail_rejected"
+  | "bank_changed" // 薪水帳戶換了
   | "handbook_published" // 員工守則有新版,要重新簽
   | "punch_request" // 補打卡申請等你確認(migration-2.68)
   | "punch_decided" // 補打卡被核准 / 退回

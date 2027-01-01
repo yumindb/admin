@@ -1272,3 +1272,113 @@ export async function messageReportFixed(input: { reportId: string; to: string; 
     actorId: input.actorId,
   });
 }
+
+/* ---------------- 報到、員工基本資料 ---------------- */
+
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+
+/** 登記的會計;沒有登記就是核定人 */
+async function officeIds(): Promise<string[]> {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const db = createServiceClient();
+  const signers = async (step: string) => ((await db.rpc("hr_signers", { p_applicant: NOBODY, p_step: step })).data ?? []) as string[];
+  const accountants = await signers("accountant");
+  return accountants.length > 0 ? accountants : signers("owner");
+}
+
+/** 報到往下一步 → 現在要處理的人(LINE)。LINE 只寫名字,不寫證件、薪水 */
+export async function notifyOnboarding(id: string, what: "review" | "approve" | "arrive"): Promise<void> {
+  const [{ loadOnboarding }, { createServiceClient }] = await Promise.all([
+    import("@/lib/onboarding/data"),
+    import("@/lib/supabase/server"),
+  ]);
+  const o = await loadOnboarding(id);
+  if (!o) return;
+  const signers = async (step: string) =>
+    ((await createServiceClient().rpc("hr_signers", { p_applicant: NOBODY, p_step: step })).data ?? []) as string[];
+  let to: string[];
+  if (what === "approve") to = await signers("owner");
+  else if (what === "arrive") to = [...new Set([...(await officeIds()), ...(o.proposed_by ? [o.proposed_by] : [])])];
+  else {
+    const deputies = await signers("deputy");
+    to = deputies.length > 0 ? deputies : await officeIds();
+  }
+  const title = { review: "新人填好資料，等你審核", approve: "新人等你核定", arrive: "新人已核定，等到職" }[what];
+  await sendNotification({
+    eventType: `onboarding_${what}`,
+    relatedId: id,
+    recipients: { profileIds: to },
+    altText: title,
+    message: noticeFlex({
+      title,
+      lines: [`${o.full_name}（${o.unit} ${o.title}）`, `預定 ${o.plan_on.replaceAll("-", "/")} 到職`],
+      tone: what === "arrive" ? "green" : "amber",
+      buttonLabel: what === "approve" ? "去核定" : "去看",
+      buttonPath: links.onboarding(id),
+    }),
+    dedupe: false,
+  });
+}
+
+/** 確認到職了 → 會計:今天要加保(站內消息) */
+export async function messageArrived(id: string, actorId: string): Promise<void> {
+  const { loadOnboarding } = await import("@/lib/onboarding/data");
+  const o = await loadOnboarding(id);
+  if (!o) return;
+  await createAppMessages({
+    eventType: "onboarding_arrived",
+    profileIds: (await officeIds()).filter((x) => x !== actorId),
+    title: `${o.full_name}已到職，今天要辦勞保加保`,
+    body: null,
+    link: links.onboarding(id),
+    relatedId: id,
+    actorId,
+  });
+}
+
+/** 員工送出基本資料的更新 → 會計(LINE) */
+export async function notifyDetailEdit(input: { editId: string; employeeId: string; name: string }): Promise<void> {
+  const title = "員工資料更新等你確認";
+  await sendNotification({
+    eventType: "detail_edit",
+    relatedId: input.editId,
+    recipients: { profileIds: await officeIds() },
+    altText: title,
+    message: noticeFlex({
+      title,
+      lines: [input.name],
+      tone: "amber",
+      buttonLabel: "去確認",
+      buttonPath: links.employeeDetails(input.employeeId),
+    }),
+    dedupe: false,
+  });
+}
+
+/** 會計確認或退回 → 本人(站內消息) */
+export async function messageDetailDecided(input: { editId: string; employeeId: string; reason: string | null; actorId: string }): Promise<void> {
+  await createAppMessages({
+    eventType: input.reason === null ? "detail_done" : "detail_rejected",
+    profileIds: [input.employeeId],
+    title: input.reason === null ? "你的基本資料已經更新" : "基本資料的更新被退回",
+    body: input.reason,
+    link: "/me/profile",
+    relatedId: input.editId,
+    actorId: input.actorId,
+  });
+}
+
+/** 薪水帳戶換了 → 核定人(站內消息;不寫帳號) */
+export async function messageBankChanged(input: { editId: string; employeeId: string; name: string; actorId: string }): Promise<void> {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const { data } = await createServiceClient().rpc("hr_signers", { p_applicant: NOBODY, p_step: "owner" });
+  await createAppMessages({
+    eventType: "bank_changed",
+    profileIds: [...new Set([...((data ?? []) as string[]), ...(await officeIds())])].filter((x) => x !== input.actorId),
+    title: `${input.name}的薪水帳戶換了，下次匯款用新的`,
+    body: null,
+    link: links.employeeDetails(input.employeeId),
+    relatedId: input.editId,
+    actorId: input.actorId,
+  });
+}

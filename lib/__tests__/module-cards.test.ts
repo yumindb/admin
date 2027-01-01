@@ -90,6 +90,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "leaving",
         "schedule",
         "staff",
+        "onboarding",
         "payroll:/payroll/settings",
         "payroll:/payroll/holidays",
         "me",
@@ -101,7 +102,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
       locked: ["ask", "bid", "finance"],
     },
     reviewer: {
-      open: ["logs", "cases", "approvals", "leaves", "overtime", "requests", "certs", "leaving", "messages", "account"],
+      open: ["logs", "cases", "approvals", "leaves", "overtime", "requests", "certs", "leaving", "onboarding", "messages", "account"],
       locked: [
         "dashboard",
         "field-reports",
@@ -139,6 +140,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "payroll:/payroll/slips",
         "payroll:/payroll/yearly",
         "staff",
+        "onboarding",
         "payroll:/staff/grades",
         "payroll:/payroll/settings",
         "payroll:/payroll/holidays",
@@ -239,22 +241,23 @@ describe("全部功能:子頁的小連結", () => {
     const grades = ["人員與設定", "日薪職等", "/staff/grades"];
     const setup = [
       ["人員與設定", "人員管理", "/staff"],
+      ["人員與設定", "報到與員工資料", "/onboarding"],
       ["人員與設定", "薪資規則", "/payroll/settings"],
       ["人員與設定", "假日行事曆", "/payroll/holidays"],
     ];
     const own = [undefined, "我的資料", "/me"];
-    expect(hr(cardsFor("owner"))).toEqual([...daily, ...monthly, yearly, setup[0], grades, ...setup.slice(1)]);
+    expect(hr(cardsFor("owner"))).toEqual([...daily, ...monthly, yearly, ...setup.slice(0, 2), grades, ...setup.slice(2)]);
     expect(hr(cardsFor("office_staff"))).toEqual([...daily, ...setup, own]);
     expect(
       hr(cardsFor("office_staff", { overrides: [{ perm_key: "payroll.money", effect: "grant" }] })),
     ).toEqual([...daily, ...monthly, ...setup, own]);
     expect(
       hr(cardsFor("owner", { overrides: [{ perm_key: "payroll.money", effect: "deny" }] })),
-    ).toEqual([...daily, yearly, setup[0], grades, ...setup.slice(1)]);
+    ).toEqual([...daily, yearly, ...setup.slice(0, 2), grades, ...setup.slice(2)]);
     // 登記成會計、協理的人(自動開通 payroll.totals):多總表與職等,沒有月結
     expect(
       hr(cardsFor("office_staff", { overrides: [{ perm_key: "payroll.totals", effect: "grant" }] })),
-    ).toEqual([...daily, yearly, setup[0], grades, ...setup.slice(1), own]);
+    ).toEqual([...daily, yearly, ...setup.slice(0, 2), grades, ...setup.slice(2), own]);
     expect(
       hr(cardsFor("reviewer", { overrides: [{ perm_key: "payroll.totals", effect: "grant" }] })).map((k) => k[2]),
     ).toEqual(expect.arrayContaining(["/payroll/yearly", "/staff/grades"]));
@@ -355,7 +358,7 @@ describe("全部功能:待辦數字掛在哪", () => {
   it("其他卡片都不掛數字", () => {
     for (const role of ALL_ROLES) {
       for (const c of cardsFor(role).groups.flatMap((g) => g.cards)) {
-        if (!["approvals", "leaves", "overtime", "requests", "leaving", "certs", "messages", "payroll:/staff/grades", "day-check"].includes(c.key)) expect(c.badge).toBeUndefined();
+        if (!["approvals", "leaves", "overtime", "requests", "leaving", "onboarding", "certs", "messages", "payroll:/staff/grades", "day-check"].includes(c.key)) expect(c.badge).toBeUndefined();
       }
     }
   });

@@ -36,6 +36,7 @@ import { loadWaitingIds } from "@/lib/overtime/data";
 import { loadWaitingRequestIds } from "@/lib/requests/data";
 import { loadWaitingLeaveIds } from "@/lib/leaves/data";
 import { loadWaitingLeavingIds } from "@/lib/leaving/data";
+import { loadOnboardingTodo, onboardingTodoCount } from "@/lib/onboarding/data";
 import { certTodoCount, loadCertTodo } from "@/lib/certs/data";
 import { loadGradeTodo } from "@/lib/payroll/grades-data";
 import { loadDayCheckTodo } from "@/lib/day-check/data";
@@ -97,7 +98,7 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, certTodo, gradesBadge, dayCheckBadge, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
+  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, certTodo, gradesBadge, dayCheckBadge, onboardingTodo, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
     leavesPromise,
     overtimePromise,
@@ -109,6 +110,7 @@ export default async function AppLayout({
     loadGradeTodo(actor),
     // 出工核對:有這個功能的人才查(領班登記成直屬主管就會有)
     getPerms(actor).then((p) => (p.has("mod.day-check") ? loadDayCheckTodo(actor.id) : 0)),
+    getPerms(actor).then((p) => (p.has("mod.onboarding") ? loadOnboardingTodo(actor.id) : null)),
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
     // partial index (profile_id) where read_at is null,查詢很輕;
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
@@ -125,6 +127,7 @@ export default async function AppLayout({
   const overtimeBadge = overtimeIds.length;
   const requestsBadge = requestIds.length;
   const leavingBadge = leavingIds.length;
+  const onboardingBadge = onboardingTodoCount(onboardingTodo);
   const certsBadge = certTodoCount(certTodo);
 
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
@@ -137,6 +140,7 @@ export default async function AppLayout({
     overtimeBadge,
     requestsBadge,
     leavingBadge,
+    onboardingBadge,
     certsBadge,
     gradesBadge,
     dayCheckBadge,
@@ -294,6 +298,7 @@ export default async function AppLayout({
                 overtime: overtimeBadge,
                 requests: requestsBadge,
                 leaving: leavingBadge,
+                onboarding: onboardingBadge,
                 certs: certsBadge,
                 grades: gradesBadge,
                 dayCheck: dayCheckBadge,

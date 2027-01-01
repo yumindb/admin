@@ -40,6 +40,9 @@ export type EmployeeRow = {
   supervisorId: string | null;
   /** 有沒有季績效獎金(只有日薪人員會算) */
   perfBonus: boolean;
+  /** 單位、職稱 */
+  unit: string | null;
+  title: string | null;
   /** 身分(津貼用) */
   rank: Rank;
   /** 近一年出勤天數,人工填的;null = 看出勤登記 */
@@ -71,6 +74,7 @@ export function EmployeeList({
   freeAccounts,
   payrollAccess,
   orgReady,
+  placeReady,
   rankReady,
   annualReady,
   canSeePerms,
@@ -83,6 +87,7 @@ export function EmployeeList({
   payrollAccess: boolean;
   /** 直屬主管、協理、會計的欄位建好了沒(migration-2.57) */
   orgReady: boolean;
+  placeReady: boolean;
   rankReady: boolean;
   annualReady: boolean;
   /** 打得開「某個人的權限」那一頁 */
@@ -115,7 +120,7 @@ export function EmployeeList({
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const found = (r: EmployeeRow) =>
     words.every((w) =>
-      `${r.name} ${r.phone ?? ""} ${r.company ?? ""} ${r.account?.username ?? ""}`.toLowerCase().includes(w),
+      `${r.name} ${r.phone ?? ""} ${r.company ?? ""} ${r.unit ?? ""} ${r.title ?? ""} ${r.account?.username ?? ""}`.toLowerCase().includes(w),
     );
   const inPick = (r: EmployeeRow) => {
     if (pick === "") return true;
@@ -178,8 +183,8 @@ export function EmployeeList({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="搜尋姓名、電話、帳號"
-            aria-label="搜尋姓名、電話、帳號"
+            placeholder="搜尋姓名、職稱、電話、帳號"
+            aria-label="搜尋姓名、職稱、電話、帳號"
             className="h-11 w-full rounded-md border border-border bg-card pl-9 pr-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
           />
         </label>
@@ -232,7 +237,7 @@ export function EmployeeList({
       )}
 
       {dialog?.kind === "new" && (
-        <EmployeeModal row={null} people={rows} orgReady={orgReady} rankReady={rankReady} annualReady={annualReady} canSeePerms={canSeePerms} canLeave={canLeave} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
+        <EmployeeModal row={null} people={rows} orgReady={orgReady} placeReady={placeReady} rankReady={rankReady} annualReady={annualReady} canSeePerms={canSeePerms} canLeave={canLeave} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "edit" && (
         <EmployeeModal
@@ -240,6 +245,7 @@ export function EmployeeList({
           row={dialog.row}
           people={rows}
           orgReady={orgReady}
+          placeReady={placeReady}
           rankReady={rankReady}
           annualReady={annualReady}
           canSeePerms={canSeePerms}
@@ -371,7 +377,7 @@ function People({
                 <td className="px-4 py-2.5 font-medium text-primary">{r.name}</td>
                 {/* 直屬主管放在職務下面一行,不另開一欄 */}
                 <td className="px-4 py-2">
-                  {JOB_LABEL[r.role] ?? r.role}
+                  {r.title || JOB_LABEL[r.role] || r.role}
                   <DutyTags duties={r.duties} />
                   <SubLine boss={bossOf(r)} />
                 </td>
@@ -402,7 +408,7 @@ function People({
             <div className="flex items-baseline justify-between gap-3">
               <span className="shrink-0 text-base font-semibold text-primary">{r.name}</span>
               <span className="text-right text-sm text-muted-foreground">
-                {[JOB_LABEL[r.role], getCompanyShort(r.company)].filter(Boolean).join("・")}
+                {[r.title || JOB_LABEL[r.role], getCompanyShort(r.company)].filter(Boolean).join("・")}
                 <DutyTags duties={r.duties} />
               </span>
             </div>

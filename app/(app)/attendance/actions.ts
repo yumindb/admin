@@ -10,6 +10,7 @@ import { loadStops } from "@/lib/leaves/data";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { accountMismatch } from "@/lib/offline-account";
+import { notArrivedYet } from "@/lib/onboarding/data";
 import { PUNCH_OFF_MESSAGE, loadPunchEnabled, loadPunchPlaces } from "@/lib/attendance/settings";
 import { loadMyPunches } from "@/lib/attendance/my-punches";
 import { DONE_MESSAGE, punchState, resolvePressedAt } from "@/lib/attendance/punch";
@@ -94,7 +95,7 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
 
   const supabase = await createClient();
   const pressedOn = time.at.toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
-  const [punchOn, places, caseRes, before, stopped] = await Promise.all([
+  const [punchOn, places, caseRes, before, stopped, notYet] = await Promise.all([
     loadPunchEnabled(),
     data.place_id && !data.case_id ? loadPunchPlaces() : Promise.resolve([]),
     data.case_id
@@ -111,9 +112,11 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
     loadStops(pressedOn, pressedOn, actor.id)
       .then((stops) => stops.has(actor.id))
       .catch(() => false),
+    notArrivedYet(actor.id).catch(() => false),
   ]);
   if (!punchOn) return { ok: false, error: PUNCH_OFF_MESSAGE };
   if (stopped) return { ok: false, error: "留職停薪期間不能打卡。提前回來上班的話，先請會計登記復職日" };
+  if (notYet) return { ok: false, error: "公司還沒確認你到職，請先跟會計說你來了，確認後就能打卡" };
   const resend = data.client_event_id !== null && before.some((e) => e.client_id === data.client_event_id);
   if (!resend && punchState(before, time.at.getTime()).done) return { ok: false, error: DONE_MESSAGE };
   if (caseRes?.error) return { ok: false, error: "讀取案件失敗：" + caseRes.error.message, retry: true };

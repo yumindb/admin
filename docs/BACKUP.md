@@ -13,11 +13,21 @@ Automated daily backup of yumin-admin's Supabase data to Cloudflare R2.
 | Storage `signatures` | rclone copy | `r2:yumin-admin-backup/storage-latest/signatures/` |
 | Storage `daily-log-pdfs` | rclone copy | `r2:yumin-admin-backup/storage-latest/daily-log-pdfs/` |
 | Storage `fonts` (2026-09-27) | rclone copy — the PDF's Noto Sans CJK subsets are **not in the repo**, only here | `r2:yumin-admin-backup/storage-latest/fonts/` |
-| Storage `hr-files` (2027-01-01, after migration-2.62) | rclone copy — proof files attached to allowance requests (personal data: the R2 bucket must stay private) | `r2:yumin-admin-backup/storage-latest/hr-files/` |
+| Storage `hr-files` (2027-01-01, after migration-2.62) | rclone copy — proof files attached to allowance requests, certificates, signed papers, ID-card and bankbook photos (personal data, **not encrypted**: the R2 bucket must stay private) | `r2:yumin-admin-backup/storage-latest/hr-files/` |
 
 **Not backed up (not needed):** auth sessions / refresh tokens / audit log (everyone just logs in again after a restore), `realtime.*` and other Supabase-managed schemas. The `public` dump includes all custom tables, indexes, RLS policies, triggers and functions — but **not** the `on_auth_user_created` trigger (it lives on `auth.users`; the restore steps recreate it).
 
 Step order in `backup.yml`: public dump → storage mirror → uploads → **then** login accounts → storage bootstrap. The two newer steps run last on purpose: if one of them fails, the database and files are already safe in R2, and the run still turns red and sends the 🚨 email.
+
+## Personal-data key (`hr_data_key`, after migration-2.69) — NOT in the backup
+
+ID numbers, bank accounts and health data are stored encrypted (`onboardings.secret`, `employee_details.secret`, `detail_edits.*_secret`).
+The key lives in Supabase **Vault** under the name `hr_data_key`, and the nightly dump only covers the `public` schema, so **the dump holds ciphertext only**.
+Lose the project without a copy of the key and those fields can't be read again.
+
+- After applying 2.69 to production, a person (not a script, not a chat) copies the key from Dashboard → Vault into the company password manager. Same handling as the login-account private key below.
+- On restore: create the Vault secret with the **old** value and the same name **before** the app is used. Re-running 2.69 on an empty Vault makes a *new* key, which can't open old data.
+- The test site has its own key; the two are not interchangeable.
 
 ## Schedule
 
@@ -135,6 +145,8 @@ psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 -f auth_${TS}.sql
 psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 -c 'create extension if not exists pgcrypto with schema extensions;'
 psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 -f db_${TS}.sql
 
+# 3b. Personal-data key (after migration-2.69): Dashboard → Vault → New secret, name hr_data_key, value = the saved copy
+
 # 4. Post-restore fixes (identical to the Tokyo move)
 psql "$TARGET_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
 -- NULL token columns break GoTrue logins
@@ -190,6 +202,7 @@ Accounts come back with the same UUIDs and password hashes → **everyone logs i
 - [ ] Open an existing case — work items and daily logs visible
 - [ ] Open a daily log — photos load; an approved log — signature renders, PDF downloads (needs the `fonts` bucket)
 - [ ] Upload a photo as a site supervisor (checks the storage policies from step 1)
+- [ ] As the accountant, open one person in 員工資料 → 「看完整內容」 shows the full number (checks `hr_data_key`)
 
 ## Caveats
 
