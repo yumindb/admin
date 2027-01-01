@@ -225,6 +225,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.staff",
       "overtime.all",
       "payroll.money",
+      "payroll.totals",
       "reports.manage",
       "roadmap.rank",
       "schedule.edit",

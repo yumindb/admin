@@ -577,6 +577,12 @@ export const MODULES: readonly ModuleDef[] = [
         desc: "看與改每個人的薪水：薪制、加減項、勞健保、月結、薪資單。",
         ...switchable([OWNER]),
       },
+      {
+        key: "payroll.totals",
+        label: "薪資總表與職等",
+        desc: "看年度薪資總表、日薪人員的職等與日薪。登記成會計、協理的人自動開通。",
+        ...switchable([OWNER]),
+      },
     ],
     pages: [
       {
@@ -612,6 +618,22 @@ export const MODULES: readonly ModuleDef[] = [
         icon: "ReceiptText",
         perm: "payroll.money",
         note: "還沒鎖定的月份是預覽，員工看不到。",
+      },
+      {
+        path: "/payroll/yearly",
+        title: "年度薪資總表",
+        desc: "一整年每個人每個月的應發、勞健保、實領，照付薪水的公司分開，可以下載。",
+        icon: "Sheet",
+        perm: "payroll.totals",
+        note: "登記成會計、協理的人自動開通；工地主任的帳號不開。",
+      },
+      {
+        path: "/staff/grades",
+        title: "日薪職等",
+        desc: "日薪人員的職等與級距：協理提出調整，核定人核定，滿幾個月提醒調一級。",
+        icon: "Award",
+        perm: "payroll.totals",
+        note: "只有登記的協理可以提出，只有核定人可以核定。",
       },
     ],
   },

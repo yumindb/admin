@@ -36,6 +36,8 @@ export const AUDIT_TABLES: Record<string, TableInfo> = {
   employee_pay_items: { label: "每月固定加減項", module: "payroll", money: true },
   pay_month_items: { label: "單月加減項", module: "payroll", money: true },
   employee_insurance: { label: "勞健保", module: "payroll", money: true },
+  insured_companies: { label: "投保公司", module: "payroll" },
+  grade_changes: { label: "職等", module: "staff", money: true },
   pay_slips: { label: "薪資單", module: "payroll", money: true },
 };
 
@@ -43,8 +45,8 @@ export const MONEY_TABLES: readonly string[] = Object.entries(AUDIT_TABLES)
   .filter(([, t]) => t.money)
   .map(([name]) => name);
 
-/** 系統設定裡也有不能給「沒有薪資金額權限」的人看的(比例、門檻、上限;migration-2.66 的 RLS 同一份名單) */
-export const MONEY_SETTINGS = ["payroll.requests", "payroll.training", "payroll.leave_pay_ratios", "payroll.leave_limits"] as const;
+/** 系統設定裡也有不能給「沒有薪資金額權限」的人看的(比例、門檻、上限;migration-2.67 的 RLS 同一份名單) */
+export const MONEY_SETTINGS = ["payroll.requests", "payroll.training", "payroll.leave_pay_ratios", "payroll.leave_limits", "payroll.grades"] as const;
 
 const FIELD_LABEL: Record<string, string> = {
   role: "角色",
@@ -90,6 +92,7 @@ const FIELD_LABEL: Record<string, string> = {
   insured_salary: "投保薪資",
   dependents: "眷屬人數",
   fixed_amount: "指定金額",
+  from_on: "哪一天起",
 };
 
 /** 看了也不知道是什麼的欄位(系統自己填的)— 不列 */
@@ -118,6 +121,7 @@ const SETTING_LABEL: Record<string, string> = {
   "payroll.requests": "預支與津貼",
   "payroll.training": "進修與證照",
   "payroll.leave_limits": "請假天數上限",
+  "payroll.grades": "日薪級距",
 };
 
 const EMPTY = "（空）";

@@ -395,6 +395,9 @@ export type AppMessageEvent =
   | "cert_rejected"
   | "cert_training" // 公司送訓,要簽約定書或上傳證書
   | "cert_expiring" // 證照快到期、已過期
+  | "grade_changed" // 職等核定、調整(migration-2.67)
+  | "grade_decided" // 自己提出的職等調整被核定 / 退回
+  | "pay_changed" // 薪水調整
   | "handbook_published"; // 員工守則有新版,要重新簽
 
 export type AppMessage = {

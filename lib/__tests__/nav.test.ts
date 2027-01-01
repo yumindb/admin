@@ -65,6 +65,8 @@ const hrefsByZone = (nav: ReturnType<typeof buildNav>) =>
  * 「我的薪資單」那一格換成「我的資料」(打卡紀錄、薪資單、請假)。
  * 同一天再重產:人事的「人員與設定」多一頁「打卡地點」(辦公室助理與核定人)。
  *
+ * 2027-01-01 重產:核定人多「年度薪資總表」「日薪職等」(登記成會計、協理的人也自動開通)。
+ *
  * 真的要改導覽列時:先改程式、確認差異是你要的,再用
  *   WRITE_NAV_BASELINE=1 npx vitest run lib/__tests__/nav.test.ts
  * 重產基準檔,並在 commit 訊息寫清楚改了什麼。
@@ -144,18 +146,20 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       "/payroll/items",
       "/payroll/close",
       "/payroll/slips",
+      "/payroll/yearly",
       "/staff",
+      "/staff/grades",
       "/staff/places",
       "/payroll/settings",
       "/payroll/holidays",
     ],
   };
-  const MONEY = ["/payroll/items", "/payroll/close", "/payroll/slips"];
+  const MONEY = ["/payroll/items", "/payroll/close", "/payroll/slips", "/payroll/yearly", "/staff/grades"];
 
   /** 「系統」分區(2026-12-21):帳號管理助理也有;後台各頁直接排在上排,只有核定人與系統管理者 */
   const CONSOLE = ["/accounts", "/admin/roles", "/admin/activity", "/admin/settings", "/admin/records"];
 
-  it("核定人、辦公室助理:三區順序一模一樣(沒有薪資金額權限的助理少「每月薪資」三頁),「系統」都有帳號管理;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」與後台各頁", () => {
+  it("核定人、辦公室助理:三區順序一模一樣(沒有薪資權限的助理少「每月薪資」四頁與日薪職等),「系統」都有帳號管理;核定人最前面多一格獨立的 AI 問答,工務多一頁「投標估價」,另多「財務」與後台各頁", () => {
     const owner = navFor(plain("owner"));
     expect(hrefsByZone(owner)).toEqual({
       ai: ["/ask"],
@@ -191,7 +195,9 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       ["每月薪資", "加減項與勞健保"],
       ["每月薪資", "月結"],
       ["每月薪資", "薪資單"],
+      ["每月薪資", "年度薪資總表"],
       ["人員與設定", "人員管理"],
+      ["人員與設定", "日薪職等"],
       ["人員與設定", "打卡地點"],
       ["人員與設定", "薪資規則"],
       ["人員與設定", "假日行事曆"],

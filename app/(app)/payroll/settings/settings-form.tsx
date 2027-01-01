@@ -25,6 +25,7 @@ import {
   type PayrollSettings,
   type RequestRules,
   type TrainingRules,
+  type GradeRules,
   type WorkRules,
 } from "@/lib/payroll/settings";
 import type { LeaveType } from "@/lib/types";
@@ -280,7 +281,7 @@ function TierEditor({
 /* 主表單                                                              */
 /* ------------------------------------------------------------------ */
 
-type RestrictedKey = "requests" | "training" | "leave_pay_ratios" | "leave_limits";
+type RestrictedKey = "requests" | "training" | "grades" | "leave_pay_ratios" | "leave_limits";
 
 export function PayrollSettingsForm({
   initial,
@@ -325,6 +326,7 @@ export function PayrollSettingsForm({
         <>
           <RequestsCard initial={restricted.requests} />
           <TrainingCard initial={restricted.training} />
+          <GradesCard initial={restricted.grades} />
           <LeaveRatiosCard initial={restricted.leave_pay_ratios} />
           <LeaveLimitsCard initial={restricted.leave_limits} />
         </>
@@ -472,63 +474,42 @@ export function PayrollSettingsForm({
         )}
       </SectionCard>
 
-      <SectionCard
-        section="late"
-        description="裕民目前不扣遲到；機制先做好，要用再打開"
-        value={late}
-      >
+      <SectionCard section="late" description="只扣月薪人員；會計在「加減項」按了才會扣" value={late}>
         {(errors) => (
           <div className="space-y-4">
-            <Toggle
-              checked={late.enabled}
-              onChange={(v) => setLate({ ...late, enabled: v })}
-              label="啟用遲到扣款"
-              help="關閉時月結頁仍會標出遲到，只是不扣錢"
-            />
+            <Toggle checked={late.enabled} onChange={(v) => setLate({ ...late, enabled: v })} label="遲到要扣薪" />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <NumField
+                id="free_times"
+                label="一個月幾次以內不扣"
+                value={late.free_times}
+                step="1"
+                min={0}
+                onChange={(n) => setLate({ ...late, free_times: n })}
+                suffix="次"
+                error={firstError(errors, "free_times")}
+              />
+              <NumField
+                id="free_each"
+                label="而且每次不超過"
+                value={late.free_each}
+                step="1"
+                min={0}
+                onChange={(n) => setLate({ ...late, free_each: n })}
+                suffix="分鐘"
+                help="超過其中一項，扣掉這些寬限後照分鐘扣"
+                error={firstError(errors, "free_each")}
+              />
+              <NumField
                 id="grace_minutes"
-                label="寬限"
+                label="工時對帳的寬限"
                 value={late.grace_minutes}
                 step="1"
+                min={0}
                 onChange={(n) => setLate({ ...late, grace_minutes: n })}
                 suffix="分鐘"
-                help="排定上班時間加這個分鐘數以內不算遲到"
+                help="只影響「工時對帳」報表標不標遲到"
                 error={firstError(errors, "grace_minutes")}
-              />
-              <div>
-                <Label>扣法</Label>
-                <div className="mt-2 space-y-2">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="late_mode"
-                      checked={late.mode === "per_minute"}
-                      onChange={() => setLate({ ...late, mode: "per_minute" })}
-                      className="accent-primary"
-                    />
-                    依時薪按實際遲到分鐘扣
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="late_mode"
-                      checked={late.mode === "fixed"}
-                      onChange={() => setLate({ ...late, mode: "fixed" })}
-                      className="accent-primary"
-                    />
-                    每次遲到扣固定金額
-                  </label>
-                </div>
-              </div>
-              <NumField
-                id="fixed_amount"
-                label="固定金額"
-                value={late.fixed_amount}
-                step="1"
-                onChange={(n) => setLate({ ...late, fixed_amount: n })}
-                suffix="元／次"
-                error={firstError(errors, "fixed_amount")}
               />
             </div>
           </div>
@@ -1014,6 +995,34 @@ const TRAINING_ROWS = [
   { amount: "train_hi", years: "years_hi", label: "公司付的費用滿" },
   { amount: "train_mid", years: "years_mid", label: "滿" },
 ] as const;
+
+/** 日薪人員的級距:八個職等各 3 級,每級差一樣多 */
+function GradesCard({ initial }: { initial: GradeRules }) {
+  const [value, setValue] = useState(initial);
+  const num = (key: keyof GradeRules, label: string, suffix: string, errors: Errors) => (
+    <NumField
+      id={`grades-${key}`}
+      label={label}
+      value={value[key]}
+      step="1"
+      min={0}
+      onChange={(n) => setValue({ ...value, [key]: n })}
+      suffix={suffix}
+      error={firstError(errors, key)}
+    />
+  );
+  return (
+    <SectionCard section="grades" description="日薪人員 8 個職等、每等 3 級。這裡只是對照和提醒，不會自動調薪" value={value}>
+      {(errors) => (
+        <div className="grid grid-cols-1 gap-4 sm:max-w-2xl sm:grid-cols-3">
+          {num("base", "第一級日薪", "元", errors)}
+          {num("step", "每升一級加", "元", errors)}
+          {num("months", "滿幾個月提醒調一級", "個月", errors)}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
 
 function TrainingCard({ initial }: { initial: TrainingRules }) {
   const [value, setValue] = useState(initial);

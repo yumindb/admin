@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { savePayProfileAction } from "@/app/(app)/payroll/actions";
 import { Modal } from "@/components/payroll/modal";
+import { NoticeText } from "@/components/notice-text";
 import { NextStepHint } from "@/components/next-step-hint";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +88,8 @@ export function PayModal({
   const [amount, setAmount] = useState<string>(current ? String(current.amount) : "");
   const [effectiveFrom, setEffectiveFrom] = useState<string>(today);
   const [note, setNote] = useState("");
+  /** 存好之後給本人的通知文字;有的話先停在這裡讓人複製 */
+  const [notice, setNotice] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | undefined>();
   const [isPending, startTransition] = useTransition();
 
@@ -102,13 +105,32 @@ export function PayModal({
       });
       if (res.ok) {
         toast.success(`已設定「${person.full_name}」的薪制`);
-        onClose();
         router.refresh();
+        if (res.notice) setNotice(res.notice);
+        else onClose();
       } else {
         setFieldErrors(res.fieldErrors);
         toast.error(res.error);
       }
     });
+  }
+
+  if (notice) {
+    return (
+      <Modal
+        wide
+        title={`${person.full_name}的薪水已調整`}
+        onClose={onClose}
+        footer={
+          <Button type="button" onClick={onClose} className="ml-auto">
+            好了
+          </Button>
+        }
+      >
+        <NoticeText label="傳給本人（私訊）" text={notice} />
+        <p className="mt-3 text-sm text-muted-foreground">有帳號的人，系統已經送一則消息給他。</p>
+      </Modal>
+    );
   }
 
   return (

@@ -132,7 +132,9 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "payroll:/payroll/items",
         "payroll:/payroll/close",
         "payroll:/payroll/slips",
+        "payroll:/payroll/yearly",
         "staff",
+        "payroll:/staff/grades",
         "payroll:/payroll/settings",
         "payroll:/payroll/holidays",
         "finance",
@@ -228,20 +230,29 @@ describe("全部功能:子頁的小連結", () => {
       ["每月薪資", "月結", "/payroll/close"],
       ["每月薪資", "薪資單", "/payroll/slips"],
     ];
+    const yearly = ["每月薪資", "年度薪資總表", "/payroll/yearly"];
+    const grades = ["人員與設定", "日薪職等", "/staff/grades"];
     const setup = [
       ["人員與設定", "人員管理", "/staff"],
       ["人員與設定", "薪資規則", "/payroll/settings"],
       ["人員與設定", "假日行事曆", "/payroll/holidays"],
     ];
     const own = [undefined, "我的資料", "/me"];
-    expect(hr(cardsFor("owner"))).toEqual([...daily, ...monthly, ...setup]);
+    expect(hr(cardsFor("owner"))).toEqual([...daily, ...monthly, yearly, setup[0], grades, ...setup.slice(1)]);
     expect(hr(cardsFor("office_staff"))).toEqual([...daily, ...setup, own]);
     expect(
       hr(cardsFor("office_staff", { overrides: [{ perm_key: "payroll.money", effect: "grant" }] })),
     ).toEqual([...daily, ...monthly, ...setup, own]);
     expect(
       hr(cardsFor("owner", { overrides: [{ perm_key: "payroll.money", effect: "deny" }] })),
-    ).toEqual([...daily, ...setup]);
+    ).toEqual([...daily, yearly, setup[0], grades, ...setup.slice(1)]);
+    // 登記成會計、協理的人(自動開通 payroll.totals):多總表與職等,沒有月結
+    expect(
+      hr(cardsFor("office_staff", { overrides: [{ perm_key: "payroll.totals", effect: "grant" }] })),
+    ).toEqual([...daily, yearly, setup[0], grades, ...setup.slice(1), own]);
+    expect(
+      hr(cardsFor("reviewer", { overrides: [{ perm_key: "payroll.totals", effect: "grant" }] })).map((k) => k[2]),
+    ).toEqual(expect.arrayContaining(["/payroll/yearly", "/staff/grades"]));
     // 工地主任只有出勤與申請那一組的幾頁 → 不分組
     expect(hr(cardsFor("site_supervisor")).map((x) => x[0])).toEqual(Array(6).fill(undefined));
   });
@@ -339,7 +350,7 @@ describe("全部功能:待辦數字掛在哪", () => {
   it("其他卡片都不掛數字", () => {
     for (const role of ALL_ROLES) {
       for (const c of cardsFor(role).groups.flatMap((g) => g.cards)) {
-        if (!["approvals", "leaves", "overtime", "requests", "leaving", "certs", "messages"].includes(c.key)) expect(c.badge).toBeUndefined();
+        if (!["approvals", "leaves", "overtime", "requests", "leaving", "certs", "messages", "payroll:/staff/grades"].includes(c.key)) expect(c.badge).toBeUndefined();
       }
     }
   });

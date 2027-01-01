@@ -115,6 +115,36 @@ export function dayKinds(
   return kinds;
 }
 
+/**
+ * 那天上班的話,是這個人那一週的休息日還是例假(出勤登記上的標示)。
+ *   日薪:照這一週已經上了幾天算(跟薪水同一條 dayKinds);月薪:週六休息日、週日例假,補班日不算。
+ */
+export function weekMark(input: {
+  date: string;
+  daily: boolean;
+  worked: (date: string) => boolean;
+  /** 那天標了「沒排班」 */
+  unscheduled: (date: string) => boolean;
+  holidays: ReadonlySet<string>;
+  makeupDays: ReadonlySet<string>;
+}): "rest" | "weekly" | null {
+  const { date, holidays } = input;
+  const monday = mondayOf(date);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const t = new Date(`${monday}T00:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + i);
+    return t.toISOString().slice(0, 10);
+  });
+  if (!input.daily) {
+    if (holidays.has(date) || input.makeupDays.has(date)) return null;
+    return date === week[5] ? "rest" : date === week[6] ? "weekly" : null;
+  }
+  const worked = week.filter((d) => d === date || input.worked(d));
+  const off = week.filter((d) => holidays.has(d) && !worked.includes(d) && !input.unscheduled(d));
+  const kind = dayKinds(worked, off, holidays)[date];
+  return kind === "rest" || kind === "weekly" ? kind : null;
+}
+
 export type StopPeriod = { from: string; to: string };
 export type Employment = {
   hired_on?: string | null;

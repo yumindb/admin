@@ -3871,8 +3871,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -4077,8 +4087,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -4282,8 +4302,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -4488,8 +4518,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -4693,8 +4733,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -4903,8 +4953,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -5112,8 +5172,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {
@@ -5322,8 +5392,18 @@
             "group": "每月薪資"
           },
           {
+            "href": "/payroll/yearly",
+            "label": "年度薪資總表",
+            "group": "每月薪資"
+          },
+          {
             "href": "/staff",
             "label": "人員管理",
+            "group": "人員與設定"
+          },
+          {
+            "href": "/staff/grades",
+            "label": "日薪職等",
             "group": "人員與設定"
           },
           {

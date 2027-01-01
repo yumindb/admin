@@ -6,6 +6,7 @@ import { type Actor } from "@/lib/auth/require-role";
 import { requirePerm } from "@/lib/perms/server";
 import { ACCOUNT_HANDLER_ONLY, canHandleLeaving } from "@/lib/leaving/access";
 import { isMissingLeavings } from "@/lib/leaving/data";
+import { isMissingGrades } from "@/lib/payroll/grades-data";
 import { noteActivity } from "@/lib/monitor/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { RANKS } from "@/lib/requests/allowance";
@@ -112,8 +113,9 @@ async function hasPayData(admin: Admin, employeeId: string): Promise<boolean> {
   );
   const requests = await admin.from("hr_requests").select("id", { count: "exact", head: true }).eq("applicant_id", employeeId);
   const leavings = await admin.from("leavings").select("id", { count: "exact", head: true }).eq("employee_id", employeeId);
-  // 讀不到就當作有(寧可擋下來);離職單的表還沒建立 = 沒有
-  return [...counts, requests, ...(isMissingLeavings(leavings.error) ? [] : [leavings])].some((c) => c.error || (c.count ?? 0) > 0);
+  const grades = await admin.from("grade_changes").select("id", { count: "exact", head: true }).eq("employee_id", employeeId);
+  // 讀不到就當作有(寧可擋下來);離職單、職等的表還沒建立 = 沒有
+  return [...counts, requests, ...(isMissingLeavings(leavings.error) ? [] : [leavings]), ...(isMissingGrades(grades.error) ? [] : [grades])].some((c) => c.error || (c.count ?? 0) > 0);
 }
 
 /** 換連結;回傳員工現在的 id */

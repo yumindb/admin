@@ -35,6 +35,7 @@ export const PAYROLL_SETTING_KEYS = {
   requests: "payroll.requests",
   training: "payroll.training",
   leave_limits: "payroll.leave_limits",
+  grades: "payroll.grades",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -89,14 +90,15 @@ export const OvertimeSchema = z.object({
   regular_off_weekday: z.number().int().min(1).max(7).default(7),
 });
 
+/** 月薪人員的遲到(算法在 lib/payroll/late.ts)。系統只算給會計看,按了「記扣項」才會扣 */
 export const LateSchema = z.object({
-  /** 要不要扣遲到。裕民預設不扣 */
-  enabled: z.boolean().default(false),
-  /** 寬限分鐘:排定上班時間 + 這個分鐘數以內不算遲到 */
+  /** 關掉 = 不算、不提醒 */
+  enabled: z.boolean().default(true),
+  /** 寬限:一個月幾次以內、每次幾分鐘以內,都不扣 */
+  free_times: z.number().int().min(0).max(31).default(3),
+  free_each: z.number().int().min(0).max(120).default(5),
+  /** 工時對帳報表用(照班表看的那一份):晚幾分鐘以內不標遲到 */
   grace_minutes: z.number().int().min(0).max(120).default(10),
-  /** per_minute = 依時薪按實際遲到分鐘扣;fixed = 每次遲到扣固定金額 */
-  mode: z.enum(["per_minute", "fixed"]).default("per_minute"),
-  fixed_amount: z.number().int().min(0).default(0),
 });
 
 const ratio = () => z.number().min(0).max(1);
@@ -346,6 +348,19 @@ export const TrainingRulesSchema = z.object({
   soon_days: z.number().int().min(0).max(365).default(60),
 });
 
+/**
+ * 日薪人員的級距與調薪提醒(migration-2.67;算法在 lib/payroll/grades.ts)。
+ * 金額預設 0 = 還沒設定,畫面不顯示薪水對應的職等;實際的數字只在資料庫。
+ */
+export const GradeRulesSchema = z.object({
+  /** 第一級的日薪 */
+  base: z.number().int().min(0).max(100_000).default(0),
+  /** 每一級差多少 */
+  step: z.number().int().min(0).max(10_000).default(0),
+  /** 上次調薪滿幾個月提醒;0 = 不提醒 */
+  months: z.number().int().min(0).max(60).default(6),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -361,6 +376,7 @@ export const PAYROLL_SCHEMAS = {
   requests: RequestRulesSchema,
   training: TrainingRulesSchema,
   leave_limits: LeaveLimitsSchema,
+  grades: GradeRulesSchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -377,6 +393,7 @@ export type NewPayRules = z.infer<typeof NewPaySchema>;
 export type RequestRules = z.infer<typeof RequestRulesSchema>;
 export type TrainingRules = z.infer<typeof TrainingRulesSchema>;
 export type LeaveLimits = z.infer<typeof LeaveLimitsSchema>;
+export type GradeRules = z.infer<typeof GradeRulesSchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -393,6 +410,7 @@ export type PayrollSettings = {
   requests: RequestRules;
   training: TrainingRules;
   leave_limits: LeaveLimits;
+  grades: GradeRules;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -411,6 +429,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   requests: "預支與津貼",
   training: "進修與證照",
   leave_limits: "請假天數上限",
+  grades: "日薪級距",
 };
 
 /**
@@ -451,6 +470,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     requests: RequestRulesSchema.parse({}),
     training: TrainingRulesSchema.parse({}),
     leave_limits: LeaveLimitsSchema.parse({}),
+    grades: GradeRulesSchema.parse({}),
   };
 }
 
@@ -485,7 +505,7 @@ export function dayOffBlockedReason(
 }
 
 /**
- * 一次讀六組(單一查詢);任何一組讀不到就用預設。
+ * 一次讀全部(單一查詢);任何一組讀不到就用預設。
  * 要給 service role 的連線:這些規則員工讀不到(migration-2.60,2026-12-26 Phil:員工看不到比例、上限、門檻),
  * 用登入者的連線會安靜地拿到預設值。傳到瀏覽器前只挑那一頁要用的欄位。
  */

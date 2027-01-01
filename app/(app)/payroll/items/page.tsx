@@ -8,11 +8,14 @@ import { isOnMonthRoster } from "@/lib/payroll/attendance-days";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance";
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
-import { isMonthClosed } from "@/lib/payroll/month-close-data";
+import { isMonthClosed, loadInsuredRows } from "@/lib/payroll/month-close-data";
+import { insuredCompanyOn } from "@/lib/payroll/insured";
+import { loadLateMonth } from "@/lib/payroll/late-data";
 import { settleOverdueComp } from "@/lib/overtime/settle";
 import { closeDueLeavings } from "@/lib/leaving/settle";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ItemsBoard, type ItemsPerson } from "./items-board";
+import { LateCard } from "./late-card";
 import { links } from "@/lib/links";
 
 export const dynamic = "force-dynamic";
@@ -35,10 +38,10 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   await closeDueLeavings(); // 最後上班日過了的離職先結清
   await settleOverdueComp(); // 過期的補休先改發,這一頁才看得到那一筆
   const supabase = await createClient();
-  const [settings, monthLocked, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([
+  const [settings, monthLocked, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes, insured] = await Promise.all([
     loadPayrollSettings(createServiceClient()),
     isMonthClosed(supabase, month),
-    supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
+    supabase.from("employees").select("id, full_name, role, is_active, company").order("full_name"),
     supabase
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at"),
@@ -60,7 +63,13 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
       .lte("work_date", to)
       .or("days.gt.0,ot_hours.gt.0")
       .limit(1000),
+    loadInsuredRows(),
   ]);
+  // 遲到讀不到不擋整頁
+  const late = await loadLateMonth(month, settings).catch((e: Error) => {
+    console.error("[payroll-items] 讀遲到失敗:", e.message);
+    return [];
+  });
 
   const tableMissing = !!(employeesRes.error || itemsRes.error || recurringRes.error || monthRes.error || insuranceRes.error);
 
@@ -82,10 +91,17 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
     )
     .map((p) => {
       const pay = payProfileOn(payByUser.get(p.id as string) ?? [], to);
+      const ownInsured = insured.filter((r) => r.employee_id === p.id);
       return {
         id: p.id as string,
         name: p.is_active === false ? `${p.full_name as string}（已離職）` : (p.full_name as string),
         pay: pay ? { type: pay.employment_type, amount: pay.amount } : null,
+        insured: {
+          now: insuredCompanyOn(ownInsured, to, (p.company as string | null) ?? null),
+          history: ownInsured
+            .map((r) => ({ from: r.from_on, company: r.company }))
+            .sort((a, b) => b.from.localeCompare(a.from)),
+        },
       };
     });
 
@@ -156,6 +172,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
         rules={settings.insurance}
         readOnly={tableMissing}
         monthLocked={monthLocked}
+        late={<LateCard month={month} people={late} rules={settings.late} locked={monthLocked || tableMissing} />}
       />
     </div>
   );

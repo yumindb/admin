@@ -34,7 +34,7 @@ import type { UserRole } from "@/lib/types";
  * 「開得了」= 有那一頁的權限,而且頁面自己的檢查(pageOpens,跟 requirePage 同一條)也過。
  * 所以卡片上出現的每一個連結,這個人都點得進去。
  */
-export type CardBadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "messages";
+export type CardBadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "grades" | "messages";
 
 export type ModuleCardLink = { href: string; title: string };
 
@@ -171,7 +171,8 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
     const viaProxy =
       input.proxyActive && role === "field_assistant" && m.key === LEAVE_PROXY_MODULE;
 
-    if (m.cardPerPage && opens(entry)) {
+    // 只開通其中幾頁的人(會計、協理的總表與職等)也是一頁一張
+    if (m.cardPerPage && (opens(entry) || subs.length > 0)) {
       for (const p of subs) {
         const def = m.pages?.find((x) => x.path === p.path);
         open.push({
@@ -184,6 +185,7 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
           href: p.path,
           links: [],
           moreLinks: 0,
+          ...(p.path === "/staff/grades" ? { badge: { source: "grades" as const, label: "待核定" } } : {}),
         });
       }
       continue;

@@ -51,6 +51,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/account": "我的帳號",
   "/staff": "人員管理",
   "/staff/places": "打卡地點",
+  "/staff/grades": "日薪職等",
   "/reports": "報表首頁",
   "/reports/attendance": "出勤明細報表",
   "/reports/today-attendance": "今日打卡儀表板",
@@ -82,6 +83,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/items": "加減項與勞健保",
   "/payroll/close": "月結",
   "/payroll/slips": "薪資單",
+  "/payroll/yearly": "年度薪資總表",
   "/finance": "財務系統",
   "/bid": "投標估價",
   "/payslip": "我的薪資單",
@@ -230,6 +232,10 @@ export const ACTION_LABELS: Record<string, string> = {
   // 人事 / 薪資(Phase A)
   savePayrollSettingAction: "儲存薪資規則",
   savePayProfileAction: "設定人員薪制",
+  proposeGradeAction: "提出調整職等",
+  decideGradeAction: "核定或退回職等",
+  setInsuredCompanyAction: "換投保公司",
+  addLateCutAction: "記遲到扣項",
   saveHolidayAction: "新增／修改假日",
   deleteHolidayAction: "移除假日",
   // 排班(Phase B)

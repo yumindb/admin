@@ -7,6 +7,7 @@ import { loadCompPeople } from "@/lib/overtime/data";
 import { createServiceClient } from "@/lib/supabase/server";
 import { awolAlerts, isOnMonthRoster, rosterGroupOf } from "./attendance-days";
 import { insuranceInMonth, isInsuranceMode, type EmployeeInsurance } from "./insurance";
+import { insuredCompanyOn, type InsuredRow } from "./insured";
 import {
   checkBeforeClose,
   computeSlip,
@@ -190,6 +191,13 @@ async function loadCutLeaves(month: string): Promise<Set<string>> {
   return new Set((data ?? []).map((c) => c.leave_id as string));
 }
 
+/** 誰哪一天起保在哪一家(薪水由那一家付);migration-2.67 沒套 = 沒有紀錄,照員工名冊的公司 */
+export async function loadInsuredRows(): Promise<InsuredRow[]> {
+  const { data, error } = await createServiceClient().from("insured_companies").select("employee_id, from_on, company").limit(1000);
+  if (error) console.error("[close] 讀投保公司失敗:", error.message);
+  return (data ?? []) as InsuredRow[];
+}
+
 /** 即時試算一個月。today = 台北今天(YYYY-MM-DD) */
 export async function loadLiveSlips(supabase: SupabaseClient, month: string, today: string): Promise<LiveMonth> {
   const { from, to } = monthRange(month);
@@ -217,6 +225,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     leaves,
     leavePunches,
     cutLeaves,
+    insured,
     comp,
   ] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
@@ -255,6 +264,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     leavesPromise,
     leavesPromise.then((list) => loadLeavePunches(supabase, list, from, to)),
     loadCutLeaves(month),
+    loadInsuredRows(),
     // 只是提醒:讀不到不擋結算
     newPay
       ? loadCompPeople(undefined, settings).catch((e: Error) => {
@@ -368,7 +378,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         user: {
           id,
           name: p.full_name,
-          company: p.company,
+          company: insuredCompanyOn(insured.filter((r) => r.employee_id === id), to, p.company),
           group: rosterGroupOf(p.role),
           hired_on,
           left_on,

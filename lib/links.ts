@@ -85,6 +85,8 @@ export const links = {
   /** 會計看每個人的薪資單;不帶人 = 名單上第一位 */
   payrollSlips: (month: string, userId?: string) =>
     userId ? `/payroll/slips?month=${month}&user=${userId}` : `/payroll/slips?month=${month}`,
+  /** 年度薪資總表;by = paid 依發薪日、work 依工作月份 */
+  payrollYearly: (year: number, by: "paid" | "work") => `/payroll/yearly?year=${year}${by === "work" ? "&by=work" : ""}`,
   payrollItems: (month: string) => `/payroll/items?month=${month}`,
   /** 出勤登記;view = "month" 是整月總表,不帶是每日點名 */
   payrollAttendance: (month: string, view?: "month") =>

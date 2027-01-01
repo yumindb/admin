@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, FileText, Minus, Plus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isoWeekday, type Holiday } from "@/lib/payroll/holidays";
+import { lateMinutes } from "@/lib/payroll/late";
+import { weekMark } from "@/lib/payroll/new-pay";
 import { addDays } from "@/lib/payroll/schedule";
 import {
   ABSENT_NOTE_PRESETS,
@@ -16,6 +18,7 @@ import {
   EVIDENCE_LABEL,
   evidenceDays,
   NOTE_PRESETS,
+  NOTE_UNSCHEDULED,
   ROSTER_GROUP_LABEL,
   formatDays,
   monthTotals,
@@ -24,6 +27,7 @@ import {
   prefillDraft,
   suggestDays,
   rollHeadcountAt,
+  rosterGroupOf,
   sameDraft,
   toDraft,
   type AttendanceDay,
@@ -92,6 +96,7 @@ export function AttendanceBoard({
   roster,
   newPay = null,
   reportStatus = {},
+  before = {},
   readOnly = false,
 }: {
   month: string;
@@ -120,6 +125,8 @@ export function AttendanceBoard({
   newPay?: { otPayable: boolean } | null;
   /** 「人|日期」→ 那天去過的工地有沒有都回報 */
   reportStatus?: Record<string, ReportStatus>;
+  /** 「人|日期」→ 上個月最後幾天的點名(月初那一週算休息日、例假用) */
+  before?: Record<string, { days: number; note: string | null }>;
   readOnly?: boolean;
 }) {
   const router = useRouter();
@@ -348,8 +355,15 @@ export function AttendanceBoard({
   const [y, mo] = month.split("-").map(Number);
   const holiday = holidayByDate.get(date);
 
+  const weekDay = (id: string, d: string) => cells.get(key(id, d)) ?? before[key(id, d)];
+  const dayOffs = new Set(holidays.filter((h) => !h.is_workday).map((h) => h.holiday_date));
+  const makeupDays = new Set(holidays.filter((h) => h.is_workday).map((h) => h.holiday_date));
+
   const personRow = (p: BoardPerson) => {
     const k = key(p.id, date);
+    const daily = p.group === "daily" || p.group === "site";
+    // 請假那天不算遲到;月薪人員放假日來加班也不算
+    const late = leaveMarks[k] || (!daily && isOff(date)) ? 0 : lateMinutes(clockDays[k]?.in, rosterGroupOf(p.role));
     return (
       <PersonRow
         key={`${p.id}|${date}`}
@@ -359,6 +373,19 @@ export function AttendanceBoard({
         prefilled={prefilledIds.includes(p.id)}
         problems={readOnly ? undefined : flaggedOf(p.id)}
         leaveMark={leaveMarks[k]}
+        weekDayMark={
+          p.group === "unset" || draftOf(p.id).days === 0
+            ? null
+            : weekMark({
+                date,
+                daily,
+                worked: (d) => (weekDay(p.id, d)?.days ?? 0) > 0,
+                unscheduled: (d) => (weekDay(p.id, d)?.note ?? "").includes(NOTE_UNSCHEDULED),
+                holidays: dayOffs,
+                makeupDays,
+              })
+        }
+        late={late}
         evidence={evidence[k]}
         clock={clockDays[k]}
         form={dayForms[k]}
@@ -676,6 +703,8 @@ function PersonRow({
   prefilled,
   problems,
   leaveMark,
+  weekDayMark,
+  late,
   evidence,
   clock,
   form,
@@ -695,6 +724,10 @@ function PersonRow({
   /** 打卡跟上工名單哪裡對不起來 */
   problems?: string[];
   leaveMark?: string;
+  /** 那天上班的話是這個人的休息日、例假 */
+  weekDayMark: "rest" | "weekly" | null;
+  /** 比上班時間晚幾分鐘打卡 */
+  late: number;
   evidence?: Evidence[];
   clock?: ClockDay;
   form?: DayForm;
@@ -776,6 +809,9 @@ function PersonRow({
             {person.inactive && <span className="rounded-full bg-muted px-1.5">已離職</span>}
             {prefilled && <span className="whitespace-nowrap text-accent">帶入，還沒存</span>}
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
+            {weekDayMark && (
+              <span className="whitespace-nowrap rounded-full bg-copper-soft px-1.5 text-accent">{weekDayMark === "rest" ? "休息日" : "例假"}</span>
+            )}
           </div>
           {clock && (
             <div
@@ -792,6 +828,7 @@ function PersonRow({
               {clock.unsure && `，${formatDays(Math.round((clock.hours ?? 0) * 10) / 10)} 小時`}
             </div>
           )}
+          {late > 0 && <div className="whitespace-nowrap text-xs text-warning-strong">遲到 {late} 分</div>}
         </div>
       </div>
 

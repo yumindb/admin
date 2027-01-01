@@ -15,12 +15,13 @@ export type NavCounts = {
   requests: number;
   leaving: number;
   certs: number;
+  grades: number;
   messages: number;
 };
 
 export type NavCountSource = keyof NavCounts;
 
-const NavCountsContext = createContext<NavCounts>({ approvals: 0, leaves: 0, overtime: 0, requests: 0, leaving: 0, certs: 0, messages: 0 });
+const NavCountsContext = createContext<NavCounts>({ approvals: 0, leaves: 0, overtime: 0, requests: 0, leaving: 0, certs: 0, grades: 0, messages: 0 });
 
 export function NavCountsProvider({
   value,

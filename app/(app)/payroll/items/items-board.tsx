@@ -37,11 +37,14 @@ import type { InsuranceRules } from "@/lib/payroll/settings";
 import { Modal } from "@/components/payroll/modal";
 import { deletePayLineAction, saveInsuranceAction, savePayItemAction, savePayLineAction } from "./actions";
 import { links } from "@/lib/links";
+import { InsuredCompany } from "./insured-company";
 
 export type ItemsPerson = {
   id: string;
   name: string;
   pay: { type: EmploymentType; amount: number } | null;
+  /** 勞健保保在哪一家(這個月月底)、換過的紀錄 */
+  insured: { now: string | null; history: { from: string; company: string }[] };
 };
 
 const RED = "text-destructive";
@@ -63,6 +66,7 @@ export function ItemsBoard({
   rules,
   readOnly = false,
   monthLocked = false,
+  late,
 }: {
   month: string;
   /** 今天所在的月份 YYYY-MM */
@@ -76,6 +80,8 @@ export function ItemsBoard({
   readOnly?: boolean;
   /** 這個月已經結算鎖定:當月單筆不能再動,只能改每月固定與勞健保(影響之後的月份) */
   monthLocked?: boolean;
+  /** 這個月遲到的月薪人員 */
+  late?: React.ReactNode;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -163,6 +169,8 @@ export function ItemsBoard({
         </span>
       </div>
 
+      {late}
+
       {people.length === 0 ? (
         <div className="rounded-md border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           名單是空的。到「出勤登記」按右上角「調整名單」，把要算薪水的人勾起來。
@@ -216,9 +224,10 @@ export function ItemsBoard({
       )}
       {dialog?.type === "insurance" && (
         <InsuranceDialog
-          person={dialog.person}
+          person={people.find((p) => p.id === dialog.person.id) ?? dialog.person}
           current={insuranceByUser.get(dialog.person.id) ?? null}
           rules={rules}
+          thisMonth={thisMonth}
           onClose={() => setDialog(null)}
         />
       )}
@@ -602,11 +611,13 @@ function InsuranceDialog({
   person,
   current,
   rules,
+  thisMonth,
   onClose,
 }: {
   person: ItemsPerson;
   current: EmployeeInsurance | null;
   rules: InsuranceRules;
+  thisMonth: string;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -767,6 +778,8 @@ function InsuranceDialog({
             這個人的勞健保不在公司保（例如在工會投保），薪水不扣。
           </p>
         )}
+
+        <InsuredCompany person={person} now={person.insured.now} history={person.insured.history} thisMonth={thisMonth} />
       </div>
     </Modal>
   );

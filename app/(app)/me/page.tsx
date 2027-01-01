@@ -14,10 +14,13 @@ import { links } from "@/lib/links";
 import { loadMyComp } from "@/lib/overtime/data";
 import { hasPerm } from "@/lib/perms/server";
 import { listMySlipMonths } from "@/lib/payroll/payslip-data";
+import { gradeName } from "@/lib/payroll/grades";
+import { loadMyGrade } from "@/lib/payroll/grades-data";
 import { addDays } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { createClient } from "@/lib/supabase/server";
 import type { LeaveStatus, LeaveType } from "@/lib/types";
+import { MyNotices } from "./notices";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +41,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
   const now = requestNow();
 
   const supabase = await createClient();
-  const [punchOn, events, slips, leavesRes, comp, requestsOn, certsOn, certTodo] = await Promise.all([
+  const [punchOn, events, slips, leavesRes, comp, requestsOn, certsOn, certTodo, grade, noticesRes] = await Promise.all([
     loadPunchEnabled(),
     // 前後各多抓半天:跨日的下班卡要跟上班那一張放在一起
     loadMyPunches(supabase, actor.id, `${addDays(from, -1)}T12:00:00+08:00`, `${addDays(to, 1)}T12:00:00+08:00`),
@@ -55,6 +58,16 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
     hasPerm(actor, "mod.requests"),
     hasPerm(actor, "mod.certs"),
     loadCertTodo(actor.id),
+    loadMyGrade(actor.id),
+    // 職等、調薪的通知:還沒按「知道了」的放最上面
+    supabase
+      .from("app_messages")
+      .select("id, title, body, created_at")
+      .eq("profile_id", actor.id)
+      .in("event_type", ["grade_changed", "pay_changed"])
+      .is("read_at", null)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
   const days = groupPunchDays(events, now).filter((d) => d.day.slice(0, 7) === month);
   const leaves = leavesRes.data ?? [];
@@ -66,7 +79,19 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-5 text-2xl font-semibold text-primary md:text-3xl">我的資料</h1>
+      <h1 className="mb-5 text-2xl font-semibold text-primary md:text-3xl">
+        我的資料
+        {grade !== null && <span className="mt-1 block text-base font-normal text-muted-foreground">職級：{gradeName(grade)}</span>}
+      </h1>
+
+      <MyNotices
+        notices={(noticesRes.data ?? []).map((n) => ({
+          id: n.id as string,
+          title: n.title as string,
+          body: (n.body as string | null) ?? null,
+          on: formatTW(n.created_at as string, { month: "numeric", day: "numeric" }),
+        }))}
+      />
 
       <div className="mb-6 grid gap-3 md:grid-cols-2 md:items-start">
         <Link

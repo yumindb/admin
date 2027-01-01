@@ -21,8 +21,8 @@ export default async function PayrollSettingsPage() {
     hasPayrollAccess(actor),
   ]);
 
-  // 預支比例、津貼與進修的門檻、請假給幾成薪與天數上限:看不到薪資金額的人,連資料都不能傳到瀏覽器
-  const { requests, training, leave_pay_ratios, leave_limits, ...open } = settings;
+  // 預支比例、津貼與進修的門檻、日薪級距、請假給幾成薪與天數上限:看不到薪資金額的人,連資料都不能傳到瀏覽器
+  const { requests, training, grades, leave_pay_ratios, leave_limits, ...open } = settings;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -33,12 +33,11 @@ export default async function PayrollSettingsPage() {
 
       <NextStepHint tone="muted" className="mb-6">
         倍率是「時薪 × 倍率」。時薪 = 月薪 ÷ 30 ÷ 每日正常工時（日薪人員 = 日薪 ÷ 每日正常工時）。
-        遲到扣款預設關閉 — 裕民目前不扣，機制先留著。
       </NextStepHint>
 
       <PayrollSettingsForm
         initial={open}
-        restricted={canEditPay ? { requests, training, leave_pay_ratios, leave_limits } : null}
+        restricted={canEditPay ? { requests, training, grades, leave_pay_ratios, leave_limits } : null}
         holidays={(holidaysRes.data ?? []).map((h) => h.holiday_date as string)}
         canEditPay={canEditPay}
       />

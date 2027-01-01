@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePayrollAccess } from "@/lib/payroll/access";
+import { payNotice } from "@/lib/payroll/grades";
+import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import {
   PAYROLL_SCHEMAS,
   PAYROLL_SECTION_LABEL,
@@ -51,8 +54,8 @@ export async function savePayrollSettingAction(input: {
   if (!sectionParsed.success) return fail("不認識的設定分類");
   const section = sectionParsed.data;
 
-  // 計薪方式與季獎金標準、預支與津貼的門檻、請假給幾成薪與天數上限:核定人,或被授權處理薪資的人才能改
-  if (section === "new_pay" || section === "requests" || section === "training" || section === "leave_pay_ratios" || section === "leave_limits") {
+  // 計薪方式與季獎金標準、預支與津貼的門檻、日薪級距、請假給幾成薪與天數上限:核定人,或被授權處理薪資的人才能改
+  if (section === "new_pay" || section === "requests" || section === "training" || section === "grades" || section === "leave_pay_ratios" || section === "leave_limits") {
     try {
       await requirePayrollAccess();
     } catch (e) {
@@ -106,7 +109,7 @@ const PayProfileSchema = z.object({
 /** 新增一筆薪制(append-only:調薪就是再新增一筆新的生效日) */
 export async function savePayProfileAction(
   input: z.input<typeof PayProfileSchema>,
-): Promise<PayrollActionResult> {
+): Promise<PayrollActionResult & { notice?: string }> {
   let actorId: string;
   try {
     actorId = (await requirePayrollAccess()).id;
@@ -126,20 +129,29 @@ export async function savePayProfileAction(
   const admin = createServiceClient();
   const { data: target, error: targetErr } = await admin
     .from("employees")
-    .select("id")
+    .select("full_name")
     .eq("id", data.userId)
     .maybeSingle();
   if (targetErr) return fail("讀取人員失敗：" + targetErr.message);
   if (!target) return fail("找不到這位員工，請重新整理頁面");
 
-  const { error } = await admin.from("employee_pay_profiles").insert({
-    user_id: data.userId,
-    employment_type: data.employmentType,
-    amount: data.amount,
-    effective_from: data.effectiveFrom,
-    note: data.note ? data.note : null,
-    created_by: actorId,
-  });
+  const { data: before } = await admin
+    .from("employee_pay_profiles")
+    .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at")
+    .eq("user_id", data.userId);
+
+  const { data: saved, error } = await admin
+    .from("employee_pay_profiles")
+    .insert({
+      user_id: data.userId,
+      employment_type: data.employmentType,
+      amount: data.amount,
+      effective_from: data.effectiveFrom,
+      note: data.note ? data.note : null,
+      created_by: actorId,
+    })
+    .select("id")
+    .single();
   if (error) {
     if (error.code === "42P01" || error.code === "PGRST205") {
       return fail("薪制資料表還沒建立，請先跟系統管理員說");
@@ -147,9 +159,25 @@ export async function savePayProfileAction(
     return fail("儲存失敗：" + error.message);
   }
 
+  // 調薪通知本人:第一次設定、金額沒變、補登更早的紀錄都不發
+  const rows = (before ?? []) as PayProfile[];
+  const old = payProfileOn(rows, data.effectiveFrom);
+  const changed = old && (old.employment_type !== data.employmentType || old.amount !== data.amount);
+  const notice =
+    changed && !rows.some((r) => r.effective_from > data.effectiveFrom)
+      ? payNotice(target.full_name as string, old, { employment_type: data.employmentType, amount: data.amount }, data.effectiveFrom)
+      : undefined;
+  if (notice) {
+    after(async () => {
+      const { messagePayChanged } = await import("@/lib/notifications/events");
+      await messagePayChanged({ profileRowId: saved.id as string, employeeId: data.userId, text: notice, actorId });
+    });
+  }
+
   revalidatePath("/staff");
+  revalidatePath("/staff/grades");
   revalidatePath("/payroll");
-  return { ok: true };
+  return { ok: true, notice };
 }
 
 const HolidaySchema = z.object({

@@ -47,6 +47,8 @@ export type NavInput = {
   leavingBadge?: number;
   /** 自己要上傳、要簽的,加上等這個人確認的證照;沒給 = 0 */
   certsBadge?: number;
+  /** 等核定人核定的職等;沒給 = 0 */
+  gradesBadge?: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
   /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
@@ -86,7 +88,7 @@ export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["a
 export const FLAT_MAX = 6;
 
 /** "hr" = 人事那幾個加起來(手機只有一格的時候) */
-type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "hr";
+type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "grades" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -152,7 +154,10 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/payroll/items", group: "每月薪資" },
     { path: "/payroll/close", group: "每月薪資" },
     { path: "/payroll/slips", group: "每月薪資" },
+    // 會計、協理不一定有薪資金額的權限,這兩頁另外開(payroll.totals)
+    { path: "/payroll/yearly", group: "每月薪資" },
     { path: "/staff", group: "人員與設定" },
+    { path: "/staff/grades", badge: "grades", group: "人員與設定" },
     { path: "/staff/places", group: "人員與設定" },
     { path: "/payroll/settings", label: "薪資規則", group: "人員與設定" },
     { path: "/payroll/holidays", group: "人員與設定" },
@@ -242,6 +247,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
   const requests = input.requestsBadge ?? 0;
   const leaving = input.leavingBadge ?? 0;
   const certs = input.certsBadge ?? 0;
+  const grades = input.gradesBadge ?? 0;
   switch (slot.badge) {
     case "approvals":
       return input.approvalsBadge;
@@ -255,8 +261,10 @@ function badgeOf(slot: Slot, input: NavInput): number {
       return leaving;
     case "certs":
       return certs;
+    case "grades":
+      return grades;
     case "hr":
-      return input.leavesBadge + overtime + requests + leaving + certs;
+      return input.leavesBadge + overtime + requests + leaving + certs + grades;
   }
 }
 

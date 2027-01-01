@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePayrollAccess } from "@/lib/payroll/access";
+import { INSURED_COMPANIES } from "@/lib/payroll/insured";
+import { loadLateMonth } from "@/lib/payroll/late-data";
 import { payItemNameProblem } from "@/lib/payroll/pay-items";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { ADVANCE_ITEM } from "@/lib/requests/advance";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import type { PayrollActionResult } from "../types";
@@ -254,5 +257,60 @@ export async function saveInsuranceAction(input: z.input<typeof InsuranceSchema>
     { onConflict: "user_id" },
   );
   if (error) return dbError(error, "儲存");
+  return done();
+}
+
+/* ------------------------------------------------------------------ */
+/* 投保公司、遲到扣項(migration-2.67)                                    */
+/* ------------------------------------------------------------------ */
+
+const InsuredSchema = z.object({
+  userId: z.string().uuid(),
+  company: z.enum(INSURED_COMPANIES as unknown as [string, ...string[]], { message: "請選投保公司" }),
+  month: z.string().refine(isMonthKey, "請選月份"),
+});
+
+/** 從某個月 1 日起換一家投保。已經鎖定的月份、跟原本同一家 → 資料庫會擋 */
+export async function setInsuredCompanyAction(input: z.input<typeof InsuredSchema>): Promise<PayrollActionResult> {
+  const actor = await actorId();
+  if (typeof actor !== "string") return actor;
+  const parsed = InsuredSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "輸入格式錯誤");
+  const { userId, company, month } = parsed.data;
+  const { error } = await createServiceClient().rpc("set_insured_company", {
+    p_employee: userId,
+    p_company: company,
+    p_from: `${month}-01`,
+    p_actor: actor,
+  });
+  if (error) return error.code === "YM010" ? fail(error.message) : dbError(error, "換投保公司");
+  return done();
+}
+
+const LateSchema = z.object({ userId: z.string().uuid(), month: z.string().refine(isMonthKey, "月份格式不對") });
+
+/** 遲到記成扣項。次數與金額由伺服器重算,不收畫面傳來的數字 */
+export async function addLateCutAction(input: z.input<typeof LateSchema>): Promise<PayrollActionResult> {
+  const actor = await actorId();
+  if (typeof actor !== "string") return actor;
+  const parsed = LateSchema.safeParse(input);
+  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "輸入格式錯誤");
+  const { userId, month } = parsed.data;
+  const admin = createServiceClient();
+  let late;
+  try {
+    late = (await loadLateMonth(month, await loadPayrollSettings(admin))).find((p) => p.id === userId);
+  } catch (e) {
+    return fail(errorMessage(e, "讀取遲到資料失敗"));
+  }
+  if (!late || late.ok || late.amount <= 0) return fail("這個人這個月不用扣，請重新整理");
+  const { error } = await admin.rpc("add_late_cut", {
+    p_employee: userId,
+    p_month: month,
+    p_amount: late.amount,
+    p_note: `遲到 ${late.count} 次共 ${late.total} 分鐘，扣 ${late.minutes} 分鐘`,
+    p_actor: actor,
+  });
+  if (error) return error.code === "YM010" ? fail(error.message) : dbError(error, "記扣項");
   return done();
 }

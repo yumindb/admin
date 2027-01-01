@@ -108,7 +108,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     loadRowsWithNew(),
     // 全部狀態都撈:工地下拉只給進行中 / 暫停的,但日誌可能掛在已結案的案件上,名稱要對得到
     supabase.from("cases").select("id, code, name, status").order("created_at", { ascending: false }).limit(500),
-    supabase.from("holidays").select("holiday_date, name, is_workday").gte("holiday_date", from).lte("holiday_date", to),
+    supabase.from("holidays").select("holiday_date, name, is_workday").gte("holiday_date", addDays(from, -6)).lte("holiday_date", addDays(to, 6)),
     // service role(已確認有「出勤登記」):點名要知道誰請假,不用另外開「全部人的假單」
     createServiceClient()
       .from("leave_requests")
@@ -328,6 +328,11 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       ot_comp: r.ot_comp ?? null,
     }));
 
+  // 上個月最後幾天:月初那一週算第幾天上班要用
+  const before = Object.fromEntries(
+    (prevRes.data ?? []).map((r) => [`${r.user_id as string}|${r.work_date as string}`, { days: Number(r.days) || 0, note: (r.note as string | null) ?? null }]),
+  );
+
   const awol = awolAlerts([...((prevRes.data ?? []) as typeof rows), ...rows], month).map((a) => ({
     ...a,
     name: nameById.get(a.user_id) ?? "—",
@@ -394,6 +399,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
         roster={settings.roster}
         newPay={newPay ? { otPayable: settings.new_pay.monthly_ot_payable } : null}
         reportStatus={reportStatus}
+        before={before}
         readOnly={tableMissing || monthLocked}
       />
     </div>

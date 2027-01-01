@@ -1086,3 +1086,91 @@ export async function messagePayslipReady(input: {
     link: links.payslip(input.month),
   });
 }
+
+// ============================================================
+// 職等、調薪(migration-2.67)
+// ============================================================
+
+/** 協理提出調整職等 → 核定人(LINE;站內看導覽列的數字) */
+export async function notifyGradeProposed(input: { changeId: string; name: string; to: number; reason: string }): Promise<void> {
+  const [{ createServiceClient }, { gradeName }] = await Promise.all([
+    import("@/lib/supabase/server"),
+    import("@/lib/payroll/grades"),
+  ]);
+  const { data } = await createServiceClient().rpc("hr_signers", {
+    p_applicant: "00000000-0000-0000-0000-000000000000",
+    p_step: "owner",
+  });
+  const title = "職等調整等你核定";
+  await sendNotification({
+    eventType: "grade_proposed",
+    relatedId: input.changeId,
+    recipients: { profileIds: (data ?? []) as string[] },
+    altText: title,
+    message: noticeFlex({
+      title,
+      lines: [`${input.name} → ${gradeName(input.to)}`, input.reason],
+      tone: "amber",
+      buttonLabel: "去核定",
+      buttonPath: "/staff/grades",
+    }),
+    dedupe: false,
+  });
+}
+
+/** 核定或退回 → 告訴提出的人(站內消息) */
+export async function messageGradeDecided(input: {
+  changeId: string;
+  to: string;
+  name: string;
+  grade: number;
+  approve: boolean;
+  actorId: string;
+}): Promise<void> {
+  const { gradeName } = await import("@/lib/payroll/grades");
+  await createAppMessages({
+    eventType: "grade_decided",
+    profileIds: [input.to],
+    title: `${input.name}的職等${input.approve ? "已核定" : "被退回"}：${gradeName(input.grade)}`,
+    body: null,
+    link: "/staff/grades",
+    relatedId: input.changeId,
+    actorId: input.actorId,
+  });
+}
+
+/** 職等核定 → 本人(站內消息寫全文;LINE 只說有通知) */
+export async function messageGradeChanged(input: { changeId: string; employeeId: string; text: string; actorId: string }): Promise<void> {
+  await messageOwnNotice("grade_changed", "職等通知", { relatedId: input.changeId, ...input });
+}
+
+/** 調薪 → 本人。**LINE 不寫金額**(手機放著別人看得到),登入系統才看得到全文 */
+export async function messagePayChanged(input: { profileRowId: string; employeeId: string; text: string; actorId: string }): Promise<void> {
+  await messageOwnNotice("pay_changed", "薪水調整通知", { relatedId: input.profileRowId, ...input });
+}
+
+async function messageOwnNotice(
+  eventType: "grade_changed" | "pay_changed",
+  title: string,
+  input: { relatedId: string; employeeId: string; text: string; actorId: string },
+): Promise<void> {
+  await Promise.all([
+    createAppMessages({
+      eventType,
+      profileIds: [input.employeeId],
+      title,
+      body: input.text,
+      link: "/me",
+      relatedId: input.relatedId,
+      actorId: input.actorId,
+    }),
+    sendNotification({
+      eventType,
+      relatedId: input.relatedId,
+      recipients: { profileIds: [input.employeeId] },
+      altText: title,
+      message: noticeFlex({ title, lines: ["內容請到系統看"], tone: "green", buttonLabel: "查看", buttonPath: "/me" }),
+      dedupe: false,
+    }),
+  ]);
+}

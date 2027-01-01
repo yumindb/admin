@@ -22,7 +22,9 @@ describe("薪資規則 parse 與預設", () => {
       { hours: 2, multiplier: 1.67 },
     ]);
     expect(d.overtime.holiday_multiplier).toBe(2);
-    expect(d.late.enabled).toBe(false);
+    expect(d.late).toMatchObject({ enabled: true, free_times: 3, free_each: 5 });
+    // 級距的數字不寫在程式裡(公開 repo),沒設定就是 0
+    expect(d.grades).toMatchObject({ base: 0, step: 0 });
     expect(d.bonus.required_days_per_quarter).toBe(60);
     expect(d.bonus.per_day_amount).toBe(200);
     expect(d.leave_pay_ratios.sick).toBe(0.5);
