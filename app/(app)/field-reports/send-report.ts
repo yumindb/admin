@@ -45,6 +45,7 @@ export async function sendPendingReport(
         caseId: row.case_id,
         note: row.note,
         photos: row.photos,
+        subs: row.subs,
         pressedAt: row.client_created_at,
         sentAt: new Date().toISOString(),
         submitLocation:

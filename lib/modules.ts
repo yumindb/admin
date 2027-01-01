@@ -327,6 +327,16 @@ export const MODULES: readonly ModuleDef[] = [
     ...switchable([FIELD, SUP, OFFICE]),
   },
   {
+    key: "day-check",
+    title: "出工核對",
+    icon: "UserCheck",
+    path: "/day-check",
+    desc: "每天看誰有來、打卡和現場回報對不對，按確認就記成出勤。補打卡申請、沒排班來上班也在這裡處理。",
+    permDesc: "確認現場人員每天的出工、補打卡申請。只看得到自己可以確認的人；可以點名的人看得到全部。",
+    zone: "field",
+    ...switchable([SUP, OFFICE, OWNER]),
+  },
+  {
     key: "leaves",
     title: "請假",
     icon: "CalendarOff",

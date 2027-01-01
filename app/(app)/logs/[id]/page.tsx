@@ -7,6 +7,8 @@ import { requirePage } from "@/lib/perms/page";
 import { formatTW, formatDateTW } from "@/lib/datetime";
 import { Button } from "@/components/ui/button";
 import { ExtraItemsTable } from "@/components/extra-items-table";
+import { SubVendorList } from "@/components/sub-vendors";
+import { cleanSubVendors } from "@/lib/logs/sub-vendors";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { PdfDownloadButton } from "@/components/pdf-download-button";
@@ -757,6 +759,7 @@ export default async function LogDetailPage({
               { key: "accumulated", label: "累計人數", align: "right" },
             ]}
           />
+          <SubVendorList list={cleanSubVendors(l.manpower?.sub_vendors)} />
           <ExtraItemsTable
             rows={l.manpower?.machines ?? []}
             cols={[

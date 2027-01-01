@@ -163,7 +163,7 @@ export function checkOvertime(rows: readonly OvertimeRow[], ctx: OvertimeContext
     else if (late && reason.length < LATE_REASON_MIN) fail(`補單的原因至少 ${LATE_REASON_MIN} 個字：誰臨時要求的、做了什麼`);
     else if (reason.length > OVERTIME_REASON_MAX) fail(`原因最多 ${OVERTIME_REASON_MAX} 個字`);
     else if (late && ctx.punches && !(ctx.punches.get(r.date) ?? []).some(([a, b]) => lap(a, b, r.start, r.end) > 0)) {
-      fail(`${md(r.date)} 這段時間沒有上下班都有打的紀錄，請先請辦公室補登打卡`);
+      fail(`${md(r.date)} 這段時間沒有上下班都有打的紀錄，請先申請補打卡`);
     } else if (kind !== null) {
       const clash = accepted.find((x) => x.date === r.date && lap(x.start, x.end, r.start, r.end) > 0);
       const cap = kind === "weekday" ? rules.weekdayCap : rules.offDayCap;

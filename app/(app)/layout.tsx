@@ -38,6 +38,7 @@ import { loadWaitingLeaveIds } from "@/lib/leaves/data";
 import { loadWaitingLeavingIds } from "@/lib/leaving/data";
 import { certTodoCount, loadCertTodo } from "@/lib/certs/data";
 import { loadGradeTodo } from "@/lib/payroll/grades-data";
+import { loadDayCheckTodo } from "@/lib/day-check/data";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -96,7 +97,7 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, certTodo, gradesBadge, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
+  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, certTodo, gradesBadge, dayCheckBadge, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
     leavesPromise,
     overtimePromise,
@@ -106,6 +107,8 @@ export default async function AppLayout({
     loadCertTodo(actor.id),
     // 等核定的職等:只有核定人會查
     loadGradeTodo(actor),
+    // 出工核對:有這個功能的人才查(領班登記成直屬主管就會有)
+    getPerms(actor).then((p) => (p.has("mod.day-check") ? loadDayCheckTodo(actor.id) : 0)),
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
     // partial index (profile_id) where read_at is null,查詢很輕;
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
@@ -136,6 +139,7 @@ export default async function AppLayout({
     leavingBadge,
     certsBadge,
     gradesBadge,
+    dayCheckBadge,
     proxyActive,
     punchOn,
   });
@@ -292,6 +296,7 @@ export default async function AppLayout({
                 leaving: leavingBadge,
                 certs: certsBadge,
                 grades: gradesBadge,
+                dayCheck: dayCheckBadge,
                 messages: unreadMessages,
               }}
             >

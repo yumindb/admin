@@ -7,6 +7,8 @@ import { formatDateTW } from "@/lib/datetime";
 import { ApprovalActions } from "./approval-actions";
 import { SignSection } from "./sign-section";
 import { ExtraItemsTable } from "@/components/extra-items-table";
+import { SubVendorList } from "@/components/sub-vendors";
+import { cleanSubVendors } from "@/lib/logs/sub-vendors";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { NextStepHint } from "@/components/next-step-hint";
 import {
@@ -530,6 +532,7 @@ export default async function ApprovalDetailPage({
               { key: "accumulated", label: "累計人數", align: "right" },
             ]}
           />
+          <SubVendorList list={cleanSubVendors(l.manpower?.sub_vendors)} />
           <ExtraItemsTable
             rows={l.manpower?.machines ?? []}
             cols={[

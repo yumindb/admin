@@ -133,7 +133,7 @@ describe("導覽列:每個角色的輸出跟基準檔一模一樣", () => {
 
 describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對照)", () => {
   const MANAGER = {
-    field: ["/logs", "/field-reports"],
+    field: ["/day-check", "/logs", "/field-reports"],
     office: ["/dashboard", "/approvals", "/cases", "/approvals/history", "/reports"],
     hr: [
       "/payroll/attendance",
@@ -235,10 +235,10 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(denied).finance).toBeUndefined();
   });
 
-  it("工地主任:三區 13 頁", () => {
+  it("工地主任:三區 14 頁", () => {
     const nav = navFor(plain("site_supervisor"));
     expect(hrefsByZone(nav)).toEqual({
-      field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
+      field: ["/attendance", "/day-check", "/logs", "/field-reports", "/my-cases"],
       office: ["/cases", "/approvals/history", "/reports"],
       hr: ["/leaves", "/overtime", "/requests", "/certs", "/schedule", "/me"],
     });

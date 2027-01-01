@@ -34,6 +34,7 @@ import {
 } from "@/lib/daily-log";
 import { formatTW } from "@/lib/datetime";
 import { omitReviewStage } from "@/lib/approvals/review-stage";
+import { cleanSubVendors } from "@/lib/logs/sub-vendors";
 import type {
   DailyLog,
   DailyLogExtraItem,
@@ -317,6 +318,7 @@ export type PdfData = {
 export function DailyLogPdf({ data }: { data: PdfData }) {
   ensureFont();
   const { log, case: caseData, daySeq, supervisorName, proxyForName } = data;
+  const subVendors = cleanSubVendors(log.manpower?.sub_vendors);
   // 代理日誌:表頭「工地主任」寫請假的主任、註明誰代理填寫;簽章欄填表關寫「代理人」
   const supervisorCell = proxyForName
     ? `${proxyForName}（${supervisorName} 代理填寫）`
@@ -418,6 +420,21 @@ export function DailyLogPdf({ data }: { data: PdfData }) {
                 String(s.today ?? "—"),
                 String(s.accumulated ?? "—"),
               ])}
+            />
+          </>
+        )}
+
+        {/* 下包廠商進場 */}
+        {subVendors.length > 0 && (
+          <>
+            <Text style={styles.sectionTitle}>下包廠商</Text>
+            <SimpleTable
+              cols={[
+                { label: "廠商", w: 0.24 },
+                { label: "進場材料、數量", w: 0.36 },
+                { label: "施作內容", w: 0.4 },
+              ]}
+              rows={subVendors.map((s) => [s.vendor, s.material, s.work])}
             />
           </>
         )}

@@ -18,6 +18,9 @@ export type AttendanceSite = {
   label: string;
 };
 
+export type AttendanceSource = "manual" | "log" | "leave" | "punch";
+export const toAttendanceSource = (v: unknown): AttendanceSource => (v === "log" || v === "leave" || v === "punch" ? v : "manual");
+
 export type AttendanceDay = {
   user_id: string;
   /** YYYY-MM-DD */
@@ -26,8 +29,8 @@ export type AttendanceDay = {
   ot_hours: number;
   sites: AttendanceSite[];
   note: string | null;
-  /** leave = 假單核准時系統寫的(沒來) */
-  source: "manual" | "log" | "leave";
+  /** leave = 假單核准時系統寫的(沒來);punch = 主管在出工核對按確認的 */
+  source: AttendanceSource;
   /** 回報合格(migration-2.57;欄位還沒建立的環境沒有) */
   reported?: boolean;
   /** 月薪人員那天的加班:null 照規則(換補休)、true 換補休、false 給加班費 */
@@ -556,8 +559,8 @@ export type ReportInput = {
     event_type: string;
     created_at: string;
   }[];
-  /** 本人送出的現場回報;沒有說明(note)、只有照片的不算回報,但代表他去過 */
-  reports: readonly { author_id: string | null; case_id: string | null; note: string | null; created_at: string }[];
+  /** 本人送出的現場回報;沒有說明(note)、只有照片的,或主管判不合格(passed = false)的不算回報,但代表他去過 */
+  reports: readonly { author_id: string | null; case_id: string | null; note: string | null; created_at: string; passed?: boolean | null }[];
   /** 施工日誌;supervisor_id = 寫的人(主任或代理人),crew = 上工名單 */
   logs: readonly { id: string; case_id: string | null; supervisor_id: string | null; log_date: string; status: string; crew: readonly string[] }[];
 };
@@ -598,7 +601,7 @@ export function reportStatuses(input: ReportInput, caseLabel: (caseId: string) =
   });
   for (const r of input.reports) {
     if (!r.author_id || !r.case_id) continue;
-    of(r.author_id)[r.note?.trim() ? "reports" : "photoOnly"].push({ case_id: r.case_id, at: r.created_at });
+    of(r.author_id)[r.note?.trim() && r.passed !== false ? "reports" : "photoOnly"].push({ case_id: r.case_id, at: r.created_at });
   }
   for (const l of input.logs) {
     if (!l.case_id) continue;

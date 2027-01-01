@@ -24,6 +24,8 @@ import { loadCaseFormDataAction } from "./case-data-actions";
 import { loadCrewDataAction, type CrewData } from "./crew-actions";
 import { CrewPicker } from "./crew-picker";
 import { ExtraItemsEditor, type ColumnDef } from "@/components/extra-items-editor";
+import { SubVendorFields } from "@/components/sub-vendors";
+import { MAX_SUB_VENDORS, subVendorsError, type SubVendor } from "@/lib/logs/sub-vendors";
 import {
   AddTempWorkItemDialog,
   type AddTempCreated,
@@ -98,6 +100,8 @@ export type PendingFieldReport = {
   caseId: string;
   note: string;
   photos: FieldReportPhoto[];
+  /** 回報裡記的下包廠商,併進來時整筆帶過去 */
+  subs?: SubVendor[];
   authorName: string;
   createdAt: string;
 };
@@ -185,6 +189,8 @@ export function NewLogForm({
     /** 名單裡只上半天的人(manpower.crew_half) */
     manpowerCrewHalf?: string[];
     subcontractors: DailyLogSubcontractor[];
+    /** 下包廠商進場(manpower.sub_vendors) */
+    subVendors?: SubVendor[];
     machines: DailyLogMachine[];
     workItems: PickerValue[];
     /** 編輯時:已選的 合約外 工項(從 work_items jsonb + case_work_items.item_type='extra' 解出) */
@@ -271,6 +277,7 @@ export function NewLogForm({
   const [subcontractors, setSubcontractors] = useState<DailyLogSubcontractor[]>(
     initial?.subcontractors ?? []
   );
+  const [subVendors, setSubVendors] = useState<SubVendor[]>(initial?.subVendors ?? []);
   const [machines, setMachines] = useState<DailyLogMachine[]>(
     initial?.machines ?? []
   );
@@ -406,6 +413,7 @@ export function NewLogForm({
         setDayLaborOpen(true);
       }
       if (draft.subcontractors !== undefined) setSubcontractors(draft.subcontractors);
+      if (draft.subVendors !== undefined) setSubVendors(draft.subVendors);
       if (draft.machines !== undefined) setMachines(draft.machines);
       if (draft.picked !== undefined) setPicked(draft.picked);
       if (draft.pickedExtra !== undefined) setPickedExtra(draft.pickedExtra);
@@ -496,7 +504,7 @@ export function NewLogForm({
           JSON.stringify({
             caseId, logDate, weather, noWork, noWorkReason,
             todayTotal: todayTotalInput, todayTotalAuto, crew: crewPicked, crewHalf: crewHalfPicked, dayLabor, dayLaborNote,
-            subcontractors, machines, picked, pickedExtra, pickedUnsigned,
+            subcontractors, subVendors, machines, picked, pickedExtra, pickedUnsigned,
             extras, unsigned,
             photos, vendorNotices, notes,
             mergedReportIds, mergedReportSnapshots,
@@ -512,7 +520,7 @@ export function NewLogForm({
   }, [
     draftKey, hydrated, caseId, logDate, weather, noWork, noWorkReason,
     todayTotalInput, todayTotalAuto, crewPicked, crewHalfPicked, dayLabor, dayLaborNote,
-    subcontractors, machines, picked, pickedExtra, pickedUnsigned,
+    subcontractors, subVendors, machines, picked, pickedExtra, pickedUnsigned,
     extras, unsigned, photos,
     vendorNotices, notes, mergedReportIds, mergedReportSnapshots,
   ]);
@@ -939,6 +947,9 @@ export function NewLogForm({
       });
     }
 
+    const fromReports = picked.flatMap((r) => r.subs ?? []);
+    if (fromReports.length) setSubVendors((prev) => [...prev, ...fromReports].slice(0, MAX_SUB_VENDORS));
+
     // 3. 紀錄已合併的 report ids,送出時帶到 server action
     setMergedReportIds((prev) => [...prev, ...picked.map((r) => r.id)]);
     setMergedReportSnapshots((prev) => [...prev, ...picked]);
@@ -1167,6 +1178,12 @@ export function NewLogForm({
       return;
     }
 
+    const subsWrong = intent === "draft" || noWork ? null : subVendorsError(subVendors);
+    if (subsWrong) {
+      toast.error(subsWrong);
+      return;
+    }
+
     let signaturePromise: Promise<string | undefined> = Promise.resolve(undefined);
     if (intent === "submit") {
       if (sigRef.current?.isEmpty()) {
@@ -1256,6 +1273,7 @@ export function NewLogForm({
               crew: crew.length > 0 ? crew : undefined,
               crew_half: crewHalf.length > 0 ? crewHalf : undefined,
               subcontractors: subcontractorsToSave,
+              ...(subVendors.length > 0 ? { sub_vendors: subVendors } : {}),
               machines: machinesToSave,
             },
         workItems: noWork ? [] : allWorkItems,
@@ -1441,6 +1459,9 @@ export function NewLogForm({
                           <p className="mt-1 whitespace-pre-line text-sm text-foreground">
                             {r.note}
                           </p>
+                        )}
+                        {(r.subs ?? []).length > 0 && (
+                          <p className="mt-1 break-words text-sm text-muted-foreground">下包廠商：{(r.subs ?? []).map((s) => s.vendor).join("、")}</p>
                         )}
                         {r.photos.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1782,6 +1803,7 @@ export function NewLogForm({
         hint="工別和機具分開記"
         count={
           subcontractors.filter((s) => s.trade?.trim()).length +
+          subVendors.length +
           machines.filter((m) => m.name?.trim()).length
         }
       >
@@ -1794,6 +1816,7 @@ export function NewLogForm({
             addLabel="+ 新增工別"
             emptyHint="今天沒有外包工別就先留空"
           />
+          <SubVendorFields value={subVendors} onChange={setSubVendors} />
           <ExtraItemsEditor<DailyLogMachine>
             rows={machines}
             onChange={setMachines}
@@ -2523,6 +2546,7 @@ type StoredDraft = {
   dayLabor?: string;
   dayLaborNote?: string;
   subcontractors?: DailyLogSubcontractor[];
+  subVendors?: SubVendor[];
   machines?: DailyLogMachine[];
   picked?: PickerValue[];
   pickedExtra?: PickerValue[];

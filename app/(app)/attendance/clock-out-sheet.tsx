@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import { Camera, NotebookPen, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { SubVendorFields } from "@/components/sub-vendors";
 import { taipeiClock } from "@/lib/attendance/punch";
 import { preparePhotoForUpload } from "@/lib/compress-photo";
 import type { NewClock } from "@/lib/offline-clock-queue";
+import { subVendorsError, type SubVendor } from "@/lib/logs/sub-vendors";
 import { removeReport } from "@/lib/offline-report-queue";
 import { useBodyScrollLock } from "@/lib/use-modal-behavior";
 import { sendStoredReport, storeReport } from "../field-reports/send-report";
@@ -44,6 +46,7 @@ export function ClockOutSheet({
   logHref,
   logStarted,
   logWritten,
+  askSubs,
   punch,
   onClose,
 }: {
@@ -61,6 +64,8 @@ export function ClockOutSheet({
   logStarted: boolean;
   /** 問到一半去把日誌寫完了再回來 → 不用再回報,只剩打卡 */
   logWritten: boolean;
+  /** 主任、領班:多問有沒有下包廠商進場 */
+  askSubs: boolean;
   punch: (clock: NewClock) => Promise<boolean>;
   /** reportSent = 這次有回報送到伺服器;openLog = 接著打開日誌;stay = 還沒要下班,卡沒有打 */
   onClose: (done: { reportSent: boolean; openLog?: string; stay?: boolean }) => void;
@@ -81,6 +86,7 @@ export function ClockOutSheet({
     return () => list.forEach((u) => URL.revokeObjectURL(u));
   }, []);
 
+  const [subs, setSubs] = useState<SubVendor[]>([]);
   const busy = step !== "idle";
   const hasReport = text.trim() !== "";
 
@@ -107,6 +113,11 @@ export function ClockOutSheet({
   }
 
   async function finish(withReport: boolean, thenLog = false) {
+    const wrong = withReport ? subVendorsError(subs) : null;
+    if (wrong) {
+      toast.error(wrong);
+      return;
+    }
     setStep(punched ? "reporting" : "punching");
     let reportSent = false;
     try {
@@ -117,6 +128,7 @@ export function ClockOutSheet({
             note: text.trim(),
             photos: [],
             files: photos.map((p) => ({ blob: p.file, name: p.file.name })),
+            ...(subs.length > 0 ? { subs } : {}),
             // 人在最後一個工地打下班卡,前面工地的回報不能帶這裡的位置
             ...(site.case_id === clock.case_id
               ? { submit_lat: clock.lat, submit_lng: clock.lng, submit_accuracy_m: clock.accuracy_m }
@@ -239,6 +251,12 @@ export function ClockOutSheet({
         <p id="site-report-rule" className="mt-1.5 text-sm text-muted-foreground">
           說明一定要寫，只有照片不算回報。
         </p>
+
+        {askSubs && (
+          <div className="mt-2">
+            <SubVendorFields value={subs} onChange={setSubs} disabled={busy} />
+          </div>
+        )}
 
         <ul className="mt-3 grid grid-cols-4 gap-2">
           {photos.map((p) => (

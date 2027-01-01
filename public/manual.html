@@ -269,7 +269,8 @@
         <li><span class="n" style="background:#2E5578;">1</span><span><b>填日誌</b>：勾工項、按數量、簽名、送出。</span></li>
         <li><span class="n" style="background:#2E5578;">2</span><span><b>打卡</b>：首頁最大的那一格。收工時，哪個工地的施工日誌已經送出，那個工地就不用再回報。</span></li>
         <li><span class="n" style="background:#2E5578;">3</span><span><b>臨時追加</b>：填日誌時按「新增臨時項」記一筆。</span></li>
-        <li><span class="n" style="background:#2E5578;">4</span><span><b>簽假單</b>：首頁下方的「請假」有紅色數字時，點進去核准。</span></li>
+        <li><span class="n" style="background:#2E5578;">4</span><span><b>出工核對</b>：收工後看今天誰幾點來、幾點走、有沒有回報，按「確認」。</span></li>
+        <li><span class="n" style="background:#2E5578;">5</span><span><b>簽假單</b>：首頁下方的「請假」有紅色數字時，點進去核准。</span></li>
       </ul>
       <a class="rc-more" href="videos/supervisor-log.mp4" target="_blank" rel="noopener">▶ 影片：施工日誌從填到送（2 分半）</a>
       <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
@@ -282,7 +283,7 @@
         <li><span class="n" style="background:#8B532F;">1</span><span><b>開案 + 匯標單</b>：開新案件 → 匯入工項。</span></li>
         <li><span class="n" style="background:#8B532F;">2</span><span><b>審核日誌</b>：「待審核」→ 對數量 → 通過或退回。</span></li>
         <li><span class="n" style="background:#8B532F;">3</span><span><b>月底收款</b>：未簽約 → 補單價 → 打包追加合約。</span></li>
-        <li><span class="n" style="background:#8B532F;">4</span><span><b>補登打卡</b>：有人忘打卡時到「現場出勤」補。</span></li>
+        <li><span class="n" style="background:#8B532F;">4</span><span><b>點名</b>：主管確認過的出勤會自動帶好，到「出勤登記」看過、補上缺的。</span></li>
       </ul>
       <a class="rc-more" href="videos/office-overview.mp4" target="_blank" rel="noopener">▶ 影片：系統全覽（3 分鐘，建議電腦看）</a>
       <a class="rc-more" href="videos/line-binding.mp4" target="_blank" rel="noopener">▶ 影片：LINE 通知綁定（2 分鐘）</a>
@@ -399,6 +400,7 @@
       <div class="mh" style="background:#4A7C59;">現場人員</div>
       <ul>
         <li><a href="#f-clock">GPS 打卡</a></li>
+        <li><a href="#f-fix">漏打卡，申請補打卡</a></li>
         <li><a href="#f-report">現場回報（拍照）</a></li>
         <li><a href="#c-leave">請假</a></li>
         <li><a href="#c-overtime">加班單</a></li>
@@ -416,6 +418,7 @@
         <li><a href="#s-log">填施工日誌</a></li>
         <li><a href="#s-copy">複製昨天的日誌</a></li>
         <li><a href="#s-reject">日誌被退回怎麼辦</a></li>
+        <li><a href="#s-check">出工核對</a></li>
         <li><a href="#f-clock">GPS 打卡</a></li>
         <li><a href="#f-report">現場回報</a></li>
         <li><a href="#c-leave">請假／簽核假單</a></li>
@@ -459,7 +462,8 @@
   <h3>我想要……（常用捷徑）</h3>
   <div class="quick">
     <a href="#f-clock"><b>我要打卡</b> → 首頁第一格</a>
-    <a href="#t-forgot"><b>我忘記打卡了</b> → 請辦公室補登</a>
+    <a href="#f-fix"><b>我忘記打卡了</b> → 申請補打卡</a>
+    <a href="#s-check"><b>我要確認今天誰有來</b> → 出工核對</a>
     <a href="#f-report"><b>我要回報現場狀況</b> → 拍照送出</a>
     <a href="#s-log"><b>我要填今天的日誌</b> → 9 個步驟</a>
     <a href="#s-copy"><b>今天做的跟昨天差不多</b> → 複製日誌</a>
@@ -509,9 +513,16 @@
   </figure>
   <div class="warn"><b>注意：</b><span>下班卡<b>一天只能打一次</b>，打了今天就不能再打卡。午休、換工地都不用打下班。真的又回來上班，請辦公室補登。</span></div>
   <div class="tip"><b>小撇步：</b><span>人在公司或倉庫，工地那一格可以直接選辦公室、倉庫。清單上沒有的地方，選「不在任何工地」，寫一句在哪裡就好。</span></div>
-  <div class="tip"><b>小撇步：</b><span>昨天忘了打下班？今天照常打上班就好，再跟辦公室說昨天幾點下班，由辦公室補登。</span></div>
+  <div class="tip"><b>小撇步：</b><span>昨天忘了打下班？今天照常打上班就好，再按「<b>申請補打卡</b>」補昨天那一張（看下一節）。</span></div>
   <div class="tip"><b>小撇步：</b><span>站得離工地遠一點也打得進去，只是會標「超出範圍」的黃色字，方便日後對照，不影響打卡。</span></div>
-  <div class="warn"><b>注意：</b><span>山區訊號差送不出去？<b>不用重打</b>。系統會自動把這筆存在你手機裡排隊，等你回到有訊號的地方、再打開這個網頁，它會自己送出。<b>時間照你按下去的那一刻算</b>，辦公室那邊會標「離線補送」。超過 7 天才送的不收，要請辦公室補登。</span></div>
+  <div class="warn"><b>注意：</b><span>山區訊號差送不出去？<b>不用重打</b>。系統會自動把這筆存在你手機裡排隊，等你回到有訊號的地方、再打開這個網頁，它會自己送出。<b>時間照你按下去的那一刻算</b>，辦公室那邊會標「離線補送」。超過 7 天才送的不收，要按「申請補打卡」補。</span></div>
+
+  <h3 id="f-fix"><span class="role-dot" style="background:#4A7C59;"></span>漏打卡：申請補打卡<button class="speak" type="button">🔈 朗讀</button></h3>
+  <ol class="bigsteps">
+    <li>打開「打卡」，往下找到「漏打卡」→ 按「<b>申請補打卡</b>」。</li>
+    <li>選哪一張沒打（上班、下班、兩張）、哪一天、幾點，再選原因。<span class="then">只漏下班時，地點系統會自己接上班那張，不用選。</span></li>
+    <li>按「<b>送出</b>」。主管核准後就補上了，會收到通知。<span class="then">還沒核准可以按「取消」。31 天以前的不能自己申請，請跟會計說。</span></li>
+  </ol>
 
   <h3 id="f-report"><span class="role-dot" style="background:#4A7C59;"></span>現場回報（拍照回報狀況）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>看到任何值得記錄的事 — 材料到了、做到哪了、漏水裂縫、業主交代 — 拍照傳上來，主任和核定人馬上看得到。</p>
@@ -548,6 +559,9 @@
     <tr><td><span class="status st-green">已併入日誌</span></td><td>主任已把它收進日誌，照片也一起帶進去了。</td></tr>
     <tr><td><span class="status st-gray">已封存</span></td><td>辦公室處理完收起來了。</td></tr>
   </table>
+
+  <div class="tip"><b>小撇步：</b><span>主任或領班那天有叫下包廠商來？勾「<b>今天這個工地有下包廠商進場</b>」，填哪一家、進場的材料和數量、做了什麼。沒有材料就寫「沒有」。寫施工日誌時會自動帶過去。</span></div>
+  <div class="tip"><b>小撇步：</b><span>收到「回報要再補一下」？打開那一份按「編輯」，把誰、在哪裡、做什麼、做到哪裡寫清楚，存了主管就會再看一次。</span></div>
 
   <h3 id="f-mycases"><span class="role-dot" style="background:#4A7C59;"></span>我的案場<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>底部「<b>案場</b>」列出你最近打卡、回報過的工地，依最近接觸排序。每個案場旁邊就有「打卡」「新增回報」的捷徑按鈕，還有「地圖」可以導航。</p>
@@ -637,6 +651,20 @@
 
   <h3><span class="role-dot" style="background:#2E5578;"></span>幫別人簽核（假單）<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>現場人員送的<b>假單</b>第一關是你：「請假」有紅色數字時（手機在首頁下方；電腦在上方「人事」裡），點進去看內容 → 通過或退回。你自己請假則送給協理和核定人簽。</p>
+  <h3 id="s-check"><span class="role-dot" style="background:#2E5578;"></span>出工核對（每天確認誰有來）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <p>上方「現場」→「出工核對」，手機在首頁。工地的人由工地主任確認；登記了直屬主管的人，由那位主管（領班也可以）確認。自己的要請別人確認。</p>
+  <ol class="bigsteps">
+    <li>最上面「要處理的」：有人申請補打卡，看對不對，按「<b>核准</b>」或「退回」。</li>
+    <li>下面每個人一列：幾點來、幾點走、系統算成幾天、回報寫了什麼。沒問題就按「<b>確認</b>」。<span class="then">黃色的字是提醒：晚到、還沒回報、時間不完整要選全天或半天。</span></li>
+    <li>回報寫得不清楚，按「<b>不合格</b>」。系統會通知本人補，補好會再通知你看一次。<span class="then">出勤照樣可以先確認，不用等他補。</span></li>
+  </ol>
+  <ul>
+    <li>確認之後直接記進出勤登記，會計月底照這個算薪水。之後打卡有變，會請你「重新確認」。</li>
+    <li>該來沒來、也沒請假的人會列在「要處理的」，會計會聯絡本人。</li>
+    <li>沒有排班卻來上班的人也會列出來，按「核准上班」，或按「改班，排進班表」。</li>
+    <li>「<b>各案場工數</b>」看這個月每個工地用了幾工、誰去了幾天。</li>
+  </ul>
+
 </section>
 
 <!-- ================= 第 5 章 辦公室助理 ================= -->
@@ -760,11 +788,20 @@
   </ul>
 
   <h3 id="o-backfill"><span class="role-dot"></span>補登打卡（有人忘記打卡時）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <p>本人可以自己按「申請補打卡」，由主管核准（<a href="#f-fix">看步驟</a>）。手機壞了、真的又回來上班這種，再由辦公室補。</p>
   <ol class="bigsteps">
     <li>「報表」→「現場出勤（明細）」→ 按「<b>補登打卡</b>」。</li>
     <li>選人員、案件、上／下班、日期時間，<b>填補登原因</b>（必填，例：手機沒電）。</li>
     <li>按「確認補登」。<span class="then">補登的紀錄會標「補登」字樣，跟現場 GPS 打卡分得清清楚楚。</span></li>
   </ol>
+
+  <h3 id="o-fixes"><span class="role-dot"></span>改出勤要寫原因<button class="speak" type="button">🔈 朗讀</button></h3>
+  <ul>
+    <li>在「出勤登記」改已經記過的出勤，或記的跟打卡不一樣，按「儲存」時會問原因：選一個，或自己寫。</li>
+    <li>改過哪幾筆、誰改的、改成什麼，在「整月總表」最下面的「改過的出勤」。已經鎖定的月份要改，會列成「待更正」，重新開啟再改。</li>
+    <li>上下班卡只有一張的人不會先帶好。等本人補打卡，或自己點並寫原因。</li>
+    <li>月結前會提醒：哪幾天有打卡還沒人確認、補打卡還沒處理、國定假日班表沒有排。</li>
+  </ul>
 
   <h3 id="o-reports"><span class="role-dot"></span>報表（上方「工務」→「報表」）<button class="speak" type="button">🔈 朗讀</button></h3>
   <table>
@@ -1028,10 +1065,10 @@
     ① 確認手機的「定位服務」有開（iPhone：設定 → 隱私權 → 定位服務；Android：下拉快捷開關）。<br>
     ② 確認有允許<b>瀏覽器</b>使用定位（iPhone：設定 → Safari → 位置；或網址列左邊的鎖頭 → 網站設定）。<br>
     ③ 走到開闊處按「重新定位」。在室內、地下室抓不到位置也可以打，會標「沒有定位」。<br>
-    ④ 還是不行 → 照常工作，請辦公室<b>補登打卡</b>（見下一條）。
+    ④ 還是不行 → 照常工作，之後<b>申請補打卡</b>（見下一條）。
   </div></details>
   <details id="t-forgot"><summary>忘記打卡／手機沒電，怎麼補？</summary><div class="a">
-    跟辦公室說一聲就好。辦公室在「報表 → 現場出勤」按「<b>補登打卡</b>」，選你的名字、案件、時間，填上原因（例：手機沒電）。補登的紀錄會標示「補登」。
+    打開「打卡」，往下按「<b>申請補打卡</b>」，選哪一張沒打、幾點、什麼原因，送出後主管核准就補上了。手機壞了沒辦法自己申請，再請辦公室補登。
   </div></details>
   <details><summary>送出時轉圈圈很久／失敗</summary><div class="a">
     多半是工地訊號差。<b>打卡和回報</b>會自動存進待送佇列，換個地方開網頁就自動補送；<b>日誌</b>草稿一直都在你手機裡，訊號好了再按一次送出即可。都不行時，先用手機拍好照片，回到訊號好的地方再補填。

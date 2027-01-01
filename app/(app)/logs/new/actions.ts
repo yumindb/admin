@@ -1,6 +1,7 @@
 "use server";
 
 import { normalizeCrew, normalizeCrewHalf } from "@/lib/logs/crew";
+import { cleanSubVendors, subVendorsError } from "@/lib/logs/sub-vendors";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { noteActivity } from "@/lib/monitor/server";
@@ -123,7 +124,12 @@ export async function saveLogAction(payload: SaveLogPayload) {
   // 今日上工名單:只留 uuid、去重(client 傳什麼都不直接信);沒勾人就不存這個鍵
   {
     // 只上半天的人(crew_half)一定要在名單裡;沒有人半天就不存這個鍵
-    const { crew: rawCrew, crew_half: rawHalf, ...rest } = payload.manpower ?? {};
+    const { crew: rawCrew, crew_half: rawHalf, sub_vendors: rawSubs, ...kept } = payload.manpower ?? {};
+    // 下包廠商:整筆空白的丟掉;送出時每一家都要寫完整(草稿不擋)
+    const subs = noWork ? [] : cleanSubVendors(rawSubs);
+    const subsWrong = payload.intent === "draft" ? null : subVendorsError(subs);
+    if (subsWrong) return { ok: false, error: subsWrong };
+    const rest = subs.length > 0 ? { ...kept, sub_vendors: subs } : kept;
     const crew = noWork ? [] : normalizeCrew(rawCrew);
     const crewHalf = normalizeCrewHalf(rawHalf, crew);
     payload = {
@@ -539,6 +545,7 @@ export async function saveLogAction(payload: SaveLogPayload) {
     // (業主拍板的原則:有話要說才發消息)。
     const isResubmit = existingStatus === "rejected";
     const editorId = user.id;
+    const submittedDate = payload.logDate;
     after(async () => {
       const { notifyLogSubmitted, messageLogEdited } = await import(
         "@/lib/notifications/events"
@@ -550,6 +557,9 @@ export async function saveLogAction(payload: SaveLogPayload) {
         });
       }
       await notifyLogSubmitted(notifyLogId);
+      // 主管已經確認過那天的出工 → 日誌送出了,「回報合格」跟著打勾
+      const { refreshReported } = await import("@/lib/day-check/refresh");
+      await refreshReported(editorId, submittedDate);
     });
   }
 

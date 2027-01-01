@@ -154,12 +154,13 @@ export type Employment = {
 };
 export const isStopped = (e: Employment, date: string): boolean => !!e.stops?.some((s) => s.from <= date && date <= s.to);
 
-/** 放假而且要給假日工資的國定假日:那天是日薪、在職、沒上班,也沒有標「沒排班」 */
+/** 放假而且要給假日工資的國定假日:那天是日薪、在職、沒上班,沒有標「沒排班」,班表也不是本來就沒排(unplanned) */
 export function offHolidaysOf(
   payProfiles: readonly PayProfile[],
   employment: Employment,
   attendance: readonly AttendanceInput[],
   holidays: readonly string[],
+  unplanned: readonly string[] = [],
 ): string[] {
   const byDate = new Map(attendance.map((a) => [a.work_date, a]));
   return holidays.filter((d) => {
@@ -167,6 +168,7 @@ export function offHolidaysOf(
     if (!p || p.employment_type !== "daily") return false;
     if ((employment.hired_on && d < employment.hired_on) || (employment.left_on && d > employment.left_on)) return false;
     if (isStopped(employment, d)) return false;
+    if (unplanned.includes(d)) return false;
     const a = byDate.get(d);
     return !(a && (a.days > 0 || (a.note ?? "").includes(NOTE_UNSCHEDULED)));
   });
@@ -300,6 +302,8 @@ export function newDailyMonth(input: {
   /** 含前後 6 天的出勤;沒給就只看這個月 */
   around?: readonly AttendanceInput[];
   holidays: readonly string[];
+  /** 那一週有排班、這天卻沒排的國定假日 */
+  unplanned?: readonly string[];
   quarter?: QuarterInput | null;
   progress?: QuarterInput | null;
   rules: NewPayRules;
@@ -307,7 +311,7 @@ export function newDailyMonth(input: {
 }): { otPay: number; extra: NewDailyExtra } {
   const { month, monthEnd, payProfiles, employment, attendance, rules, dailyHours } = input;
   const around = input.around ?? attendance;
-  const off = offHolidaysOf(payProfiles, employment, around, input.holidays);
+  const off = offHolidaysOf(payProfiles, employment, around, input.holidays, input.unplanned);
   const kinds = dayKinds(
     around.filter((a) => a.days > 0).map((a) => a.work_date),
     off,

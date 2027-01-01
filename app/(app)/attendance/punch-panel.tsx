@@ -28,7 +28,9 @@ import { draftLogOf, reportedBy, siteDays, type ReportSources } from "@/lib/atte
 import { MAX_ATTEMPTS, newClientId, type NewClock, type PendingClock } from "@/lib/offline-clock-queue";
 import { accountDraftKey } from "@/lib/form-draft";
 import { links } from "@/lib/links";
+import type { PunchRequest } from "@/lib/day-check/data";
 import { ClockOutSheet, type ClockOutIntent } from "./clock-out-sheet";
+import { PunchRequests, type AskFor } from "./punch-requests";
 import { submitPunch } from "./send-punch";
 import { usePunches } from "./use-punches";
 
@@ -75,6 +77,8 @@ export function PunchPanel({
   canWriteLog,
   sources,
   canSetPlaces,
+  requests,
+  askSubs,
 }: {
   accountId: string;
   cases: CaseOption[];
@@ -90,6 +94,10 @@ export function PunchPanel({
   sources: ReportSources;
   /** 還沒設任何打卡地點、而且這個人可以去設 */
   canSetPlaces: boolean;
+  /** 最近送過的補打卡申請 */
+  requests: PunchRequest[];
+  /** 主任、領班的回報要記下包廠商 */
+  askSubs: boolean;
 }) {
   const router = useRouter();
   const geo = useGeolocation({ autoFetch: true });
@@ -111,6 +119,7 @@ export function PunchPanel({
   const [early, setEarly] = useState<NewClock | null>(null);
   /** 這次收工有回報送到伺服器了(問完全部工地才重新整理) */
   const reportSentRef = useRef(false);
+  const [ask, setAsk] = useState<AskFor | null>(null);
 
   // 定位放久了就重抓(人可能已經到別的工地)
   const fixTime = geo.status === "ok" ? geo.fix.timestamp : null;
@@ -364,8 +373,18 @@ export function PunchPanel({
         {state.current && <p className="mt-0.5 text-base text-foreground">{state.current.label}</p>}
         {state.forgotten && (
           <p className="mt-2 border-l-4 border-warning pl-3 text-sm text-foreground">
-            {formatDay(state.forgotten.at)} {taipeiClock(state.forgotten.at)}{" "}
-            上班後沒有打下班，請跟辦公室說一聲幾點下班，由辦公室補登。
+            {formatDay(state.forgotten.at)} {taipeiClock(state.forgotten.at)} 上班後沒有打下班。{" "}
+            {requests.some((r) => r.status === "pending" && r.out_at && r.work_date === taipeiDay(state.forgotten!.at)) ? (
+              "補打卡送出了，等主管確認"
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAsk({ missing: "out", date: taipeiDay(state.forgotten!.at) })}
+                className="inline-flex min-h-11 items-center text-accent underline underline-offset-2"
+              >
+                申請補下班卡
+              </button>
+            )}
           </p>
         )}
 
@@ -477,11 +496,17 @@ export function PunchPanel({
               </Button>
             </div>
           ))}
-          <p className="border-t border-divider px-4 py-3 text-sm text-muted-foreground">
-            打錯了或漏打，請跟辦公室說，由辦公室補登。
-          </p>
         </section>
       )}
+
+      <PunchRequests
+        requests={requests}
+        cases={cases.map((c) => ({ id: c.id, name: c.name, code: c.code, lat: c.lat, lng: c.lng }))}
+        places={places}
+        today={today}
+        ask={ask}
+        onAsk={setAsk}
+      />
 
       <ConfirmDialog
         open={early !== null}
@@ -513,6 +538,7 @@ export function PunchPanel({
                 : links.logNew({ case: asking.case_id })
           }
           logStarted={askingDraft !== null}
+          askSubs={askSubs}
           logWritten={reportedBy(allSources, asking.case_id, asking.day) === "log"}
           punch={async (clock) => {
             const ok = await punch(clock);

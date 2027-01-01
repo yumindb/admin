@@ -6,6 +6,9 @@ import { formatTW, formatDateTW } from "@/lib/datetime";
 import { Button } from "@/components/ui/button";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PhotoGallery } from "@/components/photo-gallery";
+import { SubVendorList } from "@/components/sub-vendors";
+import { isCrewLead } from "@/lib/day-check/data";
+import { cleanSubVendors } from "@/lib/logs/sub-vendors";
 import { getSignedUrls } from "@/lib/supabase/storage";
 import { loadProfileNames } from "@/lib/logs/proxy";
 import { NewReportForm, type CaseOption } from "../new-report-form";
@@ -77,6 +80,7 @@ export default async function FieldReportDetailPage({
   ]);
   const authorName =
     (r.author_id ? authorNames.get(r.author_id) : null) ?? r.author?.full_name ?? null;
+  const subs = cleanSubVendors(r.subs);
   const signedPhotos = reportPhotos.map((p) => ({
     ...p,
     path: photoSignedMap.get(p.path) ?? p.path,
@@ -122,7 +126,9 @@ export default async function FieldReportDetailPage({
             caseId: r.case_id,
             note: r.note ?? "",
             photos: r.photos ?? [],
+            subs: cleanSubVendors(r.subs),
           }}
+          askSubs={await isCrewLead(actor)}
         />
       </div>
     );
@@ -206,7 +212,14 @@ export default async function FieldReportDetailPage({
           </NextStepHint>
         </div>
       )}
-      {r.status === "pending" && isAuthor && (
+      {r.passed === false && isAuthor && (
+        <div className="mb-6">
+          <NextStepHint tone="warning" title="主管說這份要再補一下">
+            {canEdit ? "點右上「編輯」把誰、在哪裡、做什麼、做到哪裡寫清楚，存了主管會再看一次。" : "這份已經不能改，請另外新增一份把內容寫清楚。"}
+          </NextStepHint>
+        </div>
+      )}
+      {r.status === "pending" && isAuthor && r.passed !== false && (
         <div className="mb-6">
           <NextStepHint tone="info">
             等工地主任填日誌時整合。如果寫錯，可以點右上「編輯」修改或刪掉。
@@ -222,6 +235,7 @@ export default async function FieldReportDetailPage({
       )}
 
       <div className="lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+      <div>
       <Section title="說明">
         {r.note ? (
           <>
@@ -232,6 +246,12 @@ export default async function FieldReportDetailPage({
           <p className="border-l-4 border-warning pl-3 text-sm text-foreground">只有照片、沒有說明，不算回報</p>
         )}
       </Section>
+      {subs.length > 0 && (
+        <Section title="下包廠商">
+          <SubVendorList list={subs} />
+        </Section>
+      )}
+      </div>
 
       <Section title={`照片 (${reportPhotos.length})`}>
         {!reportPhotos.length ? (

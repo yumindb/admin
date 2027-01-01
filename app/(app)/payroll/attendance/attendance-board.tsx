@@ -46,7 +46,8 @@ import {
   type SiteOption,
 } from "@/lib/payroll/attendance-days";
 import { savePayrollSettingAction } from "../actions";
-import { saveDayAttendanceAction } from "./actions";
+import { saveDayAttendanceAction, type NeedReason } from "./actions";
+import { FixList, ReasonDialog, type FixView } from "./fixes";
 import { links } from "@/lib/links";
 import { formatHm } from "@/lib/overtime/form";
 import type { DayForm } from "@/lib/overtime/data";
@@ -97,6 +98,8 @@ export function AttendanceBoard({
   newPay = null,
   reportStatus = {},
   before = {},
+  fixes = [],
+  punchOn = false,
   readOnly = false,
 }: {
   month: string;
@@ -127,6 +130,10 @@ export function AttendanceBoard({
   reportStatus?: Record<string, ReportStatus>;
   /** 「人|日期」→ 上個月最後幾天的點名(月初那一週算休息日、例假用) */
   before?: Record<string, { days: number; note: string | null }>;
+  /** 這個月改過的出勤 */
+  fixes?: FixView[];
+  /** 打卡上線了:只打一張卡的人不先帶好,卡補齊或會計自己點(要寫原因) */
+  punchOn?: boolean;
   readOnly?: boolean;
 }) {
   const router = useRouter();
@@ -138,6 +145,8 @@ export function AttendanceBoard({
   const [edits, setEdits] = useState<Record<string, DayDraft>>({});
   const [rosterOpen, setRosterOpen] = useState(false);
   const [isSaving, startSaving] = useTransition();
+  /** 伺服器說要寫原因才能存的那一次 */
+  const [asking, setAsking] = useState<{ list: NeedReason[]; withPrefill: boolean; after?: () => void } | null>(null);
 
   const dates = useMemo(() => {
     const out: string[] = [];
@@ -178,7 +187,9 @@ export function AttendanceBoard({
   const prefillOf = (userId: string): DayDraft | null => {
     const k = key(userId, date);
     if (readOnly || date > today || edits[userId] || cells.has(k)) return null;
-    return prefillDraft(evidence[k], clockDays[k], extraOf(userId) === "report" && reportStatus[k]?.ok === true);
+    const clock = clockDays[k];
+    if (punchOn && newPay && clock && !clock.in !== !clock.out) return null;
+    return prefillDraft(evidence[k], clock, extraOf(userId) === "report" && reportStatus[k]?.ok === true);
   };
   const draftOf = (userId: string): DayDraft =>
     edits[userId] ?? prefillOf(userId) ?? toDraft(cells.get(key(userId, date)));
@@ -213,7 +224,7 @@ export function AttendanceBoard({
   const unsaved = dirtyIds.length + prefilledIds.length;
 
   /** withPrefill:按「儲存」才帶上預先帶入的人;換日期的自動存檔不帶 */
-  function save({ withPrefill, after }: { withPrefill: boolean; after?: () => void }) {
+  function save({ withPrefill, after, reason }: { withPrefill: boolean; after?: () => void; reason?: string }) {
     const ids = withPrefill ? [...dirtyIds, ...prefilledIds] : dirtyIds;
     if (ids.length === 0) {
       after?.();
@@ -235,7 +246,11 @@ export function AttendanceBoard({
       };
     });
     startSaving(async () => {
-      const res = await saveDayAttendanceAction({ date: savingDate, entries });
+      const res = await saveDayAttendanceAction({ date: savingDate, entries, ...(reason ? { reason } : {}) });
+      if (!res.ok && "needReason" in res) {
+        setAsking({ list: res.needReason, withPrefill, after });
+        return;
+      }
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -261,6 +276,7 @@ export function AttendanceBoard({
         }
         return next;
       });
+      setAsking(null);
       // 把帶入的清掉(這個人沒來過)的留著,不然存完又會被帶回來
       setEdits((prev) =>
         Object.fromEntries(Object.entries(prev).filter(([id, d]) => d.days === null && !ids.includes(id))),
@@ -371,6 +387,7 @@ export function AttendanceBoard({
         draft={draftOf(p.id)}
         dirty={dirtyIds.includes(p.id)}
         prefilled={prefilledIds.includes(p.id)}
+        checked={!edits[p.id] && cells.get(k)?.source === "punch"}
         problems={readOnly ? undefined : flaggedOf(p.id)}
         leaveMark={leaveMarks[k]}
         weekDayMark={
@@ -612,6 +629,16 @@ export function AttendanceBoard({
           onPickDate={pickDate}
         />
       )}
+      {view === "month" && <FixList month={month} fixes={fixes} />}
+
+      {asking && (
+        <ReasonDialog
+          list={asking.list}
+          pending={isSaving}
+          onSave={(reason) => save({ withPrefill: asking.withPrefill, after: asking.after, reason })}
+          onCancel={() => setAsking(null)}
+        />
+      )}
 
       {rosterOpen && <RosterDialog people={people.filter((p) => !p.inactive)} roster={roster} onClose={() => setRosterOpen(false)} />}
     </div>
@@ -701,6 +728,7 @@ function PersonRow({
   draft,
   dirty,
   prefilled,
+  checked,
   problems,
   leaveMark,
   weekDayMark,
@@ -721,6 +749,8 @@ function PersonRow({
   dirty: boolean;
   /** 照打卡、日誌先帶好的,還沒存 */
   prefilled: boolean;
+  /** 主管在出工核對按過確認 */
+  checked: boolean;
   /** 打卡跟上工名單哪裡對不起來 */
   problems?: string[];
   leaveMark?: string;
@@ -808,6 +838,7 @@ function PersonRow({
             <span className="whitespace-nowrap">{ROLE_SHORT[person.role] ?? person.role}</span>
             {person.inactive && <span className="rounded-full bg-muted px-1.5">已離職</span>}
             {prefilled && <span className="whitespace-nowrap text-accent">帶入，還沒存</span>}
+            {checked && <span className="whitespace-nowrap text-success">主管已確認</span>}
             {leaveMark && <span className="rounded-full bg-info/10 px-1.5 text-info">已請{leaveMark}</span>}
             {weekDayMark && (
               <span className="whitespace-nowrap rounded-full bg-copper-soft px-1.5 text-accent">{weekDayMark === "rest" ? "休息日" : "例假"}</span>
@@ -1317,6 +1348,7 @@ function cellTitle(r: AttendanceDay): string {
   if (r.ot_hours > 0) parts.push(`加班 ${formatDays(r.ot_hours)} 小時`);
   if (r.reported) parts.push("回報合格");
   if (r.note) parts.push(r.note);
+  if (r.source === "punch") parts.push("主管已確認");
   return parts.join("・");
 }
 

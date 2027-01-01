@@ -7,7 +7,10 @@ import { requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import { isIsoDate } from "@/lib/payroll/schedule";
-import { MAX_SITES, normalizeOtHours } from "@/lib/payroll/attendance-days";
+import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { isMissingDayCheck, loadFactsFor } from "@/lib/day-check/data";
+import { changesRecord, oddEntry } from "@/lib/day-check/rules";
+import { MAX_SITES, normalizeOtHours, rosterGroupOf } from "@/lib/payroll/attendance-days";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
 import type { PayrollActionResult } from "../types";
 
@@ -30,7 +33,7 @@ const EntrySchema = z.object({
   days: z.union([z.literal(0), z.literal(0.5), z.literal(1), z.null()]),
   otHours: z.number().min(0).max(24).default(0),
   sites: z.array(SiteSchema).max(MAX_SITES).default([]),
-  note: z.string().trim().max(60).optional().or(z.literal("")),
+  note: z.string().trim().max(120, "備註最多 120 個字").optional().or(z.literal("")),
   /** 回報合格;沒給 = 不動(這個人不適用、或資料庫還沒有這一欄) */
   reported: z.boolean().optional(),
   /** 月薪人員的加班:null 照規則、true 換補休、false 給加班費;沒給 = 不動 */
@@ -40,11 +43,17 @@ const EntrySchema = z.object({
 const SaveSchema = z.object({
   date: z.string().refine(isIsoDate, "日期格式錯誤"),
   entries: z.array(EntrySchema).min(1).max(300),
+  /** 改出勤的原因(這一次存的都用同一個) */
+  reason: z.string().trim().min(2, "原因至少 2 個字").max(200, "原因最多 200 個字").optional(),
 });
+
+/** 要寫原因才能存的人:哪裡跟打卡、原本登記的不一樣 */
+export type NeedReason = { userId: string; name: string; why: string };
+type SaveResult = (PayrollActionResult & { saved?: number }) | { ok: false; error: string; needReason: NeedReason[] };
 
 export async function saveDayAttendanceAction(
   input: z.input<typeof SaveSchema>,
-): Promise<PayrollActionResult & { saved?: number }> {
+): Promise<SaveResult> {
   let actorId: string;
   try {
     actorId = (await requirePerm("mod.payroll-attendance")).id;
@@ -53,66 +62,86 @@ export async function saveDayAttendanceAction(
   }
 
   const parsed = SaveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "有欄位填得不對，請再檢查一次" };
-  const { date, entries } = parsed.data;
+  if (!parsed.success) return { ok: false, error: parsed.error.issues.find((i) => /[一-龥]/.test(i.message))?.message ?? "有欄位填得不對，請再檢查一次" };
+  const { date, entries, reason } = parsed.data;
   if (date > todayLocalDate()) return { ok: false, error: "還沒到的日子不能先點名" };
 
   const admin = createServiceClient();
 
   // 只收員工名冊裡的人(防止寫進不存在的 user_id)
   const ids = Array.from(new Set(entries.map((e) => e.userId)));
-  const { data: known, error: knownErr } = await admin.from("employees").select("id").in("id", ids);
+  const [{ data: known, error: knownErr }, settings, punchOn] = await Promise.all([
+    admin.from("employees").select("id, full_name, role").in("id", ids),
+    loadPayrollSettings(admin),
+    loadPunchEnabled(),
+  ]);
   if (knownErr) return { ok: false, error: "讀取人員失敗：" + knownErr.message };
-  const knownIds = new Set((known ?? []).map((p) => p.id as string));
-  if (ids.some((id) => !knownIds.has(id))) return { ok: false, error: "名單裡有不存在的員工，請重新整理頁面" };
+  const byId = new Map((known ?? []).map((p) => [p.id as string, p]));
+  if (ids.some((id) => !byId.has(id))) return { ok: false, error: "名單裡有不存在的員工，請重新整理頁面" };
 
-  if (entries.some((e) => e.otComp === false) && !(await loadPayrollSettings(admin)).new_pay.monthly_ot_payable) {
+  if (entries.some((e) => e.otComp === false) && !settings.new_pay.monthly_ot_payable) {
     return { ok: false, error: "月薪人員的加班現在只能換補休，請重新整理頁面" };
   }
 
-  const upserts = entries
-    .filter((e) => e.days !== null)
-    .map((e) => ({
+  const rows = entries.map((e) => {
+    const ot = e.days === null ? 0 : normalizeOtHours(e.otHours);
+    return {
       user_id: e.userId,
-      work_date: date,
-      days: e.days as number,
+      date,
+      days: e.days,
+      ot_hours: ot,
       // 「沒來」可以有加班 = 那天只來加班;連加班都沒有的才不留工地
-      ot_hours: normalizeOtHours(e.otHours),
-      sites:
-        e.days === 0 && normalizeOtHours(e.otHours) === 0
-          ? []
-          : e.sites.map((s) => (s.case_id ? { case_id: s.case_id, label: s.label } : { label: s.label })),
-      note: e.note ? e.note : null,
-      source: "manual",
-      updated_by: actorId,
+      sites: !e.days && ot === 0 ? [] : e.sites.map((s) => (s.case_id ? { case_id: s.case_id, label: s.label } : { label: s.label })),
+      note: e.note || null,
       ...(e.reported === undefined ? {} : { reported: e.days !== 0 && e.reported }),
-      ...(e.otComp === undefined ? {} : { ot_comp: normalizeOtHours(e.otHours) > 0 ? e.otComp : null }),
-    }));
-  const clears = entries.filter((e) => e.days === null).map((e) => e.userId);
+      ...(e.otComp === undefined ? {} : { ot_comp: ot > 0 ? e.otComp : null }),
+    };
+  });
 
-  // 一次寫入的每一列欄位要一樣,少的會被清成預設值 → 照「有哪些欄位」分批,沒給的那一欄才不會被動到
-  const batches = new Map<string, typeof upserts>();
-  for (const u of upserts) {
-    const shape = Object.keys(u).join();
-    batches.set(shape, [...(batches.get(shape) ?? []), u]);
-  }
-  for (const batch of batches.values()) {
-    const { error } = await admin.from("attendance_days").upsert(batch, { onConflict: "user_id,work_date" });
-    if (error) {
-      if (error.code === "42P01" || error.code === "PGRST205") {
-        return { ok: false, error: "出勤登記的資料表還沒建立，請先跟系統管理員說" };
+  // 打卡上線之後:改已經登記的、或跟打卡對不起來的,要寫原因(留在更正紀錄)
+  const strict = punchOn && date.slice(0, 7) >= settings.new_pay.start_month;
+  const odd = new Set<string>();
+  if (strict) {
+    const needReason: NeedReason[] = [];
+    try {
+      const facts = await loadFactsFor(ids, date);
+      for (const r of rows) {
+        const p = byId.get(r.user_id)!;
+        const old = facts.savedDays.get(`${r.user_id}|${date}`);
+        const why = old
+          ? changesRecord(old, r)
+            ? old.source === "punch"
+              ? "主管確認過了"
+              : "已經登記過"
+            : null
+          : oddEntry(r, facts.factsOf({ id: r.user_id, group: rosterGroupOf(p.role as string) }, date));
+        if (!why) continue;
+        if (!old) odd.add(r.user_id);
+        needReason.push({ userId: r.user_id, name: p.full_name as string, why });
       }
-      if (error.code === "YM001") return { ok: false, error: LOCKED_MESSAGE };
-      return { ok: false, error: "儲存失敗：" + error.message };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : "讀取打卡資料失敗，請再試一次" };
     }
+    if (needReason.length > 0 && !reason) return { ok: false, error: "這幾筆要寫原因", needReason };
   }
-  if (clears.length > 0) {
-    const { error } = await admin.from("attendance_days").delete().eq("work_date", date).in("user_id", clears);
-    if (error) return { ok: false, error: error.code === "YM001" ? LOCKED_MESSAGE : "儲存失敗：" + error.message };
+
+  const { error } = await admin.rpc("save_attendance", {
+    p_rows: rows.map((r) => (odd.has(r.user_id) ? { ...r, odd: true } : r)),
+    p_actor: actorId,
+    p_source: "manual",
+    p_reason: reason || null,
+    p_strict: strict,
+  });
+  if (error) {
+    if (isMissingDayCheck(error)) return { ok: false, error: "出勤登記的資料表還沒建立，請先跟系統管理員說" };
+    if (error.code === "YM001") return { ok: false, error: LOCKED_MESSAGE };
+    if (error.code === "YM010") return { ok: false, error: error.message };
+    return { ok: false, error: "儲存失敗：" + error.message };
   }
 
   void noteActivity({ detail: `${date} 的點名，${entries.length} 人` });
   revalidatePath("/payroll/attendance");
   revalidatePath("/payroll/close");
+  revalidatePath("/day-check");
   return { ok: true, saved: entries.length };
 }

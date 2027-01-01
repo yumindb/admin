@@ -11,6 +11,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { loadPunchEnabled, loadPunchPlaces } from "@/lib/attendance/settings";
+import { isCrewLead, loadMyPunchRequests } from "@/lib/day-check/data";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function AttendancePage({
   const supabase = await createClient();
   const canReport = perms.has("field-reports.create");
 
-  const [{ data: caseRows }, places, events, sources] = await Promise.all([
+  const [{ data: caseRows }, places, events, sources, requests, askSubs] = await Promise.all([
     // active + paused 案件給打卡選擇(closed 案件不該再打卡)
     supabase
       .from("cases")
@@ -38,6 +39,8 @@ export default async function AttendancePage({
     loadPunchPlaces(),
     loadRecentPunches(supabase, actor.id),
     canReport ? loadReportSources(supabase, actor.id) : Promise.resolve({ reports: [], logs: [] }),
+    loadMyPunchRequests(actor.id),
+    canReport ? isCrewLead(actor) : false,
   ]);
 
   const cases: CaseOption[] = (caseRows ?? []).map((c) => ({
@@ -85,6 +88,8 @@ export default async function AttendancePage({
         canReport={canReport}
         canWriteLog={canWriteLogs(actor.role, perms)}
         sources={sources}
+        requests={requests}
+        askSubs={askSubs}
       />
       </div>
       <div className="lg:-mt-6 lg:w-[26rem] lg:shrink-0 lg:empty:hidden">

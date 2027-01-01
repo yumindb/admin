@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadDayCloseRows } from "@/lib/day-check/close";
+import { isUnscheduled } from "@/lib/day-check/rules";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { fullDayLeaveDates } from "@/lib/leave";
 import { leaveCloseChecks } from "@/lib/leaves/close";
@@ -22,6 +24,7 @@ import {
   currentQuarter,
   isNewPayMonth,
   missingDays,
+  offHolidaysOf,
   payoutQuarter,
   quarterInput,
   type AttendanceInput,
@@ -227,6 +230,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     cutLeaves,
     insured,
     comp,
+    scheduleRes,
   ] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
     loadEmployeeRows(supabase),
@@ -272,6 +276,19 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
           return { people: [] };
         })
       : { people: [] },
+    // 國定假日班表沒排的不給假日工資 → 讀不到就不能算
+    newPay
+      ? fetchAllRows<{ user_id: string; work_date: string }>((lo, hi) =>
+          createServiceClient()
+            .from("schedule_entries")
+            .select("id, user_id, work_date")
+            .gte("work_date", aroundFrom)
+            .lte("work_date", aroundTo)
+            .order("work_date")
+            .order("id")
+            .range(lo, hi),
+        )
+      : { data: [], error: null },
   ]);
 
   const missingTables = !!(
@@ -283,8 +300,11 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     insuranceRes.error ||
     attendanceRes.error ||
     holidaysRes.error ||
-    quarterRes.error
+    quarterRes.error ||
+    scheduleRes.error
   );
+  const scheduled = new Map<string, Set<string>>();
+  for (const s of scheduleRes.data) (scheduled.get(s.user_id) ?? scheduled.set(s.user_id, new Set()).get(s.user_id)!).add(s.work_date);
 
   const items: PayItem[] = (itemsRes.data ?? [])
     .filter((i) => isPayItemKind(i.kind))
@@ -360,6 +380,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const monthItemUsers = new Set(monthItems.map((i) => i.user_id));
   const people: Parameters<typeof missingDays>[0]["people"][number][] = [];
   const dailyWorked = new Set<string>();
+  const unplannedDays: { name: string; dates: string[] }[] = [];
 
   for (const p of employeesRes.data ?? []) {
     const { id, hired_on, left_on } = p;
@@ -373,6 +394,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     const stops = stopsByUser.get(id) ?? [];
     const quarterRows = quarterByUser.get(id) ?? [];
     const lines = buildPayLines(id, items, recurring, monthItems);
+    const plan = scheduled.get(id);
+    const unplanned = plan ? holidays.filter((d) => isUnscheduled(d, plan)) : [];
     const slip = computeSlip(
       {
         user: {
@@ -389,6 +412,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         attendance,
         around,
         holidays,
+        unplanned,
         quarter: payout ? quarterInput(payout, quarterRows, settings.new_pay) : null,
         progress: newPay ? quarterInput(current, quarterRows, settings.new_pay, to) : null,
         lines,
@@ -406,6 +430,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       recorded: new Set(attendance.map((a) => a.work_date)),
     });
     if (slip?.employment_type === "daily") {
+      const unpaidOff = offHolidaysOf(payProfiles, { hired_on, left_on, stops }, around, unplanned).filter((d) => d >= from && d <= to);
+      if (unpaidOff.length > 0) unplannedDays.push({ name: p.full_name, dates: unpaidOff });
       for (const a of attendance) if (a.days > 0) dailyWorked.add(a.work_date);
     }
     if (slip) {
@@ -425,6 +451,21 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   // 上一季系統裡沒有出勤的人(例:上線前的季度):獎金算不出來,講清楚,不要默默變成 0
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   const named = (id: string, dates: string[]) => (nameOf.has(id) ? [{ name: nameOf.get(id)!, dates }] : []);
+  const namedAll = (m: ReadonlyMap<string, string[]>) => [...m].flatMap(([id, dates]) => named(id, dates));
+  const dayRows = newPay
+    ? await loadDayCloseRows({
+        from,
+        to,
+        today,
+        recorded: new Set(attendanceRes.data.map((a) => `${a.user_id}|${a.work_date}`)),
+        worked: attendanceRes.data.filter((a) => Number(a.days) > 0 && a.work_date >= from && a.work_date <= to),
+        scheduled,
+      }).catch((e: Error) => {
+        // 只是提醒:讀不到不擋結算
+        console.error("[close] 讀出工核對失敗:", e.message);
+        return null;
+      })
+    : null;
   const check = checkBeforeClose({
     today,
     monthEnd: to,
@@ -453,6 +494,16 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
           ratios: settings.leave_pay_ratios,
           divisor: settings.work_rules.monthly_divisor_days,
         })
+      : undefined,
+    days: dayRows
+      ? {
+          unconfirmed: namedAll(dayRows.unconfirmed),
+          requests: namedAll(dayRows.requests),
+          undecided: namedAll(dayRows.undecided),
+          todo: namedAll(dayRows.todo),
+          fixes: dayRows.fixes,
+          unplanned: unplannedDays,
+        }
       : undefined,
   });
   const noQuarter = payout ? slips.filter((s) => s.extra?.perf?.status === "ok" && s.extra.perf.days === 0) : [];

@@ -10,6 +10,7 @@
  */
 
 import type { FieldReportPhoto } from "@/lib/types";
+import type { SubVendor } from "@/lib/logs/sub-vendors";
 import { splitByAccount, type AccountSplit } from "@/lib/offline-account";
 import { newClientId } from "@/lib/offline-clock-queue";
 
@@ -27,6 +28,7 @@ export type PendingReport = {
   note: string;
   photos: FieldReportPhoto[];  // 已上傳到 Storage 的 path + caption
   files?: PendingFile[];       // 還沒上傳的照片(壓縮過)
+  subs?: SubVendor[];          // 下包廠商;沒有就不帶
   submit_lat: number | null;
   submit_lng: number | null;
   submit_accuracy_m: number | null;

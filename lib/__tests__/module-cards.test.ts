@@ -41,6 +41,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "dashboard",
         "cases",
         "logs",
+        "day-check",
         "reports",
         "ask",
         "payroll-attendance",
@@ -55,6 +56,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "logs",
         "field-reports",
         "attendance",
+        "day-check",
         "cases",
         "approvals", // 沒有「簽核」,但有底下的「我簽過的」
         "reports",
@@ -74,6 +76,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "logs",
         "field-reports",
         "attendance",
+        "day-check",
         "dashboard",
         "cases",
         "approvals",
@@ -103,6 +106,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "dashboard",
         "field-reports",
         "attendance",
+        "day-check",
         "reports",
         "ask",
         "payroll-attendance",
@@ -117,6 +121,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "ask",
         "logs",
         "field-reports",
+        "day-check",
         "dashboard",
         "cases",
         "approvals",
@@ -350,7 +355,7 @@ describe("全部功能:待辦數字掛在哪", () => {
   it("其他卡片都不掛數字", () => {
     for (const role of ALL_ROLES) {
       for (const c of cardsFor(role).groups.flatMap((g) => g.cards)) {
-        if (!["approvals", "leaves", "overtime", "requests", "leaving", "certs", "messages", "payroll:/staff/grades"].includes(c.key)) expect(c.badge).toBeUndefined();
+        if (!["approvals", "leaves", "overtime", "requests", "leaving", "certs", "messages", "payroll:/staff/grades", "day-check"].includes(c.key)) expect(c.badge).toBeUndefined();
       }
     }
   });

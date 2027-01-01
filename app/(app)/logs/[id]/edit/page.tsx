@@ -21,6 +21,7 @@ import { findDelegation, loadProfileNames } from "@/lib/logs/proxy";
 import { isMeaningfulReason } from "@/lib/logs/rejected";
 import { links } from "@/lib/links";
 import { crewHalfOf, crewOf } from "@/lib/logs/crew";
+import { cleanSubVendors } from "@/lib/logs/sub-vendors";
 
 export default async function EditLogPage({
   params,
@@ -277,6 +278,7 @@ export default async function EditLogPage({
             l.status === "draft" && crewOf(l.manpower).length === 0 ? undefined : crewOf(l.manpower),
           manpowerCrewHalf: crewHalfOf(l.manpower),
           subcontractors: l.manpower?.subcontractors ?? [],
+          subVendors: cleanSubVendors(l.manpower?.sub_vendors),
           machines: l.manpower?.machines ?? [],
           workItems: initialContract,
           pickedExtra: [], // 追加合約已不在日誌 picker 出現

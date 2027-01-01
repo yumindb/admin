@@ -200,7 +200,7 @@ export async function loadAwolPeople(only?: string, today = todayLocalDate()): P
   if (ids.length === 0) return [];
 
   const from = addDays(today, -45); // 連續幾天要往前多看一點
-  const [emps, accounts, rows, open, holidays] = await Promise.all([
+  const [emps, accounts, rows, open, holidays, asked] = await Promise.all([
     db.from("employees").select("id, full_name, company, phone").in("id", ids).eq("is_active", true).order("full_name"),
     db.from("profiles").select("id, is_active").in("id", ids),
     db
@@ -213,12 +213,15 @@ export async function loadAwolPeople(only?: string, today = todayLocalDate()): P
       .limit(1000),
     db.from("leavings").select("employee_id").eq("status", "open").in("employee_id", ids),
     db.from("holidays").select("holiday_date").eq("is_workday", false).gte("holiday_date", from).lte("holiday_date", today),
+    // 補打卡還在等主管的那幾天不算沒來(2.68 沒套的環境讀不到 → 當沒有)
+    db.from("punch_requests").select("user_id, work_date").eq("status", "pending").in("user_id", ids).gte("work_date", from),
   ]);
   const error = emps.error ?? accounts.error ?? rows.error ?? holidays.error;
   if (error) throw new Error("讀取曠職資料失敗：" + error.message);
   const busy = new Set((open.data ?? []).map((l) => l.employee_id as string));
   const activeOf = new Map((accounts.data ?? []).map((a) => [a.id as string, a.is_active === true]));
   const off = new Set((holidays.data ?? []).map((h) => h.holiday_date as string));
+  const waiting = new Set((asked.data ?? []).map((r) => `${r.user_id as string}|${r.work_date as string}`));
   const all = (rows.data ?? []).map((r) => ({
     user_id: r.user_id as string,
     work_date: r.work_date as string,
@@ -240,7 +243,7 @@ export async function loadAwolPeople(only?: string, today = todayLocalDate()): P
       const recorded = new Set(mine.map((r) => r.work_date));
       const blank: string[] = [];
       for (let d = addDays(dates[dates.length - 1], 1); d <= today; d = addDays(d, 1)) {
-        if (isoWeekday(d) <= 5 && !off.has(d) && !recorded.has(d)) blank.push(d);
+        if (isoWeekday(d) <= 5 && !off.has(d) && !recorded.has(d) && !waiting.has(`${id}|${d}`)) blank.push(d);
       }
       return {
         id,

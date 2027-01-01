@@ -119,7 +119,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
         json: true,
         desc:
           "jsonb：today_total 本日出工人數、day_labor 點工人數（臨時人力，與出工分開累計）、day_labor_note、" +
-          "subcontractors 外包工別、machines 機具、no_work = true 表示「本日無施工」",
+          "subcontractors 外包工別、sub_vendors 下包廠商（vendor 哪一家、material 進場材料與數量、work 做了什麼）、machines 機具、no_work = true 表示「本日無施工」",
       },
       {
         name: "work_items",

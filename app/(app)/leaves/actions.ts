@@ -268,7 +268,15 @@ export async function decideLeaveAction(input: z.input<typeof DecideSchema>): Pr
     done(id);
     if (next !== "approved") return { ok: true };
     const closed = await loadClosedMonths([...new Set(days.map((d) => d.date.slice(0, 7)))]);
-    return closed.size > 0 ? { ok: true, notice: "已核准，但有幾天的月份已鎖定，沒有寫進出勤登記" } : { ok: true };
+    if (closed.size === 0) return { ok: true };
+    // 留一筆待更正:月結重新開啟後,出勤登記會提醒把那幾天補上(同一天已經有待更正的就不重複)
+    for (const d of days.filter((x) => closed.has(x.date.slice(0, 7)))) {
+      const todo = await createServiceClient()
+        .from("attendance_fixes")
+        .insert({ user_id: form.applicant_id, work_date: d.date, kind: "todo", reason: `假單核准：${d.note}`, created_by: me.id });
+      if (todo.error && todo.error.code !== "23505") console.error("[leave] 記待更正失敗:", todo.error.message);
+    }
+    return { ok: true, notice: "已核准，但有幾天的月份已鎖定，沒有寫進出勤登記，已列入待更正" };
   } catch (e) {
     return fail(message(e));
   }
@@ -301,6 +309,14 @@ export async function undoLeaveAction(input: { id: string; note: string }): Prom
     if (!note.success) return fail(firstIssue(note.error));
     const { error } = await createServiceClient().rpc("undo_leave", { p_id: form.id, p_actor: me.id, p_note: note.data });
     if (error) return fail(dbMessage(error, "撤銷"));
+    await createServiceClient()
+      .from("attendance_fixes")
+      .update({ done_at: new Date().toISOString() })
+      .eq("user_id", form.applicant_id)
+      .eq("kind", "todo")
+      .is("done_at", null)
+      .gte("work_date", form.from)
+      .lte("work_date", form.to);
     if (form.proxy_id) announceProxyEnded(form.id, form.proxy_id, "cancelled", me.id);
     changed(form.id, `撤銷核准。${note.data}`, me.id);
     return { ok: true };

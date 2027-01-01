@@ -4,7 +4,8 @@ import { isLateSync, taipeiClock, type PunchEvent } from "@/lib/attendance/punch
 /** 一張卡旁邊要標的事:補登、補送、超出範圍、沒有定位 */
 export function punchMarks(e: PunchEvent): string[] {
   if (e.pending) return ["還沒送出"];
-  if (e.source === "manual") return ["辦公室補登"];
+  // 本人申請、主管核准的補打卡,備註本身就寫了「申請補打卡：原因」
+  if (e.source === "manual") return e.note?.startsWith("申請補打卡") ? [] : ["辦公室補登"];
   const marks: string[] = [];
   if (isLateSync({ created_at: e.at, received_at: e.received_at, source: e.source })) {
     marks.push(`離線補送，${taipeiClock(e.received_at!)} 收到`);

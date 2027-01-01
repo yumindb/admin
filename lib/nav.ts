@@ -49,6 +49,8 @@ export type NavInput = {
   certsBadge?: number;
   /** 等核定人核定的職等;沒給 = 0 */
   gradesBadge?: number;
+  /** 出工核對:等這個人確認的人次與補打卡;沒給 = 0 */
+  dayCheckBadge?: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
   /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
@@ -88,7 +90,7 @@ export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["a
 export const FLAT_MAX = 6;
 
 /** "hr" = 人事那幾個加起來(手機只有一格的時候) */
-type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "grades" | "hr";
+type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "grades" | "dayCheck" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -119,6 +121,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
   ai: [{ path: "/ask" }],
   field: [
     { path: "/attendance" },
+    { path: "/day-check", badge: "dayCheck" },
     // 現場人員平常沒有日誌入口;請假代理期間才出現,名稱寫「代理日誌」(單獨打開施工日誌的照一般名稱)
     { path: "/logs", via: "leave-proxy", labels: { field_assistant: "代理日誌" } },
     // 現場人員只看得到自己送的
@@ -248,6 +251,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
   const leaving = input.leavingBadge ?? 0;
   const certs = input.certsBadge ?? 0;
   const grades = input.gradesBadge ?? 0;
+  const dayCheck = input.dayCheckBadge ?? 0;
   switch (slot.badge) {
     case "approvals":
       return input.approvalsBadge;
@@ -263,8 +267,10 @@ function badgeOf(slot: Slot, input: NavInput): number {
       return certs;
     case "grades":
       return grades;
+    case "dayCheck":
+      return dayCheck;
     case "hr":
-      return input.leavesBadge + overtime + requests + leaving + certs + grades;
+      return input.leavesBadge + overtime + requests + leaving + certs + grades + dayCheck;
   }
 }
 

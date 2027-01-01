@@ -12,6 +12,9 @@ import { accountMismatch } from "@/lib/offline-account";
 import { normalizePhotoPaths } from "@/lib/supabase/storage";
 import type { FieldReportPhoto } from "@/lib/types";
 import { links } from "@/lib/links";
+import { cleanSubVendors, subVendorsError, type SubVendor } from "@/lib/logs/sub-vendors";
+import { taipeiDay } from "@/lib/attendance/punch";
+import { shortDateLabel } from "@/lib/payroll/schedule";
 import { resolvePressedAt } from "@/lib/attendance/punch";
 
 const PHOTO_BUCKET = "daily-photos";
@@ -29,7 +32,7 @@ async function requireReporter() {
   if (!(await hasPerm(actor, "field-reports.create"))) {
     return { ok: false as const, error: "「新增回報」沒有開給你的帳號，需要的話請跟核定人說" };
   }
-  return { ok: true as const, supabase: await createClient(), userId: actor.id, role: actor.role };
+  return { ok: true as const, supabase: await createClient(), userId: actor.id, role: actor.role, name: actor.fullName ?? "員工" };
 }
 
 /** 刪除 / 封存別人的回報:辦公室助理、核定人,而且要看得到「現場回報」 */
@@ -41,6 +44,8 @@ type ReportPayload = {
   caseId: string;
   note: string;
   photos: FieldReportPhoto[];
+  /** 下包廠商;沒有就是空的或不帶 */
+  subs?: SubVendor[];
   submitLocation?: SubmitLocationInput | null;  // 隱式 GPS 戳記
   /** 寫這筆回報的帳號 — 跟現在登入的人不同就不收(共用裝置、頁面開著時換人登入) */
   accountId?: string;
@@ -79,6 +84,10 @@ export async function createFieldReportAction(
     return { ok: false, error: NOTE_REQUIRED };
   }
 
+  const subs = cleanSubVendors(payload.subs);
+  const subsWrong = subVendorsError(subs);
+  if (subsWrong) return { ok: false, error: subsWrong };
+
   // 隱式 GPS 戳記 — 算距離 + within
   const insertPayload: Record<string, unknown> = {
     case_id: payload.caseId,
@@ -87,6 +96,7 @@ export async function createFieldReportAction(
     // 上傳 action 回的是 signed URL(client 預覽用),進 DB 收斂成 storage path
     photos: normalizePhotoPaths(payload.photos, PHOTO_BUCKET),
   };
+  if (subs.length > 0) insertPayload.subs = subs;
   const clientId = payload.clientId && UUID.test(payload.clientId) ? payload.clientId : null;
   if (clientId) insertPayload.client_id = clientId;
   // 換算不出來、太久以前的照收,時間就記收到的這一刻
@@ -145,6 +155,9 @@ export async function createFieldReportAction(
       "@/lib/notifications/events"
     );
     await notifyFieldReportCreated(newReportId);
+    // 主管已經確認過那天的出工 → 補了回報,「回報合格」跟著打勾
+    const { refreshReported } = await import("@/lib/day-check/refresh");
+    await refreshReported(userId, taipeiDay(written.ok && payload.pressedAt ? written.at : new Date()));
   });
 
   revalidatePath("/field-reports");
@@ -162,11 +175,14 @@ export async function updateFieldReportAction(payload: ReportPayload & { reportI
   if (!payload.caseId) return { ok: false, error: "請選案場" };
   const trimmedNote = payload.note.trim();
   if (!trimmedNote) return { ok: false, error: NOTE_REQUIRED };
+  const subs = cleanSubVendors(payload.subs);
+  const subsWrong = subVendorsError(subs);
+  if (subsWrong) return { ok: false, error: subsWrong };
 
   // 只能改自己的 pending
   const { data: existing } = await supabase
     .from("field_reports")
-    .select("author_id, status")
+    .select("*")
     .eq("id", payload.reportId)
     .maybeSingle();
   if (!existing) return { ok: false, error: "找不到回報" };
@@ -183,9 +199,26 @@ export async function updateFieldReportAction(payload: ReportPayload & { reportI
       case_id: payload.caseId,
       note: trimmedNote || null,
       photos: normalizePhotoPaths(payload.photos, PHOTO_BUCKET),
+      ...("subs" in existing ? { subs } : {}),
     })
     .eq("id", payload.reportId);
   if (error) return { ok: false, error: "更新失敗：" + error.message };
+
+  const day = taipeiDay(existing.created_at as string);
+  after(async () => {
+    const { refreshReported } = await import("@/lib/day-check/refresh");
+    await refreshReported(userId, day);
+    if (existing.passed !== false || !existing.judged_by) return;
+    const { messageReportFixed } = await import("@/lib/notifications/events");
+    await messageReportFixed({
+      reportId: payload.reportId,
+      to: existing.judged_by as string,
+      name: ctx.name,
+      site: shortDateLabel(day),
+      date: day,
+      actorId: userId,
+    });
+  });
 
   revalidatePath("/field-reports");
   revalidatePath(links.fieldReport(payload.reportId));

@@ -1174,3 +1174,101 @@ async function messageOwnNotice(
     }),
   ]);
 }
+
+/* ---------------- 出工核對 ---------------- */
+
+/** 有人申請補打卡 → 可以確認的人(站內消息+LINE) */
+export async function notifyPunchRequest(input: { requestId: string; userId: string; name: string; text: string; reason: string }): Promise<void> {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const { data } = await createServiceClient().rpc("day_checkers", { p_user: input.userId });
+  const profileIds = (data ?? []) as string[];
+  const title = "補打卡等你確認";
+  await Promise.all([
+    createAppMessages({
+      eventType: "punch_request",
+      profileIds,
+      title: `${input.name}申請補打卡`,
+      body: `${input.text}，${input.reason}`,
+      link: "/day-check",
+      relatedId: input.requestId,
+      actorId: input.userId,
+    }),
+    sendNotification({
+      eventType: "punch_request",
+      relatedId: input.requestId,
+      recipients: { profileIds },
+      altText: title,
+      message: noticeFlex({
+        title,
+        lines: [`${input.name}　${input.text}`, input.reason],
+        tone: "amber",
+        buttonLabel: "去確認",
+        buttonPath: "/day-check",
+      }),
+      dedupe: false,
+    }),
+  ]);
+}
+
+/** 補打卡核准 / 退回 → 本人 */
+export async function notifyPunchDecided(input: { requestId: string; userId: string; text: string; ok: boolean; note: string | null; actorId: string }): Promise<void> {
+  const title = input.ok ? "補打卡核准了" : "補打卡被退回";
+  const body = input.note ? `${input.text}。${input.note}` : input.text;
+  await Promise.all([
+    createAppMessages({
+      eventType: "punch_decided",
+      profileIds: [input.userId],
+      title,
+      body,
+      link: "/attendance",
+      relatedId: input.requestId,
+      actorId: input.actorId,
+    }),
+    sendNotification({
+      eventType: "punch_decided",
+      relatedId: input.requestId,
+      recipients: { profileIds: [input.userId] },
+      altText: title,
+      message: noticeFlex({ title, lines: [body], tone: input.ok ? "green" : "red", buttonLabel: "查看", buttonPath: "/attendance" }),
+      dedupe: false,
+    }),
+  ]);
+}
+
+/** 主管說回報不合格 → 本人。已經併進日誌的改不了,請他另外送一份 */
+export async function notifyReportFailed(input: { reportId: string; userId: string; site: string; day: string; editPath: string; actorId: string }): Promise<void> {
+  const title = "回報要再補一下";
+  const body = `${input.day} ${input.site}的回報，主管說寫得不夠清楚，請補好再送一次`;
+  await Promise.all([
+    createAppMessages({
+      eventType: "report_failed",
+      profileIds: [input.userId],
+      title,
+      body,
+      link: input.editPath,
+      relatedId: input.reportId,
+      actorId: input.actorId,
+    }),
+    sendNotification({
+      eventType: "report_failed",
+      relatedId: input.reportId,
+      recipients: { profileIds: [input.userId] },
+      altText: title,
+      message: noticeFlex({ title, lines: [body], tone: "amber", buttonLabel: "去補", buttonPath: input.editPath }),
+      dedupe: false,
+    }),
+  ]);
+}
+
+/** 不合格的回報改好了 → 當初判的主管(站內消息) */
+export async function messageReportFixed(input: { reportId: string; to: string; name: string; site: string; date: string; actorId: string }): Promise<void> {
+  await createAppMessages({
+    eventType: "report_fixed",
+    profileIds: [input.to],
+    title: `${input.name}的回報改好了，請再看一次`,
+    body: input.site,
+    link: `/day-check?date=${input.date}`,
+    relatedId: input.reportId,
+    actorId: input.actorId,
+  });
+}

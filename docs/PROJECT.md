@@ -145,6 +145,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/staff` | **人員管理**（人事，office_staff / owner）：全部員工，**不管有沒有登入帳號**；職務、公司、到職／離職、連到哪個帳號。見下方「員工與帳號」節。**薪制（月薪／日薪＋生效日）只在這裡設定**：有薪資權限的人多一欄「薪制」，按「設定／調整」（`components/payroll/pay-modal.tsx`）；`?show=no-pay` 只看還沒設定的人 |
 | `/payroll/settings` `/payroll/holidays` | 薪資規則、假日行事曆（2026-09 Phase A，office_staff / owner）；每個人的薪制在 `/staff`。`/payroll` 本身沒有畫面（2026-12-21），看得到金額的人轉到月結、其他人轉到薪資規則。見下方「人事／薪資」節 |
 | `/schedule` `/schedule/templates` | 排班（Phase B）：週曆格子（點格子排、快速排班、複製上週）、班別範本。office_staff / owner 編輯，site_supervisor 唯讀；工人在 `/attendance` 看「本週班表」卡 |
+| `/day-check` | **出工核對**（2027-01，只在測試站）：主管每天看打卡與回報，按確認寫進出勤登記；補打卡申請、該來沒來與沒排班來上班的提醒、回報合不合格、各案場工數 |
 | `/payroll/attendance` | **出勤登記**（D1，office_staff / owner）：會計每天點名（全天／半天／沒來、工地、加班、備註）＋整月總表；月結只看這張表。施工日誌／現場回報／打卡的線索打開就先帶好，**按儲存才算數**（2026-12-23） |
 | `/payroll/items` | **加減項與勞健保**（D2，要薪資權限）：每人一張卡 — 每月固定項目、當月單筆、勞健保自付額，右上角是「本薪以外」合計；項目目錄與勞健保投保級距都在這頁設定 |
 | `/payroll/slips` | **薪資單**（2026-12-21，要薪資權限）：選月份、選人、列印；跟員工在 `/payslip` 看到的是同一個元件。鎖定的月份讀快照，還沒鎖的用現在的資料試算並標「預覽」（員工看不到） |
@@ -349,7 +350,7 @@ RLS 裡寫成 `(select public.has_perm((select auth.uid()), 'key'))`，一次查
 - **打卡地點**（辦公室、倉庫）：`app_settings` 的 `attendance.places`（`lib/attendance/places.ts`），辦公室助理與核定人在「人事 → 打卡地點」（`/staff/places`）加；
   名稱、地址、位置、範圍。**只停用不刪除**，停用的打卡時選不到、舊紀錄照樣看得懂。系統不預先放任何地點，**地址與座標不寫進程式或 repo**。
   打卡時把當下的名字存進 `place_name`，之後改名不影響舊紀錄。沒設就是「不在任何工地」＋打字說明。
-- `attendance_events` 只增不改沒有變；打錯或漏打請辦公室補登。
+- `attendance_events` 只增不改沒有變；漏打由本人「申請補打卡」、主管核准後補一張（`source = 'manual'`），其他情況請辦公室補登。
 
 ## 通知有兩條路（兩條都送，互不影響）
 
@@ -871,6 +872,22 @@ RLS 裡寫成 `(select public.has_perm((select auth.uid()), 'key'))`，一次查
 - **遲到扣薪**（`late.ts`、`late-data.ts`）：只算月薪人員，照打卡比規定上班時間；請假、假日、週末不算。一個月 `free_times` 次、
   每次 `free_each` 分鐘以內不扣，超過就扣掉寬限後照分鐘扣。加減項頁列出來，**會計按「記扣項」才會扣**（`add_late_cut()`，一人一個月一筆）；
   全勤、績效獎金由會計自己在加減項拿掉。日薪人員只在出勤登記標遲到幾分。
+**出工核對、補打卡、改出勤留原因**（migration-2.68，2027-01-01 只在測試站）：
+- 規則都在 `lib/day-check/rules.ts`（純函式，有測試），資料在 `data.ts`，`/day-check`。**確認才寫進 `attendance_days`**（`source = 'punch'`），
+  不是打完卡自動記；同一份線索（`lib/payroll/attendance-sources.ts`）也給出勤登記用，兩邊算出來一定一樣。
+- **誰確認誰**（`canConfirm()` 與 DB 的 `day_checkers()` 要一起改）：有登記直屬主管 → 那一位；沒登記的工地人員 → 工地主任；沒登記的辦公室人員 → 能點名的人；
+  核定人都可以；自己一律不行。權限 `mod.day-check`：主任、辦公室助理、核定人預設有，登記成別人主管的現場人員（領班）由 trigger 自動開、取消就收回。
+  領班只看得到自己帶的人，也看不到「各案場工數」。
+- **補打卡** `punch_requests`：本人送（31 天內），`decide_punch_request()` 核准時才寫 `attendance_events`；放不放得進去看 `punchFits()`。
+- **回報合不合格**：`field_reports.passed` 只有 service role 能寫（trigger 擋）；沒人看過 = null，有寫說明就算合格。
+  本人改過、或之後補了回報／日誌 → `refreshReported()` 重算那天出勤的 `reported`。
+- **出勤的寫入一律走 `save_attendance()`**：打卡上線且月份在新制之後，改已記的內容、或第一次記就跟打卡不一樣（`oddEntry()`）都要原因，寫進 `attendance_fixes`。
+  只改備註不用。已鎖定月份才核准的假 → `attendance_fixes` 一筆 `todo`，重新開啟後改了就自動結掉。
+- **「要處理的」**（畫面當下算，不存）：該來沒來（只提醒，曠職由會計在出勤登記記備註「曠職」，離職的曠職計算看這個字）、沒排班來上班、例假來上班；
+  後兩種主管按過的決定存 `duty_decisions`（核准、改班＝補進班表、知道了）。
+- **國定假日沒排班**：那一週有排班、那天沒排 → 日薪人員不給假日工資（`offHolidaysOf(..., unplanned)`），整週都沒排班照舊給；月結前列出來。
+- **下包廠商** `field_reports.subs`、`daily_logs.manpower.sub_vendors`（`lib/logs/sub-vendors.ts`）：主任、領班才會問；日誌併回報時一起帶入，PDF 有一張表。
+
 - 出勤登記的「休息日／例假」標示：`weekMark()`（日薪＝這一週第 6、第 7 天上班，月薪＝週六、週日），只提醒、不算錢。
 
 **工時對帳引擎**（`lib/payroll/work-hours.ts`，純函式、17 個測試；資料層 `work-hours-data.ts`）：

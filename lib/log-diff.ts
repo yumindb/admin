@@ -26,6 +26,7 @@ import type {
 import { formatWeatherSummary } from "./daily-log";
 import { formatDateTW } from "./datetime";
 import { crewHalfOf, crewOf } from "@/lib/logs/crew";
+import { cleanSubVendors } from "@/lib/logs/sub-vendors";
 
 /** 工項 id → 顯示名稱 / 單位。查不到(工項被刪)時回 null */
 export type WorkItemLookup = (
@@ -201,6 +202,13 @@ function diffManpower(
     (b.subcontractors ?? []).map((s) => ({ key: (s.trade ?? "").trim(), today: s.today })),
     (a.subcontractors ?? []).map((s) => ({ key: (s.trade ?? "").trim(), today: s.today })),
   );
+  {
+    const line = (m: DailyLogManpower) =>
+      cleanSubVendors(m.sub_vendors)
+        .map((s) => `${s.vendor}：${s.material}；${s.work}`)
+        .join("\n") || EMPTY_MARK;
+    if (line(b) !== line(a)) rows.push({ label: "下包廠商", before: line(b), after: line(a) });
+  }
   namedRows(
     "機具",
     (b.machines ?? []).map((m) => ({ key: (m.name ?? "").trim(), today: m.today })),

@@ -21,6 +21,8 @@ import {
   MAX_REPORT_ATTEMPTS,
   type PendingReport,
 } from "@/lib/offline-report-queue";
+import { SubVendorFields } from "@/components/sub-vendors";
+import { cleanSubVendors, subVendorsError, type SubVendor } from "@/lib/logs/sub-vendors";
 import type { FieldReportPhoto } from "@/lib/types";
 import { accountDraftKey, readAccountDraft } from "@/lib/form-draft";
 import { links } from "@/lib/links";
@@ -33,10 +35,13 @@ type Props = {
   accountId: string;
   presetCaseId?: string;
   reportId?: string;
+  /** 主任、領班:多問有沒有下包廠商進場 */
+  askSubs?: boolean;
   initial?: {
     caseId: string;
     note: string;
     photos: FieldReportPhoto[];
+    subs?: SubVendor[];
   };
 };
 
@@ -51,6 +56,7 @@ type DraftPayload = {
   caseId: string;
   note: string;
   photos: FieldReportPhoto[];
+  subs?: SubVendor[];
 };
 
 function readDraft(baseKey: string, accountId: string): DraftPayload | null {
@@ -74,13 +80,14 @@ function readDraft(baseKey: string, accountId: string): DraftPayload | null {
  * 3) 加照片 (大按鈕;每張可寫一句)
  * 4) 送出 — 若離線會自動進 IndexedDB queue,連線回來自動送
  */
-export function NewReportForm({ cases, accountId, presetCaseId, reportId, initial }: Props) {
+export function NewReportForm({ cases, accountId, presetCaseId, reportId, initial, askSubs = false }: Props) {
   const router = useRouter();
   const draftBaseKey = `${DRAFT_KEY_PREFIX}${reportId ?? "new"}`;
   const draftKey = accountDraftKey(draftBaseKey, accountId);
   const [caseId, setCaseId] = useState(initial?.caseId ?? presetCaseId ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [photos, setPhotos] = useState<FieldReportPhoto[]>(initial?.photos ?? []);
+  const [subs, setSubs] = useState<SubVendor[]>(initial?.subs ?? []);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number }>({
     done: 0,
@@ -136,6 +143,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
         if (draft.caseId) setCaseId(draft.caseId);
         if (draft.note) setNote(draft.note);
         if (draft.photos.length) setPhotos(draft.photos);
+        if (askSubs) setSubs(cleanSubVendors(draft.subs));
         setAutosaved(true);
       }
     }
@@ -187,14 +195,14 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
     if (!hydrated || reportId) return; // 編輯模式不存草稿
     const t = setTimeout(() => {
       try {
-        if (!caseId && !note && photos.length === 0) {
+        if (!caseId && !note && photos.length === 0 && subs.length === 0) {
           localStorage.removeItem(draftKey);
           setAutosaved(false);
           return;
         }
         localStorage.setItem(
           draftKey,
-          JSON.stringify({ caseId, note, photos } satisfies DraftPayload),
+          JSON.stringify({ caseId, note, photos, subs } satisfies DraftPayload),
         );
         setAutosaved(true);
       } catch {
@@ -202,7 +210,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [hydrated, reportId, draftKey, caseId, note, photos]);
+  }, [hydrated, reportId, draftKey, caseId, note, photos, subs]);
 
   async function onPickPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -345,6 +353,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
         case_id: caseId,
         note,
         photos,
+        ...(subs.length > 0 ? { subs } : {}),
         submit_lat: silentLoc?.lat ?? null,
         submit_lng: silentLoc?.lng ?? null,
         submit_accuracy_m: silentLoc?.accuracy_m ?? null,
@@ -358,6 +367,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       setCaseId("");
       setNote("");
       setPhotos([]);
+      setSubs([]);
       clientIdRef.current = null;
       sessionUploadsRef.current.clear();
     } catch {
@@ -376,6 +386,11 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       toast.error("請寫說明，只有照片不算回報");
       return;
     }
+    const wrong = subVendorsError(subs);
+    if (wrong) {
+      toast.error(wrong);
+      return;
+    }
 
     // 顯式離線:不打 server 直接排隊(只在新建時排;編輯不適用)
     if (!reportId && typeof navigator !== "undefined" && !navigator.onLine) {
@@ -388,7 +403,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
       const submitLocation = silentLoc
         ? { lat: silentLoc.lat, lng: silentLoc.lng, accuracy_m: silentLoc.accuracy_m }
         : null;
-      const payload = { caseId, note, photos };
+      const payload = { caseId, note, photos, subs };
       clientIdRef.current ??= newClientId();
       try {
         const res = reportId
@@ -445,6 +460,8 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
           說明一定要寫，只有照片不算回報。
         </p>
       </div>
+
+      {(askSubs || subs.length > 0) && <SubVendorFields value={subs} onChange={setSubs} disabled={isPending} />}
 
       </div>
 

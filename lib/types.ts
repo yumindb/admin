@@ -82,6 +82,8 @@ export type DailyLogManpower = {
   /** 今日上工名單裡只上半天的人(crew 的子集;2026-12-22)。沒有 = 全部全天 */
   crew_half?: string[];
   subcontractors?: DailyLogSubcontractor[];
+  /** 下包廠商進場(2027-01):哪一家、材料和數量、做了什麼。見 lib/logs/sub-vendors.ts */
+  sub_vendors?: import("@/lib/logs/sub-vendors").SubVendor[];
   machines?: DailyLogMachine[];
   /**
    * 本日無施工(2026-09 業主要求):下雨 / 放假 / 等材料的日子主任也要送日誌,
@@ -302,6 +304,11 @@ export type FieldReport = {
   submit_accuracy_m: number | null;
   submit_distance_m: number | null;
   submit_within_geofence: boolean | null;
+  // migration-2.68:主管判的合不合格(null = 沒判過)、下包廠商
+  passed?: boolean | null;
+  judged_by?: string | null;
+  judged_at?: string | null;
+  subs?: unknown;
   created_at: string;
   updated_at: string;
 };
@@ -398,7 +405,11 @@ export type AppMessageEvent =
   | "grade_changed" // 職等核定、調整(migration-2.67)
   | "grade_decided" // 自己提出的職等調整被核定 / 退回
   | "pay_changed" // 薪水調整
-  | "handbook_published"; // 員工守則有新版,要重新簽
+  | "handbook_published" // 員工守則有新版,要重新簽
+  | "punch_request" // 補打卡申請等你確認(migration-2.68)
+  | "punch_decided" // 補打卡被核准 / 退回
+  | "report_failed" // 主管說回報不合格,要改
+  | "report_fixed"; // 不合格的回報改好了
 
 export type AppMessage = {
   id: string;

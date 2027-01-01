@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { getSignedUrls } from "@/lib/supabase/storage";
 import { loadProfileNames } from "@/lib/logs/proxy";
+import { cleanSubVendors, type SubVendor } from "@/lib/logs/sub-vendors";
 import { computeWorkItemAggregates } from "@/lib/work-item-aggregates";
 import {
   computeManpowerByCase,
@@ -49,6 +50,7 @@ export type PendingReport = {
   caseId: string;
   note: string;
   photos: FieldReportPhoto[];
+  subs: SubVendor[];
   authorName: string;
   createdAt: string;
 };
@@ -118,7 +120,7 @@ export async function loadCaseFormData(
     supabase
       .from("field_reports")
       .select(
-        "id, case_id, author_id, note, photos, created_at, author:profiles!author_id(full_name)",
+        "id, case_id, author_id, note, photos, subs, created_at, author:profiles!author_id(full_name)",
       )
       .eq("case_id", caseId)
       .eq("status", "pending")
@@ -209,7 +211,7 @@ export async function loadCaseFormData(
   // ---- 待整合的現場回報 ----
   type ReportRowWithAuthor = Pick<
     FieldReport,
-    "id" | "case_id" | "author_id" | "note" | "photos" | "created_at"
+    "id" | "case_id" | "author_id" | "note" | "photos" | "subs" | "created_at"
   > & {
     author: { full_name: string | null } | { full_name: string | null }[] | null;
   };
@@ -240,6 +242,7 @@ export async function loadCaseFormData(
       caseId: row.case_id,
       note: row.note ?? "",
       photos: row.photos ?? [],
+      subs: cleanSubVendors(row.subs),
       authorName:
         (row.author_id ? authorNames.get(row.author_id) : null) ??
         author?.full_name ??

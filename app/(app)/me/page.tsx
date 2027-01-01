@@ -252,7 +252,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
               })}
             </ul>
           )}
-          <p className="mt-2 text-sm text-muted-foreground">時間不對或漏打，請辦公室補登。</p>
+          <p className="mt-2 text-sm text-muted-foreground">漏打的到「打卡」頁申請補打卡。</p>
         </section>
       )}
     </div>

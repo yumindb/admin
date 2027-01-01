@@ -74,6 +74,12 @@ export const links = {
   /** 證照的檔案(n 從 1 開始);會轉到 5 分鐘的暫時連結 */
   certFile: (certId: string, n: number) => `/certs/${certId}/file/${n}`,
 
+  /* ---------- 出工核對 ---------- */
+  /** 某一天的打卡與回報;不帶 = 今天 */
+  dayCheck: (date?: string) => (date ? `/day-check?date=${date}` : "/day-check"),
+  /** 各案場工數 */
+  siteWork: (month: string) => `/day-check?view=sites&month=${month}`,
+
   /* ---------- 打卡 / 排班 ---------- */
   /** 打卡頁,先選好案件 */
   attendanceAt: (caseId: string) => `/attendance?case=${caseId}`,

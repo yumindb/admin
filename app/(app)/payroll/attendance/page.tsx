@@ -22,16 +22,18 @@ import {
   reportStatuses,
   rosterGroupOf,
   summarizeClocks,
+  toAttendanceSource,
   type AttendanceDay,
-  type EvidenceSource,
   type LogCheck,
 } from "@/lib/payroll/attendance-days";
+import { evidenceSources, reportInput, type LogSourceRow, type PunchSourceRow, type ReportSourceRow } from "@/lib/payroll/attendance-sources";
+import { loadFixes } from "@/lib/day-check/fixes";
 import type { Holiday } from "@/lib/payroll/holidays";
 import { NextStepHint } from "@/components/next-step-hint";
 import { AttendanceBoard, type BoardPerson } from "./attendance-board";
 import { links } from "@/lib/links";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
-import { crewHalfOf, crewOf } from "@/lib/logs/crew";
+import { crewOf } from "@/lib/logs/crew";
 import { indexDayForms, loadFormsBetween } from "@/lib/overtime/data";
 
 export const dynamic = "force-dynamic";
@@ -98,7 +100,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     const res = await loadRows(`${ROW_COLUMNS}, reported, ot_comp`);
     return res.error ? { ...(await loadRows(ROW_COLUMNS)), hasNew: false } : { ...res, hasNew: true };
   };
-  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn, prevRes, otForms] = await Promise.all([
+  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn, prevRes, otForms, fixes] = await Promise.all([
     loadPayrollSettings(createServiceClient()),
     isMonthClosed(supabase, month),
     supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
@@ -126,17 +128,17 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .order("log_date")
       .limit(1000),
     // 每天兩張以上的卡、下班又會回報,一個月會超過單次 1000 筆的上限 → 分頁撈完
-    fetchAllRows<{ author_id: string | null; case_id: string | null; note: string | null; created_at: string }>((lo, hi) =>
+    fetchAllRows<ReportSourceRow>((lo, hi) =>
       supabase
         .from("field_reports")
-        .select("id, author_id, case_id, note, created_at")
+        .select("*")
         .gte("created_at", punchFrom)
         .lt("created_at", punchTo)
         .order("created_at")
         .order("id")
         .range(lo, hi),
     ),
-    fetchAllRows<{ user_id: string | null; case_id: string | null; place_name: string | null; event_type: string; created_at: string }>(
+    fetchAllRows<PunchSourceRow>(
       (lo, hi) =>
         supabase
           .from("attendance_events")
@@ -165,6 +167,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       console.error("[attendance] 讀加班單失敗:", e.message);
       return [];
     }),
+    loadFixes(from, to),
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
@@ -181,38 +184,8 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const monthReports = reportsRes.data.filter(inMonth);
   const monthClocks = clocksRes.data.filter(inMonth);
 
-  const sources: EvidenceSource[] = [
-    ...(logsRes.data ?? []).map((l) => ({
-      user_id: (l.supervisor_id as string | null) ?? null,
-      case_id: (l.case_id as string | null) ?? null,
-      date: l.log_date as string,
-      kind: "log" as const,
-    })),
-    ...monthReports.map((r) => ({
-      user_id: (r.author_id as string | null) ?? null,
-      case_id: (r.case_id as string | null) ?? null,
-      date: tpeDate(r.created_at as string),
-      kind: "report" as const,
-    })),
-    // 日誌「今日上工」名單上的每個人(主任本人上面已經算了)
-    ...(logsRes.data ?? []).flatMap((l) =>
-      crewOf(l.manpower).map((uid) => ({
-        user_id: uid,
-        case_id: (l.case_id as string | null) ?? null,
-        date: l.log_date as string,
-        kind: "crew" as const,
-        half: crewHalfOf(l.manpower).includes(uid),
-      })),
-    ),
-    ...monthClocks.filter((c) => c.event_type === "clock_in").map((c) => ({
-      user_id: (c.user_id as string | null) ?? null,
-      case_id: (c.case_id as string | null) ?? null,
-      place: c.place_name,
-      date: tpeDate(c.created_at as string),
-      kind: "clock" as const,
-    })),
-  ];
-  const evidence = buildEvidence(sources, (id) => caseLabelById.get(id));
+  const logs = (logsRes.data ?? []) as LogSourceRow[];
+  const evidence = buildEvidence(evidenceSources({ logs, reports: monthReports, punches: monthClocks }), (id) => caseLabelById.get(id));
   const dayForms = indexDayForms(otForms);
   // 打卡時間:上班卡 = 有來、下班卡 = 建議的加班小時(帶入時一起填,會計可改);有核准的加班單照單子上的時段算
   const clockDays = summarizeClocks(
@@ -280,18 +253,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
   const newPay = rowsRes.hasNew && month >= settings.new_pay.start_month;
   const reportStatus = newPay
     ? reportStatuses(
-        {
-          punches: clocksRes.data,
-          reports: reportsRes.data,
-          logs: (logsRes.data ?? []).map((l) => ({
-            id: l.id as string,
-            case_id: (l.case_id as string | null) ?? null,
-            supervisor_id: (l.supervisor_id as string | null) ?? null,
-            log_date: l.log_date as string,
-            status: l.status as string,
-            crew: crewOf(l.manpower),
-          })),
-        },
+        reportInput({ logs, reports: reportsRes.data, punches: clocksRes.data }),
         (id) => caseLabelById.get(id),
       )
     : {};
@@ -323,7 +285,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       ot_hours: Number(r.ot_hours) || 0,
       sites: parseSites(r.sites),
       note: r.note,
-      source: r.source === "log" || r.source === "leave" ? r.source : "manual",
+      source: toAttendanceSource(r.source),
       reported: r.reported === true,
       ot_comp: r.ot_comp ?? null,
     }));
@@ -400,6 +362,8 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
         newPay={newPay ? { otPayable: settings.new_pay.monthly_ot_payable } : null}
         reportStatus={reportStatus}
         before={before}
+        fixes={fixes}
+        punchOn={punchOn}
         readOnly={tableMissing || monthLocked}
       />
     </div>

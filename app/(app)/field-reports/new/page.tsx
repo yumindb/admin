@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/perms/page";
+import { isCrewLead } from "@/lib/day-check/data";
 import { NewReportForm, type CaseOption } from "../new-report-form";
 
 
@@ -51,6 +52,7 @@ export default async function NewFieldReportPage({
         cases={caseOptions}
         accountId={actor.id}
         presetCaseId={presetCaseId}
+        askSubs={await isCrewLead(actor)}
       />
     </div>
   );

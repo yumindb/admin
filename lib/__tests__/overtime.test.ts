@@ -100,8 +100,8 @@ describe("加班單檢查", () => {
     expect(checkOvertime([row("2027-01-05", "17:00", "19:00", why)], ctx())[0]).toMatchObject({ late: true, error: null });
     const punches = new Map([["2027-01-05", [[hm("08:00"), hm("18:30")] as const]]]);
     expect(errorOf(row("2027-01-05", "17:00", "19:00", why), { punches })).toBeNull();
-    expect(errorOf(row("2027-01-05", "19:00", "20:00", why), { punches })).toContain("補登打卡");
-    expect(errorOf(row("2027-01-04", "17:00", "19:00", why), { punches })).toContain("補登打卡");
+    expect(errorOf(row("2027-01-05", "19:00", "20:00", why), { punches })).toContain("申請補打卡");
+    expect(errorOf(row("2027-01-04", "17:00", "19:00", why), { punches })).toContain("申請補打卡");
     // 今天、以後的不用打卡
     expect(errorOf(row("2027-01-06", "17:00", "19:00"), { punches })).toBeNull();
   });

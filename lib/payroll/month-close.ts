@@ -173,6 +173,8 @@ export type SlipInput = {
   around?: readonly AttendanceInput[];
   /** 放假的國定假日(YYYY-MM-DD) */
   holidays?: readonly string[];
+  /** 那一週有排班、這天卻沒排的國定假日:不給假日工資 */
+  unplanned?: readonly string[];
   /** 發績效獎金的月份才有:上一季的出勤 */
   quarter?: QuarterInput | null;
   /** 這個月所在的那一季,累計到月底(只給薪資單顯示進度) */
@@ -244,6 +246,7 @@ export function computeSlip(
         attendance: input.attendance,
         around: input.around,
         holidays: input.holidays ?? [],
+        unplanned: input.unplanned,
         quarter: input.quarter,
         progress: input.progress,
         rules: newPay,
@@ -383,6 +386,17 @@ export type CloseCheck = {
   warnings: string[];
 };
 
+export type NamedDates = { name: string; dates: readonly string[] };
+export type DayCloseChecks = {
+  unconfirmed: readonly NamedDates[];
+  requests: readonly NamedDates[];
+  undecided: readonly NamedDates[];
+  todo: readonly NamedDates[];
+  fixes: number;
+  /** 班表沒排、所以沒給假日工資的國定假日 */
+  unplanned: readonly NamedDates[];
+};
+
 /**
  * 結算前的檢查。today / monthEnd 都是 YYYY-MM-DD。
  *   擋:月份還沒過完、沒有人可以結、有人有出勤或加減項卻沒設薪制、薪水低於最低工資、實領為負、
@@ -406,6 +420,8 @@ export function checkBeforeClose(input: {
   compLeft?: readonly { name: string; hours: number; left: boolean }[];
   /** 這個月的假單還有沒處理完的 */
   leaves?: LeaveCloseChecks;
+  /** 打卡、出工核對還沒處理完的 */
+  days?: DayCloseChecks;
 }): CloseCheck {
   const { today, monthEnd, slips, unpaid, inactiveNames = [] } = input;
   const blockers: string[] = [];
@@ -434,6 +450,16 @@ export function checkBeforeClose(input: {
   const md = (dates: readonly string[]) => dates.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`).join("、");
   for (const p of input.leavePunches ?? []) {
     warnings.push(`${p.name} ${md(p.dates)} 請整天假，但是有打卡，請確認那天算請假還是上班`);
+  }
+  if (input.days) {
+    const { unconfirmed, requests, undecided, todo, fixes, unplanned } = input.days;
+    const who = (list: readonly NamedDates[]) => list.map((p) => `${p.name}（${md(p.dates)}）`).join("、");
+    if (unconfirmed.length > 0) warnings.push(`有打卡、還沒確認出工：${who(unconfirmed)}。沒確認的那幾天不會算薪水`);
+    if (requests.length > 0) warnings.push(`補打卡還在等主管：${who(requests)}`);
+    if (undecided.length > 0) warnings.push(`沒排班來上班，主管還沒選改班或核准：${who(undecided)}`);
+    if (todo.length > 0) warnings.push(`假單核准時這個月已經鎖定，出勤登記還沒改：${who(todo)}`);
+    if (unplanned.length > 0) warnings.push(`國定假日班表沒有排，沒給假日工資：${who(unplanned)}`);
+    if (fixes > 0) warnings.push(`這個月改過 ${fixes} 筆出勤，原因在「出勤登記 → 整月總表」最下面`);
   }
   for (const a of input.awol ?? []) warnings.push(`${a.name} 曠職 ${a.dates.length} 天（${md(a.dates)}）`);
   for (const c of input.compLeft ?? []) {
