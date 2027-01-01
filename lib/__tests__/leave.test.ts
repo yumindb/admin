@@ -1,61 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  canActOnLeave,
-  canApplyLeave,
   fullDayLeaveDates,
-  getApprovalChain,
   hoursBetween,
   isLateLeave,
   leaveDayOf,
   leaveHours,
-  nextStep,
 } from "@/lib/leave";
-
-describe("getApprovalChain — 簽核鏈依申請人角色往上送", () => {
-  it("現場人員:主任 → 助理 → 老闆", () => {
-    expect(getApprovalChain("field_assistant")).toEqual([
-      "site_supervisor",
-      "office_staff",
-      "owner",
-    ]);
-  });
-
-  it("工地主任:助理 → 老闆", () => {
-    expect(getApprovalChain("site_supervisor")).toEqual(["office_staff", "owner"]);
-  });
-
-  it("辦公室助理:老闆", () => {
-    expect(getApprovalChain("office_staff")).toEqual(["owner"]);
-  });
-
-  it("老闆沒有上層 → 空鏈,不能申請", () => {
-    expect(getApprovalChain("owner")).toEqual([]);
-    expect(canApplyLeave("owner")).toBe(false);
-    expect(canApplyLeave("field_assistant")).toBe(true);
-  });
-
-  it("審閱人不在階層裡:自己請假直接給老闆,也不會出現在別人的鏈上", () => {
-    expect(getApprovalChain("reviewer")).toEqual(["owner"]);
-    expect(canApplyLeave("reviewer")).toBe(true);
-    expect(getApprovalChain("office_staff")).not.toContain("reviewer");
-    expect(getApprovalChain("field_assistant")).not.toContain("reviewer");
-  });
-});
-
-describe("nextStep — 推進簽核鏈", () => {
-  const chain = getApprovalChain("field_assistant");
-
-  it("逐關推進,最後一關回 null(整份 approved)", () => {
-    expect(nextStep(chain, "site_supervisor")).toBe("office_staff");
-    expect(nextStep(chain, "office_staff")).toBe("owner");
-    expect(nextStep(chain, "owner")).toBeNull();
-  });
-
-  it("current 為 null 或不在鏈上 → null(防呆)", () => {
-    expect(nextStep(chain, null)).toBeNull();
-    expect(nextStep(["owner"], "site_supervisor")).toBeNull();
-  });
-});
 
 describe("leaveHours — 請假時數(扣午休、一天 8 小時)", () => {
   const h = (a: string, b: string) => leaveHours(`${a}:00+08:00`, `${b}:00+08:00`);
@@ -129,30 +79,5 @@ describe("事先申請、整天假", () => {
     expect(f("05T08:00", "05T12:00")).toEqual([]);
     expect(f("05T13:00", "07T12:00")).toEqual(["2027-01-06"]);
     expect(f("05T00:00", "07T00:00")).toEqual(["2027-01-05", "2027-01-06"]);
-  });
-});
-
-describe("canActOnLeave — 誰能簽這筆假單", () => {
-  const base = {
-    status: "pending" as const,
-    current_step: "office_staff" as const,
-    applicant_id: "user-a",
-  };
-
-  it("pending + 輪到我的 role + 不是本人 → 可簽", () => {
-    expect(canActOnLeave(base, "office_staff", "user-b")).toBe(true);
-  });
-
-  it("不是我的關卡 → 不可簽", () => {
-    expect(canActOnLeave(base, "owner", "user-b")).toBe(false);
-  });
-
-  it("自己不能簽自己的假單", () => {
-    expect(canActOnLeave(base, "office_staff", "user-a")).toBe(false);
-  });
-
-  it("已核准 / 已退回的單不能再簽", () => {
-    expect(canActOnLeave({ ...base, status: "approved" }, "office_staff", "user-b")).toBe(false);
-    expect(canActOnLeave({ ...base, status: "rejected" }, "office_staff", "user-b")).toBe(false);
   });
 });

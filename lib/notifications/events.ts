@@ -5,9 +5,8 @@ import {
   createAppMessages,
   truncateBody,
 } from "@/lib/notifications/messages";
-import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import { formatDateWindow, formatProxyFiller, leaveDateRange } from "@/lib/leave-proxy";
-import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
+import type { ApprovalStage } from "@/lib/types";
 import { links } from "@/lib/links";
 
 /**
@@ -19,8 +18,8 @@ import { links } from "@/lib/links";
  *   audit 過關          → owner(進 approve 關)
  *   核定通過            → 該份日誌的主任
  *   退回(含強制退回)  → 該份日誌的主任
- *   請假送出 / 推進     → 下一關角色;核准 / 退回 → 申請人
- *   請假代理人指定 / 取消 → 代理人本人(migration-2.43)
+ *   請假送出 / 推進     → 現在可以處理的人;核准 / 退回 / 撤銷 → 申請人
+ *   代送日誌的人指定 / 取消 → 那個人(migration-2.43)
  *   現場回報            → office_staff(排除回報人自己)
  *
  * 額度提醒:官方帳號免費方案每月只有 200 則推播。批簽走彙總通知
@@ -37,23 +36,6 @@ function fmtDate(dateStr: string | null): string {
   const m = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return dateStr;
   return `${Number(m[2])}/${Number(m[3])}`;
-}
-
-/** timestamptz → 台北時間 M/D HH:mm */
-function fmtTaipei(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const parts = new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(d);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
 }
 
 function truncate(text: string | null, max: number): string {
@@ -475,6 +457,7 @@ export async function notifyLogsBatchApproved(logIds: string[]): Promise<void> {
 // 請假
 // ============================================================
 
+/** 代送日誌的通知用 */
 async function loadLeaveContext(requestId: string) {
   const supabase = createServiceClient();
   // select("*"):順便拿 proxy_id(migration-2.43;寫死欄名的話 migration 沒跑時請假通知全停)
@@ -489,14 +472,8 @@ async function loadLeaveContext(requestId: string) {
     .select("full_name")
     .eq("id", req.applicant_id)
     .maybeSingle();
-  const leaveType = req.leave_type as LeaveType;
   return {
-    applicantId: req.applicant_id as string,
     applicantName: (applicant?.full_name as string | undefined) ?? "同事",
-    typeLabel: LEAVE_TYPE_LABEL[leaveType] ?? String(req.leave_type),
-    period: `${fmtTaipei(req.start_at as string)} — ${fmtTaipei(req.end_at as string)}`,
-    hours: String(req.total_hours),
-    currentStep: (req.current_step as UserRole | null) ?? null,
     proxyId: (req.proxy_id as string | null | undefined) ?? null,
     /** 代理人看的期間只到日期(9/28–9/30)— 代理的單位是「哪幾天的日誌」 */
     proxyWindow: formatDateWindow(
@@ -505,81 +482,86 @@ async function loadLeaveContext(requestId: string) {
   };
 }
 
-/** 請假送出 → 通知第一關角色 */
-export async function notifyLeaveSubmitted(requestId: string): Promise<void> {
-  const ctx = await loadLeaveContext(requestId);
-  if (!ctx || !ctx.currentStep) return;
+/** 送出、判定完假別、推進到下一關 → 通知現在可以處理的人(LINE);清單在消息頁與請假頁 */
+export async function notifyLeaveWaiting(requestId: string, first: boolean): Promise<void> {
+  const { loadLeaveDetail } = await import("@/lib/leaves/data");
+  const { leaveTitle, lengthText, periodText } = await import("@/lib/leaves/rules");
+  const d = await loadLeaveDetail(requestId);
+  if (!d || d.signers.length === 0) return;
+  const f = d.form;
+  const title = f.leave_type === "other" && f.pay_type === "monthly" ? "假單要先判定假別" : "假單待你簽核";
   await sendNotification({
-    eventType: "leave_submitted",
+    eventType: first ? "leave_submitted" : "leave_advanced",
     relatedId: requestId,
-    recipients: { roles: [ctx.currentStep], excludeProfileIds: [ctx.applicantId] },
-    altText: "新請假單待簽核",
+    recipients: { profileIds: d.signers.map((s) => s.id) },
+    altText: title,
     message: noticeFlex({
-      title: "新請假單待簽核",
-      lines: [
-        `申請人：${ctx.applicantName}`,
-        `假別：${ctx.typeLabel}（${ctx.hours} 小時）`,
-        `期間：${ctx.period}`,
-      ],
+      title,
+      lines: [`申請人：${f.applicant}`, `假別：${leaveTitle(f)}`, `期間：${periodText(f)}，${lengthText({ ...f, type: f.leave_type })}`],
       tone: "amber",
-      buttonLabel: "去簽核",
-      buttonPath: "/leaves",
+      buttonLabel: "去處理",
+      buttonPath: links.leave(requestId),
     }),
   });
 }
 
-/** 請假推進到下一關 → 通知該關角色 */
-export async function notifyLeaveAdvanced(
+/** 核准、退回、撤銷、復職 → 告訴申請人(站內消息 + LINE;現場人員多半沒綁 LINE) */
+async function tellLeaveApplicant(
   requestId: string,
-  nextRole: UserRole,
+  actorId: string,
+  eventType: "leave_approved" | "leave_rejected" | "leave_changed",
+  title: string,
+  text: string | undefined,
 ): Promise<void> {
-  const ctx = await loadLeaveContext(requestId);
-  if (!ctx) return;
-  await sendNotification({
-    eventType: "leave_advanced",
-    relatedId: requestId,
-    recipients: { roles: [nextRole], excludeProfileIds: [ctx.applicantId] },
-    altText: "請假單待你簽核",
-    message: noticeFlex({
-      title: "請假單待你簽核",
-      lines: [
-        `申請人：${ctx.applicantName}`,
-        `假別：${ctx.typeLabel}（${ctx.hours} 小時）`,
-        `期間：${ctx.period}`,
-      ],
-      tone: "amber",
-      buttonLabel: "去簽核",
-      buttonPath: "/leaves",
+  const { loadLeaveDetail } = await import("@/lib/leaves/data");
+  const { leaveTitle, periodText } = await import("@/lib/leaves/rules");
+  const form = (await loadLeaveDetail(requestId))?.form;
+  if (!form) return;
+  const what = `${leaveTitle(form)}，${periodText(form)}`;
+  await Promise.all([
+    createAppMessages({
+      eventType,
+      profileIds: [form.applicant_id],
+      title,
+      body: truncateBody(text ? `${what}。${text}` : what),
+      link: links.leave(requestId),
+      relatedId: requestId,
+      actorId,
     }),
-  });
+    sendNotification({
+      eventType,
+      relatedId: requestId,
+      recipients: { profileIds: [form.applicant_id] },
+      altText: title,
+      message: noticeFlex({
+        title,
+        lines: [what, ...(text ? [truncate(text, 60)] : [])],
+        tone: eventType === "leave_approved" ? "green" : eventType === "leave_rejected" ? "red" : "amber",
+        buttonLabel: "查看假單",
+        buttonPath: links.leave(requestId),
+      }),
+    }),
+  ]);
 }
 
-/** 請假核准 / 退回 → 通知申請人 */
 export async function notifyLeaveResolved(
   requestId: string,
   decision: "approved" | "rejected",
-  comment?: string,
+  comment: string | undefined,
+  actorId: string,
 ): Promise<void> {
-  const ctx = await loadLeaveContext(requestId);
-  if (!ctx) return;
   const approved = decision === "approved";
-  await sendNotification({
-    eventType: `leave_${decision}`,
-    relatedId: requestId,
-    recipients: { profileIds: [ctx.applicantId] },
-    altText: approved ? "請假已核准" : "請假被退回",
-    message: noticeFlex({
-      title: approved ? "請假已核准" : "請假被退回",
-      lines: [
-        `假別：${ctx.typeLabel}（${ctx.hours} 小時）`,
-        `期間：${ctx.period}`,
-        ...(approved ? [] : [`原因：${truncate(comment ?? "", 60) || "—"}`]),
-      ],
-      tone: approved ? "green" : "red",
-      buttonLabel: "查看請假",
-      buttonPath: "/leaves",
-    }),
-  });
+  await tellLeaveApplicant(
+    requestId,
+    actorId,
+    approved ? "leave_approved" : "leave_rejected",
+    approved ? "假單已核准" : "假單被退回",
+    comment && `${approved ? "意見" : "原因"}：${comment}`,
+  );
+}
+
+export async function notifyLeaveChanged(requestId: string, text: string, actorId: string): Promise<void> {
+  await tellLeaveApplicant(requestId, actorId, "leave_changed", "假單有變動", text);
 }
 
 // ============================================================

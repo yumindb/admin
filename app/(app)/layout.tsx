@@ -34,6 +34,7 @@ import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { loadWaitingIds } from "@/lib/overtime/data";
 import { loadWaitingRequestIds } from "@/lib/requests/data";
+import { loadWaitingLeaveIds } from "@/lib/leaves/data";
 import { loadWaitingLeavingIds } from "@/lib/leaving/data";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -73,17 +74,8 @@ export default async function AppLayout({
         .eq("current_stage", stage)
     : null;
 
-  // 請假待簽 badge — 對應 role 在 current_step 的 pending 請假筆數(排除自己送的)
-  const leavesCountPromise =
-    actor.role !== "field_assistant"
-      ? supabase
-          .from("leave_requests")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "pending")
-          .eq("current_step", actor.role)
-          .neq("applicant_id", actor.id)
-      : null;
-
+  // 輪到這個人簽的假單(會計還要判定假別)。直屬主管、協理、會計是登記的人,跟帳號角色無關
+  const leavesPromise = loadWaitingLeaveIds(actor.id);
   // 輪到這個人簽的加班單:直屬主管、協理是在人員管理登記的,跟帳號角色無關 → 每個人都查(只掃簽核中的幾張)
   const overtimePromise = loadWaitingIds(actor.id);
   // 預支、津貼也一樣:會計、協理是登記的人
@@ -102,9 +94,9 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leavesRes, overtimeIds, requestIds, leavingIds, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
+  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
-    leavesCountPromise,
+    leavesPromise,
     overtimePromise,
     requestsPromise,
     leavingPromise,
@@ -120,7 +112,7 @@ export default async function AppLayout({
     loadPunchEnabled(),
   ]);
   const approvalsBadge = approvalsRes?.count ?? 0;
-  const leavesBadge = leavesRes?.count ?? 0;
+  const leavesBadge = leaveIds.length;
   const overtimeBadge = overtimeIds.length;
   const requestsBadge = requestIds.length;
   const leavingBadge = leavingIds.length;

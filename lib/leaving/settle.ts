@@ -1,15 +1,12 @@
 import { todayLocalDate } from "@/lib/daily-log";
-import { leaveHours } from "@/lib/leave";
+import { loadAnnual } from "@/lib/leaves/data";
 import { compPayout } from "@/lib/overtime/comp";
 import { loadCompPeople } from "@/lib/overtime/data";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
-import { isoWeekday } from "@/lib/payroll/holidays";
-import { addDays } from "@/lib/payroll/schedule";
 import { loadPayrollSettings, type PayrollSettings } from "@/lib/payroll/settings";
 import { advancePlan, planNotes } from "@/lib/requests/advance";
 import { leftToDeduct, loadDeductions, type MoveLog } from "@/lib/requests/data";
 import { createServiceClient } from "@/lib/supabase/server";
-import { annualBalance, type AnnualBalance } from "./annual";
 import { isMissingLeavings } from "./data";
 import type { Leaving } from "./types";
 
@@ -21,69 +18,6 @@ import type { Leaving } from "./types";
  */
 
 type Admin = ReturnType<typeof createServiceClient>;
-
-/** 一張特休假單拆成一天一列;週六日、國定假日不算 */
-function annualDates(startISO: string, endISO: string, off: ReadonlySet<string>): { date: string; days: number }[] {
-  const first = new Date(startISO).toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
-  const end = Date.parse(endISO);
-  const out: { date: string; days: number }[] = [];
-  for (let date = first; Date.parse(`${date}T00:00:00+08:00`) < end; date = addDays(date, 1)) {
-    if (isoWeekday(date) > 5 || off.has(date)) continue;
-    const a = Math.max(Date.parse(startISO), Date.parse(`${date}T00:00:00+08:00`));
-    const b = Math.min(end, Date.parse(`${addDays(date, 1)}T00:00:00+08:00`));
-    const hours = leaveHours(new Date(a).toISOString(), new Date(b).toISOString());
-    if (hours > 0) out.push({ date, days: Math.min(1, Math.max(0.5, Math.round(hours / 4) / 2)) });
-  }
-  return out;
-}
-
-/** 這個人到 on 那天的特休。strict = 離職結清:只算核准的、on 以前的;平常簽核中的先保留 */
-export async function loadAnnual(
-  employeeId: string,
-  on: string,
-  { strict = false }: { strict?: boolean } = {},
-): Promise<AnnualBalance | null> {
-  const db = createServiceClient();
-  const [emp, leaves, noted] = await Promise.all([
-    db.from("employees").select("hired_on, annual_used, annual_used_from").eq("id", employeeId).maybeSingle(),
-    db
-      .from("leave_requests")
-      .select("start_at, end_at")
-      .eq("applicant_id", employeeId)
-      .eq("leave_type", "annual")
-      .in("status", strict ? ["approved"] : ["approved", "pending"])
-      .limit(500),
-    db
-      .from("attendance_days")
-      .select("work_date, days")
-      .eq("user_id", employeeId)
-      .ilike("note", "%特休%")
-      .gte("work_date", addDays(on, -400))
-      .limit(500),
-  ]);
-  const error = emp.error ?? leaves.error ?? noted.error;
-  if (error) throw new Error("讀取特休失敗：" + error.message);
-  const e = emp.data;
-  if (!e?.hired_on) return null;
-  const { data: holidays } = await db
-    .from("holidays")
-    .select("holiday_date")
-    .eq("is_workday", false)
-    .gte("holiday_date", addDays(on, -400))
-    .lte("holiday_date", addDays(on, 400));
-  const off = new Set((holidays ?? []).map((h) => h.holiday_date as string));
-  const upTo = (d: { date: string }) => !strict || d.date <= on;
-  return annualBalance({
-    hiredOn: e.hired_on as string,
-    on,
-    leaves: (leaves.data ?? []).flatMap((l) => annualDates(l.start_at as string, l.end_at as string, off)).filter(upTo),
-    noted: (noted.data ?? []).map((n) => ({ date: n.work_date as string, days: 1 - (Number(n.days) || 0) })).filter(upTo),
-    before:
-      e.annual_used !== null && e.annual_used_from
-        ? { days: Number(e.annual_used), from: e.annual_used_from as string }
-        : null,
-  });
-}
 
 export type SettlePlan = {
   /** 算進哪個月的薪水 */

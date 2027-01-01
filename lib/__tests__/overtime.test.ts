@@ -9,7 +9,6 @@ import {
   type OvertimeRow,
 } from "@/lib/overtime/form";
 import { firstOpenMonth } from "@/lib/overtime/settle";
-import { compSlotHours, LEAVE_DAY, OFFICE_LEAVE_DAY } from "@/lib/leave";
 import { convertClockDay, summarizeClocks } from "@/lib/payroll/attendance-days";
 import type { PayProfile } from "@/lib/payroll/pay-profiles";
 
@@ -212,13 +211,7 @@ describe("補休餘額", () => {
   });
 });
 
-describe("補休假單與結清月份", () => {
-  it("只能全天、上午、下午", () => {
-    const h = (a: string, b: string, day = LEAVE_DAY) => compSlotHours(`2027-01-07T${a}`, `2027-01-07T${b}`, day);
-    expect([h("08:00", "17:00"), h("08:00", "12:00"), h("13:00", "17:00"), h("09:00", "17:00")]).toEqual([8, 4, 4, 0]);
-    expect([h("08:30", "17:30", OFFICE_LEAVE_DAY), h("08:30", "12:00", OFFICE_LEAVE_DAY), h("13:00", "17:30", OFFICE_LEAVE_DAY)]).toEqual([8, 4, 4]);
-    expect(compSlotHours("2027-01-07T08:00", "2027-01-08T17:00", LEAVE_DAY)).toBe(0);
-  });
+describe("結清月份", () => {
   it("從上個月往後找第一個沒鎖的,不早於新制開始", () => {
     expect(firstOpenMonth("2027-01-06", "2027-01", new Set())).toBe("2027-01");
     expect(firstOpenMonth("2027-03-06", "2027-01", new Set())).toBe("2027-02");

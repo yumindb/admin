@@ -1,569 +1,444 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { noteActivity } from "@/lib/monitor/server";
 import { after } from "next/server";
 import { z } from "zod";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { requireRole, getActor } from "@/lib/auth/require-role";
-import { formatTW } from "@/lib/datetime";
-import {
-  LEAVE_STATUS_LABEL,
-  canActOnLeave,
-  canApplyLeave,
-  getApprovalChain,
-  compSlotHours,
-  leaveDayOf,
-  leaveHours,
-  nextStep,
-} from "@/lib/leave";
+import { leaveDayOf } from "@/lib/leave";
 import { canBeProxy, canDesignateProxy, isLeaveOver } from "@/lib/leave-proxy";
-import { isProxyFeatureReady } from "@/lib/logs/proxy";
-import type { LeaveStatus, LeaveType, UserRole } from "@/lib/types";
+import { leaveCuts } from "@/lib/leaves/close";
+import {
+  isMissingLeaves,
+  loadClosedMonths,
+  loadLeaveContext,
+  loadLeaveDetail,
+  loadSameDay,
+  type LeaveForm,
+} from "@/lib/leaves/data";
+import {
+  KINDS,
+  NOTE_MAX,
+  OTHER_MAX,
+  REASON_MAX,
+  attendanceRows,
+  checkLeave,
+  leaveTitle,
+  num,
+  overLimit,
+  type LeaveInput,
+  type LeaveKind,
+} from "@/lib/leaves/rules";
 import { links } from "@/lib/links";
-import { compUsableOn } from "@/lib/overtime/comp";
-import { loadCompPeople } from "@/lib/overtime/data";
-import { payProfileOn } from "@/lib/payroll/pay-profiles";
+import { isProxyFeatureReady } from "@/lib/logs/proxy";
+import { noteActivity } from "@/lib/monitor/server";
+import { addDays } from "@/lib/payroll/schedule";
+import { hasPerm, requirePerm } from "@/lib/perms/server";
+import { canHandleRequests } from "@/lib/requests/data";
+import { HR_BUCKET, readProof, storeProof } from "@/lib/requests/proof";
+import { createServiceClient } from "@/lib/supabase/server";
+import type { LeaveType, UserRole } from "@/lib/types";
 
-const LEAVE_TYPES = [
-  "personal",
-  "sick",
-  "official",
-  "annual",
-  "menstrual",
-  "bereavement",
-  "marriage",
-  "other",
-  "comp",
-] as const satisfies readonly LeaveType[];
+/**
+ * 請假(migration-2.65)。寫入都是資料庫的函式,只有 service role 能呼叫;
+ * 這裡先驗登入、權限、規則,「輪到誰簽」由資料庫再驗一次。
+ *
+ * ⚠ 回給員工的訊息不能帶天數上限、給幾成薪(特休、補休還剩多少除外)。
+ */
 
+export type LeaveResult = { ok: true; notice?: string } | { ok: false; error: string };
+export type SubmitResult = { ok: true; id: string } | { ok: false; error: string };
+type Me = Awaited<ReturnType<typeof requirePerm>>;
+
+type DbError = { code?: string; message: string };
+function dbMessage(e: DbError, what: string): string {
+  if (e.code === "YM010") return e.message;
+  if (e.code === "YM001") return "那個月的薪資已經結算鎖定，請重新整理再試";
+  if (isMissingLeaves(e)) return "請假的資料表還沒更新，請先跟系統管理員說";
+  console.error(`[leaves] ${what}失敗:`, e.message);
+  return `${what}失敗，請再試一次`;
+}
+const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? "有欄位填得不對，請再檢查一次";
+const message = (e: unknown) =>
+  e instanceof z.ZodError ? firstIssue(e) : e instanceof Error && e.message ? e.message : "權限不足";
+const fail = (error: string) => ({ ok: false as const, error });
+
+function done(id: string) {
+  void noteActivity({ target: links.leave(id) });
+  revalidatePath("/", "layout"); // 導覽列的數字、出勤、月結都會變
+}
+
+/* ---------------- 送出、取消 ---------------- */
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "要選請假日期").refine((v) => !Number.isNaN(Date.parse(v)), "日期格式不對");
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "時間格式不對");
 const SubmitSchema = z.object({
-  leave_type: z.enum(LEAVE_TYPES),
-  start_at: z.string().min(1, "請選請假起始時間"),
-  end_at: z.string().min(1, "請選請假結束時間"),
-  reason: z.string().trim().min(2, "請填請假事由（至少 2 個字）").max(500),
-  // 代理人(migration-2.43,選填):工地主任請假期間代送施工日誌的現場人員
-  proxy_id: z.union([z.literal(""), z.string().uuid("代理人選擇有誤")]),
+  type: z.string(),
+  from: day,
+  to: day,
+  part: z.enum(["all", "am", "pm", "time"]),
+  t1: clock,
+  t2: clock,
+  otherName: z.string().trim().max(OTHER_MAX, `假別最多 ${OTHER_MAX} 個字`),
+  relative: z.enum(["close", "near", "far"]).nullable(),
+  stop: z.enum(["parental", "sick", "military", "other"]).nullable(),
+  reason: z.string().trim().max(REASON_MAX, `事由最多 ${REASON_MAX} 個字`),
+  phone: z.string().trim().max(30, "聯絡電話最多 30 個字"),
+  agentId: z.string().uuid("代理人選擇有誤").nullable(),
+  agentPhone: z.string().trim().max(30, "代理人電話最多 30 個字"),
+  note: z.string().trim().max(NOTE_MAX, `備註最多 ${NOTE_MAX} 個字`),
+  proxyId: z.string().uuid("代送日誌的人選擇有誤").nullable(),
 });
 
-/**
- * 代理人要是「在職的現場人員」、不能是自己。
- * 用 service role 查 — 主任讀不到別人的 profile(RLS)。回 null = 合格。
- */
-async function validateProxy(proxyId: string, applicantId: string): Promise<string | null> {
-  if (proxyId === applicantId) return "代理人不能選自己";
-  const admin = createServiceClient();
-  const { data } = await admin
-    .from("profiles")
-    .select("role, is_active")
-    .eq("id", proxyId)
-    .maybeSingle();
-  if (!data || !data.is_active || !canBeProxy(data.role as UserRole)) {
-    return "代理人要選在職的現場人員";
-  }
-  return null;
-}
-
-/** 代理人被換掉 / 取消時,通知原本的代理人(站內消息 + LINE,不阻塞) */
-function announceProxyEnded(
-  requestId: string,
-  proxyId: string,
-  reason: "cancelled" | "rejected" | "changed" | "removed",
-  actorId: string,
-) {
-  after(async () => {
-    const events = await import("@/lib/notifications/events");
-    await Promise.all([
-      events.messageLeaveProxyEnded(requestId, proxyId, reason, actorId),
-      events.notifyLeaveProxyEnded(requestId, proxyId, reason),
-    ]);
-  });
-}
-
-/** 被指定為代理人 → 通知代理人本人(站內消息 + LINE,不阻塞) */
-function announceProxyAssigned(requestId: string, actorId: string) {
-  after(async () => {
-    const events = await import("@/lib/notifications/events");
-    await Promise.all([
-      events.messageLeaveProxyAssigned(requestId, actorId),
-      events.notifyLeaveProxyAssigned(requestId),
-    ]);
-  });
-}
-
-/** 補休能不能請。回 null = 可以 */
-async function checkCompLeave(userId: string, date: string, hours: number): Promise<string | null> {
-  if (hours === 0) return "補休只能請全天、上午或下午，一次一天";
-  let people: Awaited<ReturnType<typeof loadCompPeople>>;
+export async function submitLeaveAction(form: FormData): Promise<SubmitResult> {
+  const db = createServiceClient();
+  let path: string | null = null;
   try {
-    people = await loadCompPeople([userId]);
-  } catch (e) {
-    return (e as Error).message;
-  }
-  if (people.missing) return "補休還沒啟用，請先跟系統管理員說";
-  const person = people.people[0];
-  if (!person || payProfileOn(person.payProfiles, date)?.employment_type !== "monthly") {
-    return "補休是月薪人員拿加班換的，目前不能請";
-  }
-  const usable = compUsableOn(person.ledger, date);
-  if (hours > usable) return `那天可以用的補休是 ${usable} 小時，不夠 ${hours} 小時`;
-  return null;
-}
-
-export type SubmitResult =
-  | { ok: true; requestId: string }
-  | { ok: false; error: string };
-
-/**
- * 送出請假申請。
- * - 自動依申請人 role 算 approval_chain;owner 不能送(沒上層可簽)。
- * - total_hours 由 server 算,前端不可改。
- */
-export async function submitLeaveAction(formData: FormData): Promise<SubmitResult> {
-  const me = await requireRole([
-    "field_assistant",
-    "site_supervisor",
-    "office_staff",
-    "reviewer",
-  ]);
-
-  if (!canApplyLeave(me.role)) {
-    return { ok: false, error: "你的角色沒有可簽核的上層，無法送請假" };
-  }
-
-  const raw = {
-    leave_type: String(formData.get("leave_type") ?? ""),
-    start_at: String(formData.get("start_at") ?? ""),
-    end_at: String(formData.get("end_at") ?? ""),
-    reason: String(formData.get("reason") ?? ""),
-    proxy_id: String(formData.get("proxy_id") ?? ""),
-  };
-  const parsed = SubmitSchema.safeParse(raw);
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues.map((i) => i.message).join("、"),
+    const me = await requirePerm("mod.leaves");
+    if (me.role === "owner") return fail("核定人沒有上一層可以簽，不能送假單");
+    const text = (k: string) => String(form.get(k) ?? "");
+    const or = (k: string) => text(k) || null;
+    const parsed = SubmitSchema.safeParse({
+      type: text("type"),
+      from: text("from"),
+      to: text("to"),
+      part: text("part"),
+      t1: text("t1"),
+      t2: text("t2"),
+      otherName: text("otherName"),
+      relative: or("relative"),
+      stop: or("stop"),
+      reason: text("reason"),
+      phone: text("phone"),
+      agentId: or("agentId"),
+      agentPhone: text("agentPhone"),
+      note: text("note"),
+      proxyId: or("proxyId"),
+    });
+    if (!parsed.success) return fail(firstIssue(parsed.error));
+    const d = parsed.data;
+    const ctx = await loadLeaveContext(me.id);
+    if (!ctx) return fail("你的帳號不在員工名冊裡，請辦公室先到「人員管理」加上");
+    const proof = await readProof(form.get("file"));
+    const input: LeaveInput = {
+      ...d,
+      type: d.type as LeaveType,
+      part: d.from === d.to ? d.part : "all",
+      hasProof: proof !== null,
     };
-  }
-  const { leave_type, start_at, end_at, reason } = parsed.data;
-  const proxyId = parsed.data.proxy_id || null;
-  if (proxyId) {
-    if (!canDesignateProxy(me.role)) {
-      return { ok: false, error: "只有工地主任請假可以指定代理人" };
+    const checked = checkLeave(input, ctx.rules);
+    if (!checked.ok) return fail(checked.error);
+    const { type, span } = checked;
+    if (d.proxyId) {
+      const problem = await proxyProblem(d.proxyId, me.id, me.role);
+      if (problem) return fail(problem);
     }
-    if (!(await isProxyFeatureReady())) {
-      return { ok: false, error: "代理人功能還沒啟用，請先不選代理人送出" };
-    }
-    const proxyErr = await validateProxy(proxyId, me.id);
-    if (proxyErr) return { ok: false, error: proxyErr };
-  }
+    const monthly = ctx.rules.payType === "monthly";
+    if (monthly && !(await isColleague(db, d.agentId!, me.id))) return fail("代理人要選在職的同事");
 
-  // 把 datetime-local 字串(沒帶時區)當台北時間轉成 UTC ISO
-  const startISO = localInputToISO(start_at);
-  const endISO = localInputToISO(end_at);
-  if (!startISO || !endISO) {
-    return { ok: false, error: "時間格式錯誤" };
-  }
-  if (new Date(endISO).getTime() <= new Date(startISO).getTime()) {
-    return { ok: false, error: "結束時間必須晚於起始時間" };
-  }
-  const total =
-    leave_type === "comp"
-      ? compSlotHours(start_at, end_at, leaveDayOf(me.role))
-      : leaveHours(startISO, endISO, leaveDayOf(me.role));
-  if (total <= 0 && leave_type !== "comp") {
-    return { ok: false, error: "這段時間是午休，不用請假" };
-  }
-  // 用原始時間差比,不用四捨五入後的時數 — 資料庫的請假單守門(migration-2.43)也是這樣算,
-  // 不然 30 天又幾分鐘會這裡放行、資料庫擋下
-  if (new Date(endISO).getTime() - new Date(startISO).getTime() > 30 * 24 * 60 * 60 * 1000) {
-    return { ok: false, error: "單次請假最多 30 天，請拆成多筆送出" };
-  }
-
-  // 補休:月薪人員拿加班換的,一次半天,不能超過餘額(先賺的先用,同一年、那天以前的加班)
-  if (leave_type === "comp") {
-    const compError = await checkCompLeave(me.id, start_at.slice(0, 10), total);
-    if (compError) return { ok: false, error: compError };
-  }
-
-  const chain = getApprovalChain(me.role);
-  const supabase = await createClient();
-
-  // 同一段時間已經請過(簽核中或已核准)就不能再請一次
-  const { data: clash, error: clashErr } = await supabase
-    .from("leave_requests")
-    .select("start_at, end_at, status")
-    .eq("applicant_id", me.id)
-    .in("status", ["pending", "approved"])
-    .lt("start_at", endISO)
-    .gt("end_at", startISO)
-    .order("start_at")
-    .limit(1)
-    .maybeSingle();
-  if (clashErr) return { ok: false, error: "讀取之前的假單失敗：" + clashErr.message };
-  if (clash) {
-    const when = { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" } as const;
-    return {
-      ok: false,
-      error: `這段時間已經請過假了（${formatTW(clash.start_at as string, when)}–${formatTW(clash.end_at as string, when)}，${LEAVE_STATUS_LABEL[clash.status as LeaveStatus]}）。要改時間，先取消原本那份再送`,
-    };
-  }
-
-  const insertRow: Record<string, unknown> = {
-    applicant_id: me.id,
-    applicant_role: me.role,
-    leave_type,
-    start_at: startISO,
-    end_at: endISO,
-    total_hours: total,
-    reason,
-    status: "pending",
-    current_step: chain[0],
-    approval_chain: chain,
-  };
-  // 沒選代理人就不帶這個 key — migration-2.43 還沒跑時一般請假照常送得出去
-  if (proxyId) insertRow.proxy_id = proxyId;
-
-  // 補休只能由這裡寫(資料庫擋登入者直接新增),餘額上面查過了
-  const { data, error } = await (leave_type === "comp" ? createServiceClient() : supabase)
-    .from("leave_requests")
-    .insert(insertRow)
-    .select("id")
-    .single();
-
-  if (error || !data) {
-    return { ok: false, error: "送出失敗：" + (error?.message ?? "未知錯誤") };
-  }
-
-  // LINE 通知第一關簽核角色(不阻塞、失敗不影響請假)
-  const newRequestId = data.id as string;
-  void noteActivity({ target: links.leave(newRequestId) });
-  after(async () => {
-    const { notifyLeaveSubmitted } = await import("@/lib/notifications/events");
-    await notifyLeaveSubmitted(newRequestId);
-  });
-  // 代理從送出就生效(不等核准)— 馬上讓代理人知道
-  if (proxyId) announceProxyAssigned(newRequestId, me.id);
-
-  revalidatePath("/leaves");
-  return { ok: true, requestId: data.id as string };
-}
-
-const ApproveSchema = z.object({
-  requestId: z.string().uuid(),
-  comment: z.string().trim().max(500).optional(),
-});
-
-const RejectSchema = z.object({
-  requestId: z.string().uuid(),
-  comment: z.string().trim().min(2, "退回需要寫原因（至少 2 個字）").max(500),
-});
-
-export type ActionResult = { ok: true } | { ok: false; error: string };
-
-/**
- * 通過當前關。
- * - 必須是 pending + current_step === 我的 role + 我不是申請人
- * - 推到下一關;若已是最後一關 → status='approved', resolved_at=now()
- */
-export async function approveLeaveAction(input: {
-  requestId: string;
-  comment?: string;
-}): Promise<ActionResult> {
-  const parsed = ApproveSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "輸入錯誤" };
-  }
-  const me = await requireRole(["site_supervisor", "office_staff", "owner"]);
-  const supabase = await createClient();
-
-  const { data: req, error: readErr } = await supabase
-    .from("leave_requests")
-    .select("id, applicant_id, status, current_step, approval_chain")
-    .eq("id", parsed.data.requestId)
-    .maybeSingle();
-  if (readErr || !req) {
-    return { ok: false, error: "找不到請假" };
-  }
-  if (
-    !canActOnLeave(
-      {
-        applicant_id: req.applicant_id as string,
-        status: req.status as "pending",
-        current_step: req.current_step as UserRole | null,
+    if (proof) path = await storeProof(db, me.id, proof);
+    const { data, error } = await db.rpc("submit_leave", {
+      p_applicant: me.id,
+      p_data: {
+        leave_type: type,
+        pay_type: ctx.rules.payType,
+        date_from: d.from,
+        date_to: d.to,
+        part: type === "maternity" || type === "unpaid" ? "all" : input.part,
+        start_at: span.startAt,
+        end_at: span.endAt,
+        hours: span.hours,
+        other_name: type === "other" ? d.otherName : null,
+        relative: type === "bereavement" ? d.relative : null,
+        stop_reason: type === "unpaid" ? d.stop : null,
+        reason: d.reason,
+        phone: d.phone,
+        note: d.note,
+        agent_id: monthly ? d.agentId : null,
+        agent_phone: monthly ? d.agentPhone : null,
+        attachment_path: path,
+        proxy_id: d.proxyId,
       },
-      me.role,
-      me.id,
-    )
-  ) {
-    return { ok: false, error: "目前不是你的簽核關卡" };
+    });
+    if (error || !data) {
+      if (path) await db.storage.from(HR_BUCKET).remove([path]);
+      return fail(error ? dbMessage(error, "送出") : "送出失敗，請再試一次");
+    }
+    const id = data as string;
+    after(async () => {
+      const { notifyLeaveWaiting } = await import("@/lib/notifications/events");
+      await notifyLeaveWaiting(id, true);
+    });
+    // 代送日誌從送出就生效(不等核准)— 馬上讓那個人知道
+    if (d.proxyId) announceProxyAssigned(id, me.id);
+    done(id);
+    return { ok: true, id };
+  } catch (e) {
+    return fail(message(e));
   }
+}
 
-  const { error: insErr } = await supabase.from("leave_approvals").insert({
-    request_id: req.id,
-    step_role: me.role,
-    approver_id: me.id,
-    decision: "approved",
-    comment: parsed.data.comment || null,
+async function isColleague(db: ReturnType<typeof createServiceClient>, id: string, me: string): Promise<boolean> {
+  if (id === me) return false;
+  const { data } = await db.from("employees").select("is_active").eq("id", id).maybeSingle();
+  return data?.is_active === true;
+}
+
+/** 本人取消:還沒有人簽之前 */
+export async function cancelLeaveAction(input: { id: string }): Promise<LeaveResult> {
+  try {
+    const me = await requirePerm("mod.leaves");
+    const id = z.string().uuid().parse(input.id);
+    const detail = await loadLeaveDetail(id);
+    const { error } = await createServiceClient().rpc("cancel_leave", { p_id: id, p_actor: me.id });
+    if (error) return fail(dbMessage(error, "取消"));
+    if (detail?.form.proxy_id) announceProxyEnded(id, detail.form.proxy_id, "cancelled", me.id);
+    done(id);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
+  }
+}
+
+/* ---------------- 判定假別、簽核 ---------------- */
+
+/** 月薪人員寫「其他」的:會計先判定是哪一種,才能往下簽 */
+export async function classifyLeaveAction(input: { id: string; kind: LeaveKind }): Promise<LeaveResult> {
+  try {
+    const me = await requirePerm("mod.leaves");
+    const { id, kind } = z.object({ id: z.string().uuid(), kind: z.enum(KINDS, { message: "要選一種假別" }) }).parse(input);
+    if (!(await canHandleRequests(me))) return fail("假別由會計判定");
+    const form = (await loadLeaveDetail(id))?.form;
+    if (!form) return fail("找不到這張假單");
+    const ctx = await loadLeaveContext(form.applicant_id, { except: id, payType: form.pay_type });
+    if (!ctx) return fail("這個人已經離職，請退回");
+    const over = overLimit(kind, form, ctx.rules);
+    const { error } = await createServiceClient().rpc("classify_leave", { p_id: id, p_actor: me.id, p_kind: kind, p_over: over });
+    if (error) return fail(dbMessage(error, "判定"));
+    after(async () => {
+      const { notifyLeaveWaiting } = await import("@/lib/notifications/events");
+      await notifyLeaveWaiting(id, false);
+    });
+    done(id);
+    return { ok: true, notice: over ? "已判定，但是超過可以請的天數，請退回" : "已判定，可以簽核了" };
+  } catch (e) {
+    return fail(message(e));
+  }
+}
+
+const DecideSchema = z.object({
+  id: z.string().uuid(),
+  /** 畫面上看到的那一關;中間有人先簽了就會擋下來。沒給 = 現在這一關(AI 助理的確認卡) */
+  step: z.enum(["lead", "deputy", "owner"]).optional(),
+  approve: z.boolean(),
+  comment: z.string().trim().max(500, "意見最多 500 個字").optional(),
+});
+
+export async function decideLeaveAction(input: z.input<typeof DecideSchema>): Promise<LeaveResult> {
+  try {
+    const me = await requirePerm("mod.leaves");
+    const parsed = DecideSchema.safeParse(input);
+    if (!parsed.success) return fail(firstIssue(parsed.error));
+    const { id, approve, comment } = parsed.data;
+    if (!approve && (comment ?? "").length < 2) return fail("退回要寫原因（至少 2 個字）");
+    const form = (await loadLeaveDetail(id))?.form;
+    if (!form) return fail("找不到這張假單");
+
+    let days: { date: string; note: string }[] = [];
+    if (approve) {
+      const ctx = await loadLeaveContext(form.applicant_id, { except: id, payType: form.pay_type });
+      if (!ctx) return fail("這個人已經離職，請退回");
+      days = attendanceRows({ ...form, type: form.leave_type }, ctx.rules, await loadSameDay(form));
+    }
+    const { data, error } = await createServiceClient().rpc("decide_leave", {
+      p_id: id,
+      p_actor: me.id,
+      p_step: parsed.data.step ?? form.step,
+      p_approve: approve,
+      p_comment: comment || null,
+      p_days: days,
+    });
+    if (error) return fail(dbMessage(error, "簽核"));
+
+    const next = data as string;
+    after(async () => {
+      const { notifyLeaveResolved, notifyLeaveWaiting } = await import("@/lib/notifications/events");
+      if (next === "approved" || next === "rejected") await notifyLeaveResolved(id, next, comment, me.id);
+      else await notifyLeaveWaiting(id, false);
+    });
+    if (next === "rejected" && form.proxy_id) announceProxyEnded(id, form.proxy_id, "rejected", me.id);
+    done(id);
+    if (next !== "approved") return { ok: true };
+    const closed = await loadClosedMonths([...new Set(days.map((d) => d.date.slice(0, 7)))]);
+    return closed.size > 0 ? { ok: true, notice: "已核准，但有幾天的月份已鎖定，沒有寫進出勤登記" } : { ok: true };
+  } catch (e) {
+    return fail(message(e));
+  }
+}
+
+/* ---------------- 核准之後:會計與可處理薪資的人 ---------------- */
+
+async function handle(id: string): Promise<{ me: Me; form: LeaveForm }> {
+  const me = await requirePerm("mod.leaves");
+  if (!(await canHandleRequests(me))) throw new Error("這個動作只有會計和可處理薪資的人能做");
+  const form = (await loadLeaveDetail(z.string().uuid().parse(id)))?.form;
+  if (!form) throw new Error("找不到這張假單");
+  if (me.role !== "owner" && form.applicant_id === me.id) throw new Error("這張是你自己的，請核定人處理");
+  return { me, form };
+}
+
+function changed(id: string, text: string, actorId: string) {
+  after(async () => {
+    const { notifyLeaveChanged } = await import("@/lib/notifications/events");
+    await notifyLeaveChanged(id, text, actorId);
   });
-  if (insErr) {
-    return { ok: false, error: "寫入簽核紀錄失敗：" + insErr.message };
+  done(id);
+}
+
+/** 撤銷核准:寫進出勤的那幾天、記過的扣項一起拿掉 */
+export async function undoLeaveAction(input: { id: string; note: string }): Promise<LeaveResult> {
+  try {
+    const { me, form } = await handle(input.id);
+    const note = z.string().trim().min(2, "撤銷要寫原因（至少 2 個字）").max(200, "原因最多 200 個字").safeParse(input.note);
+    if (!note.success) return fail(firstIssue(note.error));
+    const { error } = await createServiceClient().rpc("undo_leave", { p_id: form.id, p_actor: me.id, p_note: note.data });
+    if (error) return fail(dbMessage(error, "撤銷"));
+    if (form.proxy_id) announceProxyEnded(form.id, form.proxy_id, "cancelled", me.id);
+    changed(form.id, `撤銷核准。${note.data}`, me.id);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
   }
+}
 
-  const chain = (req.approval_chain as UserRole[]) ?? [];
-  const next = nextStep(chain, me.role);
-  const update = next
-    ? { current_step: next }
-    : {
-        status: "approved",
-        current_step: null,
-        resolved_at: new Date().toISOString(),
-      };
-
-  const { error: updErr } = await supabase
-    .from("leave_requests")
-    .update(update)
-    .eq("id", req.id);
-  if (updErr) {
-    return { ok: false, error: "更新狀態失敗：" + updErr.message };
+/** 留職停薪提前復職 */
+export async function returnLeaveAction(input: { id: string; back: string }): Promise<LeaveResult> {
+  try {
+    const { me, form } = await handle(input.id);
+    const back = day.safeParse(input.back);
+    if (!back.success) return fail("要選復職日");
+    const end = leaveDayOf(form.applicant_role).end;
+    const { error } = await createServiceClient().rpc("return_leave", {
+      p_id: form.id,
+      p_actor: me.id,
+      p_back: back.data,
+      p_end: `${addDays(back.data, -1)}T${String(Math.floor(end)).padStart(2, "0")}:${end % 1 ? "30" : "00"}:00+08:00`,
+    });
+    if (error) return fail(dbMessage(error, "存復職日"));
+    changed(form.id, `${Number(back.data.slice(5, 7))}/${Number(back.data.slice(8))} 起復職`, me.id);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
   }
+}
 
-  // LINE 通知:還有下一關 → 通知該關角色;最後一關過 → 通知申請人已核准
-  const requestId = req.id as string;
+const CutSchema = z
+  .array(
+    z.object({
+      month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+      amount: z.number().int("金額要是整數").min(1, "金額要大於 0"),
+    }),
+  )
+  .min(1, "沒有要記的月份")
+  .max(24);
+
+/** 把請假的扣款記進當月的加減項;金額可以比法令上限少,不能多 */
+export async function cutLeaveAction(input: { id: string; rows: z.input<typeof CutSchema> }): Promise<LeaveResult> {
+  try {
+    const { me, form } = await handle(input.id);
+    const rows = CutSchema.safeParse(input.rows);
+    if (!rows.success) return fail(firstIssue(rows.error));
+    const ctx = await loadLeaveContext(form.applicant_id, { except: form.id, payType: form.pay_type });
+    if (!ctx) return fail("這個人已經離職，請到「加減項與勞健保」處理");
+    const plan = new Map(
+      leaveCuts(form, {
+        hiredOn: ctx.rules.annual.hiredOn,
+        payProfiles: ctx.person.payProfiles,
+        holidays: ctx.rules.holidays,
+        ratios: ctx.settings.leave_pay_ratios,
+        divisor: ctx.settings.work_rules.monthly_divisor_days,
+      }).map((c) => [c.month, c]),
+    );
+    const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+    const payload = [];
+    for (const r of rows.data) {
+      const max = plan.get(r.month);
+      if (!max) return fail("這張假單那個月不用扣");
+      if (r.amount > max.amount) return fail(`${Number(r.month.slice(5))} 月照法令最多可扣 ${max.amount.toLocaleString("zh-TW")} 元`);
+      const dates = max.from === max.to ? md(max.from) : `${md(max.from)} 到 ${md(max.to)}`;
+      payload.push({ ...r, note: `${leaveTitle({ ...form, other_name: null })} ${num(max.days)} 天（${dates}）` });
+    }
+    const { error } = await createServiceClient().rpc("cut_leave", { p_id: form.id, p_actor: me.id, p_rows: payload });
+    if (error) return fail(dbMessage(error, "記扣項"));
+    done(form.id);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
+  }
+}
+
+/* ---------------- 代送施工日誌的人(migration-2.43) ---------------- */
+
+/** 要是在職的現場人員、不能是自己。null = 可以 */
+async function proxyProblem(proxyId: string, applicantId: string, applicantRole: UserRole): Promise<string | null> {
+  if (!canDesignateProxy(applicantRole)) return "只有工地主任請假可以指定代送日誌的人";
+  if (!(await isProxyFeatureReady())) return "代送日誌還沒啟用，請先不選";
+  if (proxyId === applicantId) return "代送日誌的人不能選自己";
+  const { data } = await createServiceClient().from("profiles").select("role, is_active").eq("id", proxyId).maybeSingle();
+  return data?.is_active && canBeProxy(data.role as UserRole) ? null : "代送日誌的人要選在職的現場人員";
+}
+
+function announceProxyEnded(id: string, proxyId: string, reason: "cancelled" | "rejected" | "changed" | "removed", actorId: string) {
   after(async () => {
     const events = await import("@/lib/notifications/events");
-    if (next) {
-      await events.notifyLeaveAdvanced(requestId, next);
-    } else {
-      await events.notifyLeaveResolved(requestId, "approved");
-    }
+    await Promise.all([
+      events.messageLeaveProxyEnded(id, proxyId, reason, actorId),
+      events.notifyLeaveProxyEnded(id, proxyId, reason),
+    ]);
   });
-
-  revalidatePath("/leaves");
-  revalidatePath(links.leave(req.id));
-  return { ok: true };
 }
 
-/**
- * 退回(整份否決)。申請人要重送新的一份。
- */
-export async function rejectLeaveAction(input: {
-  requestId: string;
-  comment: string;
-}): Promise<ActionResult> {
-  const parsed = RejectSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "輸入錯誤" };
-  }
-  const me = await requireRole(["site_supervisor", "office_staff", "owner"]);
-  const supabase = await createClient();
-
-  // select("*"):順便拿 proxy_id(migration-2.43 沒跑時沒有這欄,不能寫死欄名)
-  const { data: req, error: readErr } = await supabase
-    .from("leave_requests")
-    .select("*")
-    .eq("id", parsed.data.requestId)
-    .maybeSingle();
-  if (readErr || !req) {
-    return { ok: false, error: "找不到請假" };
-  }
-  if (
-    !canActOnLeave(
-      {
-        applicant_id: req.applicant_id as string,
-        status: req.status as "pending",
-        current_step: req.current_step as UserRole | null,
-      },
-      me.role,
-      me.id,
-    )
-  ) {
-    return { ok: false, error: "目前不是你的簽核關卡" };
-  }
-
-  const { error: insErr } = await supabase.from("leave_approvals").insert({
-    request_id: req.id,
-    step_role: me.role,
-    approver_id: me.id,
-    decision: "rejected",
-    comment: parsed.data.comment,
-  });
-  if (insErr) {
-    return { ok: false, error: "寫入簽核紀錄失敗：" + insErr.message };
-  }
-
-  const { error: updErr } = await supabase
-    .from("leave_requests")
-    .update({
-      status: "rejected",
-      current_step: null,
-      resolved_at: new Date().toISOString(),
-    })
-    .eq("id", req.id);
-  if (updErr) {
-    return { ok: false, error: "更新狀態失敗：" + updErr.message };
-  }
-
-  // LINE 通知申請人:請假被退回(附原因)
-  const requestId = req.id as string;
-  const rejectComment = parsed.data.comment;
+function announceProxyAssigned(id: string, actorId: string) {
   after(async () => {
-    const { notifyLeaveResolved } = await import("@/lib/notifications/events");
-    await notifyLeaveResolved(requestId, "rejected", rejectComment);
+    const events = await import("@/lib/notifications/events");
+    await Promise.all([events.messageLeaveProxyAssigned(id, actorId), events.notifyLeaveProxyAssigned(id)]);
   });
-  // 假單退回 → 代理跟著失效,告訴代理人不用再代寫
-  const rejectedProxyId = (req.proxy_id as string | null | undefined) ?? null;
-  if (rejectedProxyId) {
-    announceProxyEnded(requestId, rejectedProxyId, "rejected", me.id);
-  }
-
-  revalidatePath("/leaves");
-  revalidatePath(links.leave(req.id));
-  return { ok: true };
 }
 
 /**
- * 申請人自行取消(僅限 pending)。
+ * 換人 / 取消。請假的主任本人,或看得到全部假單的人(主任臨時聯絡不上時幫忙指定);
+ * 假單還有效、請假還沒結束才能改。
  */
-export async function cancelLeaveAction(input: {
-  requestId: string;
-}): Promise<ActionResult> {
-  const me = await getActor();
-  const supabase = await createClient();
-
-  // select("*"):順便拿 proxy_id(migration-2.43 沒跑時沒有這欄,不能寫死欄名)
-  const { data: req, error: readErr } = await supabase
-    .from("leave_requests")
-    .select("*")
-    .eq("id", input.requestId)
-    .maybeSingle();
-  if (readErr || !req) {
-    return { ok: false, error: "找不到請假" };
+export async function updateLeaveProxyAction(input: { requestId: string; proxyId: string | null }): Promise<LeaveResult> {
+  try {
+    const me = await requirePerm("mod.leaves");
+    const { requestId, proxyId } = z
+      .object({ requestId: z.string().uuid(), proxyId: z.string().uuid().nullable() })
+      .parse(input);
+    const form = (await loadLeaveDetail(requestId))?.form;
+    if (!form) return fail("找不到這張假單");
+    if (form.applicant_id !== me.id && !(await hasPerm(me, "leaves.all"))) {
+      return fail("只有請假的主任本人或辦公室可以改代送日誌的人");
+    }
+    if (form.status !== "pending" && form.status !== "approved") return fail("這張假單已退回或取消，不能再改");
+    if (isLeaveOver(form.endAt)) return fail("請假已經結束，不能再改");
+    if (proxyId === form.proxy_id) return { ok: true };
+    if (proxyId) {
+      const problem = await proxyProblem(proxyId, form.applicant_id, form.applicant_role);
+      if (problem) return fail(problem);
+    }
+    // 讀完到寫入之間被退回 / 取消就不寫
+    const { data, error } = await createServiceClient()
+      .from("leave_requests")
+      .update({ proxy_id: proxyId })
+      .eq("id", requestId)
+      .in("status", ["pending", "approved"])
+      .select("id");
+    if (error) return fail(dbMessage(error, "更新"));
+    if (!data || data.length === 0) return fail("假單剛剛有變動，請重新整理後再試");
+    if (form.proxy_id) announceProxyEnded(requestId, form.proxy_id, proxyId ? "changed" : "removed", me.id);
+    if (proxyId) announceProxyAssigned(requestId, me.id);
+    done(requestId);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
   }
-  if (req.applicant_id !== me.id) {
-    return { ok: false, error: "只能取消自己送出的請假" };
-  }
-  if (req.status !== "pending") {
-    return { ok: false, error: "已完成的請假無法取消" };
-  }
-
-  const { error: updErr } = await supabase
-    .from("leave_requests")
-    .update({
-      status: "cancelled",
-      current_step: null,
-      cancelled_at: new Date().toISOString(),
-    })
-    .eq("id", req.id);
-  if (updErr) {
-    return { ok: false, error: "取消失敗：" + updErr.message };
-  }
-
-  const cancelledProxyId = (req.proxy_id as string | null | undefined) ?? null;
-  if (cancelledProxyId) {
-    announceProxyEnded(req.id as string, cancelledProxyId, "cancelled", me.id);
-  }
-
-  revalidatePath("/leaves");
-  revalidatePath(links.leave(req.id));
-  return { ok: true };
-}
-
-const ProxySchema = z.object({
-  requestId: z.string().uuid(),
-  proxyId: z.string().uuid().nullable(),
-});
-
-/**
- * 更換 / 取消代理人(migration-2.43)。
- * - 誰能改:申請人本人(工地主任),或辦公室助理 / 老闆(主任臨時聯絡不上時幫忙指定)
- * - 什麼時候能改:假單還有效(簽核中 / 已核准)而且請假還沒結束
- * 原代理人收到「代理已取消」,新代理人收到「被指定」。
- */
-export async function updateLeaveProxyAction(input: {
-  requestId: string;
-  proxyId: string | null;
-}): Promise<ActionResult> {
-  const parsed = ProxySchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: "代理人選擇有誤" };
-  }
-  const me = await requireRole(["site_supervisor", "office_staff", "owner"]);
-  const supabase = await createClient();
-
-  const { data: req, error: readErr } = await supabase
-    .from("leave_requests")
-    .select("*")
-    .eq("id", parsed.data.requestId)
-    .maybeSingle();
-  if (readErr || !req) {
-    return { ok: false, error: "找不到請假" };
-  }
-  if (!("proxy_id" in req) || !(await isProxyFeatureReady())) {
-    return { ok: false, error: "代理人功能還沒啟用（資料庫尚未更新），請聯絡系統管理員" };
-  }
-  const isApplicant = req.applicant_id === me.id;
-  if (!isApplicant && me.role !== "office_staff" && me.role !== "owner") {
-    return { ok: false, error: "只有請假的主任本人或辦公室可以改代理人" };
-  }
-  if (!canDesignateProxy(req.applicant_role as UserRole)) {
-    return { ok: false, error: "只有工地主任的請假可以指定代理人" };
-  }
-  if (req.status !== "pending" && req.status !== "approved") {
-    return { ok: false, error: "這張假單已退回或取消，不能再改代理人" };
-  }
-  if (isLeaveOver(req.end_at as string)) {
-    return { ok: false, error: "請假已經結束，不能再改代理人" };
-  }
-
-  const nextProxy = parsed.data.proxyId;
-  const prevProxy = (req.proxy_id as string | null) ?? null;
-  if (nextProxy === prevProxy) return { ok: true };
-  if (nextProxy) {
-    const proxyErr = await validateProxy(nextProxy, req.applicant_id as string);
-    if (proxyErr) return { ok: false, error: proxyErr };
-  }
-
-  // 條件式更新:讀完到寫入之間被退回 / 取消就不寫(看 rowcount — RLS 擋下也是 0 筆、沒有 error)
-  const { data: updRows, error: updErr } = await supabase
-    .from("leave_requests")
-    .update({ proxy_id: nextProxy })
-    .eq("id", req.id)
-    .in("status", ["pending", "approved"])
-    .select("id");
-  if (updErr) {
-    return { ok: false, error: "更新代理人失敗：" + updErr.message };
-  }
-  if (!updRows || updRows.length === 0) {
-    return { ok: false, error: "假單狀態剛被變更，請重新整理後再試" };
-  }
-
-  const requestId = req.id as string;
-  if (prevProxy) {
-    announceProxyEnded(requestId, prevProxy, nextProxy ? "changed" : "removed", me.id);
-  }
-  if (nextProxy) announceProxyAssigned(requestId, me.id);
-
-  revalidatePath("/leaves");
-  revalidatePath(links.leave(requestId));
-  return { ok: true };
-}
-
-/**
- * datetime-local input 給的字串(YYYY-MM-DDTHH:mm)是「使用者本地」時間,
- * 沒帶時區。我們把它當「台北時間 UTC+8」處理,轉成正確的 UTC ISO 字串
- * 寫入 DB。(避免伺服器在 UTC 上 new Date 把它誤認為 UTC 時刻。)
- */
-function localInputToISO(input: string): string | null {
-  // 期望格式:2026-05-23T08:30  或 2026-05-23T08:30:00
-  const m = input.match(
-    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/,
-  );
-  if (!m) return null;
-  const [, y, mo, d, h, mi, s] = m;
-  // 用 Date.UTC 計算「該本地時刻在 UTC 是幾點」:本地時間 - 8 小時 = UTC
-  const utcMs = Date.UTC(+y, +mo - 1, +d, +h - 8, +mi, s ? +s : 0);
-  const date = new Date(utcMs);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
 }

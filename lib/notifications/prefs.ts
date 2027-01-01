@@ -68,6 +68,7 @@ export const EVENT_CATEGORY: Record<string, NotificationCategory> = {
   leave_advanced: "leaves_to_review",
   leave_approved: "leave_results",
   leave_rejected: "leave_results",
+  leave_changed: "leave_results",
   overtime_submitted: "leaves_to_review",
   overtime_advanced: "leaves_to_review",
   overtime_approved: "leave_results",

@@ -89,6 +89,8 @@ export type ModulePage = {
   systemAdmin?: boolean;
   /** true = 「全部功能」的卡片不列這一頁(從功能自己的頁面進去就好) */
   unlisted?: boolean;
+  /** true = 還要是登記的會計或有「薪資金額」的人(登記在人員管理,角色看不出來) */
+  handlersOnly?: boolean;
   /** 補充:這一頁的放行條件裡,角色以外的部分 */
   note?: string;
 };
@@ -329,10 +331,20 @@ export const MODULES: readonly ModuleDef[] = [
     title: "請假",
     icon: "CalendarOff",
     path: "/leaves",
-    desc: "送假單、看假單進度；主管在這裡簽底下的人的假。工地主任請假時可以指定一位現場人員代送日誌。",
+    desc: "送假單、看特休和補休還剩多少；主管、協理、核定人在這裡簽假單。工地主任請假時可以指定一位現場人員代送日誌。",
+    permDesc: "送假單、簽輪到自己的假單、看自己的特休和補休。",
     // 2026-12-10 Evelyn 定:請假歸人事(原本放「個人」)
     zone: "hr",
-    roles: ALL_ROLES,
+    ...closeOnly(ALL_ROLES),
+    actions: [
+      {
+        key: "leaves.all",
+        label: "全部人的假單與特休",
+        desc: "看每個人的假單，和誰還剩幾天特休。證明文件只有會計和可處理薪資的人看得到。",
+        ...switchable(MANAGERS),
+        withModule: true,
+      },
+    ],
     pages: [
       {
         path: "/leaves/new",
@@ -340,7 +352,7 @@ export const MODULES: readonly ModuleDef[] = [
         onlyRoles: [FIELD, SUP, OFFICE, REVIEWER],
         note: "核定人沒有上一層可以簽，所以不能送假單。",
       },
-      { path: "/leaves/[id]", title: "假單詳情", note: "只看得到自己的、或輪到自己簽的。" },
+      { path: "/leaves/[id]", title: "假單詳情", note: "只看得到自己的、輪到自己簽的、自己簽過的；有「全部人的假單與特休」的人看得到全部。" },
     ],
   },
   {
@@ -415,7 +427,7 @@ export const MODULES: readonly ModuleDef[] = [
     // 現場人員自己的離職申請在「我的資料」,不要再出現一張上鎖的「離職」
     lockedFor: [OFFICE],
     pages: [
-      { path: "/leaving/new", title: "登記離職單", unlisted: true, note: "只有會計和可處理薪資的人。幫填紙本的人登記。" },
+      { path: "/leaving/new", title: "登記離職單", unlisted: true, handlersOnly: true, note: "只有會計和可處理薪資的人。幫填紙本的人登記。" },
       {
         path: "/leaving/[id]",
         title: "離職單",
@@ -876,6 +888,7 @@ export type ResolvedPage = {
   /** 路徑裡有 [id] 這類動態段 */
   dynamic: boolean;
   unlisted: boolean;
+  handlersOnly: boolean;
 };
 
 /** 清單裡的每一頁(入口頁 + 子頁) */
@@ -891,6 +904,7 @@ export const ALL_PAGES: readonly ResolvedPage[] = MODULES.flatMap((m) => {
     systemAdmin: m.systemAdmin !== undefined,
     dynamic: false,
     unlisted: false,
+    handlersOnly: false,
   };
   const subs = (m.pages ?? []).map(
     (p): ResolvedPage => ({
@@ -905,6 +919,7 @@ export const ALL_PAGES: readonly ResolvedPage[] = MODULES.flatMap((m) => {
       systemAdmin: p.systemAdmin === true || m.systemAdmin !== undefined,
       dynamic: p.path.includes("["),
       unlisted: p.unlisted === true,
+      handlersOnly: p.handlersOnly === true,
     }),
   );
   return [entry, ...subs];

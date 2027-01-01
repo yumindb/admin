@@ -1,7 +1,7 @@
 import { requirePage } from "@/lib/perms/page";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
-import { RequestRulesSchema, loadPayrollSettings } from "@/lib/payroll/settings";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PayrollSettingsForm } from "./settings-form";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * 薪資規則設定頁(office_staff / owner)。
- * 六組規則各自獨立儲存;讀出來的值已經過 zod 補預設,所以 migration 沒跑也有東西可看。
+ * 每組規則各自獨立儲存;讀出來的值已經過 zod 補預設,所以 migration 沒跑也有東西可看。
  */
 export default async function PayrollSettingsPage() {
   const { actor } = await requirePage("/payroll/settings");
@@ -20,6 +20,9 @@ export default async function PayrollSettingsPage() {
     supabase.from("holidays").select("holiday_date").eq("is_workday", false).limit(1000),
     hasPayrollAccess(actor),
   ]);
+
+  // 預支比例、津貼門檻、請假給幾成薪與天數上限:看不到薪資金額的人,連資料都不能傳到瀏覽器
+  const { requests, leave_pay_ratios, leave_limits, ...open } = settings;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -34,8 +37,8 @@ export default async function PayrollSettingsPage() {
       </NextStepHint>
 
       <PayrollSettingsForm
-        // 預支比例、津貼門檻:看不到薪資金額的人,連資料都不能傳到瀏覽器
-        initial={canEditPay ? settings : { ...settings, requests: RequestRulesSchema.parse({}) }}
+        initial={open}
+        restricted={canEditPay ? { requests, leave_pay_ratios, leave_limits } : null}
         holidays={(holidaysRes.data ?? []).map((h) => h.holiday_date as string)}
         canEditPay={canEditPay}
       />

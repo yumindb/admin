@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
+import { loadLeaves, loadWaitingLeaveIds, type LeaveForm } from "@/lib/leaves/data";
 import { loadLeavingsByIds, loadWaitingLeavingIds } from "@/lib/leaving/data";
 import type { Leaving } from "@/lib/leaving/types";
 import { loadForms, loadWaitingIds, type OvertimeForm } from "@/lib/overtime/data";
 import { loadRequests, loadWaitingRequestIds, type HrRequest } from "@/lib/requests/data";
-import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
+import type { ApprovalStage, UserRole } from "@/lib/types";
 
 /**
  * 「現在等這個人簽」的文件清單(消息頁用,2026-08-06)。
@@ -29,20 +30,12 @@ export type PendingSignableLog = {
   supervisorName: string | null;
 };
 
-export type PendingSignableLeave = {
-  id: string;
-  leave_type: LeaveType;
-  start_at: string;
-  end_at: string;
-  total_hours: number;
-  applicantName: string | null;
-};
-
 export type PendingSignables = {
   /** 這個角色簽的是哪一關(field_assistant 為 null,兩個清單必為空) */
   stage: ApprovalStage | null;
   logs: PendingSignableLog[];
-  leaves: PendingSignableLeave[];
+  /** 假單:輪到他簽,或等他(會計)判定假別 */
+  leaves: LeaveForm[];
   /** 加班單:直屬主管、協理是登記的人,跟角色無關 */
   overtime: OvertimeForm[];
   /** 預支、津貼:輪到他簽,或等他匯款 */
@@ -57,15 +50,6 @@ type LogRow = {
   submitted_at: string | null;
   cases: { name: string; code: string | null } | null;
   profiles: { full_name: string } | null;
-};
-
-type LeaveRow = {
-  id: string;
-  leave_type: LeaveType;
-  start_at: string;
-  end_at: string;
-  total_hours: number;
-  applicant: { full_name: string } | null;
 };
 
 /**
@@ -92,18 +76,12 @@ export async function listPendingSignables(
       )()
     : null;
 
-  const leavesPromise = stage
-    ? supabase
-        .from("leave_requests")
-        .select(
-          "id, leave_type, start_at, end_at, total_hours, applicant:profiles!applicant_id(full_name)",
-        )
-        .eq("status", "pending")
-        .eq("current_step", actor.role)
-        .neq("applicant_id", actor.id)
-        .order("submitted_at", { ascending: true })
-        .limit(LIST_LIMIT)
-    : null;
+  const leavesPromise = loadWaitingLeaveIds(actor.id)
+    .then((ids) => loadLeaves(ids.slice(0, LIST_LIMIT)))
+    .catch((e: Error) => {
+      console.error("[messages] 待簽請假查詢失敗:", e.message);
+      return [];
+    });
 
   const overtimePromise = loadWaitingIds(actor.id)
     .then((ids) => loadForms(ids.slice(0, LIST_LIMIT)))
@@ -127,7 +105,7 @@ export async function listPendingSignables(
             console.error("[messages] 待簽收離職單查詢失敗:", e.message);
             return [];
           });
-  const [logsRes, leavesRes, overtime, requests, leaving] = await Promise.all([
+  const [logsRes, leaves, overtime, requests, leaving] = await Promise.all([
     logsPromise,
     leavesPromise,
     overtimePromise,
@@ -137,9 +115,6 @@ export async function listPendingSignables(
 
   if (logsRes?.error) {
     console.error("[messages] 待簽日誌查詢失敗:", logsRes.error.message);
-  }
-  if (leavesRes?.error) {
-    console.error("[messages] 待簽請假查詢失敗:", leavesRes.error.message);
   }
 
   const logRows = (logsRes?.data ?? []) as unknown as LogRow[];
@@ -153,14 +128,7 @@ export async function listPendingSignables(
       caseCode: l.cases?.code ?? null,
       supervisorName: l.profiles?.full_name ?? null,
     })),
-    leaves: ((leavesRes?.data ?? []) as unknown as LeaveRow[]).map((r) => ({
-      id: r.id,
-      leave_type: r.leave_type,
-      start_at: r.start_at,
-      end_at: r.end_at,
-      total_hours: r.total_hours,
-      applicantName: r.applicant?.full_name ?? null,
-    })),
+    leaves,
     overtime,
     requests,
     leaving,

@@ -115,7 +115,14 @@ export function dayKinds(
   return kinds;
 }
 
-export type Employment = { hired_on?: string | null; left_on?: string | null };
+export type StopPeriod = { from: string; to: string };
+export type Employment = {
+  hired_on?: string | null;
+  left_on?: string | null;
+  /** 已核准的留職停薪:那幾天沒有底薪、沒有假日工資,也不用有出勤紀錄 */
+  stops?: readonly StopPeriod[];
+};
+export const isStopped = (e: Employment, date: string): boolean => !!e.stops?.some((s) => s.from <= date && date <= s.to);
 
 /** 放假而且要給假日工資的國定假日:那天是日薪、在職、沒上班,也沒有標「沒排班」 */
 export function offHolidaysOf(
@@ -129,6 +136,7 @@ export function offHolidaysOf(
     const p = payProfileOn(payProfiles, d);
     if (!p || p.employment_type !== "daily") return false;
     if ((employment.hired_on && d < employment.hired_on) || (employment.left_on && d > employment.left_on)) return false;
+    if (isStopped(employment, d)) return false;
     const a = byDate.get(d);
     return !(a && (a.days > 0 || (a.note ?? "").includes(NOTE_UNSCHEDULED)));
   });
@@ -384,8 +392,37 @@ export function newDailyMonth(input: {
 
 /* ---------------- 月薪 ---------------- */
 
-/** 一個月當 divisor 天(30)攤:月中調薪、月中到離職都照「那一天生效的月薪」平均 */
+/**
+ * 一個月當 divisor 天(30)攤:月中調薪、月中到離職都照「那一天生效的月薪」平均。
+ * 留職停薪的每一天扣掉那天的月薪 ÷ divisor;在職的日子全部停薪 → 0。
+ */
 export function monthlyBase(input: {
+  payProfiles: readonly PayProfile[];
+  employment: Employment;
+  current: number;
+  monthEnd: string;
+  divisor: number;
+}): { base: number; payDays: number | null; stopDays: number } {
+  const full = employedBase(input);
+  const { payProfiles, employment, current, monthEnd, divisor } = input;
+  if (!employment.stops?.length || !(divisor > 0)) return { ...full, stopDays: 0 };
+  let worked = 0;
+  let stopDays = 0;
+  let off = 0;
+  for (let n = 1; n <= Number(monthEnd.slice(8)); n++) {
+    const d = `${monthEnd.slice(0, 8)}${String(n).padStart(2, "0")}`;
+    if ((employment.hired_on && d < employment.hired_on) || (employment.left_on && d > employment.left_on)) continue;
+    if (!isStopped(employment, d)) worked += 1;
+    else {
+      stopDays += 1;
+      off += monthlyRateOn(payProfiles, d, current);
+    }
+  }
+  if (stopDays === 0) return { ...full, stopDays };
+  return { ...full, stopDays, base: worked === 0 ? 0 : Math.max(0, roundHalfUp(full.base - off / divisor)) };
+}
+
+function employedBase(input: {
   payProfiles: readonly PayProfile[];
   employment: Employment;
   current: number;
@@ -480,7 +517,7 @@ export function missingDays(input: {
       const d = `${month}-${String(n).padStart(2, "0")}`;
       if (d > today || p.recorded.has(d)) continue;
       const { hired_on, left_on } = p.employment;
-      if ((hired_on && d < hired_on) || (left_on && d > left_on)) continue;
+      if ((hired_on && d < hired_on) || (left_on && d > left_on) || isStopped(p.employment, d)) continue;
       const pay = payProfileOn(p.payProfiles, d);
       if (!pay) continue;
       const wd = new Date(`${d}T00:00:00Z`).getUTCDay();

@@ -1,3 +1,4 @@
+import type { LeaveCloseChecks } from "@/lib/leaves/close";
 import type { RosterGroup } from "./attendance-days";
 import { insuranceBreakdown, type EmployeeInsurance, type InsuranceMode } from "./insurance";
 import {
@@ -11,6 +12,7 @@ import {
   type AttendanceInput,
   type NewDailyExtra,
   type QuarterInput,
+  type StopPeriod,
 } from "./new-pay";
 import { payLineTotals, type PayItemKind, type PayLine, type PayLineScope } from "./pay-items";
 import { payProfileOn, type EmploymentType, type PayProfile } from "./pay-profiles";
@@ -92,6 +94,7 @@ export type SlipFlag =
   | "negative"
   /** 月薪人員月中到職或離職 */
   | "part_month"
+  | "on_stop"
   /** 日薪 / 月薪低於最低工資 */
   | "below_min"
   /** 例假(一週第 7 天)有上班 */
@@ -105,6 +108,7 @@ export const SLIP_FLAG_LABEL: Record<SlipFlag, string> = {
   no_attendance: "這個月沒有出勤紀錄",
   negative: "實領是負的，請確認扣項",
   part_month: "月中到職或離職，底薪照在職天數算",
+  on_stop: "有留職停薪，底薪已扣",
   below_min: "薪水低於最低工資",
   weekly_work: "一週第 7 天有上班，照休息日的方式計算",
   over_cap: "加班超過每月上限（休息日的時數也算）",
@@ -127,6 +131,8 @@ export type Slip = {
   comp_hours?: number;
   /** 月薪人員月中到離職時,這個月在職幾天;整月都在 = null */
   pay_days?: number | null;
+  /** 月薪人員這個月留職停薪幾天 */
+  stop_days?: number;
   /** 已點名的天數(含記沒來的) */
   recorded_days: number;
   rate_rows: SlipRateRow[];
@@ -154,6 +160,8 @@ export type SlipInput = {
     group: RosterGroup;
     hired_on?: string | null;
     left_on?: string | null;
+    /** 已核准的留職停薪 */
+    stops?: readonly StopPeriod[];
     /** 有沒有季績效獎金;沒給 = 有 */
     perf_bonus?: boolean;
   };
@@ -189,7 +197,7 @@ export function computeSlip(
   const type = current.employment_type;
   const month = monthEnd.slice(0, 7);
   const newPay = formula.newPay && formula.dailyHours > 0 && isNewPayMonth(formula.newPay, month) ? formula.newPay : null;
-  const employment = { hired_on: input.user.hired_on, left_on: input.user.left_on };
+  const employment = { hired_on: input.user.hired_on, left_on: input.user.left_on, stops: input.user.stops };
 
   let days = 0;
   let otHours = 0;
@@ -215,6 +223,7 @@ export function computeSlip(
   let base_pay = 0;
   let ot_pay = 0;
   let pay_days: number | null = null;
+  let stop_days = 0;
   let extra: NewDailyExtra | null = null;
   if (type === "daily") {
     for (const [rate, g] of [...byRate.entries()].sort((a, b) => a[0] - b[0])) {
@@ -248,6 +257,7 @@ export function computeSlip(
     const b = monthlyBase({ payProfiles: input.payProfiles, employment, current: current.amount, monthEnd, divisor });
     base_pay = b.base;
     pay_days = b.payDays;
+    stop_days = b.stopDays;
     if (newPay) {
       ot_pay = monthlyOtPay({
         rows: input.attendance.filter((a) => !isComp(a, newPay)),
@@ -289,6 +299,7 @@ export function computeSlip(
   if (type === "daily" && days === 0) flags.push("no_attendance");
   if (net_pay < 0) flags.push("negative");
   if (pay_days !== null) flags.push("part_month");
+  if (stop_days > 0) flags.push("on_stop");
   if (extra?.below_min || (type === "monthly" && formula.newPay && current.amount < minMonthlyOn(formula.newPay, monthEnd))) {
     flags.push("below_min");
   }
@@ -307,6 +318,7 @@ export function computeSlip(
     ot_hours: otHours,
     comp_hours: compHours,
     pay_days,
+    stop_days,
     recorded_days: input.attendance.length,
     rate_rows,
     base_pay,
@@ -392,6 +404,8 @@ export function checkBeforeClose(input: {
   awol?: readonly { name: string; dates: readonly string[] }[];
   /** 過期或離職、還沒結清的補休 */
   compLeft?: readonly { name: string; hours: number; left: boolean }[];
+  /** 這個月的假單還有沒處理完的 */
+  leaves?: LeaveCloseChecks;
 }): CloseCheck {
   const { today, monthEnd, slips, unpaid, inactiveNames = [] } = input;
   const blockers: string[] = [];
@@ -429,11 +443,21 @@ export function checkBeforeClose(input: {
         : `${c.name} 還有 ${c.hours} 小時過期的補休沒改發加班費。有補休假單在簽核中的話，簽完會自動改發`,
     );
   }
+  if (input.leaves) {
+    const { pending, half, uncut } = input.leaves;
+    if (pending.length > 0) warnings.push(`${pending.join("、")} 這個月有假單還在簽核中`);
+    for (const h of half) warnings.push(`${h.name} ${md(h.dates)} 請半天假，出勤登記還沒記成半天，請核對`);
+    for (const u of uncut) warnings.push(`${u.name} 的${u.title}還沒記扣項，照法令最多可扣 ${ntd(u.amount)} 元。要扣的話到那張假單按「記扣項」`);
+  }
   const weekly = names("weekly_work");
   if (weekly.length > 0) warnings.push(`${weekly.join("、")} 有一週第 7 天上班，照休息日的方式計算，請主管確認原因`);
   const part = names("part_month");
   if (part.length > 0) {
     warnings.push(`${part.join("、")} 月中到職或離職，底薪用月薪 ÷ 30 × 在職天數；每月固定的津貼和勞健保沒有照天數算，請看一下`);
+  }
+  const stopped = names("on_stop");
+  if (stopped.length > 0) {
+    warnings.push(`${stopped.join("、")} 有留職停薪，底薪已經扣掉；每月固定的津貼和勞健保請確認`);
   }
   const over = names("over_cap");
   if (over.length > 0) warnings.push(`${over.join("、")} 這個月的加班超過上限（休息日的時數也算）`);
@@ -464,10 +488,14 @@ export function checkBeforeClose(input: {
 }
 
 /** 「17 天 × 2,450」「月薪」這種一句話(表格用) */
-export function describeBase(s: Pick<Slip, "employment_type" | "rate" | "days" | "rate_rows" | "pay_days">): string {
+export function describeBase(s: Pick<Slip, "employment_type" | "rate" | "days" | "rate_rows" | "pay_days" | "stop_days">): string {
   const n = (v: number) => Math.round(v).toLocaleString("zh-TW");
   const d = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
-  if (s.employment_type === "monthly") return typeof s.pay_days === "number" ? `月薪，在職 ${s.pay_days} 天` : "月薪";
+  if (s.employment_type === "monthly") {
+    return ["月薪", typeof s.pay_days === "number" && `在職 ${s.pay_days} 天`, s.stop_days && `留職停薪 ${s.stop_days} 天`]
+      .filter(Boolean)
+      .join("，");
+  }
   if (s.rate_rows.length > 1) return s.rate_rows.map((r) => `${d(r.days)} 天 × ${n(r.rate)}`).join(" + ");
   return `${d(s.days)} 天 × ${n(s.rate)}`;
 }

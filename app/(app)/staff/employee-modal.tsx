@@ -296,7 +296,7 @@ export function EmployeeModal({
                 </div>
               </fieldset>
               <p className="-mt-2 text-sm text-muted-foreground sm:col-span-2">
-                加班單、預支和津貼會照這裡的人送簽。工地主任就算登記成會計或協理，也不會收到預支和津貼。
+                請假、加班單、預支、津貼和離職單會照這裡的人送簽。工地主任就算登記成會計或協理，也不會收到預支和津貼。
               </p>
               {askPerfBonus && (
                 <label className="flex min-h-11 items-center gap-2.5 text-sm sm:col-span-2 md:min-h-8">

@@ -118,7 +118,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
                 href="/leaves/new"
                 className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm text-primary hover:border-copper"
               >
-                新請假
+                我要請假
               </Link>
             </div>
             {leaves.length > 0 && (

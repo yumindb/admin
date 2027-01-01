@@ -1,23 +1,6 @@
-import type {
-  LeaveRequest,
-  LeaveStatus,
-  LeaveType,
-  UserRole,
-} from "@/lib/types";
+import type { LeaveStatus, LeaveType, UserRole } from "@/lib/types";
 
-/**
- * 角色階層(由低到高)。簽核鏈 = 申請人之上所有角色,依序往上送。
- * field_assistant 是基層;owner 是最高,owner 本人不能送請假(沒人能簽)。
- *
- * 審閱人(reviewer,2026-09)**不在**這條階層裡:他只加簽日誌(跟流程無關),不簽任何人的假;
- * 自己請假直接給 owner 簽(見 getApprovalChain)。
- */
-const ROLE_HIERARCHY: UserRole[] = [
-  "field_assistant",
-  "site_supervisor",
-  "office_staff",
-  "owner",
-];
+/** 請假的名稱與時間計算(純函式)。天數上限、簽核、餘額在 lib/leaves/ */
 
 export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   personal: "事假",
@@ -29,6 +12,13 @@ export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   marriage: "婚假",
   other: "其他",
   comp: "補休",
+  family_care: "家庭照顧假",
+  prenatal: "產檢假",
+  maternity: "產假",
+  paternity: "陪產檢及陪產假",
+  injury: "工傷",
+  unpaid: "留職停薪",
+  absence: "臨時不能來",
 };
 
 export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
@@ -53,31 +43,9 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   owner: "核定人",
 };
 
-/**
- * 申請人角色 → 簽核鏈(由低到高;不含申請人自己)。
- * owner 沒有上層,回空陣列;不能送。
- */
-export function getApprovalChain(applicantRole: UserRole): UserRole[] {
-  // 審閱人不在階層裡,請假直接由 owner 簽;也不會出現在別人的簽核鏈
-  if (applicantRole === "reviewer") return ["owner"];
-  const idx = ROLE_HIERARCHY.indexOf(applicantRole);
-  if (idx < 0) return [];
-  return ROLE_HIERARCHY.slice(idx + 1);
-}
-
+/** 核定人沒有上一層可以簽,不能送假單 */
 export function canApplyLeave(role: UserRole): boolean {
-  return getApprovalChain(role).length > 0;
-}
-
-/**
- * 推進到下一關(已知當前 step 與 chain)。
- * 回 null 表示已是最後一關 → 整份 approved。
- */
-export function nextStep(chain: UserRole[], current: UserRole | null): UserRole | null {
-  if (!current) return null;
-  const idx = chain.indexOf(current);
-  if (idx < 0 || idx === chain.length - 1) return null;
-  return chain[idx + 1];
+  return role !== "owner";
 }
 
 /**
@@ -100,18 +68,6 @@ export const OFFICE_LEAVE_DAY: LeaveDay = { ...LEAVE_DAY, start: 8.5, end: 17.5 
 
 export function leaveDayOf(role: UserRole): LeaveDay {
   return role === "field_assistant" || role === "site_supervisor" ? LEAVE_DAY : OFFICE_LEAVE_DAY;
-}
-
-/**
- * 補休只能請全天(8 小時)、上午或下午(各 4 小時;辦公室上午 3.5、下午 4.5 也都算 4)。
- * start / end = datetime-local 的字串;不是這三種 → 0
- */
-export function compSlotHours(start: string, end: string, day: LeaveDay): 0 | 4 | 8 {
-  if (start.slice(0, 10) !== end.slice(0, 10)) return 0;
-  const hour = (s: string) => Number(s.slice(11, 13)) + Number(s.slice(14, 16)) / 60;
-  const [a, b] = [hour(start), hour(end)];
-  if (a === day.start && b === day.end) return 8;
-  return (a === day.start && b === day.lunchStart) || (a === day.lunchEnd && b === day.end) ? 4 : 0;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -170,21 +126,7 @@ export function fullDayLeaveDates(startISO: string, endISO: string): string[] {
  * 沒有事先申請:請假的第一天已經過了才送出。當天臨時請的不算(規定是當下通知並送出)。
  * 給簽核的人看,不擋送出。
  */
-export function isLateLeave(r: Pick<LeaveRequest, "start_at" | "submitted_at">): boolean {
+export function isLateLeave(r: { start_at: string; submitted_at: string | null }): boolean {
   if (!r.submitted_at) return false;
   return taipeiDate(r.submitted_at) > taipeiDate(r.start_at);
-}
-
-/**
- * 判斷使用者對某筆請假是否該看到簽核按鈕。
- * 條件:status='pending' + current_step === 我的 role + 我不是申請人(避免自己簽自己)
- */
-export function canActOnLeave(
-  req: Pick<LeaveRequest, "status" | "current_step" | "applicant_id">,
-  myRole: UserRole,
-  myUserId: string,
-): boolean {
-  if (req.status !== "pending") return false;
-  if (req.applicant_id === myUserId) return false;
-  return req.current_step === myRole;
 }

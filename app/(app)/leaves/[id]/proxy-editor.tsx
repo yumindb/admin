@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { updateLeaveProxyAction } from "../actions";
 
-/**
- * 更換 / 取消代理人(migration-2.43)。申請的主任本人、辦公室助理、老闆看得到。
- * 存檔後新代理人收到「被指定」、原代理人收到「代理取消」(站內消息 + LINE)。
- */
+/** 換人 / 取消代送日誌的人(migration-2.43)。存檔後新的、原本的兩個人都會收到通知 */
 export function ProxyEditor({
   requestId,
   currentProxyId,
@@ -35,7 +32,7 @@ export function ProxyEditor({
         setError(res.error);
         return;
       }
-      toast.success(value ? "代理人已更新，也通知對方了" : "已取消代理人");
+      toast.success(value ? "已更新，也通知對方了" : "已取消");
       router.refresh();
     });
   }
@@ -46,7 +43,7 @@ export function ProxyEditor({
         htmlFor="leave-proxy-edit"
         className="mb-2 block text-sm font-medium text-foreground"
       >
-        {currentProxyId ? "更換代理人" : "指定代理人"}
+        {currentProxyId ? "換人" : "指定一位現場人員"}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <select

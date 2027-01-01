@@ -109,7 +109,8 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     // 全部狀態都撈:工地下拉只給進行中 / 暫停的,但日誌可能掛在已結案的案件上,名稱要對得到
     supabase.from("cases").select("id, code, name, status").order("created_at", { ascending: false }).limit(500),
     supabase.from("holidays").select("holiday_date, name, is_workday").gte("holiday_date", from).lte("holiday_date", to),
-    supabase
+    // service role(已確認有「出勤登記」):點名要知道誰請假,不用另外開「全部人的假單」
+    createServiceClient()
       .from("leave_requests")
       .select("applicant_id, leave_type, start_at, end_at")
       .eq("status", "approved")
@@ -322,7 +323,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       ot_hours: Number(r.ot_hours) || 0,
       sites: parseSites(r.sites),
       note: r.note,
-      source: r.source === "log" ? "log" : "manual",
+      source: r.source === "log" || r.source === "leave" ? r.source : "manual",
       reported: r.reported === true,
       ot_comp: r.ot_comp ?? null,
     }));

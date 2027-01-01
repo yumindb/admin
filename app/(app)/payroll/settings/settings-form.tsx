@@ -16,6 +16,7 @@ import {
   type DayPayRules,
   type InsuranceRules,
   type LateRules,
+  type LeaveLimits,
   type LeavePayRatios,
   type NewPayRules,
   type OvertimeRules,
@@ -28,8 +29,10 @@ import {
 import type { LeaveType } from "@/lib/types";
 import { savePayrollSettingAction } from "../actions";
 
-/** 補休是拿加班換的,一律全薪,不用設 */
-const LEAVE_TYPES = (Object.keys(LEAVE_TYPE_LABEL) as LeaveType[]).filter((t) => t !== "comp");
+/** 不用設的:補休是拿加班換的,一律全薪;留職停薪、臨時不能來本來就沒有薪水 */
+const LEAVE_TYPES = (Object.keys(LEAVE_TYPE_LABEL) as LeaveType[]).filter(
+  (t) => t !== "comp" && t !== "unpaid" && t !== "absence",
+);
 
 /* ------------------------------------------------------------------ */
 /* 小元件                                                              */
@@ -276,12 +279,17 @@ function TierEditor({
 /* 主表單                                                              */
 /* ------------------------------------------------------------------ */
 
+type RestrictedKey = "requests" | "leave_pay_ratios" | "leave_limits";
+
 export function PayrollSettingsForm({
   initial,
+  restricted,
   holidays,
   canEditPay,
 }: {
-  initial: PayrollSettings;
+  initial: Omit<PayrollSettings, RestrictedKey>;
+  /** 只有核定人、能處理薪資的人拿得到;其他人是 null */
+  restricted: Pick<PayrollSettings, RestrictedKey> | null;
   holidays: readonly string[];
   /** 核定人,或能處理薪資的人 */
   canEditPay: boolean;
@@ -289,13 +297,11 @@ export function PayrollSettingsForm({
   const [work, setWork] = useState<WorkRules>(initial.work_rules);
   const [ot, setOt] = useState<OvertimeRules>(initial.overtime);
   const [late, setLate] = useState<LateRules>(initial.late);
-  const [ratios, setRatios] = useState<LeavePayRatios>(initial.leave_pay_ratios);
   const [payday, setPayday] = useState<PaydayRules>(initial.payday);
   const [dayOff, setDayOff] = useState<DayOffRules>(initial.day_off);
   const [insurance, setInsurance] = useState<InsuranceRules>(initial.insurance);
   const [dayPay, setDayPay] = useState<DayPayRules>(initial.day_pay);
   const [newPay, setNewPay] = useState<NewPayRules>(initial.new_pay);
-  const [requests, setRequests] = useState<RequestRules>(initial.requests);
   // 級距用一格文字編輯(逗號或換行分隔),存的時候轉回數字陣列
   const [gradesText, setGradesText] = useState(() => initial.insurance.grades.join("、"));
   const insuranceValue: InsuranceRules = {
@@ -314,7 +320,13 @@ export function PayrollSettingsForm({
     <div className="space-y-6">
       <NewPayCard value={newPay} onChange={setNewPay} holidays={holidays} canEdit={canEditPay} />
 
-      {canEditPay && <RequestsCard value={requests} onChange={setRequests} />}
+      {restricted && (
+        <>
+          <RequestsCard initial={restricted.requests} />
+          <LeaveRatiosCard initial={restricted.leave_pay_ratios} />
+          <LeaveLimitsCard initial={restricted.leave_limits} />
+        </>
+      )}
 
       <SectionCard
         section="work_rules"
@@ -517,30 +529,6 @@ export function PayrollSettingsForm({
                 error={firstError(errors, "fixed_amount")}
               />
             </div>
-          </div>
-        )}
-      </SectionCard>
-
-      <SectionCard
-        section="leave_pay_ratios"
-        description="月薪人員請假時該假別給幾成薪（接現有的請假單）"
-        value={ratios}
-      >
-        {(errors) => (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {LEAVE_TYPES.map((t) => (
-              <NumField
-                key={t}
-                id={`ratio-${t}`}
-                label={LEAVE_TYPE_LABEL[t]}
-                value={Math.round(ratios[t] * 100)}
-                step="1"
-                min={0}
-                onChange={(n) => setRatios({ ...ratios, [t]: Math.min(100, Math.max(0, n)) / 100 })}
-                suffix="% 薪"
-                error={firstError(errors, t)}
-              />
-            ))}
           </div>
         )}
       </SectionCard>
@@ -949,8 +937,80 @@ const ALLOWANCE_ROWS: { name: string; years?: RequestNumber; aid: RequestNumber;
   { name: "介紹獎金，滿 12 個月", aid: "refer_12" },
 ];
 
+function LeaveRatiosCard({ initial }: { initial: LeavePayRatios }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <SectionCard section="leave_pay_ratios" description="月薪人員請這種假，那幾天給幾成薪。照法令最少要給的，不要調得更低" value={value}>
+      {(errors) => (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {LEAVE_TYPES.map((t) => (
+            <NumField
+              key={t}
+              id={`ratio-${t}`}
+              label={LEAVE_TYPE_LABEL[t]}
+              value={Math.round(value[t] * 100)}
+              step="1"
+              min={0}
+              onChange={(n) => setValue({ ...value, [t]: Math.min(100, Math.max(0, n)) / 100 })}
+              suffix="% 薪"
+              error={firstError(errors, t)}
+            />
+          ))}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+const LIMIT_ROWS: { key: keyof LeaveLimits; name: string; unit: string }[] = [
+  { key: "personal", name: "事假（含家庭照顧假）", unit: "天／年" },
+  { key: "family_care", name: "家庭照顧假", unit: "天／年" },
+  { key: "sick", name: "病假", unit: "天／年" },
+  { key: "menstrual", name: "生理假", unit: "天／月" },
+  { key: "marriage", name: "婚假", unit: "天" },
+  { key: "bereavement_close", name: "喪假：父母、配偶", unit: "天" },
+  { key: "bereavement_near", name: "喪假：祖父母、子女、配偶父母", unit: "天" },
+  { key: "bereavement_far", name: "喪假：兄弟姊妹等", unit: "天" },
+  { key: "prenatal", name: "產檢假", unit: "天" },
+  { key: "maternity", name: "產假（含假日）", unit: "天" },
+  { key: "paternity", name: "陪產檢及陪產假", unit: "天" },
+  { key: "unpaid_parental", name: "留職停薪：育嬰（含假日）", unit: "天" },
+  { key: "unpaid_sick", name: "留職停薪：傷病（含假日）", unit: "天" },
+];
+
+/** 跟預支門檻一樣:員工不能知道上限,只有看得到薪資金額的人會拿到 */
+function LeaveLimitsCard({ initial }: { initial: LeaveLimits }) {
+  const [value, setValue] = useState(initial);
+  return (
+    <SectionCard
+      section="leave_limits"
+      description="超過就不能送出或核准。上限只有這裡和簽核的人看得到，員工不會看到。特休照年資算，不在這裡設"
+      value={value}
+    >
+      {(errors) => (
+        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {LIMIT_ROWS.map((r) => (
+            <NumField
+              key={r.key}
+              id={`limit-${r.key}`}
+              label={r.name}
+              value={value[r.key]}
+              step="1"
+              min={0}
+              onChange={(n) => setValue({ ...value, [r.key]: n })}
+              suffix={r.unit}
+              error={firstError(errors, r.key)}
+            />
+          ))}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
 /** 只有看得到薪資金額的人會拿到這張卡(員工不能知道門檻) */
-function RequestsCard({ value, onChange }: { value: RequestRules; onChange: (v: RequestRules) => void }) {
+function RequestsCard({ initial }: { initial: RequestRules }) {
+  const [value, onChange] = useState(initial);
   const set = (key: RequestNumber) => (n: number) => onChange({ ...value, [key]: n });
   const thisYear = new Date().getFullYear();
   const years = [...new Set([...value.trip_held_years, thisYear - 1, thisYear, thisYear + 1])].sort();

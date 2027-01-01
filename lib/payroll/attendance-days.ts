@@ -26,7 +26,8 @@ export type AttendanceDay = {
   ot_hours: number;
   sites: AttendanceSite[];
   note: string | null;
-  source: "manual" | "log";
+  /** leave = 假單核准時系統寫的(沒來) */
+  source: "manual" | "log" | "leave";
   /** 回報合格(migration-2.57;欄位還沒建立的環境沒有) */
   reported?: boolean;
   /** 月薪人員那天的加班:null 照規則(換補休)、true 換補休、false 給加班費 */

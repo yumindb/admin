@@ -115,6 +115,7 @@ const SETTING_LABEL: Record<string, string> = {
   "payroll.insurance": "勞健保費率",
   "payroll.day_pay": "日薪算法",
   "payroll.requests": "預支與津貼",
+  "payroll.leave_limits": "請假天數上限",
 };
 
 const EMPTY = "（空）";

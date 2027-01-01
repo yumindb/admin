@@ -92,8 +92,8 @@ export default async function DashboardPage() {
     punchOn ? loadStaffDirectory({ roles: ["site_supervisor"], activeOnly: true }) : Promise.resolve([]),
     // 今天請假(已核准)的人不算「未打卡」
     punchOn
-      ? loadOnLeave(supabase, todayStart.toISOString(), tomorrowStart.toISOString())
-      : Promise.resolve(new Map() as Awaited<ReturnType<typeof loadOnLeave>>),
+      ? loadOnLeave(todayStart.toISOString(), tomorrowStart.toISOString())
+      : Promise.resolve(new Set<string>()),
     loadAlertThresholds(supabase),
   ]);
 

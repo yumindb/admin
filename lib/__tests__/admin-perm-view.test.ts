@@ -67,9 +67,11 @@ describe("一個功能一個開關", () => {
 describe("另外固定有的、摘要", () => {
   it("每個人都有的列在最後一行,不在開關裡", () => {
     const { always, zones } = view({ id: "f", role: "field_assistant" });
-    expect(always).toContain("請假");
+    expect(always).toEqual(["消息", "我的帳號", "我的資料"]);
     const keys = zones.flatMap((z) => z.rows.map((r) => r.key));
-    for (const k of ["mod.leaves", "mod.messages", "mod.account", "mod.system", "mod.admin"]) expect(keys).not.toContain(k);
+    // 請假 2027-01 起可以對個人關掉,所以在開關裡
+    expect(keys).toContain("mod.leaves");
+    for (const k of ["mod.messages", "mod.account", "mod.system", "mod.admin"]) expect(keys).not.toContain(k);
   });
 
   it("摘要", () => {

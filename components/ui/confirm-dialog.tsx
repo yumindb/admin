@@ -113,7 +113,7 @@ export function ConfirmDialog({
             variant="outline"
             onClick={onCancel}
             disabled={pending}
-            className="border-border"
+            className="min-h-11 border-border"
           >
             {cancelText}
           </Button>
@@ -123,8 +123,8 @@ export function ConfirmDialog({
             disabled={pending || confirmDisabled}
             className={
               danger
-                ? "bg-destructive text-white hover:bg-danger-strong"
-                : "bg-primary text-primary-foreground hover:bg-primary/90"
+                ? "min-h-11 bg-destructive text-white hover:bg-danger-strong"
+                : "min-h-11 bg-primary text-primary-foreground hover:bg-primary/90"
             }
           >
             {pending ? "處理中…" : confirmText}

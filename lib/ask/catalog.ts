@@ -179,14 +179,16 @@ export const ASK_TABLES: readonly CatalogTable[] = [
       { name: "applicant_role", desc: "申請人角色" },
       {
         name: "leave_type",
-        desc: "personal 事假／sick 病假／official 公假／annual 特休／menstrual 生理假／bereavement 喪假／marriage 婚假／comp 補休／other",
+        desc:
+          "personal 事假／sick 病假／official 公假／annual 特休／menstrual 生理假／bereavement 喪假／marriage 婚假／comp 補休／" +
+          "family_care 家庭照顧假／prenatal 產檢假／maternity 產假／paternity 陪產檢及陪產假／injury 工傷／unpaid 留職停薪／absence 臨時不能來（日薪）／other 其他（等會計判定）",
       },
       { name: "start_at", desc: "開始 timestamptz" },
       { name: "end_at", desc: "結束 timestamptz" },
       { name: "total_hours", desc: "請假時數" },
       { name: "status", desc: "pending 簽核中／approved 核准／rejected 退回／cancelled 取消" },
-      { name: "current_step", desc: "簽到哪一關（角色）" },
-      { name: "proxy_id", desc: "主任請假時指定的代理人 → profiles.id" },
+      { name: "step", desc: "簽到哪一關：lead 直屬主管／deputy 協理／owner 核定人" },
+      { name: "proxy_id", desc: "主任請假時代送施工日誌的現場人員 → profiles.id" },
       { name: "submitted_at", desc: "送出時間" },
       { name: "resolved_at", desc: "核准／退回時間" },
     ],

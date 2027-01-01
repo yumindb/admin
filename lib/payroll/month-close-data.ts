@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { fullDayLeaveDates } from "@/lib/leave";
+import { leaveCloseChecks } from "@/lib/leaves/close";
+import { loadLeavesBetween, type LeaveForm } from "@/lib/leaves/data";
 import { loadCompPeople } from "@/lib/overtime/data";
 import { createServiceClient } from "@/lib/supabase/server";
 import { awolAlerts, isOnMonthRoster, rosterGroupOf } from "./attendance-days";
@@ -22,6 +24,7 @@ import {
   payoutQuarter,
   quarterInput,
   type AttendanceInput,
+  type StopPeriod,
 } from "./new-pay";
 import type { PayProfile } from "./pay-profiles";
 import { addDays } from "./schedule";
@@ -145,25 +148,20 @@ async function loadAttendanceRows(supabase: SupabaseClient, from: string, to: st
   return res.error ? read(base) : res;
 }
 
-/**
- * 請整天假、那天又有打卡的(人 → 日期)。只是提醒,讀不到就當沒有。
- * 先查假單,有整天假的人才查打卡。
- */
-async function loadLeavePunches(supabase: SupabaseClient, from: string, to: string): Promise<Map<string, string[]>> {
+/** 請整天假、那天又有打卡的(人 → 日期)。只是提醒,讀不到就當沒有。有整天假的人才查打卡 */
+async function loadLeavePunches(
+  supabase: SupabaseClient,
+  leaves: readonly LeaveForm[],
+  from: string,
+  to: string,
+): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   const start = `${from}T00:00:00+08:00`;
   const end = `${addDays(to, 1)}T00:00:00+08:00`;
-  const { data: leaves } = await supabase
-    .from("leave_requests")
-    .select("applicant_id, start_at, end_at")
-    .eq("status", "approved")
-    .lt("start_at", end)
-    .gt("end_at", start)
-    .limit(1000);
   const days = new Set(
-    (leaves ?? []).flatMap((l) =>
-      fullDayLeaveDates(l.start_at as string, l.end_at as string).map((d) => `${l.applicant_id as string}|${d}`),
-    ),
+    leaves
+      .filter((l) => l.status === "approved")
+      .flatMap((l) => fullDayLeaveDates(l.startAt, l.endAt).map((d) => `${l.applicant_id}|${d}`)),
   );
   if (days.size === 0) return out;
   const { data: punches } = await supabase
@@ -185,6 +183,13 @@ async function loadLeavePunches(supabase: SupabaseClient, from: string, to: stri
   return out;
 }
 
+/** 這個月已經記過扣項的假單 */
+async function loadCutLeaves(month: string): Promise<Set<string>> {
+  const { data, error } = await createServiceClient().from("leave_cuts").select("leave_id").eq("pay_month", month).limit(1000);
+  if (error) console.error("[close] 讀假單扣項失敗:", error.message);
+  return new Set((data ?? []).map((c) => c.leave_id as string));
+}
+
 /** 即時試算一個月。today = 台北今天(YYYY-MM-DD) */
 export async function loadLiveSlips(supabase: SupabaseClient, month: string, today: string): Promise<LiveMonth> {
   const { from, to } = monthRange(month);
@@ -196,8 +201,24 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const newPay = isNewPayMonth(settings.new_pay, month);
   const payout = newPay ? payoutQuarter(month) : null;
   const current = currentQuarter(month);
+  // 留職停薪會停底薪,所以讀不到假單就不能算(丟出去,不要默默多發)
+  const leavesPromise = loadLeavesBetween(from, to);
 
-  const [employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes, holidaysRes, quarterRes, leavePunches, comp] = await Promise.all([
+  const [
+    employeesRes,
+    payRes,
+    itemsRes,
+    recurringRes,
+    monthRes,
+    insuranceRes,
+    attendanceRes,
+    holidaysRes,
+    quarterRes,
+    leaves,
+    leavePunches,
+    cutLeaves,
+    comp,
+  ] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
     loadEmployeeRows(supabase),
     supabase
@@ -216,8 +237,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     loadAttendanceRows(supabase, aroundFrom, aroundTo),
     supabase
       .from("holidays")
-      .select("holiday_date")
-      .eq("is_workday", false)
+      .select("holiday_date, is_workday")
       .gte("holiday_date", aroundFrom)
       .lte("holiday_date", aroundTo),
     newPay
@@ -232,7 +252,9 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
             .range(lo, hi),
         )
       : { data: [], error: null },
-    loadLeavePunches(supabase, from, to),
+    leavesPromise,
+    leavesPromise.then((list) => loadLeavePunches(supabase, list, from, to)),
+    loadCutLeaves(month),
     // 只是提醒:讀不到不擋結算
     newPay
       ? loadCompPeople(undefined, settings).catch((e: Error) => {
@@ -313,7 +335,13 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     const row = { work_date: a.work_date, days: Number(a.days) || 0, note: a.note };
     (quarterByUser.get(a.user_id) ?? quarterByUser.set(a.user_id, []).get(a.user_id)!).push(row);
   }
-  const holidays = (holidaysRes.data ?? []).map((h) => h.holiday_date as string);
+  const holidayMap = new Map((holidaysRes.data ?? []).map((h) => [h.holiday_date as string, h.is_workday === true]));
+  const holidays = [...holidayMap].filter(([, work]) => !work).map(([date]) => date);
+  const stopsByUser = new Map<string, StopPeriod[]>();
+  for (const l of leaves) {
+    if (l.leave_type !== "unpaid" || l.status !== "approved") continue;
+    stopsByUser.set(l.applicant_id, [...(stopsByUser.get(l.applicant_id) ?? []), { from: l.from, to: l.to }]);
+  }
 
   const formula = formulaFrom(settings);
   const slips: Slip[] = [];
@@ -332,6 +360,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     if (!isOnMonthRoster({ id, role: p.role, isActive }, settings.roster, hasMonthData)) continue;
     if (!isActive) inactiveNames.push(p.full_name);
     const payProfiles = payByUser.get(id) ?? [];
+    const stops = stopsByUser.get(id) ?? [];
     const quarterRows = quarterByUser.get(id) ?? [];
     const lines = buildPayLines(id, items, recurring, monthItems);
     const slip = computeSlip(
@@ -343,6 +372,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
           group: rosterGroupOf(p.role),
           hired_on,
           left_on,
+          stops,
           perf_bonus: p.perf_bonus !== false,
         },
         payProfiles,
@@ -361,7 +391,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     people.push({
       id,
       name: p.full_name,
-      employment: { hired_on, left_on },
+      employment: { hired_on, left_on, stops },
       payProfiles,
       recorded: new Set(attendance.map((a) => a.work_date)),
     });
@@ -401,6 +431,19 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       const hours = p.active ? p.ledger.overdue : p.ledger.left + p.ledger.overdue;
       return hours > 0 ? [{ name: p.name, hours, left: !p.active }] : [];
     }),
+    // 舊制的月份沒有照假單扣薪的規則
+    leaves: newPay
+      ? leaveCloseChecks({
+          month,
+          leaves,
+          cut: cutLeaves,
+          people: new Map(people.map((p) => [p.id, { hiredOn: p.employment.hired_on ?? null, payProfiles: p.payProfiles }])),
+          recorded: new Map(attendanceRes.data.map((a) => [`${a.user_id}|${a.work_date}`, Number(a.days) || 0])),
+          holidays: holidayMap,
+          ratios: settings.leave_pay_ratios,
+          divisor: settings.work_rules.monthly_divisor_days,
+        })
+      : undefined,
   });
   const noQuarter = payout ? slips.filter((s) => s.extra?.perf?.status === "ok" && s.extra.perf.days === 0) : [];
   if (payout && noQuarter.length > 0) {

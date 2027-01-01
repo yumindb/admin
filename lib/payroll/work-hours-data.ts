@@ -84,7 +84,8 @@ export async function loadWorkHours(
     .lte("work_date", to);
   if (opts.userIds && opts.userIds.length > 0) scheduleQuery = scheduleQuery.in("user_id", opts.userIds);
 
-  let leaveQuery = supabase
+  // 別人的假單要「全部人的假單」才讀得到;這份報表只拿時數來對帳(進得來的人頁面已經擋過)
+  let leaveQuery = createServiceClient()
     .from("leave_requests")
     .select("applicant_id, leave_type, start_at, end_at, total_hours")
     .eq("status", "approved")

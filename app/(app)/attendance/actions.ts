@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/perms/server";
 import { evaluateGeofence } from "@/lib/geo";
+import { loadStops } from "@/lib/leaves/data";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { accountMismatch } from "@/lib/offline-account";
@@ -92,7 +93,8 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
   const hasFix = data.lat !== null && data.lng !== null;
 
   const supabase = await createClient();
-  const [punchOn, places, caseRes, before] = await Promise.all([
+  const pressedOn = time.at.toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" });
+  const [punchOn, places, caseRes, before, stopped] = await Promise.all([
     loadPunchEnabled(),
     data.place_id && !data.case_id ? loadPunchPlaces() : Promise.resolve([]),
     data.case_id
@@ -105,8 +107,13 @@ export async function clockAction(formData: FormData): Promise<ClockResult> {
       new Date(time.at.getTime() - 48 * 3_600_000).toISOString(),
       time.at.toISOString(),
     ).catch(() => []),
+    // 一樣,讀不到不能擋打卡
+    loadStops(pressedOn, pressedOn, actor.id)
+      .then((stops) => stops.has(actor.id))
+      .catch(() => false),
   ]);
   if (!punchOn) return { ok: false, error: PUNCH_OFF_MESSAGE };
+  if (stopped) return { ok: false, error: "留職停薪期間不能打卡。提前回來上班的話，先請會計登記復職日" };
   const resend = data.client_event_id !== null && before.some((e) => e.client_id === data.client_event_id);
   if (!resend && punchState(before, time.at.getTime()).done) return { ok: false, error: DONE_MESSAGE };
   if (caseRes?.error) return { ok: false, error: "讀取案件失敗：" + caseRes.error.message, retry: true };

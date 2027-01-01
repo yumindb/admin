@@ -3,8 +3,9 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COMPANIES } from "@/lib/companies";
 import { STAGE_FOR_ROLE, STAGE_LABEL } from "@/lib/approvals/stages";
-import { canActOnLeave, LEAVE_TYPE_LABEL } from "@/lib/leave";
-import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
+import { loadLeaveDetail, loadWaitingLeaveIds } from "@/lib/leaves/data";
+import { leaveTitle, lengthText, periodText } from "@/lib/leaves/rules";
+import type { ApprovalStage, UserRole } from "@/lib/types";
 import { AskQueryError } from "./query";
 
 /**
@@ -384,31 +385,27 @@ export async function prepareCard(
     case "propose_leave_decision": {
       const p = LeaveDecisionInput.safeParse(rawInput);
       if (!p.success) return fail(issues(p.error));
-      const { data: req, error } = await supabase
-        .from("leave_requests")
-        .select("id, applicant_id, leave_type, start_at, end_at, total_hours, status, current_step")
-        .eq("id", p.data.request_id)
-        .maybeSingle();
-      if (error) throw new AskQueryError(`查假單失敗：${error.message}`);
-      if (!req) return fail("找不到這張假單");
-      if (
-        !canActOnLeave(
-          { applicant_id: req.applicant_id as string, status: req.status as "pending", current_step: req.current_step as UserRole | null },
-          actor.role,
-          actor.id,
-        )
-      ) {
-        return fail("這張假單現在不是輪到他簽（可能已處理、還在前一關，或是他自己申請的）");
+      // 假單讀取走 service role:不是輪到他的,一律說找不到(不透露內容)
+      const [detail, waiting] = await Promise.all([loadLeaveDetail(p.data.request_id), loadWaitingLeaveIds(actor.id)]);
+      const form = detail?.form;
+      const mayOverride = actor.role === "owner" && form?.status === "pending" && form.applicant_id !== actor.id;
+      if (!form || (!waiting.includes(form.id) && !mayOverride)) {
+        return fail("找不到這張假單，或現在不是輪到他簽（可能已處理、還在前一關，或是他自己申請的）");
       }
-      const names = await namesOf(supabase, [req.applicant_id as string]);
+      if (form.leave_type === "other" && form.pay_type === "monthly") {
+        return fail("這張假單要先由會計判定假別，請他到假單頁處理");
+      }
+      if (form.over_limit && p.data.decision === "approve") {
+        return fail("這張假單判定的假別已經超過可以請的天數，只能退回");
+      }
       const card: ActionCard = {
         id: cardId(),
         kind: "leave_decision",
-        requestId: req.id as string,
-        applicant: names.get(req.applicant_id as string) ?? "—",
-        leaveType: LEAVE_TYPE_LABEL[req.leave_type as LeaveType] ?? String(req.leave_type),
-        period: `${taipeiMinute(req.start_at as string)} ～ ${taipeiMinute(req.end_at as string)}`,
-        hours: (req.total_hours as number | null) ?? null,
+        requestId: form.id,
+        applicant: form.applicant,
+        leaveType: leaveTitle(form),
+        period: periodText(form),
+        length: lengthText({ ...form, type: form.leave_type }),
         decision: p.data.decision,
         comment: p.data.comment ?? "",
       };
@@ -653,13 +650,6 @@ export async function prepareCard(
     }
   }
   return fail(`沒有這個工具：${name}`);
-}
-
-/** 12/20 08:00（台北時間；自己拼，不靠各環境不一樣的 Intl 輸出格式） */
-export function taipeiMinute(iso: string): string {
-  const t = new Date(new Date(iso).getTime() + 8 * 3600_000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;
 }
 
 function download(spec: DownloadSpec, summary: string): CardOutcome {

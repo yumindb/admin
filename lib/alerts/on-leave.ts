@@ -1,19 +1,18 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createServiceClient } from "@/lib/supabase/server";
 
-/** 今天(startIso ~ endIso 之間)有核准假單的人 → 假別 */
-export async function loadOnLeave(
-  supabase: SupabaseClient,
-  startIso: string,
-  endIso: string,
-): Promise<Map<string, string>> {
-  const { data, error } = await supabase
+/**
+ * 這段時間有核准假單的人。用 service role:看得到今日打卡的主任讀不到別人的假單,
+ * 也不能知道別人請什麼假 → 只回「有請假」,假別不傳出去。
+ */
+export async function loadOnLeave(startIso: string, endIso: string): Promise<Set<string>> {
+  const { data, error } = await createServiceClient()
     .from("leave_requests")
-    .select("applicant_id, leave_type")
+    .select("applicant_id")
     .eq("status", "approved")
     .lt("start_at", endIso)
     .gt("end_at", startIso);
   if (error) console.error("[on-leave] 讀假單失敗:", error.message);
-  return new Map((data ?? []).map((r) => [r.applicant_id as string, r.leave_type as string]));
+  return new Set((data ?? []).map((r) => r.applicant_id as string));
 }
 
 /** 今天沒打卡、也沒請假的人 */

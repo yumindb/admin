@@ -329,20 +329,7 @@ export type AttendanceEvent = {
   created_at: string;
 };
 
-/**
- * 請假(migration-2.23)。
- * 簽核鏈是上層遞推:applicant_role 決定 approval_chain。
- *   field_assistant  → [site_supervisor, office_staff, owner]
- *   site_supervisor  → [office_staff, owner]
- *   office_staff     → [owner]
- *   owner            → 不能送
- *
- * status / current_step 互動:
- *   pending  : current_step = chain[next]
- *   approved : current_step = null,resolved_at 有值
- *   rejected : current_step = null,resolved_at 有值
- *   cancelled: current_step = null,cancelled_at 有值
- */
+/** 請假(migration-2.23;2.65 起簽核跟加班單同一套:工地主任或直屬主管 → 協理 → 核定人,資料層在 lib/leaves) */
 export type LeaveType =
   | "personal"
   | "sick"
@@ -353,42 +340,21 @@ export type LeaveType =
   | "marriage"
   | "other"
   /** 補休(migration-2.61):月薪人員拿加班換的 */
-  | "comp";
+  | "comp"
+  /* 以下 migration-2.64 */
+  | "family_care"
+  | "prenatal"
+  | "maternity"
+  | "paternity"
+  | "injury"
+  /** 留職停薪 */
+  | "unpaid"
+  /** 日薪人員臨時不能來 */
+  | "absence";
 
 export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
-export type LeaveDecision = "approved" | "rejected";
-
-export type LeaveRequest = {
-  id: string;
-  applicant_id: string;
-  applicant_role: UserRole;
-  leave_type: LeaveType;
-  start_at: string;
-  end_at: string;
-  total_hours: number;
-  reason: string;
-  attachment_path: string | null;
-  status: LeaveStatus;
-  current_step: UserRole | null;
-  approval_chain: UserRole[];
-  submitted_at: string;
-  resolved_at: string | null;
-  cancelled_at: string | null;
-  /** migration-2.43:代理人(工地主任請假期間代送施工日誌的現場人員);null = 沒指定 */
-  proxy_id?: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type LeaveApproval = {
-  id: string;
-  request_id: string;
-  step_role: UserRole;
-  approver_id: string | null;
-  decision: LeaveDecision;
-  comment: string | null;
-  created_at: string;
-};
+/** undone = 核准之後被撤銷 */
+export type LeaveDecision = "approved" | "rejected" | "undone";
 
 export type TenderImport = {
   id: string;
@@ -418,6 +384,9 @@ export type AppMessageEvent =
   | "payslip_ready" // 月結鎖定 → 薪資單可以看了(migration-2.50)
   | "overtime_approved" // 加班單核准 / 退回(migration-2.61)
   | "overtime_rejected"
+  | "leave_approved" // 假單核准 / 退回 / 撤銷、提前復職(migration-2.65)
+  | "leave_rejected"
+  | "leave_changed"
   | "request_approved" // 預支、津貼核准 / 退回(migration-2.62)
   | "request_rejected"
   | "request_paid" // 預支已匯款

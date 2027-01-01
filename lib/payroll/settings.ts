@@ -33,6 +33,7 @@ export const PAYROLL_SETTING_KEYS = {
   day_pay: "payroll.day_pay",
   new_pay: "payroll.new_pay",
   requests: "payroll.requests",
+  leave_limits: "payroll.leave_limits",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -109,9 +110,40 @@ export const LeavePayRatiosSchema = z.object({
   bereavement: ratio().default(1),
   marriage: ratio().default(1),
   other: ratio().default(0),
-  /** 補休本來就是拿加班換的,一律全薪;設定頁不列 */
+  family_care: ratio().default(0),
+  prenatal: ratio().default(1),
+  maternity: ratio().default(1),
+  paternity: ratio().default(1),
+  injury: ratio().default(1),
+  /** 下面三種設定頁不列:補休是拿加班換的;留職停薪直接從底薪扣;臨時不能來是日薪人員的,沒來就沒有 */
   comp: ratio().default(1),
+  unpaid: ratio().default(0),
+  absence: ratio().default(0),
 }) satisfies z.ZodType<Record<LeaveType, number>, unknown>;
+
+const leaveDays = (n: number) => z.number().min(0).max(1100).default(n);
+
+/** 各假別最多可以請幾天。預設是 2027-01-01 起的法定天數,法令改了在設定頁改;只給簽核的人看,員工送單時看不到 */
+export const LeaveLimitsSchema = z.object({
+  /** 一年(跟家庭照顧假合計) */
+  personal: leaveDays(14),
+  family_care: leaveDays(7),
+  sick: leaveDays(30),
+  /** 每個月 */
+  menstrual: leaveDays(1),
+  /** 每次 */
+  marriage: leaveDays(14),
+  bereavement_close: leaveDays(8),
+  bereavement_near: leaveDays(6),
+  bereavement_far: leaveDays(3),
+  prenatal: leaveDays(7),
+  /** 日曆天 */
+  maternity: leaveDays(98),
+  paternity: leaveDays(14),
+  /** 留職停薪,日曆天;服兵役與其他沒有上限 */
+  unpaid_parental: leaveDays(730),
+  unpaid_sick: leaveDays(365),
+});
 
 export const BonusSchema = z.object({
   enabled: z.boolean().default(true),
@@ -311,6 +343,7 @@ export const PAYROLL_SCHEMAS = {
   day_pay: DayPaySchema,
   new_pay: NewPaySchema,
   requests: RequestRulesSchema,
+  leave_limits: LeaveLimitsSchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -325,6 +358,7 @@ export type InsuranceRules = z.infer<typeof InsuranceSchema>;
 export type DayPayRules = z.infer<typeof DayPaySchema>;
 export type NewPayRules = z.infer<typeof NewPaySchema>;
 export type RequestRules = z.infer<typeof RequestRulesSchema>;
+export type LeaveLimits = z.infer<typeof LeaveLimitsSchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -339,6 +373,7 @@ export type PayrollSettings = {
   day_pay: DayPayRules;
   new_pay: NewPayRules;
   requests: RequestRules;
+  leave_limits: LeaveLimits;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -355,6 +390,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   day_pay: "出勤計薪與加班費",
   new_pay: "2027 年薪資新制",
   requests: "預支與津貼",
+  leave_limits: "請假天數上限",
 };
 
 /**
@@ -393,6 +429,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     day_pay: DayPaySchema.parse({}),
     new_pay: NewPaySchema.parse({}),
     requests: RequestRulesSchema.parse({}),
+    leave_limits: LeaveLimitsSchema.parse({}),
   };
 }
 

@@ -66,9 +66,9 @@ export type ActionCard = { id: string } & (
       requestId: string;
       applicant: string;
       leaveType: string;
-      /** 已排好的期間文字（台北時間，例 12/20 08:00 ～ 12/20 17:00）— 在伺服器排好，畫面不再自己轉時區 */
+      /** 期間與長度的文字在伺服器排好，畫面不再自己轉時區 */
       period: string;
-      hours: number | null;
+      length: string;
       decision: "approve" | "reject";
       comment: string;
     }

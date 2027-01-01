@@ -31,7 +31,7 @@ import {
   type CaseFieldKey,
 } from "@/lib/ask/action-card-types";
 import { rejectStageAction } from "@/app/(app)/approvals/[id]/actions";
-import { approveLeaveAction, rejectLeaveAction } from "@/app/(app)/leaves/actions";
+import { decideLeaveAction } from "@/app/(app)/leaves/actions";
 import { patchCaseAction } from "@/app/(app)/cases/[id]/edit/actions";
 import { setCaseStatusAction } from "@/app/(app)/cases/[id]/status-actions";
 import {
@@ -267,9 +267,8 @@ function LeaveDecisionCard({ card }: { card: CardOf<"leave_decision"> }) {
           disabled={!approve && !comment.trim()}
           icon={approve ? <CheckCircle2 className="size-4" aria-hidden /> : <Undo2 className="size-4" aria-hidden />}
           onClick={async () => {
-            const input = { requestId: card.requestId, comment: comment.trim() };
             const ok = await run(
-              () => (approve ? approveLeaveAction(input) : rejectLeaveAction(input)),
+              () => decideLeaveAction({ id: card.requestId, approve, comment: comment.trim() || undefined }),
               approve ? "假單已核准" : "假單已退回",
             );
             if (ok) setDone(true);
@@ -284,7 +283,7 @@ function LeaveDecisionCard({ card }: { card: CardOf<"leave_decision"> }) {
           ["申請人", <Link key="l" href={links.leave(card.requestId)} className="text-accent underline underline-offset-2">{card.applicant}</Link>],
           ["假別", card.leaveType],
           ["期間", card.period],
-          ["時數", card.hours === null ? "—" : `${card.hours} 小時`],
+          ["多久", card.length],
         ]}
       />
       <div className="space-y-1.5">

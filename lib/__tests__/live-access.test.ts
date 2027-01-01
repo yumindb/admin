@@ -208,7 +208,8 @@ describe.skipIf(!enabled)("本機開發站:九個假帳號實際登入", () => {
       // 2. 清單裡每一個固定網址
       for (const page of ALL_PAGES) {
         if (page.dynamic) continue;
-        const want = pageOpens(page, { role: account.role, perms, systemAdmin });
+        // 「登記離職單」這種頁還要看人員管理登記的會計;假帳號都沒有登記,等於只有看得到薪資金額的人
+        const want = pageOpens(page, { role: account.role, perms, systemAdmin }) && (!page.handlersOnly || account.payroll);
         const { outcome } = await visit(cookie, page.path);
         // 入口頁自己轉到底下的子頁(/system → /system/usage)也算進得去
         const opened = outcome === "open" || outcome.startsWith(`redirect:${page.path}/`);

@@ -8,10 +8,10 @@ import {
   listPendingSignables,
   type PendingSignables,
 } from "@/lib/approvals/pending-signables";
-import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import { leaveTitle, lengthText, periodText } from "@/lib/leaves/rules";
 import { formHours } from "@/lib/overtime/data";
 import { requestTitle } from "@/lib/requests/types";
-import { formatDateTW, formatTW } from "@/lib/datetime";
+import { formatDateTW } from "@/lib/datetime";
 import { NextStepHint } from "@/components/next-step-hint";
 import { MessageList } from "./message-list";
 import type { ApprovalStage, UserRole } from "@/lib/types";
@@ -154,23 +154,10 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <span className="text-base font-semibold text-primary">
-                  {r.applicantName ?? "—"} 的{LEAVE_TYPE_LABEL[r.leave_type]}
+                  {r.applicant} 的{leaveTitle(r)}
                 </span>
                 <span className="text-sm tabular-nums text-muted-foreground">
-                  {formatTW(r.start_at, {
-                    month: "2-digit",
-                    day: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                  {" — "}
-                  {formatTW(r.end_at, {
-                    month: "2-digit",
-                    day: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                  {` · ${r.total_hours} 小時`}
+                  {periodText(r)}，{lengthText({ ...r, type: r.leave_type })}
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-warning-strong">

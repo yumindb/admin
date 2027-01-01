@@ -35,7 +35,7 @@
 | role | 主要裝置 | 首頁 | 做什麼 |
 |---|---|---|---|
 | `field_assistant` 現場人員 | 手機 | /home | 現場回報、打卡、請假；主任請假時被指定為**代理人**就能代寫、送出施工日誌 |
-| `site_supervisor` 工地主任 | 手機 | /home | 施工日誌、打卡、現場回報、請假、簽現場人員的假單 |
+| `site_supervisor` 工地主任 | 手機 | /home | 施工日誌、打卡、現場回報、請假、簽日薪人員的假單 |
 | `office_staff` 辦公室助理 | 桌機 | /dashboard | 開案、標單匯入、審核、報表、帳號管理、追加合約 |
 | `reviewer` 審閱人（2026-09） | 桌機+手機 | /approvals | **加簽**辦公室審核通過的日誌（跟流程無關、簽名不進 PDF）；日誌／案件唯讀；請假直接給 owner 簽 |
 | `owner` 老闆 Phil | 手機+桌機 | /dashboard | 核定簽名、dashboard、報表、帳號管理 |
@@ -104,8 +104,8 @@ draft →[主任填表+簽名 fill]→ submitted+audit
   - 改過的日誌在列表 / 詳情頁 / 待簽核清單掛「經助理修改」標籤，
     編輯軌跡用 `lib/log-diff.ts` 把 snapshot 算成人看得懂的前後對照（原文小字）。
 - 卡住的日誌：owner / office_staff 可在逾時後「強制處理」（有 audit trail，含 DELETE trigger）。
-- 請假（`/leaves`）另有獨立簽核鏈，依申請人 role 自動往上送。同一段時間已經有簽核中或已核准的假單就擋下；
-  第一天過了才送的標「未事先申請」（`isLateLeave()`，只標不擋）。
+- 請假（`/leaves`）另有簽核：直屬主管（日薪人員是工地主任）→ 協理 → 核定人，跟帳號角色無關，見「人事／薪資」節的「請假與特休」。
+  正式站在 migration-2.65 之前還是舊的：依申請人 role 自動往上送。
 - **請假代理人**（2026-09-27，migration-2.43 已套正式站；Phil：「主任請假就沒人送日誌」）：
   工地主任請假時可指定一位**現場人員**當代理人（`leave_requests.proxy_id`，選填，送出後本人／助理／老闆可改）。
   - **假單送出就生效**（簽核中或已核准都算，不等核准）；退回 / 取消 → 代理失效。
@@ -118,6 +118,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
     併現場回報**不開 RLS**（開了會跟「作者可改自己的回報」組合成漏洞），由 `saveLogAction` 驗完代理身分後用 service role 做。
   - 代理權限從假單來，所以 2.43 同時加了**請假單守門 trigger**（`guard_leave_request_write`）：送出後內容不能改、
     狀態只能照簽核流程走、申請人不能自己核准 — 改請假流程時要一起看這個 trigger。
+    2.65 起登入者根本不能直接寫假單，全部走資料庫函式；`proxy_id`（代送日誌）跟 `agent_id`（職務代理人）是兩件事。
   - 現場人員平常沒有日誌入口；代理期間打卡／回報頁最上面出現「寫施工日誌」卡，導覽列多「代理日誌」。
   - 規則寫兩處、要一起改：`lib/leave-proxy.ts`（程式）與 DB 的 `is_log_proxy()` / `has_proxy_duty()`（RLS）。
   - 名字一律用 `lib/logs/proxy.ts` 的 `loadProfileNames()`（service role）— **主任 / 現場人員讀不到別人的
@@ -132,7 +133,7 @@ draft →[主任填表+簽名 fill]→ submitted+audit
 | `/approvals` | role-aware 待辦（同 URL：助理看 audit、核定人看 approve、審閱人看「加簽」清單） |
 | `/field-reports` | 現場回報（field_assistant 為主；離線 IndexedDB 佇列） |
 | `/attendance` | GPS 打卡（2026-12-23 改版：一顆依狀態變化的主按鈕、到下一個工地、下班先回報、離線補送記按下去的時間）。見下方「打卡」節。**可以整個關掉**（2026-12-21，`/admin/settings` 的「功能開關」，存 `app_settings` 的 `attendance.punch`，讀取用 `lib/attendance/settings.ts` 的 `loadPunchEnabled()`，沒設定＝開）：關掉後這頁只剩班表與排休、改叫「我的班表」，儀表板未打卡卡片、今日打卡、工時對帳、補登都收起來，舊紀錄照樣查得到。**新增跟打卡有關的畫面時要看這個開關** |
-| `/leaves` | 請假申請 + 簽核；時數用 `leaveHours()`（`lib/leave.ts`：扣午休、一天 8 小時、跨日每天只算上班時間；現場 08:00–17:00、辦公室 08:30–17:30，`leaveDayOf(role)`）；工地主任可指定代理人（現場人員）代送施工日誌 |
+| `/leaves` `/leaves/new` `/leaves/[id]` | **請假**：我的（特休、補休剩多少＋我的假單＋待我簽核）／全部假單／特休餘額；先點假別再填；一張單看得到給不給薪、上限、簽核進度，核准後在同一張記扣薪、登記復職、撤銷。工地主任可指定現場人員代送施工日誌 |
 | `/messages` | 消息中心（簽核意見 / 退回原因 / 撤回核定；header 鈴鐺紅點進來）|
 | `/dashboard` | owner / office_staff 紅黃綠健康卡片 |
 | `/dashboard/reminders` | **提醒天數**（2026-12，只有 owner，從儀表板最下面進）：待核定／退回／停滯／到期／先不理的天數、落後門檻、強制退回與刪除的天數。存 `app_settings` 的 `alerts.thresholds`，schema 與預設在 `lib/alerts/settings.ts`；**新的提醒天數加在那裡，不要寫死** |
@@ -812,6 +813,20 @@ RLS 裡寫成 `(select public.has_perm((select auth.uid()), 'key'))`，一次查
 - 錢的落點是 `pay_month_items.request_id`：預支按「已匯款」後排進每個月的扣款，津貼核准後進第一個還沒鎖定的月份。
   有 `request_id` 的列在加減項不能改刪，要回申請單；「預支、借支、預借」也不能再當加減項的名稱。
 - 證明檔在私有 bucket `hr-files`，一律由伺服器簽 5 分鐘的連結；每日備份有包含。
+
+**請假與特休**（`lib/leaves/`，migration-2.64／2.65，2027-01-01 只在測試站）：
+- `rules.ts` 是純函式（假別、天數、上限、給薪、特休餘額），`data.ts` 讀資料，`close.ts` 給月結用。畫面與 server action 用同一套 `checkLeave()`。
+- 假別照薪制分兩套：日薪 臨時不能來／生病／工傷／留職停薪（換日子休用排休，不填假單）；月薪 特休、補休、病、事、婚、喪、產、留停、其他。
+  寫「其他」的由會計先判定（`classify_leave()`），判定完才輪到主管簽；判定後超過天數的只能退回（`over_limit`）。
+- 簽核跟加班單同一支 `overtime_signers()`：直屬主管 → 協理 → 核定人，沒有人可簽的那一關跳過。
+- **送單、判定、簽核、取消、撤銷、復職、記扣薪全部走資料庫函式**（只給 service role）；登入者只讀得到自己的假單，
+  看全部的要有 `leaves.all`（預設辦公室助理、審閱人、核定人）。**工地主任讀不到別人的假別與事由**，輪到他簽的由伺服器給。
+- 上限與給薪比例在 `payroll.leave_limits`／`payroll.leave_pay_ratios`，只有看得到薪資金額的人能看能改；
+  員工畫面只有「特休剩幾天」，沒有其他上限與比例。證明檔在 `hr-files`，5 分鐘連結。
+- 核准 → 整天的假寫進 `attendance_days`（`source = 'leave'`、0 天、備註假別）；會計已經記過的那天只補備註；鎖定的月份跳過。半天、幾小時的假不寫，月結會列出來請人看。
+- 扣薪**不自動**：假單上算出照法令最多可扣多少（`leaveCuts()`，月薪 ÷ 30），會計按「記扣項」才進加減項（`leave_cuts`）；沒記的月結前會列出來。
+- 留職停薪：底薪、打卡、漏登提醒看 `loadStops()`；那段期間不能打卡，會計登記復職日（`return_leave()`）就從那天開始算薪。
+- 特休餘額 `annualBalance()`：`lib/leaving/annual.ts` 的年資算法＋簽核中的假單先佔天數。日薪人員的特休還沒算。
 
 **離職與曠職**（`lib/leaving/`，migration-2.63，2027-01-01 只在測試站）：
 - 一張表 `leavings`（`kind` = apply 本人提出／fire 曠職）；`status` open 交接中 → left 已離職，或 withdrawn 撤回。

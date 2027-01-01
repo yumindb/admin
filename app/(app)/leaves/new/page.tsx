@@ -1,37 +1,28 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { tryGetActor } from "@/lib/auth/require-role";
-import { NextStepHint } from "@/components/next-step-hint";
-import { ROLE_LABEL, canApplyLeave, getApprovalChain, leaveDayOf } from "@/lib/leave";
 import { canDesignateProxy } from "@/lib/leave-proxy";
+import { loadAgents, loadLastPhone, loadLeaveContext, loadLeaveRoute } from "@/lib/leaves/data";
+import { typesFor } from "@/lib/leaves/rules";
 import { isProxyFeatureReady, loadProxyCandidates } from "@/lib/logs/proxy";
-import { loadMyComp } from "@/lib/overtime/data";
+import { OVERTIME_STEP_LABEL } from "@/lib/overtime/form";
+import { requirePage } from "@/lib/perms/page";
+import type { LeaveType } from "@/lib/types";
 import { LeaveRequestForm } from "./leave-request-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewLeavePage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const me = await tryGetActor();
-  if (!me) redirect("/login");
-  if (!canApplyLeave(me.role)) {
-    // owner 不能送 — 引導回列表
-    redirect("/leaves");
-  }
-  const chain = getApprovalChain(me.role);
-
-  // 代理人(migration-2.43):只有工地主任請假要選 — 請假那幾天由現場人員代送施工日誌。
-  // migration 還沒跑就不顯示這一欄(選了也存不進去)
-  let proxyCandidates: { id: string; name: string }[] | undefined;
-  if (canDesignateProxy(me.role)) {
-    const [ready, candidates] = await Promise.all([
-      isProxyFeatureReady(),
-      loadProxyCandidates(),
-    ]);
-    if (ready) proxyCandidates = candidates;
-  }
-
-  // 補休:月薪人員才有(其他人 null,表單就不列這個假別)
-  const [comp, sp] = await Promise.all([loadMyComp(me.id), searchParams]);
+  const { actor } = await requirePage("/leaves/new");
+  // 工地主任請假那幾天,由現場人員代送施工日誌
+  const wantsProxy = canDesignateProxy(actor.role);
+  const [sp, ctx, agents, lastPhone, route, proxies] = await Promise.all([
+    searchParams,
+    loadLeaveContext(actor.id),
+    loadAgents(actor.id),
+    loadLastPhone(actor.id),
+    loadLeaveRoute(actor.id),
+    wantsProxy ? isProxyFeatureReady().then((ready) => (ready ? loadProxyCandidates() : undefined)) : undefined,
+  ]);
+  const preset = ctx && typesFor(ctx.rules.payType).find((t) => t === sp.type);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -40,37 +31,29 @@ export default async function NewLeavePage({ searchParams }: { searchParams: Pro
           請假
         </Link>
         <span className="mx-1.5">／</span>
-        <span>新請假</span>
+        <span>我要請假</span>
       </nav>
-
-      <h1 className="mb-5 text-2xl font-semibold text-primary md:text-3xl">
-        新請假
-      </h1>
-
-      <div className="mb-5">
-        <NextStepHint tone="info" title="簽核流程">
-          這份申請會送到：
-          {chain.map((r, i) => (
-            <span key={r}>
-              {i > 0 && " → "}
-              <span className="font-medium text-foreground">
-                {ROLE_LABEL[r]}
-              </span>
-            </span>
-          ))}
-          。每一關都通過才算核准；任一關退回，整份就結束，要請假得重新送一份。
-          <span className="mt-1.5 block">
-            請假一律事先申請；臨時狀況請當下通知主管，並馬上送出這張單。
-          </span>
-        </NextStepHint>
-      </div>
-
-      <LeaveRequestForm
-        day={leaveDayOf(me.role)}
-        proxyCandidates={proxyCandidates}
-        comp={comp}
-        initialType={sp.type === "comp" && comp ? "comp" : undefined}
-      />
+      <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">我要請假</h1>
+      <p className="mb-6 text-base text-foreground">請假一律事先申請。臨時有狀況，當下先通知主管並送出申請。</p>
+      {ctx ? (
+        // ⚠ 天數上限與給薪比例(rules.limits、settings)不能傳到瀏覽器
+        <LeaveRequestForm
+          ctx={{ payType: ctx.rules.payType, holidays: ctx.rules.holidays, dayOffs: ctx.rules.dayOffs }}
+          today={ctx.rules.today}
+          work={ctx.rules.work}
+          annual={ctx.rules.payType === "monthly" ? ctx.rules.annual : null}
+          comp={ctx.rules.comp}
+          phone={ctx.person.phone ?? lastPhone ?? ""}
+          agents={agents}
+          proxies={proxies}
+          route={route.map((r) => `${OVERTIME_STEP_LABEL[r.step]}${r.names.length > 0 ? `（${r.names.join("、")}）` : ""}`)}
+          initialType={(preset as LeaveType | undefined) ?? null}
+        />
+      ) : (
+        <p className="rounded-lg border border-dashed border-border bg-card px-5 py-10 text-center text-base text-foreground">
+          你的帳號不在員工名冊裡，請辦公室先到「人員管理」加上
+        </p>
+      )}
     </div>
   );
 }

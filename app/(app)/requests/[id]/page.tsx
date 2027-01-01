@@ -150,6 +150,7 @@ function Facts({ request: r, proof, signature }: { request: HrRequest; proof: st
           >
             打開{kind?.docs ?? "證明"}
           </a>
+          <span className="hidden print:inline">有附</span>
         </Fact>
       )}
       {signature && (

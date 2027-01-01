@@ -1,3 +1,4 @@
+import { isStopped, type StopPeriod } from "@/lib/payroll/new-pay";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 
 /**
@@ -94,7 +95,7 @@ export function movePlan(input: {
 /**
  * 這個月到今天已經做到的薪水,不含加班和獎金。
  *   日薪:登記過的出勤天數 × 那天的日薪
- *   月薪:在職的每一天 × 那天的月薪 ÷ 除數(30),不超過整個月
+ *   月薪:在職的每一天 × 那天的月薪 ÷ 除數(30),不超過整個月;留職停薪的日子不算
  */
 export function earnedThisMonth(input: {
   today: string;
@@ -102,6 +103,7 @@ export function earnedThisMonth(input: {
   payProfiles: readonly PayProfile[];
   attendance: readonly { work_date: string; days: number }[];
   monthlyDivisor: number;
+  stops?: readonly StopPeriod[];
 }): { daily: boolean; days: number; pay: number } {
   const { today, hiredOn, payProfiles } = input;
   const first = `${today.slice(0, 7)}-01`;
@@ -119,8 +121,9 @@ export function earnedThisMonth(input: {
   let top = 0;
   for (let d = Number(hiredOn && hiredOn > first ? hiredOn.slice(8) : 1); d <= Number(today.slice(8)); d++) {
     if (hiredOn && hiredOn > today) break;
-    const p = payProfileOn(payProfiles, `${today.slice(0, 7)}-${String(d).padStart(2, "0")}`);
-    if (p?.employment_type !== "monthly") continue;
+    const date = `${today.slice(0, 7)}-${String(d).padStart(2, "0")}`;
+    const p = payProfileOn(payProfiles, date);
+    if (p?.employment_type !== "monthly" || isStopped({ stops: input.stops }, date)) continue;
     monthDays += 1;
     sum += p.amount;
     top = Math.max(top, p.amount);

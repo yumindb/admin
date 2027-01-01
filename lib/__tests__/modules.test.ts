@@ -153,6 +153,7 @@ describe("角色預設權限(現況快照)", () => {
     office_staff: [
       "approvals.history",
       "cases.manage",
+      "leaves.all",
       "mod.account",
       "mod.accounts",
       "mod.approvals",
@@ -193,6 +194,7 @@ describe("角色預設權限(現況快照)", () => {
       "approvals.history",
       "cases.manage",
       "field-reports.create",
+      "leaves.all",
       "logs.write",
       "mod.account",
       "mod.accounts",

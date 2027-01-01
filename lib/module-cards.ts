@@ -118,8 +118,7 @@ function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
     if (stage === "approve") return { source: "approvals", label: "待核定" };
     return undefined;
   }
-  // 現場人員底下沒有人,沒有假單要簽
-  if (moduleKey === "leaves" && role !== "field_assistant") return { source: "leaves", label: "待簽" };
+  if (moduleKey === "leaves") return { source: "leaves", label: "待簽" };
   if (moduleKey === "overtime") return { source: "overtime", label: "待簽" };
   if (moduleKey === "requests") return { source: "requests", label: "待處理" };
   if (moduleKey === "leaving") return { source: "leaving", label: "待簽收" };

@@ -26,7 +26,7 @@ import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { NOTE_AWOL } from "@/lib/payroll/attendance-days";
 import { requirePerm } from "@/lib/perms/server";
-import { HR_BUCKET } from "@/lib/requests/data";
+import { HR_BUCKET } from "@/lib/requests/proof";
 import { setAccountActive } from "@/lib/staff/account-active";
 import { createServiceClient } from "@/lib/supabase/server";
 

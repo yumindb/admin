@@ -4,8 +4,6 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { requirePage } from "@/lib/perms/page";
 import { formatDistance } from "@/lib/geo";
 import { todayLocalDate } from "@/lib/daily-log";
-import { LEAVE_TYPE_LABEL } from "@/lib/leave";
-import type { LeaveType } from "@/lib/types";
 import { loadOnLeave } from "@/lib/alerts/on-leave";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 
@@ -99,7 +97,7 @@ export default async function TodayAttendancePage() {
   const [{ data: profiles }, { data: events }, onLeave] = await Promise.all([
     profilesQuery,
     eventsQuery,
-    loadOnLeave(supabase, fromIso, toIso),
+    loadOnLeave(fromIso, toIso),
   ]);
 
   // 撈所有用到的 case 名字
@@ -158,10 +156,9 @@ export default async function TodayAttendancePage() {
     let light: Light = "red";
     let summary = "今日尚未打卡";
     if (userEvents.length === 0) {
-      const leave = onLeave.get(p.id as string);
-      if (leave) {
+      if (onLeave.has(p.id as string)) {
         light = "leave";
-        summary = `今天請假（${LEAVE_TYPE_LABEL[leave as LeaveType] ?? "已核准"}）`;
+        summary = "今天請假";
       }
     } else if (anyOutsideGeofence) {
       light = "amber";

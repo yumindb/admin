@@ -50,6 +50,10 @@ export const links = {
 
   /* ---------- 請假 ---------- */
   leave: (leaveId: string) => `/leaves/${leaveId}`,
+  /** 全部人的假單(某個月) */
+  leavesMonth: (month: string) => `/leaves?view=all&month=${month}`,
+  /** 每個人的特休餘額 */
+  annualBalances: () => "/leaves?view=annual",
 
   /* ---------- 加班 ---------- */
   overtime: (requestId: string) => `/overtime/${requestId}`,

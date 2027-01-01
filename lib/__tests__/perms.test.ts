@@ -213,8 +213,8 @@ describe("誰可以改誰的權限(lib/perms/rules.ts)", () => {
     expect(change(owner, owner2, "payroll.money", "deny")).toEqual({ ok: true });
   });
 
-  it("管理員後台、預計時程、系統監控、請假這些不能個人設定", () => {
-    for (const key of ["mod.admin", "mod.roadmap", "mod.system", "mod.leaves", "mod.account", "mod.messages", "nope.nope"]) {
+  it("管理員後台、預計時程、系統監控這些不能個人設定", () => {
+    for (const key of ["mod.admin", "mod.roadmap", "mod.system", "mod.account", "mod.messages", "nope.nope"]) {
       for (const effect of ["grant", "deny"] as const) {
         expect(change(owner, office, key, effect).ok, key).toBe(false);
       }

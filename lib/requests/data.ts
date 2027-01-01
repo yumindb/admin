@@ -1,5 +1,6 @@
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { todayLocalDate } from "@/lib/daily-log";
+import { loadStops } from "@/lib/leaves/data";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { rosterGroupOf } from "@/lib/payroll/attendance-days";
 import { shiftMonth } from "@/lib/payroll/pay-items";
@@ -16,6 +17,7 @@ import {
   type Claim,
   type Rank,
 } from "./allowance";
+import { HR_BUCKET } from "./proof";
 import type { RequestKind, RequestStatus, RequestStep } from "./types";
 
 /**
@@ -24,9 +26,6 @@ import type { RequestKind, RequestStatus, RequestStep } from "./types";
  */
 
 type Admin = ReturnType<typeof createServiceClient>;
-
-/** 證明檔、預支簽名 */
-export const HR_BUCKET = "hr-files";
 
 export function isMissingRequests(e: { message: string; code?: string } | null | undefined): boolean {
   return e?.code === "42P01" || e?.code === "PGRST205" || e?.code === "PGRST202" || e?.code === "42703";
@@ -294,7 +293,7 @@ export type AdvanceStatus = {
 export async function loadAdvanceStatus(employeeId: string, except?: string): Promise<AdvanceStatus | null> {
   const db = createServiceClient();
   const today = todayLocalDate();
-  const [settings, emp, pay, attendance, others, startMonth] = await Promise.all([
+  const [settings, emp, pay, attendance, others, startMonth, stops] = await Promise.all([
     loadPayrollSettings(db),
     db.from("employees").select("id, is_active, hired_on").eq("id", employeeId).maybeSingle(),
     db.from("employee_pay_profiles").select(PAY_COLUMNS).eq("user_id", employeeId).returns<PayProfile[]>(),
@@ -311,6 +310,7 @@ export async function loadAdvanceStatus(employeeId: string, except?: string): Pr
       .eq("kind", "advance")
       .in("status", ["pending", "approved", "paid"]),
     firstOpenMonth(today.slice(0, 7)),
+    loadStops(`${today.slice(0, 7)}-01`, today, employeeId),
   ]);
   const error = emp.error ?? pay.error ?? attendance.error ?? others.error;
   if (error) throw new Error("讀取預支資料失敗：" + error.message);
@@ -329,6 +329,7 @@ export async function loadAdvanceStatus(employeeId: string, except?: string): Pr
     payProfiles: pay.data ?? [],
     attendance: (attendance.data ?? []).map((a) => ({ work_date: a.work_date as string, days: Number(a.days) || 0 })),
     monthlyDivisor: settings.work_rules.monthly_divisor_days,
+    stops: stops.get(employeeId),
   });
   return {
     settings,

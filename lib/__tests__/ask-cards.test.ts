@@ -1,9 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CARD_TOOLS, CARD_TOOL_LABEL, prepareCard, taipeiMinute, type CardActor } from "@/lib/ask/action-cards";
+import { CARD_TOOLS, CARD_TOOL_LABEL, prepareCard, type CardActor } from "@/lib/ask/action-cards";
 import { ASK_TOOLS, runAskTool } from "@/lib/ask/tools";
 import { effectivePerms } from "@/lib/perms/effective";
+import type { LeaveForm } from "@/lib/leaves/data";
 import type { UserRole } from "@/lib/types";
+
+// 假單讀取走 service role,不經過這裡的假 Supabase
+const leaves = vi.hoisted(() => ({ form: null as unknown, waiting: [] as string[] }));
+vi.mock("@/lib/leaves/data", () => ({
+  loadLeaveDetail: async () => (leaves.form ? { form: leaves.form, approvals: [], signers: [] } : null),
+  loadWaitingLeaveIds: async (userId: string) => leaves.waiting.filter((w) => w === userId).map(() => LEAVE),
+}));
 
 /**
  * AI 問答確認卡（2026-12-16）：AI 只放卡片、不寫資料。
@@ -82,9 +90,6 @@ function db() {
       { id: LOG_AUDIT, case_id: CASE, log_date: "2026-12-16", status: "submitted", current_stage: "audit", supervisor_id: SUP, cases: { name: "許公館", code: "YM-2026-001" } },
     ],
     profiles: [{ id: SUP, full_name: "陳主任" }],
-    leave_requests: [
-      { id: LEAVE, applicant_id: SUP, leave_type: "annual", start_at: "2026-12-20T00:00:00Z", end_at: "2026-12-20T09:00:00Z", total_hours: 8, status: "pending", current_step: "owner" },
-    ],
     case_work_items: [
       { id: ITEM_U, case_id: CASE, name: "追加插座", item_type: "unsigned", extra_contract_id: null, unit: "組", quantity: 4, unit_price: 1500, total_price: 6000 },
       { id: ITEM_U2, case_id: CASE, name: "追加燈具", item_type: "unsigned", extra_contract_id: null, unit: "組", quantity: 2, unit_price: 3000, total_price: 6000 },
@@ -135,21 +140,56 @@ describe("退回日誌", () => {
 });
 
 describe("假單", () => {
-  it("輪到他才放卡；退回要有原因", async () => {
-    expect((await prepareCard(db(), OWNER, "propose_leave_decision", { request_id: LEAVE, decision: "approve" })).ok).toBe(true);
-    expect((await prepareCard(db(), OWNER, "propose_leave_decision", { request_id: LEAVE, decision: "reject" })).ok).toBe(false);
-    expect((await prepareCard(db(), OFFICE, "propose_leave_decision", { request_id: LEAVE, decision: "approve" })).ok).toBe(false);
+  const form = (over: Partial<LeaveForm> = {}) => ({
+    id: LEAVE,
+    applicant_id: SUP,
+    applicant: "陳主任",
+    leave_type: "annual",
+    pay_type: "monthly",
+    from: "2027-01-05",
+    to: "2027-01-05",
+    part: "am",
+    startAt: "2027-01-05T00:00:00Z",
+    endAt: "2027-01-05T04:00:00Z",
+    days: 0.5,
+    status: "pending",
+    step: "deputy",
+    over_limit: false,
+    ...over,
+  });
+  const decide = (who: CardActor, decision = "approve", comment?: string) =>
+    prepareCard(db(), who, "propose_leave_decision", { request_id: LEAVE, decision, ...(comment ? { comment } : {}) });
+  beforeEach(() => {
+    leaves.form = form();
+    leaves.waiting = [OFFICE.id];
   });
 
-  it("期間在伺服器排成台北時間", async () => {
-    const r = await prepareCard(db(), OWNER, "propose_leave_decision", { request_id: LEAVE, decision: "approve" });
-    expect(r.ok && r.card.kind === "leave_decision" && r.card.period).toBe("12/20 08:00 ～ 12/20 17:00");
-    expect(taipeiMinute("2026-12-31T16:05:00Z")).toBe("1/1 00:05");
+  it("輪到他、或核定人才放卡；退回要有原因", async () => {
+    expect((await decide(OFFICE)).ok).toBe(true);
+    expect((await decide(OWNER)).ok).toBe(true);
+    expect((await decide(as(SUP, "office_staff"))).ok).toBe(false);
+    expect((await decide(OFFICE, "reject")).ok).toBe(false);
+    expect((await decide(OFFICE, "reject", "日期不對")).ok).toBe(true);
   });
 
-  it("自己的假單不能自己簽", async () => {
-    const me = as(SUP, "owner");
-    expect((await prepareCard(db(), me, "propose_leave_decision", { request_id: LEAVE, decision: "approve" })).ok).toBe(false);
+  it("期間、多久在伺服器排好", async () => {
+    const r = await decide(OFFICE);
+    expect(r.ok && r.card.kind === "leave_decision" && [r.card.leaveType, r.card.period, r.card.length]).toEqual([
+      "特休",
+      "1/5（二） 上午",
+      "0.5 天",
+    ]);
+  });
+
+  it("自己的、已處理的、還沒判定假別的都不放；超過天數的只能退回", async () => {
+    expect((await decide(as(SUP, "owner"))).ok).toBe(false);
+    leaves.form = form({ status: "approved" });
+    expect((await decide(OWNER)).ok).toBe(false);
+    leaves.form = form({ leave_type: "other" });
+    expect((await decide(OWNER)).ok).toBe(false);
+    leaves.form = form({ over_limit: true });
+    expect((await decide(OFFICE)).ok).toBe(false);
+    expect((await decide(OFFICE, "reject", "超過天數")).ok).toBe(true);
   });
 });
 

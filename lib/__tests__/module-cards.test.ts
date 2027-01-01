@@ -324,13 +324,11 @@ describe("全部功能:待辦數字掛在哪", () => {
     expect(findCard(cardsFor("reviewer"), "approvals")!.badge).toBeUndefined();
   });
 
-  it("請假待簽:現場人員以外都有;未讀消息:每個人都有", () => {
+  it("請假待簽、未讀消息:每個人都有(直屬主管是登記的人,現場人員也可能要簽)", () => {
     for (const role of ALL_ROLES) {
       const cards = cardsFor(role);
       expect(findCard(cards, "messages")!.badge).toEqual({ source: "messages", label: "未讀" });
-      const leaves = findCard(cards, "leaves")!.badge;
-      if (role === "field_assistant") expect(leaves).toBeUndefined();
-      else expect(leaves).toEqual({ source: "leaves", label: "待簽" });
+      expect(findCard(cards, "leaves")!.badge).toEqual({ source: "leaves", label: "待簽" });
     }
   });
 

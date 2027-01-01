@@ -21,9 +21,9 @@ import {
   type PlanRow,
 } from "@/lib/requests/advance";
 import { ALLOWANCES, allowanceOf, byReceipt, checkAllowance, paidAmount, reasonForEmployee } from "@/lib/requests/allowance";
+import { HR_BUCKET, readProof, storeProof } from "@/lib/requests/proof";
 import { recheckAllowance } from "@/lib/requests/recheck";
 import {
-  HR_BUCKET,
   canHandleRequests,
   firstOpenMonth,
   isMissingRequests,
@@ -179,18 +179,6 @@ function submitted(id: string): SubmitResult {
 /* 津貼                                                                 */
 /* ------------------------------------------------------------------ */
 
-const MAX_FILE = 3.5 * 1024 * 1024;
-
-/** 看檔案開頭判斷真正的格式,不信任瀏覽器說的 */
-function fileKind(b: Buffer): { ext: string; type: string } | null {
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
-  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { ext: "png", type: "image/png" };
-  if (b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") return { ext: "webp", type: "image/webp" };
-  if (b.toString("latin1", 4, 8) === "ftyp" && /^(hei[cx]|hev|mif1|msf1)/.test(b.toString("latin1", 8, 12))) return { ext: "heic", type: "image/heic" };
-  if (b.toString("latin1", 0, 5) === "%PDF-") return { ext: "pdf", type: "application/pdf" };
-  return null;
-}
-
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式不對").refine((v) => !Number.isNaN(Date.parse(v)), "日期格式不對");
 const AllowanceSchema = z.object({
   key: z.enum(ALLOWANCES.map((a) => a.key)),
@@ -221,18 +209,12 @@ export async function submitAllowanceAction(form: FormData): Promise<SubmitResul
     if (!ctx.rules.allowance_open) return fail("津貼申請還沒開放");
 
     const friend = d.key === "refer" ? ctx.friends.find((f) => f.id === d.friendId) : null;
-    const file = form.get("file");
-    let proof: { ext: string; type: string; body: Buffer } | null = null;
+    const proof = d.key === "refer" ? null : await readProof(form.get("file"));
     if (d.key === "refer") {
       if (!friend) return fail("要選介紹誰");
     } else {
       if (!d.eventOn) return fail("要填日期");
-      if (!(file instanceof File) || file.size === 0) return fail("要附證明");
-      if (file.size > MAX_FILE) return fail("檔案太大，請用 3 MB 以內的照片或 PDF");
-      const body = Buffer.from(await file.arrayBuffer());
-      const kind = fileKind(body);
-      if (!kind) return fail("證明要是照片或 PDF");
-      proof = { ...kind, body };
+      if (!proof) return fail("要附證明");
     }
     const r = checkAllowance(
       d.key,
@@ -245,11 +227,7 @@ export async function submitAllowanceAction(form: FormData): Promise<SubmitResul
     const amount = paidAmount(r.amount, needReceipt ? d.receipt! : null);
     if (amount <= 0) return fail("這項津貼的金額還沒設定，請洽會計");
 
-    if (proof) {
-      path = `${me.id}/${crypto.randomUUID()}.${proof.ext}`;
-      const up = await db.storage.from(HR_BUCKET).upload(path, proof.body, { contentType: proof.type });
-      if (up.error) return fail("證明傳不上去，請再試一次");
-    }
+    if (proof) path = await storeProof(db, me.id, proof);
     const { data, error } = await db.rpc("submit_hr_request", {
       p_applicant: me.id,
       p_kind: "allowance",
