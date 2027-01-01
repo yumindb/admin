@@ -10,6 +10,7 @@ import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
 import { isMonthClosed } from "@/lib/payroll/month-close-data";
 import { settleOverdueComp } from "@/lib/overtime/settle";
+import { closeDueLeavings } from "@/lib/leaving/settle";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ItemsBoard, type ItemsPerson } from "./items-board";
 import { links } from "@/lib/links";
@@ -31,6 +32,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   const month = isMonthKey(sp.month) ? sp.month : today.slice(0, 7);
   const { from, to } = monthRange(month);
 
+  await closeDueLeavings(); // 最後上班日過了的離職先結清
   await settleOverdueComp(); // 過期的補休先改發,這一頁才看得到那一筆
   const supabase = await createClient();
   const [settings, monthLocked, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([

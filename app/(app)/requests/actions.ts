@@ -5,6 +5,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { taipeiDay } from "@/lib/attendance/punch";
 import { todayLocalDate } from "@/lib/daily-log";
+import { hasOpenLeaving } from "@/lib/leaving/data";
+import { LEAVING_NO_REQUEST } from "@/lib/leaving/types";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { requirePerm } from "@/lib/perms/server";
@@ -61,6 +63,7 @@ const APPLICANTS = ["field_assistant", "site_supervisor", "office_staff"];
 async function applicant(): Promise<Me> {
   const me = await requirePerm("mod.requests");
   if (!APPLICANTS.includes(me.role)) throw new Error("這個帳號不能送申請");
+  if (await hasOpenLeaving(me.id)) throw new Error(LEAVING_NO_REQUEST);
   return me;
 }
 

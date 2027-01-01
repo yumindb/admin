@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { type Actor } from "@/lib/auth/require-role";
 import { requirePerm } from "@/lib/perms/server";
+import { ACCOUNT_HANDLER_ONLY, canHandleLeaving } from "@/lib/leaving/access";
+import { isMissingLeavings } from "@/lib/leaving/data";
 import { noteActivity } from "@/lib/monitor/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
 import { RANKS } from "@/lib/requests/allowance";
@@ -55,6 +57,18 @@ const Fields = z.object({
         .nullable(),
     })
     .optional(),
+  /** 系統上線前,from 那個特休年度已經休掉幾天(null = 沒有)。沒給 = 不動 */
+  annualBefore: z
+    .object({
+      days: z
+        .number({ message: "已休特休天數要填數字" })
+        .min(0, "已休特休天數不能是負的")
+        .max(60, "已休特休天數太多了")
+        .multipleOf(0.5, "已休特休天數最小單位是半天"),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期格式不對"),
+    })
+    .nullable()
+    .optional(),
 });
 type Org = NonNullable<z.output<typeof Fields>["org"]>;
 type AllowanceInfo = z.output<typeof Fields>["allowance"];
@@ -97,8 +111,9 @@ async function hasPayData(admin: Admin, employeeId: string): Promise<boolean> {
     tables.map((t) => admin.from(t).select("id", { count: "exact", head: true }).eq("user_id", employeeId)),
   );
   const requests = await admin.from("hr_requests").select("id", { count: "exact", head: true }).eq("applicant_id", employeeId);
-  // 讀不到就當作有(寧可擋下來)
-  return [...counts, requests].some((c) => c.error || (c.count ?? 0) > 0);
+  const leavings = await admin.from("leavings").select("id", { count: "exact", head: true }).eq("employee_id", employeeId);
+  // 讀不到就當作有(寧可擋下來);離職單的表還沒建立 = 沒有
+  return [...counts, requests, ...(isMissingLeavings(leavings.error) ? [] : [leavings])].some((c) => c.error || (c.count ?? 0) > 0);
 }
 
 /** 換連結;回傳員工現在的 id */
@@ -143,6 +158,10 @@ function allowanceColumns(a: AllowanceInfo) {
   return a ? { rank: a.rank, year_days: a.yearDays } : {};
 }
 
+function annualColumns(a: z.output<typeof Fields>["annualBefore"]) {
+  return a === undefined ? {} : { annual_used: a?.days ?? null, annual_used_from: a?.from ?? null };
+}
+
 /** 要寫進 employees 的欄位;沒給就什麼都不寫 */
 function orgColumns(org: Org | undefined) {
   if (!org) return {};
@@ -154,9 +173,8 @@ function orgColumns(org: Org | undefined) {
 }
 
 export async function createEmployeeAction(input: z.input<typeof Fields>): Promise<EmployeeActionResult> {
-  let actor;
   try {
-    actor = await manager();
+    await manager();
   } catch (e) {
     return fail(e instanceof Error ? e.message : "權限不足");
   }
@@ -188,6 +206,7 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
       note: d.note || null,
       ...orgColumns(d.org),
       ...allowanceColumns(d.allowance),
+      ...annualColumns(d.annualBefore),
     })
     .select("id")
     .single();
@@ -212,6 +231,8 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
   const cur = await admin.from("employees").select("id, is_active").eq("id", d.id).maybeSingle();
   if (cur.error) return fail(dbMessage(cur.error));
   if (!cur.data) return fail("找不到這位員工，請重新整理頁面");
+  // 業主定的規則:標成離職、停用帳號只給會計以上
+  if (cur.data.is_active !== d.isActive && !(await canHandleLeaving(actor))) return fail(ACCOUNT_HANDLER_ONLY);
   const account = await admin.from("profiles").select("id").eq("id", d.id).maybeSingle();
   if (account.error) return fail("讀取帳號失敗：" + account.error.message);
   if (d.org?.supervisorId) {
@@ -241,6 +262,7 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
       is_active: d.isActive,
       ...orgColumns(d.org),
       ...allowanceColumns(d.allowance),
+      ...annualColumns(d.annualBefore),
     })
     .eq("id", id);
   if (error) return fail(dbMessage(error));

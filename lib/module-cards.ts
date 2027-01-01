@@ -34,7 +34,7 @@ import type { UserRole } from "@/lib/types";
  * 「開得了」= 有那一頁的權限,而且頁面自己的檢查(pageOpens,跟 requirePage 同一條)也過。
  * 所以卡片上出現的每一個連結,這個人都點得進去。
  */
-export type CardBadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "messages";
+export type CardBadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "messages";
 
 export type ModuleCardLink = { href: string; title: string };
 
@@ -122,6 +122,7 @@ function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
   if (moduleKey === "leaves" && role !== "field_assistant") return { source: "leaves", label: "待簽" };
   if (moduleKey === "overtime") return { source: "overtime", label: "待簽" };
   if (moduleKey === "requests") return { source: "requests", label: "待處理" };
+  if (moduleKey === "leaving") return { source: "leaving", label: "待簽收" };
   if (moduleKey === "messages") return { source: "messages", label: "未讀" };
   return undefined;
 }
@@ -166,7 +167,7 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
     if (m.key === "payslip" && input.perms.has(modPerm("me"))) continue;
     const pages = ALL_PAGES.filter((p) => p.module === m);
     const entry = pages.find((p) => p.path === m.path)!;
-    const subs = pages.filter((p) => p !== entry && !p.dynamic && opens(p));
+    const subs = pages.filter((p) => p !== entry && !p.dynamic && !p.unlisted && opens(p));
     const viaProxy =
       input.proxyActive && role === "field_assistant" && m.key === LEAVE_PROXY_MODULE;
 

@@ -403,6 +403,7 @@
         <li><a href="#c-leave">請假</a></li>
         <li><a href="#c-overtime">加班單</a></li>
         <li><a href="#c-advance">預支與津貼</a></li>
+        <li><a href="#c-leaving">離職申請</a></li>
         <li><a href="#c-leave-proxy">主任請假時代送日誌</a></li>
         <li><a href="#f-mycases">我的案場</a></li>
         <li><a href="#f-me">我的資料（打卡紀錄、薪資單）</a></li>
@@ -419,6 +420,7 @@
         <li><a href="#c-leave">請假／簽核假單</a></li>
         <li><a href="#c-overtime">加班單／簽核</a></li>
         <li><a href="#c-advance">預支與津貼</a></li>
+        <li><a href="#c-leaving">離職申請</a></li>
         <li><a href="#c-leave-proxy">請假時指定代理人</a></li>
       </ul>
     </div>
@@ -434,6 +436,7 @@
         <li><a href="#o-backfill">補登打卡</a></li>
         <li><a href="#c-comp">加班單與補休</a></li>
         <li><a href="#c-advance">預支與津貼</a></li>
+        <li><a href="#o-leaving">離職與曠職</a></li>
         <li><a href="#o-reports">報表</a></li>
       </ul>
     </div>
@@ -714,8 +717,8 @@
 
   <h3 id="o-staff"><span class="role-dot"></span>人員與帳號<button class="speak" type="button">🔈 朗讀</button></h3>
   <p>員工和登入帳號分兩個地方管，互相連結；員工不一定要有帳號。</p>
-  <p>上方「人事」→「人員管理」：<b>全部員工的名冊</b>，沒有登入帳號的也在。新增員工、改職務和公司、記到職日；有人離職就在這裡改成<b>離職</b>，可以順便停用他的帳號。點名、排班、薪資、日誌的今日上工都用這份名冊。看得到薪資金額的人，每個人的<b>月薪或日薪</b>也在這頁的「薪制」欄設定。</p>
-  <p>上方「系統」→「帳號管理」：<b>新增帳號</b>（設帳號、姓名、角色、初始密碼）、<b>重設密碼</b>（有人忘記時）、<b>停用</b>（立刻不能登入，過去的紀錄、出勤與薪資都不受影響）。每個人的「最後登入」時間也在這頁。</p>
+  <p>上方「人事」→「人員管理」：<b>全部員工的名冊</b>，沒有登入帳號的也在。新增員工、改職務和公司、記到職日；有人離職請從「<b>離職</b>」辦（見下一節）。點名、排班、薪資、日誌的今日上工都用這份名冊。看得到薪資金額的人，每個人的<b>月薪或日薪</b>也在這頁的「薪制」欄設定。</p>
+  <p>上方「系統」→「帳號管理」：<b>新增帳號</b>（設帳號、姓名、角色、初始密碼）、<b>重設密碼</b>（有人忘記時）、<b>停用</b>（會計和可處理薪資的人才能按；立刻不能登入，過去的紀錄、出勤與薪資都不受影響）。每個人的「最後登入」時間也在這頁。</p>
   <p>要幫很多人開帳號：「帳號管理」→「<b>一次建多人</b>」。把名單貼上去，一行一個人（姓名、職務、電話），確認後一次建好，也會加進人員管理。<b>初始密碼只在那一頁看得到</b>，先複製給本人再離開。誰還沒登入過，在帳號管理按「還沒登入過」。</p>
   <p>上方「人事」→「打卡地點」：加<b>辦公室、倉庫</b>這種不是工地的地方。人在那裡時按「用我現在的位置」最快，也可以用地址查或在地圖上點。不用的按「停用」，以前的打卡紀錄不會變。</p>
   <h3 id="reviewer"><span class="role-dot" style="background:#2E5578;"></span>審閱人（加簽，跟流程無關）<button class="speak" type="button">🔈 朗讀</button></h3>
@@ -725,6 +728,16 @@
     <li>點開看內容 → 手指<b>簽名</b>（想交代一句話就填「意見」）→「加簽」。<span class="then">完成，日誌狀態不變。</span></li>
   </ol>
   <p>審閱人也看得到「日誌」和「案件總覽」（只能看、不能改），自己請假直接送給核定人簽。要啟用這個角色：在「帳號管理」新增帳號（或編輯現有帳號）時角色選「審閱人」就好，沒有其他設定。</p>
+
+  <h3 id="o-leaving"><span class="role-dot"></span>離職與曠職（上方「人事」→「離職」）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <ol class="bigsteps">
+    <li>有人送出離職申請，會先到<b>會計</b>，再到協理、核定人，打開按「<b>簽收</b>」。<span class="then">填紙本的人，由會計按「登記紙本離職單」。</span></li>
+    <li>同一張單填<b>各單位移交</b>：交什麼、誰接收、有沒有未清物。辦好退保、薪資單、服務證明書就打勾。</li>
+    <li>最後上班日過了，系統<b>自動結清</b>：沒休完的特休、補休加進薪水，沒扣完的預支一次扣回，帳號停用。</li>
+  </ol>
+  <div class="tip"><b>未清物：</b><span>本人書面同意之後，才能按「從薪水扣」。</span></div>
+  <div class="tip"><b>曠職：</b><span>「曠職」分頁會列出該處理的人和最晚日期。先聯絡本人；有正當理由就改掉，要列為離職就把寫好的訊息複製傳給本人，再按「列為離職」。</span></div>
+  <div class="tip"><b>弄錯了：</b><span>打開那張單按「撤銷離職，恢復在職」，結清的錢會一起拿掉。</span></div>
 
   <h3 id="o-backfill"><span class="role-dot"></span>補登打卡（有人忘記打卡時）<button class="speak" type="button">🔈 朗讀</button></h3>
   <ol class="bigsteps">
@@ -812,7 +825,7 @@
 </section>
 
 <!-- ================= 第 7 章 大家都會用到 ================= -->
-<section class="chap" id="common" data-title="共同功能：請假、加班單、補休、預支與津貼、PDF、Excel、紅色數字、案件大事記">
+<section class="chap" id="common" data-title="共同功能：請假、加班單、補休、預支與津貼、離職申請、PDF、Excel、紅色數字、案件大事記">
   <div class="chap-head"><span class="cnum">第 7 章</span><h2>大家都會用到的</h2><button class="speak" type="button">🔈 朗讀</button></div>
 
   <h3 id="c-leave"><span class="role-dot"></span>請假<button class="speak" type="button">🔈 朗讀</button></h3>
@@ -877,6 +890,14 @@
     <li>選項目、填日期，<b>拍證明上傳</b>（收據、證書）→ 送出。<span class="then">簽核順序跟預支一樣，准了會加進當月薪水。</span></li>
   </ol>
   <div class="tip"><b>證明誰看得到：</b><span>只有你自己、輪到簽的人和處理薪水的人。</span></div>
+
+  <h3 id="c-leaving"><span class="role-dot"></span>離職申請<button class="speak" type="button">🔈 朗讀</button></h3>
+  <ol class="bigsteps">
+    <li>「<b>我的資料</b>」最下面 → 按「<b>離職申請</b>」。</li>
+    <li>選<b>最後上班日</b>和原因 → 按「下一步：簽名」，<b>簽名</b>後送出。<span class="then">送出就算提出離職，辦公室會收到通知。</span></li>
+    <li>之後同一頁會列出<b>要移交的東西</b>、交給誰、移交完了沒。</li>
+  </ol>
+  <div class="tip"><b>要改日期或不離職了：</b><span>請找辦公室處理。</span></div>
 
   <h3 id="c-leave-proxy"><span class="role-dot"></span>主任請假：指定代理人幫你送日誌<button class="speak" type="button">🔈 朗讀</button></h3>
   <p><b>工地主任</b>請假時，可以指定一位<b>現場人員</b>當代理人。請假那幾天，工地的施工日誌由代理人寫、簽名送出，一樣走辦公室審核 → 核定。</p>

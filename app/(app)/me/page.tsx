@@ -145,6 +145,16 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
             )}
           </section>
         )}
+
+        {canApplyLeave(actor.role) && (
+          <Link
+            href="/me/leaving"
+            className="flex min-h-16 items-center gap-3 rounded-md border border-border bg-card px-4 py-3 hover:border-copper"
+          >
+            <span className="min-w-0 flex-1 text-base font-semibold text-primary">離職申請</span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </Link>
+        )}
       </div>
 
       {(punchOn || days.length > 0 || month !== thisMonth) && (

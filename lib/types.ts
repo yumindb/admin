@@ -420,7 +420,8 @@ export type AppMessageEvent =
   | "overtime_rejected"
   | "request_approved" // 預支、津貼核准 / 退回(migration-2.62)
   | "request_rejected"
-  | "request_paid"; // 預支已匯款
+  | "request_paid" // 預支已匯款
+  | "leaving_changed"; // 離職單:最後上班日改了 / 撤回(migration-2.63)
 
 export type AppMessage = {
   id: string;

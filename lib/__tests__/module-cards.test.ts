@@ -82,6 +82,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "leaves",
         "overtime",
         "requests",
+        "leaving",
         "schedule",
         "staff",
         "payroll:/payroll/settings",
@@ -95,7 +96,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
       locked: ["ask", "bid", "finance"],
     },
     reviewer: {
-      open: ["logs", "cases", "approvals", "leaves", "overtime", "requests", "messages", "account"],
+      open: ["logs", "cases", "approvals", "leaves", "overtime", "requests", "leaving", "messages", "account"],
       locked: [
         "dashboard",
         "field-reports",
@@ -123,6 +124,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "leaves",
         "overtime",
         "requests",
+        "leaving",
         "schedule",
         "payroll:/payroll/items",
         "payroll:/payroll/close",
@@ -214,6 +216,7 @@ describe("全部功能:子頁的小連結", () => {
       ["出勤與申請", "請假", "/leaves"],
       ["出勤與申請", "加班", "/overtime"],
       ["出勤與申請", "預支與津貼", "/requests"],
+      ["出勤與申請", "離職", "/leaving"],
       ["出勤與申請", "排班", "/schedule"],
     ];
     const monthly = [
@@ -334,7 +337,7 @@ describe("全部功能:待辦數字掛在哪", () => {
   it("其他卡片都不掛數字", () => {
     for (const role of ALL_ROLES) {
       for (const c of cardsFor(role).groups.flatMap((g) => g.cards)) {
-        if (!["approvals", "leaves", "overtime", "requests", "messages"].includes(c.key)) expect(c.badge).toBeUndefined();
+        if (!["approvals", "leaves", "overtime", "requests", "leaving", "messages"].includes(c.key)) expect(c.badge).toBeUndefined();
       }
     }
   });

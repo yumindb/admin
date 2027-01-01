@@ -87,6 +87,8 @@ export type ModulePage = {
   alsoOpenTo?: readonly UserRole[];
   /** 系統管理者(SYSTEM_ADMIN_USERNAMES)不論角色也能開 */
   systemAdmin?: boolean;
+  /** true = 「全部功能」的卡片不列這一頁(從功能自己的頁面進去就好) */
+  unlisted?: boolean;
   /** 補充:這一頁的放行條件裡,角色以外的部分 */
   note?: string;
 };
@@ -399,6 +401,29 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "leaving",
+    title: "離職",
+    icon: "DoorOpen",
+    path: "/leaving",
+    desc: "離職單的簽收、移交、未清物、退保與服務證明書；連續曠職的人也在這裡處理。最後上班日過了自動結清。",
+    permDesc: "簽收離職單；會計和可處理薪資的人辦移交、曠職與結清。",
+    zone: "hr",
+    roles: [OFFICE, REVIEWER, OWNER],
+    wired: true,
+    // 業主定的規則:工地主任的帳號看不到離職
+    grant: { by: [OWNER], to: [FIELD] },
+    // 現場人員自己的離職申請在「我的資料」,不要再出現一張上鎖的「離職」
+    lockedFor: [OFFICE],
+    pages: [
+      { path: "/leaving/new", title: "登記離職單", unlisted: true, note: "只有會計和可處理薪資的人。幫填紙本的人登記。" },
+      {
+        path: "/leaving/[id]",
+        title: "離職單",
+        note: "只看得到輪到自己簽收的、自己簽過的；會計和可處理薪資的人看得到全部。",
+      },
+    ],
+  },
+  {
     key: "messages",
     title: "消息",
     icon: "Bell",
@@ -579,6 +604,15 @@ export const MODULES: readonly ModuleDef[] = [
     zone: "hr",
     roles: [FIELD, SUP, OFFICE],
     alsoOpenTo: [REVIEWER, OWNER],
+    pages: [
+      {
+        path: "/me/leaving",
+        title: "離職申請",
+        onlyRoles: [FIELD, SUP, OFFICE],
+        unlisted: true,
+        note: "只看得到自己的。要在員工名冊裡（人事的人員管理）才能送。",
+      },
+    ],
   },
   {
     key: "payslip",
@@ -841,6 +875,7 @@ export type ResolvedPage = {
   systemAdmin: boolean;
   /** 路徑裡有 [id] 這類動態段 */
   dynamic: boolean;
+  unlisted: boolean;
 };
 
 /** 清單裡的每一頁(入口頁 + 子頁) */
@@ -855,6 +890,7 @@ export const ALL_PAGES: readonly ResolvedPage[] = MODULES.flatMap((m) => {
     alsoOpenTo: m.alsoOpenTo ?? [],
     systemAdmin: m.systemAdmin !== undefined,
     dynamic: false,
+    unlisted: false,
   };
   const subs = (m.pages ?? []).map(
     (p): ResolvedPage => ({
@@ -868,6 +904,7 @@ export const ALL_PAGES: readonly ResolvedPage[] = MODULES.flatMap((m) => {
       alsoOpenTo: p.alsoOpenTo ?? [],
       systemAdmin: p.systemAdmin === true || m.systemAdmin !== undefined,
       dynamic: p.path.includes("["),
+      unlisted: p.unlisted === true,
     }),
   );
   return [entry, ...subs];

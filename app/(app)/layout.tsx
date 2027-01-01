@@ -34,6 +34,7 @@ import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { loadWaitingIds } from "@/lib/overtime/data";
 import { loadWaitingRequestIds } from "@/lib/requests/data";
+import { loadWaitingLeavingIds } from "@/lib/leaving/data";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -87,6 +88,9 @@ export default async function AppLayout({
   const overtimePromise = loadWaitingIds(actor.id);
   // 預支、津貼也一樣:會計、協理是登記的人
   const requestsPromise = loadWaitingRequestIds(actor.id);
+  // 離職單只給辦公室這邊的人,工地的帳號不查
+  const leavingPromise =
+    actor.role === "field_assistant" || actor.role === "site_supervisor" ? [] : loadWaitingLeavingIds(actor.id);
 
   // 請假代理人(現場人員,migration-2.43):代理期間(含補寫寬限)導覽列多一個「代理日誌」。
   // loadMyDelegations 包了 cache(),頁面上的代理卡片同一個 request 不會再查一次;
@@ -98,11 +102,12 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leavesRes, overtimeIds, requestIds, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
+  const [approvalsRes, leavesRes, overtimeIds, requestIds, leavingIds, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
     leavesCountPromise,
     overtimePromise,
     requestsPromise,
+    leavingPromise,
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
     // partial index (profile_id) where read_at is null,查詢很輕;
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
@@ -118,6 +123,7 @@ export default async function AppLayout({
   const leavesBadge = leavesRes?.count ?? 0;
   const overtimeBadge = overtimeIds.length;
   const requestsBadge = requestIds.length;
+  const leavingBadge = leavingIds.length;
 
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
   // 電腦:上層分區 + 下層這一區的頁;手機:常用 4 格 + 全部
@@ -128,6 +134,7 @@ export default async function AppLayout({
     leavesBadge,
     overtimeBadge,
     requestsBadge,
+    leavingBadge,
     proxyActive,
     punchOn,
   });
@@ -281,6 +288,7 @@ export default async function AppLayout({
                 leaves: leavesBadge,
                 overtime: overtimeBadge,
                 requests: requestsBadge,
+                leaving: leavingBadge,
                 messages: unreadMessages,
               }}
             >

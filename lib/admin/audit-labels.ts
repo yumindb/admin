@@ -28,6 +28,7 @@ export const AUDIT_TABLES: Record<string, TableInfo> = {
   overtime_requests: { label: "加班單", module: "overtime" },
   comp_payouts: { label: "補休結清", module: "overtime" },
   hr_requests: { label: "預支、津貼申請", module: "requests", money: true },
+  leavings: { label: "離職單", module: "leaving", money: true },
   pay_items: { label: "薪資項目", module: "payroll" },
   pay_runs: { label: "月結", module: "payroll" },
   employee_pay_profiles: { label: "薪制", module: "payroll", money: true },

@@ -1,18 +1,21 @@
 import type { createServiceClient } from "@/lib/supabase/server";
+import { ACCOUNT_HANDLER_ONLY, canHandleLeaving } from "@/lib/leaving/access";
+import type { UserRole } from "@/lib/types";
 import { STAFF_RULE_MESSAGE, canToggleActive } from "@/lib/staff/manage-rules";
 
 /**
  * 停用 / 啟用一個登入帳號(帳號管理,以及人員管理標成離職時「同時停用帳號」)。
- * 呼叫前要先確認是辦公室助理或核定人;「誰可以動誰」在這裡再檢查一次。
+ * 只有會計、可處理薪資的人、核定人能做(業主定的規則,2026-12);「誰可以動誰」也在這裡檢查。
  * 只影響能不能登入 — 出勤與薪資看的是 employees.is_active。
  */
 export async function setAccountActive(
   admin: ReturnType<typeof createServiceClient>,
-  manager: { id: string; role: string },
+  manager: { id: string; role: UserRole },
   userId: string,
   next: boolean,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (userId === manager.id) return { ok: false, error: "無法停用你自己的帳號" };
+  if (!(await canHandleLeaving(manager))) return { ok: false, error: ACCOUNT_HANDLER_ONLY };
   // 核定人的帳號只有核定人能停用 / 啟用(助理不能把核定人鎖在外面,
   // 也不能把一個已停用的核定人帳號重新打開)
   const target = await admin.from("profiles").select("role").eq("id", userId).maybeSingle();

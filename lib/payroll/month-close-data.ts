@@ -4,7 +4,7 @@ import { fullDayLeaveDates } from "@/lib/leave";
 import { loadCompPeople } from "@/lib/overtime/data";
 import { createServiceClient } from "@/lib/supabase/server";
 import { awolAlerts, isOnMonthRoster, rosterGroupOf } from "./attendance-days";
-import { isInsuranceMode, type EmployeeInsurance } from "./insurance";
+import { insuranceInMonth, isInsuranceMode, type EmployeeInsurance } from "./insurance";
 import {
   checkBeforeClose,
   computeSlip,
@@ -352,7 +352,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         quarter: payout ? quarterInput(payout, quarterRows, settings.new_pay) : null,
         progress: newPay ? quarterInput(current, quarterRows, settings.new_pay, to) : null,
         lines,
-        insurance: insuranceByUser.get(id) ?? null,
+        insurance: insuranceInMonth(insuranceByUser.get(id) ?? null, { userId: id, leftOn: left_on, monthStart: from }),
       },
       to,
       formula,

@@ -723,6 +723,71 @@ export async function notifyRequestResolved(
 }
 
 // ============================================================
+// 離職(migration-2.63)。不寫原因、不寫金額
+// ============================================================
+
+/** 送出、推進到下一關 → 通知現在要簽收的人(LINE) */
+export async function notifyLeavingWaiting(
+  leavingId: string,
+  what: "leaving_submitted" | "leaving_advanced",
+): Promise<void> {
+  const { loadLeavingDetail } = await import("@/lib/leaving/data");
+  const d = await loadLeavingDetail(leavingId);
+  if (!d || d.signers.length === 0) return;
+  const title = "離職單待你簽收";
+  await sendNotification({
+    eventType: what,
+    relatedId: leavingId,
+    recipients: { profileIds: d.signers.map((s) => s.id) },
+    altText: title,
+    message: noticeFlex({
+      title,
+      lines: [`${d.leaving.name}，做到 ${d.leaving.last_on.replaceAll("-", "/")}`, d.leaving.form_no],
+      tone: "amber",
+      buttonLabel: "去簽收",
+      buttonPath: links.leaving(leavingId),
+    }),
+  });
+}
+
+/** 最後上班日改了 / 撤回 → 告訴本人(站內消息 + LINE)。同一張可能改好幾次,每次都要通知 */
+export async function messageLeavingChanged(
+  leavingId: string,
+  what: "date" | "withdrawn",
+  actorId: string,
+): Promise<void> {
+  const { loadLeavingDetail } = await import("@/lib/leaving/data");
+  const d = await loadLeavingDetail(leavingId);
+  if (!d?.person.account) return;
+  const title = what === "date" ? `最後上班日定為 ${d.leaving.last_on.replaceAll("-", "/")}` : "離職申請已撤回";
+  await Promise.all([
+    createAppMessages({
+      eventType: "leaving_changed",
+      profileIds: [d.leaving.employee_id],
+      title,
+      body: d.leaving.form_no,
+      link: "/me/leaving",
+      relatedId: leavingId,
+      actorId,
+    }),
+    sendNotification({
+      eventType: "leaving_changed",
+      relatedId: leavingId,
+      recipients: { profileIds: [d.leaving.employee_id] },
+      altText: title,
+      message: noticeFlex({
+        title,
+        lines: [d.leaving.form_no],
+        tone: "amber",
+        buttonLabel: "查看",
+        buttonPath: "/me/leaving",
+      }),
+      dedupe: false,
+    }),
+  ]);
+}
+
+// ============================================================
 // 請假代理人(migration-2.43)
 // ============================================================
 //

@@ -321,11 +321,13 @@ export type CompPerson = {
 /**
  * 補休餘額。沒給 ids = 全部月薪人員。
  * 只算新制開始之後、那一天是月薪的加班;選了「給加班費」的那幾天不算。
+ * until = 離職結清:只算那天以前、已經核准的補休假單(還在簽核的不算休過)。
  */
 export async function loadCompPeople(
   ids?: readonly string[],
   given?: PayrollSettings,
   today = todayLocalDate(),
+  { until }: { until?: string } = {},
 ): Promise<{ people: CompPerson[]; missing: boolean }> {
   const db = createServiceClient();
   const settings = given ?? (await loadPayrollSettings(db));
@@ -373,7 +375,9 @@ export async function loadCompPeople(
     const entries: CompEntry[] = (otBy.get(id) ?? [])
       .filter((r) => payProfileOn(payProfiles, r.work_date)?.employment_type === "monthly" && isComp(r, settings.new_pay))
       .map((r) => ({ date: r.work_date, hours: Number(r.ot_hours) || 0 }));
-    const mine = leaveBy.get(id) ?? [];
+    const mine = (leaveBy.get(id) ?? []).filter(
+      (l) => !until || (l.status === "approved" && new Date(l.start_at as string).getTime() < Date.parse(`${until}T24:00:00+08:00`)),
+    );
     const paid = payoutBy.get(id) ?? [];
     const monthlyNow = payProfileOn(payProfiles, today)?.employment_type === "monthly";
     if (!monthlyNow && entries.length === 0) return [];

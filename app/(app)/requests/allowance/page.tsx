@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { todayLocalDate } from "@/lib/daily-log";
+import { hasOpenLeaving } from "@/lib/leaving/data";
+import { LEAVING_NO_REQUEST } from "@/lib/leaving/types";
 import { requirePage } from "@/lib/perms/page";
 import { ALLOWANCES, REFER_STAGES, byReceipt, checkAllowance, reasonForEmployee } from "@/lib/requests/allowance";
 import { loadAllowanceContext } from "@/lib/requests/data";
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function NewAllowancePage() {
   const { actor } = await requirePage("/requests/allowance");
   const today = todayLocalDate();
-  const ctx = await loadAllowanceContext(actor.id, today);
+  const [ctx, leaving] = await Promise.all([loadAllowanceContext(actor.id, today), hasOpenLeaving(actor.id)]);
   if (ctx && !ctx.rules.allowance_open) redirect("/requests");
 
   // ⚠ 傳給畫面的只有「可不可以、多少錢」,不符合的原因(門檻)不能帶出去
@@ -44,6 +46,8 @@ export default async function NewAllowancePage() {
       <h1 className="mb-5 text-2xl font-semibold text-primary md:text-3xl">申請津貼</h1>
       {!ctx ? (
         <Empty title="你的帳號不在員工名冊裡，請辦公室先到「人員管理」加上" />
+      ) : leaving ? (
+        <Empty title={LEAVING_NO_REQUEST} />
       ) : (
         <AllowanceList
           options={options}

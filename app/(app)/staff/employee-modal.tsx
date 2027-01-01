@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COMPANIES, getCompanyShort } from "@/lib/companies";
+import { annualYear } from "@/lib/leaving/annual";
 import { links } from "@/lib/links";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { payProfileOn } from "@/lib/payroll/pay-profiles";
@@ -39,7 +40,9 @@ export function EmployeeModal({
   people,
   orgReady,
   rankReady,
+  annualReady,
   canSeePerms,
+  canLeave,
   payrollAccess,
   freeAccounts,
   onClose,
@@ -50,8 +53,11 @@ export function EmployeeModal({
   /** 直屬主管、協理、會計的欄位建好了沒 */
   orgReady: boolean;
   rankReady: boolean;
+  annualReady: boolean;
   /** 打得開「某個人的權限」那一頁 */
   canSeePerms: boolean;
+  /** 可以把人標成離職、停用帳號(會計以上) */
+  canLeave: boolean;
   payrollAccess: boolean;
   freeAccounts: AccountOption[];
   onClose: () => void;
@@ -75,6 +81,12 @@ export function EmployeeModal({
   const [perfBonus, setPerfBonus] = useState(row?.perfBonus ?? true);
   const [rank, setRank] = useState<Rank>(row?.rank ?? "staff");
   const [yearDays, setYearDays] = useState(row?.yearDays == null ? "" : String(row.yearDays));
+  // 以前那一輪填的不算了,當成空白
+  const [annualUsed, setAnnualUsed] = useState(
+    row?.annualBefore && row.hiredOn && row.annualBefore.from >= (annualYear(row.hiredOn, todayTaipei())?.from ?? "9999")
+      ? String(row.annualBefore.days)
+      : "",
+  );
 
   // 選著的帳號是什麼角色(決定預設能用哪些功能)
   const accountRole =
@@ -87,6 +99,11 @@ export function EmployeeModal({
   // 季績效獎金只有日薪人員會算:知道他是月薪就不問(看不到薪制的人照樣看到這一格,不透露誰是哪一種)
   const askPerfBonus =
     !payrollAccess || payProfileOn(row?.payHistory ?? [], todayTaipei())?.employment_type !== "monthly";
+
+  // 特休從到職日起算,一年一輪;「已經休掉幾天」只問現在這一輪
+  const annualNow = /^\d{4}-\d{2}-\d{2}$/.test(hiredOn) ? annualYear(hiredOn, todayTaipei()) : null;
+  const askAnnual =
+    annualReady && annualNow !== null && payProfileOn(row?.payHistory ?? [], todayTaipei())?.employment_type !== "daily";
 
   const companies = company && !(COMPANIES as readonly string[]).includes(company) ? [company, ...COMPANIES] : COMPANIES;
   const statusChanged = row !== null && row.isActive !== isActive;
@@ -118,6 +135,9 @@ export function EmployeeModal({
           ? { org: { duties, supervisorId: supervisorId || null, ...(askPerfBonus ? { perfBonus } : {}) } }
           : {}),
         ...(rankReady ? { allowance: { rank, yearDays: yearDays.trim() === "" ? null : Number(yearDays) } } : {}),
+        ...(askAnnual
+          ? { annualBefore: Number(annualUsed) > 0 ? { days: Number(annualUsed), from: annualNow.from } : null }
+          : {}),
       };
       const res = row
         ? await updateEmployeeAction({
@@ -322,6 +342,26 @@ export function EmployeeModal({
               </div>
             </>
           )}
+          {askAnnual && (
+            <div>
+              <Label htmlFor="emp-annual-used">系統上線前已休特休（天）</Label>
+              <Input
+                id="emp-annual-used"
+                className="mt-1"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={60}
+                step={0.5}
+                value={annualUsed}
+                placeholder="沒有就空白"
+                onChange={(e) => setAnnualUsed(e.target.value)}
+              />
+              <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+                {annualNow!.from.replaceAll("-", "/")} 到 {annualNow!.to.replaceAll("-", "/")} 有 {annualNow!.days} 天
+              </p>
+            </div>
+          )}
           <div className="border-t border-divider pt-4 sm:col-span-2">
             <span className="text-sm font-medium">能用哪些功能</span>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
@@ -341,7 +381,7 @@ export function EmployeeModal({
             <Input id="emp-note" className="mt-1" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </div>
 
-          {row && (
+          {row && canLeave && (
             <div className="border-t border-divider pt-4 sm:col-span-2">
               <span className="text-sm font-medium">在職狀況</span>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -367,6 +407,15 @@ export function EmployeeModal({
                   </label>
                 )}
               </div>
+              {statusChanged && !isActive && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  這裡只改狀態。要一起結清預支、特休、補休，請從
+                  <Link href="/leaving/new" className="mx-1 text-accent underline underline-offset-4">
+                    離職
+                  </Link>
+                  辦。
+                </p>
+              )}
               {askAccount && (
                 <label className="mt-3 flex min-h-11 items-center gap-2.5 text-sm">
                   <input

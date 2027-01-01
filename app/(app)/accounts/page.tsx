@@ -1,6 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/server";
 import { overrideSummary } from "@/lib/admin/perm-view";
 import { emailToUsername } from "@/lib/auth/username";
+import { canHandleLeaving } from "@/lib/leaving/access";
 import { ALL_ROLES, modPerm } from "@/lib/modules";
 import type { NotificationPrefs } from "@/lib/notifications/prefs";
 import type { PermOverride } from "@/lib/perms/effective";
@@ -50,6 +51,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
   const canSeePerms = perms.has(modPerm("admin"));
   // 系統管理者不是核定人 / 助理時看得到名單,但不能改
   const canManage = actor.role === "owner" || actor.role === "office_staff";
+  // 停用 / 啟用只給會計以上(業主定的規則)
+  const canDisable = canManage && (await canHandleLeaving(actor));
   const [profilesRes, usersRes, { data: bindings }, employeesRes, overridesRes] =
     await Promise.all([
       admin.from("profiles").select("*").order("full_name", { ascending: true }),
@@ -92,7 +95,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
       line_bound: binding?.bound ?? false,
       notification_prefs: binding?.prefs ?? null,
       can_reset: canManage && canResetPassword(manager, { role: p.role, overrides }, p.id === actor.id),
-      can_toggle: canManage && canToggleActive(actor.role, p.role),
+      can_toggle: canDisable && canToggleActive(actor.role, p.role),
       employee_name: (employeeById.get(p.id)?.full_name as string | undefined) ?? null,
       adjusted: canSeePerms ? overrideSummary(overrides) : null,
     };

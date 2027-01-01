@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
+import { loadLeavingsByIds, loadWaitingLeavingIds } from "@/lib/leaving/data";
+import type { Leaving } from "@/lib/leaving/types";
 import { loadForms, loadWaitingIds, type OvertimeForm } from "@/lib/overtime/data";
 import { loadRequests, loadWaitingRequestIds, type HrRequest } from "@/lib/requests/data";
 import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
@@ -45,6 +47,8 @@ export type PendingSignables = {
   overtime: OvertimeForm[];
   /** 預支、津貼:輪到他簽,或等他匯款 */
   requests: HrRequest[];
+  /** 離職單:等他簽收 */
+  leaving: Leaving[];
 };
 
 type LogRow = {
@@ -113,11 +117,22 @@ export async function listPendingSignables(
       console.error("[messages] 待簽預支、津貼查詢失敗:", e.message);
       return [];
     });
-  const [logsRes, leavesRes, overtime, requests] = await Promise.all([
+  // 跟 layout 的紅色數字同一個條件:工地的帳號不查
+  const leavingPromise =
+    actor.role === "field_assistant" || actor.role === "site_supervisor"
+      ? []
+      : loadWaitingLeavingIds(actor.id)
+          .then((ids) => loadLeavingsByIds(ids.slice(0, LIST_LIMIT)))
+          .catch((e: Error) => {
+            console.error("[messages] 待簽收離職單查詢失敗:", e.message);
+            return [];
+          });
+  const [logsRes, leavesRes, overtime, requests, leaving] = await Promise.all([
     logsPromise,
     leavesPromise,
     overtimePromise,
     requestsPromise,
+    leavingPromise,
   ]);
 
   if (logsRes?.error) {
@@ -148,5 +163,6 @@ export async function listPendingSignables(
     })),
     overtime,
     requests,
+    leaving,
   };
 }

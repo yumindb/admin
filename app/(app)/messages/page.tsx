@@ -51,7 +51,7 @@ export default async function MessagesPage() {
       role: actor.role as UserRole,
     }),
   ]);
-  const pendingCount = pending.logs.length + pending.leaves.length + pending.overtime.length + pending.requests.length;
+  const pendingCount = pending.logs.length + pending.leaves.length + pending.overtime.length + pending.requests.length + pending.leaving.length;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -108,7 +108,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
   const actionLabel = pending.stage
     ? STAGE_ACTION_LABEL[pending.stage]
     : "簽核";
-  const count = pending.logs.length + pending.leaves.length + pending.overtime.length + pending.requests.length;
+  const count = pending.logs.length + pending.leaves.length + pending.overtime.length + pending.requests.length + pending.leaving.length;
 
   return (
     <section className="mb-8">
@@ -209,6 +209,20 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
               <p className="mt-1.5 text-xs text-warning-strong">
                 {r.status === "approved" ? "已核准，等你匯款" : "等你簽核"} —— 點開處理，處理好這則就會消失 →
               </p>
+            </Link>
+          </li>
+        ))}
+        {pending.leaving.map((l) => (
+          <li key={l.id}>
+            <Link
+              href={links.leaving(l.id)}
+              className="block rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3.5 transition-colors hover:border-accent active:bg-surface"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-base font-semibold text-primary">{l.name} 的離職單</span>
+                <span className="text-sm tabular-nums text-muted-foreground">做到 {formatDateTW(l.last_on)}</span>
+              </div>
+              <p className="mt-1.5 text-xs text-warning-strong">等你簽收 —— 點開處理，簽好這則就會消失 →</p>
             </Link>
           </li>
         ))}

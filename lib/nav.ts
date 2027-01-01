@@ -43,6 +43,8 @@ export type NavInput = {
   overtimeBadge?: number;
   /** 輪到這個人處理的預支、津貼;沒給 = 0 */
   requestsBadge?: number;
+  /** 等這個人簽收的離職單;沒給 = 0 */
+  leavingBadge?: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
   /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
@@ -82,7 +84,7 @@ export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["a
 export const FLAT_MAX = 8;
 
 /** "hr" = 請假 + 加班 + 預支津貼(手機只有一格的時候) */
-type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "hr";
+type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -141,6 +143,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/leaves", badge: "leaves", group: "出勤與申請" },
     { path: "/overtime", badge: "overtime", group: "出勤與申請" },
     { path: "/requests", badge: "requests", group: "出勤與申請" },
+    { path: "/leaving", badge: "leaving", group: "出勤與申請" },
     { path: "/schedule", group: "出勤與申請" },
     // 三步都是金額 → 沒有 payroll.money 的助理看不到這一組
     { path: "/payroll/items", group: "每月薪資" },
@@ -234,6 +237,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
   }
   const overtime = input.overtimeBadge ?? 0;
   const requests = input.requestsBadge ?? 0;
+  const leaving = input.leavingBadge ?? 0;
   switch (slot.badge) {
     case "approvals":
       return input.approvalsBadge;
@@ -243,8 +247,10 @@ function badgeOf(slot: Slot, input: NavInput): number {
       return overtime;
     case "requests":
       return requests;
+    case "leaving":
+      return leaving;
     case "hr":
-      return input.leavesBadge + overtime + requests;
+      return input.leavesBadge + overtime + requests + leaving;
   }
 }
 

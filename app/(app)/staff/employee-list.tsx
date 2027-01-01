@@ -44,6 +44,8 @@ export type EmployeeRow = {
   rank: Rank;
   /** 近一年出勤天數,人工填的;null = 看出勤登記 */
   yearDays: number | null;
+  /** 系統上線前,from 那個特休年度已經休掉幾天 */
+  annualBefore: { days: number; from: string } | null;
 };
 
 export type AccountOption = {
@@ -70,7 +72,9 @@ export function EmployeeList({
   payrollAccess,
   orgReady,
   rankReady,
+  annualReady,
   canSeePerms,
+  canLeave,
   initialPick = "",
   loadError,
 }: {
@@ -80,8 +84,11 @@ export function EmployeeList({
   /** 直屬主管、協理、會計的欄位建好了沒(migration-2.57) */
   orgReady: boolean;
   rankReady: boolean;
+  annualReady: boolean;
   /** 打得開「某個人的權限」那一頁 */
   canSeePerms: boolean;
+  /** 可以把人標成離職、停用帳號(會計以上) */
+  canLeave: boolean;
   /** 一進來就選好的篩選,薪資頁連過來時用(no-pay) */
   initialPick?: string;
   loadError: string | null;
@@ -225,7 +232,7 @@ export function EmployeeList({
       )}
 
       {dialog?.kind === "new" && (
-        <EmployeeModal row={null} people={rows} orgReady={orgReady} rankReady={rankReady} canSeePerms={canSeePerms} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
+        <EmployeeModal row={null} people={rows} orgReady={orgReady} rankReady={rankReady} annualReady={annualReady} canSeePerms={canSeePerms} canLeave={canLeave} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "edit" && (
         <EmployeeModal
@@ -234,7 +241,9 @@ export function EmployeeList({
           people={rows}
           orgReady={orgReady}
           rankReady={rankReady}
+          annualReady={annualReady}
           canSeePerms={canSeePerms}
+          canLeave={canLeave}
           payrollAccess={payrollAccess}
           freeAccounts={freeAccounts}
           onClose={() => setDialog(null)}

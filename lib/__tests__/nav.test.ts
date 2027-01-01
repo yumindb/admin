@@ -138,6 +138,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       "/leaves",
       "/overtime",
       "/requests",
+      "/leaving",
       "/schedule",
       "/payroll/items",
       "/payroll/close",
@@ -183,6 +184,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       ["出勤與申請", "請假"],
       ["出勤與申請", "加班"],
       ["出勤與申請", "預支與津貼"],
+      ["出勤與申請", "離職"],
       ["出勤與申請", "排班"],
       ["每月薪資", "加減項與勞健保"],
       ["每月薪資", "月結"],
@@ -235,12 +237,12 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(nav.flat).toBe(false);
   });
 
-  it("審閱人:7 頁,不分層", () => {
+  it("審閱人:8 頁,不分層", () => {
     const nav = navFor(plain("reviewer"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/logs"],
       office: ["/approvals", "/cases", "/approvals/history"],
-      hr: ["/leaves", "/overtime", "/requests"],
+      hr: ["/leaves", "/overtime", "/requests", "/leaving"],
     });
     expect(nav.flat).toBe(true);
   });

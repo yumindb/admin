@@ -26,6 +26,18 @@ export type EmployeeInsurance = {
   note: string | null;
 };
 
+/**
+ * 這個月要用哪一份勞健保。這個月之前就離職的人,薪資單上只剩補的加減項 —
+ * 勞健保早就退了,不能再扣。
+ */
+export function insuranceInMonth(
+  row: EmployeeInsurance | null,
+  p: { userId: string; leftOn: string | null; monthStart: string },
+): EmployeeInsurance | null {
+  if (!p.leftOn || p.leftOn >= p.monthStart) return row;
+  return { user_id: p.userId, mode: "none", insured_salary: 0, dependents: 0, fixed_amount: 0, note: null };
+}
+
 export const INSURANCE_MODE_LABEL: Record<InsuranceMode, string> = {
   grade: "照投保級距算",
   fixed: "直接填金額",

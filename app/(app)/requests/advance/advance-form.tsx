@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import SignatureCanvas from "react-signature-canvas";
 import { Modal } from "@/components/payroll/modal";
-import { BRAND } from "@/lib/brand-colors";
+import { SignPad, type SignPadHandle } from "@/components/sign-pad";
 import { links } from "@/lib/links";
-import { readRememberedSig } from "@/lib/remembered-signature";
 import { ADVANCE_AGREE, ADVANCE_REASON_MAX, advanceProblem } from "@/lib/requests/advance";
 import { useBodyScrollLock } from "@/lib/use-modal-behavior";
 import { previewAdvanceAction, submitAdvanceAction } from "../actions";
@@ -157,21 +155,16 @@ function SignSheet({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const sig = useRef<SignatureCanvas>(null);
+  const sig = useRef<SignPadHandle>(null);
   const [agree, setAgree] = useState([false, false]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   useBodyScrollLock(true);
-  // 一小時內在這台裝置簽過、而且勾了「下次也用」的,帶出來
-  useEffect(() => {
-    const stored = readRememberedSig(accountId);
-    if (stored) sig.current?.fromDataURL(stored.dataUrl);
-  }, [accountId]);
 
   function submit() {
     if (!agree.every(Boolean)) return setError("兩項都要勾同意");
-    if (!sig.current || sig.current.isEmpty()) return setError("還沒簽名");
-    const signature = sig.current.toDataURL("image/png");
+    const signature = sig.current?.read();
+    if (!signature) return setError("還沒簽名");
     setError(null);
     start(async () => {
       const res = await submitAdvanceAction({ amount, per, reason, seenPlan: plan, agree: [true, true], signature });
@@ -222,27 +215,7 @@ function SignSheet({
         ))}
       </div>
       <div className="mt-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">本人簽名</span>
-          <button
-            type="button"
-            onClick={() => sig.current?.clear()}
-            disabled={pending}
-            className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground hover:text-accent"
-          >
-            清除重簽
-          </button>
-        </div>
-        <div className="rounded-md border border-border bg-white" style={{ touchAction: "none" }}>
-          <SignatureCanvas
-            ref={sig}
-            penColor={BRAND.navy}
-            minWidth={2}
-            maxWidth={4}
-            clearOnResize={false}
-            canvasProps={{ className: "w-full", style: { width: "100%", height: "clamp(160px, 26vh, 240px)", touchAction: "none" } }}
-          />
-        </div>
+        <SignPad ref={sig} accountId={accountId} disabled={pending} />
       </div>
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
     </Modal>
