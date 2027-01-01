@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compLedger, compPayout, compUsableOn } from "@/lib/overtime/comp";
+import { compLedger, compPayout, compUsableOn, overdueRows } from "@/lib/overtime/comp";
 import {
   checkOvertime,
   overtimeDayKind,
@@ -183,6 +183,11 @@ describe("補休餘額", () => {
     const l = make({ today: "2028-01-10" });
     expect([l.left, l.overdue]).toEqual([2, 7]);
     expect(compUsableOn(l, "2028-01-10")).toBe(2);
+  });
+  it("自動改發的只有過期那幾批,今年的不動", () => {
+    const l = make({ today: "2028-01-10" });
+    expect(overdueRows(l, "2028-01-10").map((r) => r.left)).toEqual([3, 4]);
+    expect(overdueRows(make({ today: "2027-12-31" }), "2027-12-31")).toEqual([]);
   });
   it("結清過的扣掉;刪掉結清就回來", () => {
     const payouts = [{ lines: [{ date: "2027-01-05", hours: 3 }] }];

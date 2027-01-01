@@ -417,7 +417,10 @@ export type AppMessageEvent =
   | "leave_proxy_ended" // 請假代理取消(假單取消 / 退回、換人)
   | "payslip_ready" // 月結鎖定 → 薪資單可以看了(migration-2.50)
   | "overtime_approved" // 加班單核准 / 退回(migration-2.61)
-  | "overtime_rejected";
+  | "overtime_rejected"
+  | "request_approved" // 預支、津貼核准 / 退回(migration-2.62)
+  | "request_rejected"
+  | "request_paid"; // 預支已匯款
 
 export type AppMessage = {
   id: string;

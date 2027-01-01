@@ -5,6 +5,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import type { CloseCheck, PayFormula, Slip } from "@/lib/payroll/month-close";
+import { settleOverdueComp } from "@/lib/overtime/settle";
 import { loadClosedSlips, loadLiveSlips, loadPayRun, type MissingDays } from "@/lib/payroll/month-close-data";
 import { NextStepHint } from "@/components/next-step-hint";
 import { CloseBoard, type CloseState } from "./close-board";
@@ -57,6 +58,8 @@ export default async function PayMonthClosePage({ searchParams }: { searchParams
       formula = f as PayFormula;
     }
   } else {
+    // 過期的補休先改發,試算才會算進去
+    await settleOverdueComp();
     const [live, who, reasonRow] = await Promise.all([
       loadLiveSlips(supabase, month, today),
       whoPromise,

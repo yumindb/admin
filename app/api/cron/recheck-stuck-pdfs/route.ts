@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { cleanupOldLogs } from "@/lib/retention";
 import { retryPendingNotifications } from "@/lib/notifications/notify";
 import { syncOwnerApprovalMenus } from "@/lib/line/pending-menu";
+import { settleOverdueComp } from "@/lib/overtime/settle";
 
 // 三個工作合併:PDF flip 數秒,retention 數秒,通知重試最多 50 則。
 export const maxDuration = 60;
@@ -15,6 +16,7 @@ export const maxDuration = 60;
  *   2. 清理過期的 login_attempts / daily_log_revisions / audit_logs / app_messages
  *      (見 lib/retention;app_messages 需 migration-2.33,沒跑只會 log 一行錯誤)
  *   3. 重試沒送成的 LINE 通知 + 清 30 天前的 notification_queue(見 lib/notifications)
+ *   5. 過期沒休完的補休自動改發加班費(見 lib/overtime/settle)
  *   4. 重算老闆 Rich Menu 的「還有未核定」狀態(見 lib/line/pending-menu)—
  *      平常由簽核事件即時同步,這裡只是兜底,防某次事件同步失敗後一直錯下去
  *
@@ -97,11 +99,15 @@ export async function GET(request: Request) {
   // 第四件事:老闆選單「還有未核定」狀態兜底重算(自己吞例外,不影響上面三件)
   await syncOwnerApprovalMenus();
 
+  // 第五件事:過期沒休完的補休改發加班費(自己吞例外;平常打開月結就會先跑)
+  const compSettled = await settleOverdueComp();
+
   return NextResponse.json({
     ok: !retentionError && !notifications.error,
     flipped: flippedCount,
     ids: stuckIds,
     retention,
     notifications,
+    compSettled,
   });
 }

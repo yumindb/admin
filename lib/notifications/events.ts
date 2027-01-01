@@ -651,6 +651,78 @@ export async function notifyOvertimeResolved(
 }
 
 // ============================================================
+// 預支、津貼(migration-2.62)。LINE 與站內消息都不寫金額、原因
+// ============================================================
+
+/** 送出、推進到下一關、核准後等匯款 → 通知現在要處理的人(LINE) */
+export async function notifyRequestWaiting(
+  requestId: string,
+  what: "request_submitted" | "request_advanced" | "request_to_pay",
+): Promise<void> {
+  const [{ loadRequestDetail }, { requestTitle }] = await Promise.all([
+    import("@/lib/requests/data"),
+    import("@/lib/requests/types"),
+  ]);
+  const d = await loadRequestDetail(requestId);
+  if (!d || d.signers.length === 0) return;
+  const title = what === "request_to_pay" ? "預支已核准，等你匯款" : `${requestTitle(d.request)}待你簽核`;
+  await sendNotification({
+    eventType: what,
+    relatedId: requestId,
+    recipients: { profileIds: d.signers.map((s) => s.id) },
+    altText: title,
+    message: noticeFlex({
+      title,
+      lines: [`申請人：${d.request.applicant}`, d.request.form_no],
+      tone: "amber",
+      buttonLabel: what === "request_to_pay" ? "去處理" : "去簽核",
+      buttonPath: links.request(requestId),
+    }),
+  });
+}
+
+/** 核准 / 退回 / 已匯款 → 告訴申請人(站內消息 + LINE) */
+export async function notifyRequestResolved(
+  requestId: string,
+  result: "approved" | "rejected" | "paid",
+  actorId: string,
+): Promise<void> {
+  const [{ loadRequestDetail }, { requestTitle }] = await Promise.all([
+    import("@/lib/requests/data"),
+    import("@/lib/requests/types"),
+  ]);
+  const d = await loadRequestDetail(requestId);
+  if (!d) return;
+  const eventType = `request_${result}` as const;
+  const title = `${requestTitle(d.request)}${{ approved: "已核准", rejected: "被退回", paid: "已匯款" }[result]}`;
+  const link = links.request(requestId);
+  await Promise.all([
+    createAppMessages({
+      eventType,
+      profileIds: [d.request.applicant_id],
+      title,
+      body: d.request.form_no,
+      link,
+      relatedId: requestId,
+      actorId,
+    }),
+    sendNotification({
+      eventType,
+      relatedId: requestId,
+      recipients: { profileIds: [d.request.applicant_id] },
+      altText: title,
+      message: noticeFlex({
+        title,
+        lines: [d.request.form_no],
+        tone: result === "rejected" ? "red" : "green",
+        buttonLabel: "查看申請單",
+        buttonPath: link,
+      }),
+    }),
+  ]);
+}
+
+// ============================================================
 // 請假代理人(migration-2.43)
 // ============================================================
 //

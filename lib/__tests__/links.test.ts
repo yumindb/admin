@@ -34,6 +34,8 @@ describe("links", () => {
     expect(links.leave(id)).toBe(`/leaves/${id}`);
     expect(links.overtime(id)).toBe(`/overtime/${id}`);
     expect(links.overtimeMonth("2027-01")).toBe("/overtime?view=all&month=2027-01");
+    expect(links.request(id)).toBe(`/requests/${id}`);
+    expect(links.allowanceCheck(id)).toBe(`/requests?view=check&person=${id}`);
 
     expect(links.attendanceAt(id)).toBe(`/attendance?case=${id}`);
     expect(links.schedule("2026-12-07")).toBe("/schedule?week=2026-12-07");
@@ -93,6 +95,7 @@ describe("沒有人再手拼已經收進 links 的連結", () => {
     /`\/field-reports\/new\?case=\$\{[^`{}]+\}`/,
     /`\/leaves\/\$\{[^`{}]+\}`/,
     /`\/overtime\/\$\{[^`{}]+\}`/,
+    /`\/requests\/\$\{[^`{}]+\}`/,
     /`\/attendance\?case=\$\{[^`{}]+\}`/,
     /`\/schedule\?week=\$\{[^`{}]+\}`/,
     /`\/payroll\/(close|items|attendance)\?month=\$\{[^`{}]+\}(&view=month)?`/,

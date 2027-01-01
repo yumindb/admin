@@ -41,6 +41,8 @@ export type NavInput = {
   leavesBadge: number;
   /** 輪到這個人簽的加班單;沒給 = 0 */
   overtimeBadge?: number;
+  /** 輪到這個人處理的預支、津貼;沒給 = 0 */
+  requestsBadge?: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
   /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
@@ -77,10 +79,10 @@ export const ZONE_NAV_LABEL: Record<NavZoneKey, string> = {
 export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["ai"]);
 
 /** 全部的頁不超過這個數字 → 桌機不分層 */
-export const FLAT_MAX = 7;
+export const FLAT_MAX = 8;
 
-/** "hr" = 請假 + 加班(手機只有一格的時候) */
-type BadgeSource = "approvals" | "leaves" | "overtime" | "hr";
+/** "hr" = 請假 + 加班 + 預支津貼(手機只有一格的時候) */
+type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -135,10 +137,11 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
   hr: [
     // 2026-12-21 Evelyn:照操作流程排、分組 — 平常記出勤 → 每個月算薪水 → 不常動的設定。
     // 原本月結、加減項、規則都收在「薪資」一頁裡,要多點一層;現在直接列在左側選單(components/side-menu.tsx),/payroll 只負責轉址
-    { path: "/payroll/attendance", group: "出勤" },
-    { path: "/leaves", badge: "leaves", group: "出勤" },
-    { path: "/overtime", badge: "overtime", group: "出勤" },
-    { path: "/schedule", group: "出勤" },
+    { path: "/payroll/attendance", group: "出勤與申請" },
+    { path: "/leaves", badge: "leaves", group: "出勤與申請" },
+    { path: "/overtime", badge: "overtime", group: "出勤與申請" },
+    { path: "/requests", badge: "requests", group: "出勤與申請" },
+    { path: "/schedule", group: "出勤與申請" },
     // 三步都是金額 → 沒有 payroll.money 的助理看不到這一組
     { path: "/payroll/items", group: "每月薪資" },
     { path: "/payroll/close", group: "每月薪資" },
@@ -230,6 +233,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
     return 0;
   }
   const overtime = input.overtimeBadge ?? 0;
+  const requests = input.requestsBadge ?? 0;
   switch (slot.badge) {
     case "approvals":
       return input.approvalsBadge;
@@ -237,8 +241,10 @@ function badgeOf(slot: Slot, input: NavInput): number {
       return input.leavesBadge;
     case "overtime":
       return overtime;
+    case "requests":
+      return requests;
     case "hr":
-      return input.leavesBadge + overtime;
+      return input.leavesBadge + overtime + requests;
   }
 }
 

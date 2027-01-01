@@ -32,6 +32,7 @@ export const PAYROLL_SETTING_KEYS = {
   insurance: "payroll.insurance",
   day_pay: "payroll.day_pay",
   new_pay: "payroll.new_pay",
+  requests: "payroll.requests",
 } as const;
 
 export type PayrollSettingSection = keyof typeof PAYROLL_SETTING_KEYS;
@@ -257,6 +258,46 @@ export const NewPaySchema = z.object({
   ot_offday_cap: z.number().min(0.5).max(24).default(12),
 });
 
+const yearsOf = () => z.number().min(0).max(50).default(0);
+const aid = () => z.number().int().min(0).max(1_000_000).default(0);
+
+/**
+ * 預支薪水、津貼申請的門檻與金額(migration-2.62;算法在 lib/requests)。
+ * 這些數字業主定了「不告訴員工」,而程式是公開的 → **預設一律 0、不開放**,實際的數字只在資料庫。
+ * 讀不到設定 = 兩個都不開放,不會用錯的金額受理。
+ */
+export const RequestRulesSchema = z.object({
+  advance_open: z.boolean().default(false),
+  /** 超過這個月已做到薪水的幾 % 要寫還款計畫 */
+  advance_pct: z.number().min(0).max(100).default(0),
+  allowance_open: z.boolean().default(false),
+  /** 現場人員:近 12 個月出勤滿幾天,或平均每月幾天 */
+  attend_year_days: z.number().min(0).max(366).default(0),
+  attend_month_days: z.number().min(0).max(31).default(0),
+  health_years: yearsOf(),
+  health_aid: aid(),
+  marry_years: yearsOf(),
+  marry_aid: aid(),
+  birth_years: yearsOf(),
+  birth_aid: aid(),
+  trip_years: yearsOf(),
+  trip_aid: aid(),
+  /** 專案負責人、主管 */
+  trip_lead_years: yearsOf(),
+  trip_lead_aid: aid(),
+  school_years: yearsOf(),
+  school_aid: aid(),
+  school_top_years: yearsOf(),
+  school_top_aid: aid(),
+  school_month: z.number().int().min(1).max(12).default(8),
+  sport_aid: aid(),
+  refer_3: aid(),
+  refer_6: aid(),
+  refer_12: aid(),
+  /** 公司有辦員工旅遊的年度(西元) */
+  trip_held_years: z.array(z.number().int().min(2020).max(2100)).max(50).default([]),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -269,6 +310,7 @@ export const PAYROLL_SCHEMAS = {
   insurance: InsuranceSchema,
   day_pay: DayPaySchema,
   new_pay: NewPaySchema,
+  requests: RequestRulesSchema,
 } as const;
 
 export type WorkRules = z.infer<typeof WorkRulesSchema>;
@@ -282,6 +324,7 @@ export type RosterSettings = z.infer<typeof RosterSchema>;
 export type InsuranceRules = z.infer<typeof InsuranceSchema>;
 export type DayPayRules = z.infer<typeof DayPaySchema>;
 export type NewPayRules = z.infer<typeof NewPaySchema>;
+export type RequestRules = z.infer<typeof RequestRulesSchema>;
 
 export type PayrollSettings = {
   work_rules: WorkRules;
@@ -295,6 +338,7 @@ export type PayrollSettings = {
   insurance: InsuranceRules;
   day_pay: DayPayRules;
   new_pay: NewPayRules;
+  requests: RequestRules;
 };
 
 /** 設定頁 / DB description 用的中文名 */
@@ -310,6 +354,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   insurance: "勞健保",
   day_pay: "出勤計薪與加班費",
   new_pay: "2027 年薪資新制",
+  requests: "預支與津貼",
 };
 
 /**
@@ -347,6 +392,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     insurance: InsuranceSchema.parse({}),
     day_pay: DayPaySchema.parse({}),
     new_pay: NewPaySchema.parse({}),
+    requests: RequestRulesSchema.parse({}),
   };
 }
 

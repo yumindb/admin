@@ -32,6 +32,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
@@ -94,6 +98,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/me",
@@ -161,6 +169,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/me",
@@ -236,6 +248,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
@@ -302,6 +318,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/me",
@@ -396,6 +416,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/me",
@@ -493,6 +517,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/me",
@@ -596,6 +624,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/me",
@@ -718,6 +750,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -806,6 +842,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/schedule",
@@ -898,6 +938,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -988,6 +1032,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -1076,6 +1124,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/schedule",
@@ -1198,6 +1250,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -1316,6 +1372,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           },
           {
             "href": "/schedule",
@@ -1438,6 +1498,10 @@
             "label": "加班"
           },
           {
+            "href": "/requests",
+            "label": "預支與津貼"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -1556,22 +1620,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -1694,23 +1763,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -1833,22 +1907,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -1971,23 +2050,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -2110,22 +2194,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -2268,23 +2357,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -2427,22 +2521,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -2585,23 +2684,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/staff",
@@ -2732,6 +2836,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       }
@@ -2807,6 +2915,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       }
@@ -2882,6 +2994,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       }
@@ -2957,6 +3073,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       }
@@ -3032,6 +3152,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       },
@@ -3137,6 +3261,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       },
@@ -3242,6 +3370,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       },
@@ -3347,6 +3479,10 @@
           {
             "href": "/overtime",
             "label": "加班"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼"
           }
         ]
       },
@@ -3475,22 +3611,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -3665,23 +3806,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -3856,22 +4002,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -4046,23 +4197,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -4237,22 +4393,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -4431,23 +4592,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -4626,22 +4792,27 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",
@@ -4820,23 +4991,28 @@
           {
             "href": "/payroll/attendance",
             "label": "出勤登記",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/leaves",
             "label": "請假",
-            "group": "出勤",
+            "group": "出勤與申請",
             "badge": 2
           },
           {
             "href": "/overtime",
             "label": "加班",
-            "group": "出勤"
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/requests",
+            "label": "預支與津貼",
+            "group": "出勤與申請"
           },
           {
             "href": "/schedule",
             "label": "排班",
-            "group": "出勤"
+            "group": "出勤與申請"
           },
           {
             "href": "/payroll/items",

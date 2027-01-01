@@ -137,6 +137,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       "/payroll/attendance",
       "/leaves",
       "/overtime",
+      "/requests",
       "/schedule",
       "/payroll/items",
       "/payroll/close",
@@ -175,13 +176,14 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(navFor(plain("owner")).flat).toBe(false);
   });
 
-  it("人事分組:出勤 → 每月薪資→ 人員與設定;頁少的人不分組", () => {
+  it("人事分組:出勤與申請 → 每月薪資→ 人員與設定;頁少的人不分組", () => {
     const hr = (role: string) => navFor(plain(role)).zones.find((z) => z.key === "hr")!.pages;
     expect(hr("owner").map((p) => [p.group, p.label])).toEqual([
-      ["出勤", "出勤登記"],
-      ["出勤", "請假"],
-      ["出勤", "加班"],
-      ["出勤", "排班"],
+      ["出勤與申請", "出勤登記"],
+      ["出勤與申請", "請假"],
+      ["出勤與申請", "加班"],
+      ["出勤與申請", "預支與津貼"],
+      ["出勤與申請", "排班"],
       ["每月薪資", "加減項與勞健保"],
       ["每月薪資", "月結"],
       ["每月薪資", "薪資單"],
@@ -223,31 +225,31 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(denied).finance).toBeUndefined();
   });
 
-  it("工地主任:三區 11 頁", () => {
+  it("工地主任:三區 12 頁", () => {
     const nav = navFor(plain("site_supervisor"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
       office: ["/cases", "/approvals/history", "/reports"],
-      hr: ["/leaves", "/overtime", "/schedule", "/me"],
+      hr: ["/leaves", "/overtime", "/requests", "/schedule", "/me"],
     });
     expect(nav.flat).toBe(false);
   });
 
-  it("審閱人:6 頁,不分層", () => {
+  it("審閱人:7 頁,不分層", () => {
     const nav = navFor(plain("reviewer"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/logs"],
       office: ["/approvals", "/cases", "/approvals/history"],
-      hr: ["/leaves", "/overtime"],
+      hr: ["/leaves", "/overtime", "/requests"],
     });
     expect(nav.flat).toBe(true);
   });
 
-  it("現場人員:6 頁,不分層;當請假代理人的期間多一格「代理日誌」", () => {
+  it("現場人員:7 頁,不分層;當請假代理人的期間多一格「代理日誌」", () => {
     const nav = navFor(plain("field_assistant"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/field-reports", "/my-cases"],
-      hr: ["/leaves", "/overtime", "/me"],
+      hr: ["/leaves", "/overtime", "/requests", "/me"],
     });
     expect(nav.flat).toBe(true);
 
@@ -335,16 +337,17 @@ describe("導覽列:手機底部", () => {
     // 主任的待簽假單:數字跟著掛在首頁
     const sup = navFor(plain("site_supervisor", { leavesBadge: 2 })).mobileTabs;
     expect(sup[0]).toMatchObject({ href: ALL_MODULES_PATH, badge: 2 });
-    // 待簽的加班單加在一起(手機的請假、加班都收在首頁)
+    // 待簽的加班單、預支與津貼加在一起(手機都收在首頁)
     const both = buildNav({
       role: "site_supervisor",
       perms: effectivePerms({ role: "site_supervisor", overrides: [] }),
       approvalsBadge: 0,
       leavesBadge: 2,
       overtimeBadge: 3,
+      requestsBadge: 1,
       proxyActive: false,
     });
-    expect(both.mobileTabs[0].badge).toBe(5);
+    expect(both.mobileTabs[0].badge).toBe(6);
     expect(both.zones.flatMap((z) => z.pages).find((p) => p.href === "/overtime")?.badge).toBe(3);
   });
 

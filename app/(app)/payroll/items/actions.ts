@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requirePayrollAccess } from "@/lib/payroll/access";
 import { payItemNameProblem } from "@/lib/payroll/pay-items";
+import { ADVANCE_ITEM } from "@/lib/requests/advance";
 import { isMonthKey } from "@/lib/payroll/work-hours-data";
 import type { PayrollActionResult } from "../types";
 
@@ -82,6 +83,9 @@ export async function savePayItemAction(input: z.input<typeof PayItemSchema>): P
 
   const admin = createServiceClient();
   if (data.id) {
+    const { data: old, error: oldError } = await admin.from("pay_items").select("name").eq("id", data.id).maybeSingle();
+    if (oldError) return dbError(oldError, "儲存");
+    if (old?.name === ADVANCE_ITEM) return fail(`「${ADVANCE_ITEM}」是預支申請單自動用的項目，不能改`);
     const { error } = await admin
       .from("pay_items")
       .update({ name: data.name, kind: data.kind, is_active: data.isActive })
@@ -109,6 +113,14 @@ export async function savePayItemAction(input: z.input<typeof PayItemSchema>): P
 /* ------------------------------------------------------------------ */
 /* 某個人的一筆加減項(每月固定 / 當月單筆)                              */
 /* ------------------------------------------------------------------ */
+
+const FROM_REQUEST = "這一筆是申請單帶進來的，要改請到「預支與津貼」那張申請單";
+
+/** 預支扣回、津貼:由申請單產生,在這裡改會跟申請單對不起來。讀不到就當作是(寧可擋下來) */
+async function fromRequest(admin: ReturnType<typeof createServiceClient>, id: string): Promise<boolean> {
+  const { data, error } = await admin.from("pay_month_items").select("request_id").eq("id", id).maybeSingle();
+  return !!error || (data?.request_id ?? null) !== null;
+}
 
 const PayLineSchema = z
   .object({
@@ -161,6 +173,7 @@ export async function savePayLineAction(input: z.input<typeof PayLineSchema>): P
   }
 
   if (data.id) {
+    if (await fromRequest(admin, data.id)) return fail(FROM_REQUEST);
     const { error } = await admin
       .from("pay_month_items")
       .update({ item_id: data.itemId, amount: data.amount, note })
@@ -195,6 +208,7 @@ export async function deletePayLineAction(input: z.input<typeof DeleteLineSchema
 
   const admin = createServiceClient();
   const table = parsed.data.scope === "recurring" ? "employee_pay_items" : "pay_month_items";
+  if (table === "pay_month_items" && (await fromRequest(admin, parsed.data.id))) return fail(FROM_REQUEST);
   const { error } = await admin.from(table).delete().eq("id", parsed.data.id);
   if (error) return dbError(error, "刪除");
   return done();

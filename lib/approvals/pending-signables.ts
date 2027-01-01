@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
 import { loadForms, loadWaitingIds, type OvertimeForm } from "@/lib/overtime/data";
+import { loadRequests, loadWaitingRequestIds, type HrRequest } from "@/lib/requests/data";
 import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
 
 /**
@@ -42,6 +43,8 @@ export type PendingSignables = {
   leaves: PendingSignableLeave[];
   /** 加班單:直屬主管、協理是登記的人,跟角色無關 */
   overtime: OvertimeForm[];
+  /** 預支、津貼:輪到他簽,或等他匯款 */
+  requests: HrRequest[];
 };
 
 type LogRow = {
@@ -104,7 +107,18 @@ export async function listPendingSignables(
       console.error("[messages] 待簽加班單查詢失敗:", e.message);
       return [];
     });
-  const [logsRes, leavesRes, overtime] = await Promise.all([logsPromise, leavesPromise, overtimePromise]);
+  const requestsPromise = loadWaitingRequestIds(actor.id)
+    .then((ids) => loadRequests(ids.slice(0, LIST_LIMIT)))
+    .catch((e: Error) => {
+      console.error("[messages] 待簽預支、津貼查詢失敗:", e.message);
+      return [];
+    });
+  const [logsRes, leavesRes, overtime, requests] = await Promise.all([
+    logsPromise,
+    leavesPromise,
+    overtimePromise,
+    requestsPromise,
+  ]);
 
   if (logsRes?.error) {
     console.error("[messages] 待簽日誌查詢失敗:", logsRes.error.message);
@@ -133,5 +147,6 @@ export async function listPendingSignables(
       applicantName: r.applicant?.full_name ?? null,
     })),
     overtime,
+    requests,
   };
 }

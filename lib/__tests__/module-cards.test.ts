@@ -36,7 +36,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
   // 改 lib/modules.ts 的 roles 時這裡會失敗 — 提醒:這是不是你要每個人在首頁看到的樣子
   const expected: Record<UserRole, { open: string[]; locked: string[] }> = {
     field_assistant: {
-      open: ["my-cases", "field-reports", "attendance", "leaves", "overtime", "me", "messages", "account"],
+      open: ["my-cases", "field-reports", "attendance", "leaves", "overtime", "requests", "me", "messages", "account"],
       locked: [
         "dashboard",
         "cases",
@@ -60,6 +60,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "reports",
         "leaves",
         "overtime",
+        "requests",
         "schedule",
         "me",
         "messages",
@@ -80,6 +81,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "payroll-attendance",
         "leaves",
         "overtime",
+        "requests",
         "schedule",
         "staff",
         "payroll:/payroll/settings",
@@ -93,7 +95,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
       locked: ["ask", "bid", "finance"],
     },
     reviewer: {
-      open: ["logs", "cases", "approvals", "leaves", "overtime", "messages", "account"],
+      open: ["logs", "cases", "approvals", "leaves", "overtime", "requests", "messages", "account"],
       locked: [
         "dashboard",
         "field-reports",
@@ -120,6 +122,7 @@ describe("全部功能:每個角色看到的卡片(現況快照)", () => {
         "payroll-attendance",
         "leaves",
         "overtime",
+        "requests",
         "schedule",
         "payroll:/payroll/items",
         "payroll:/payroll/close",
@@ -207,10 +210,11 @@ describe("全部功能:子頁的小連結", () => {
     const hr = (c: ModuleCards) =>
       c.groups.find((g) => g.zone === "hr")!.cards.map((k) => [k.group, k.title, k.href]);
     const daily = [
-      ["出勤", "出勤登記", "/payroll/attendance"],
-      ["出勤", "請假", "/leaves"],
-      ["出勤", "加班", "/overtime"],
-      ["出勤", "排班", "/schedule"],
+      ["出勤與申請", "出勤登記", "/payroll/attendance"],
+      ["出勤與申請", "請假", "/leaves"],
+      ["出勤與申請", "加班", "/overtime"],
+      ["出勤與申請", "預支與津貼", "/requests"],
+      ["出勤與申請", "排班", "/schedule"],
     ];
     const monthly = [
       ["每月薪資", "加減項與勞健保", "/payroll/items"],
@@ -231,8 +235,8 @@ describe("全部功能:子頁的小連結", () => {
     expect(
       hr(cardsFor("owner", { overrides: [{ perm_key: "payroll.money", effect: "deny" }] })),
     ).toEqual([...daily, ...setup]);
-    // 工地主任只有出勤那一組的三頁 → 不分組
-    expect(hr(cardsFor("site_supervisor")).map((x) => x[0])).toEqual([undefined, undefined, undefined, undefined]);
+    // 工地主任只有出勤與申請那一組的四頁 → 不分組
+    expect(hr(cardsFor("site_supervisor")).map((x) => x[0])).toEqual(Array(5).fill(undefined));
   });
 
   it("有權限但頁面自己會擋的不列:核定人沒有「申請請假」、工地主任沒有「簽核延遲分析」", () => {
@@ -330,7 +334,7 @@ describe("全部功能:待辦數字掛在哪", () => {
   it("其他卡片都不掛數字", () => {
     for (const role of ALL_ROLES) {
       for (const c of cardsFor(role).groups.flatMap((g) => g.cards)) {
-        if (!["approvals", "leaves", "overtime", "messages"].includes(c.key)) expect(c.badge).toBeUndefined();
+        if (!["approvals", "leaves", "overtime", "requests", "messages"].includes(c.key)) expect(c.badge).toBeUndefined();
       }
     }
   });

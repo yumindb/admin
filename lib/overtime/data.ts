@@ -325,11 +325,11 @@ export type CompPerson = {
 export async function loadCompPeople(
   ids?: readonly string[],
   given?: PayrollSettings,
+  today = todayLocalDate(),
 ): Promise<{ people: CompPerson[]; missing: boolean }> {
   const db = createServiceClient();
   const settings = given ?? (await loadPayrollSettings(db));
   const start = `${settings.new_pay.start_month}-01`;
-  const today = todayLocalDate();
   let employeesQ = db.from("employees").select("id, full_name, is_active");
   let payQ = db.from("employee_pay_profiles").select(PAY_COLUMNS);
   let leavesQ = db

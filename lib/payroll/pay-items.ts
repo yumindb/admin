@@ -40,6 +40,7 @@ export type RecurringPayItem = {
 export type MonthPayItem = RecurringPayItem & {
   /** YYYY-MM:薪資月份(10 月的薪水 = 2026-10) */
   pay_month: string;
+  request_id?: string | null;
 };
 
 export type PayLineScope = "recurring" | "month";
@@ -55,6 +56,8 @@ export type PayLine = {
   kind: PayItemKind;
   amount: number;
   note: string | null;
+  /** 哪張預支／津貼申請單來的;有值 = 只能從那張單改 */
+  request_id?: string | null;
 };
 
 export function isPayItemKind(v: unknown): v is PayItemKind {
@@ -67,6 +70,7 @@ export function payItemNameProblem(name: string): string | null {
     return "勞健保不用加在這裡 — 在每個人的「勞健保」那一行設定，系統會自動算";
   }
   if (name.includes("代墊")) return "代墊款不進薪水，請走請款";
+  if (/預支|借支|預借/.test(name)) return "預支不用加在這裡，請本人到「預支與津貼」申請，核准後會自動扣回";
   return null;
 }
 
@@ -92,7 +96,7 @@ export function buildPayLines(
   const itemById = new Map(items.map((i) => [i.id, i]));
   const order = new Map(sortPayItems(items).map((i, idx) => [i.id, idx]));
   const live = recurring.filter((r) => itemById.get(r.item_id)?.is_active !== false);
-  const toLines = (rows: readonly RecurringPayItem[], scope: PayLineScope): PayLine[] =>
+  const toLines = (rows: readonly (RecurringPayItem & { request_id?: string | null })[], scope: PayLineScope): PayLine[] =>
     rows
       .filter((r) => r.user_id === userId && itemById.has(r.item_id))
       .map((r) => {
@@ -106,6 +110,7 @@ export function buildPayLines(
           kind: item.kind,
           amount: r.amount,
           note: r.note,
+          request_id: r.request_id ?? null,
         };
       })
       .sort((a, b) => (order.get(a.item_id) ?? 0) - (order.get(b.item_id) ?? 0));

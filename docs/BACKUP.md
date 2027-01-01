@@ -13,6 +13,7 @@ Automated daily backup of yumin-admin's Supabase data to Cloudflare R2.
 | Storage `signatures` | rclone copy | `r2:yumin-admin-backup/storage-latest/signatures/` |
 | Storage `daily-log-pdfs` | rclone copy | `r2:yumin-admin-backup/storage-latest/daily-log-pdfs/` |
 | Storage `fonts` (2026-09-27) | rclone copy — the PDF's Noto Sans CJK subsets are **not in the repo**, only here | `r2:yumin-admin-backup/storage-latest/fonts/` |
+| Storage `hr-files` (2027-01-01, after migration-2.62) | rclone copy — proof files attached to allowance requests (personal data: the R2 bucket must stay private) | `r2:yumin-admin-backup/storage-latest/hr-files/` |
 
 **Not backed up (not needed):** auth sessions / refresh tokens / audit log (everyone just logs in again after a restore), `realtime.*` and other Supabase-managed schemas. The `public` dump includes all custom tables, indexes, RLS policies, triggers and functions — but **not** the `on_auth_user_created` trigger (it lives on `auth.users`; the restore steps recreate it).
 
@@ -170,7 +171,7 @@ SQL
 
 # 5. Files — rclone remote [target-storage] = the new project's S3 endpoint + S3 access keys
 #    (the Python uploader in migrate-to-tokyo.yml's "Storage 3/3" step is an alternative)
-for b in daily-photos signatures daily-log-pdfs fonts; do
+for b in daily-photos signatures daily-log-pdfs fonts hr-files; do
   rclone sync "r2:yumin-admin-backup/storage-latest/$b" "target-storage:$b"
 done
 ```

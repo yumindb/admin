@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Minus, Plus, Repeat, SlidersHorizontal } from "lucide-react";
@@ -303,6 +304,19 @@ function PersonCard({
       <ul className="divide-y divide-divider border-t border-divider">
         {lines.map((l) => (
           <li key={l.key}>
+            {/* 申請單帶進來的:金額從那張單改 */}
+            {l.request_id ? (
+              <Link href={links.request(l.request_id)} className={`${rowCls} hover:bg-surface`}>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="text-sm text-foreground">{l.name}</span>
+                  {l.note && <span className="truncate text-xs text-muted-foreground">{l.note}</span>}
+                  <span className="text-xs text-accent">看申請單</span>
+                </span>
+                <span className={`shrink-0 text-sm font-medium tabular-nums ${l.kind === "deduct" ? RED : "text-foreground"}`}>
+                  {formatSigned(l.kind === "deduct" ? -l.amount : l.amount)}
+                </span>
+              </Link>
+            ) : (
             <button
               type="button"
               className={rowCls}
@@ -319,6 +333,7 @@ function PersonCard({
                 {formatSigned(l.kind === "deduct" ? -l.amount : l.amount)}
               </span>
             </button>
+            )}
           </li>
         ))}
         <li>

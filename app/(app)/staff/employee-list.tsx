@@ -15,6 +15,7 @@ import {
   supervisorIssue,
   type Duty,
 } from "@/lib/staff/employees";
+import type { Rank } from "@/lib/requests/allowance";
 import type { UserRole } from "@/lib/types";
 import { EmployeeModal } from "./employee-modal";
 
@@ -39,6 +40,10 @@ export type EmployeeRow = {
   supervisorId: string | null;
   /** 有沒有季績效獎金(只有日薪人員會算) */
   perfBonus: boolean;
+  /** 身分(津貼用) */
+  rank: Rank;
+  /** 近一年出勤天數,人工填的;null = 看出勤登記 */
+  yearDays: number | null;
 };
 
 export type AccountOption = {
@@ -64,6 +69,7 @@ export function EmployeeList({
   freeAccounts,
   payrollAccess,
   orgReady,
+  rankReady,
   canSeePerms,
   initialPick = "",
   loadError,
@@ -73,6 +79,7 @@ export function EmployeeList({
   payrollAccess: boolean;
   /** 直屬主管、協理、會計的欄位建好了沒(migration-2.57) */
   orgReady: boolean;
+  rankReady: boolean;
   /** 打得開「某個人的權限」那一頁 */
   canSeePerms: boolean;
   /** 一進來就選好的篩選,薪資頁連過來時用(no-pay) */
@@ -218,7 +225,7 @@ export function EmployeeList({
       )}
 
       {dialog?.kind === "new" && (
-        <EmployeeModal row={null} people={rows} orgReady={orgReady} canSeePerms={canSeePerms} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
+        <EmployeeModal row={null} people={rows} orgReady={orgReady} rankReady={rankReady} canSeePerms={canSeePerms} payrollAccess={payrollAccess} freeAccounts={freeAccounts} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === "edit" && (
         <EmployeeModal
@@ -226,6 +233,7 @@ export function EmployeeList({
           row={dialog.row}
           people={rows}
           orgReady={orgReady}
+          rankReady={rankReady}
           canSeePerms={canSeePerms}
           payrollAccess={payrollAccess}
           freeAccounts={freeAccounts}

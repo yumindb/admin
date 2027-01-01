@@ -10,6 +10,7 @@ import {
 } from "@/lib/approvals/pending-signables";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
 import { formHours } from "@/lib/overtime/data";
+import { requestTitle } from "@/lib/requests/types";
 import { formatDateTW, formatTW } from "@/lib/datetime";
 import { NextStepHint } from "@/components/next-step-hint";
 import { MessageList } from "./message-list";
@@ -50,7 +51,7 @@ export default async function MessagesPage() {
       role: actor.role as UserRole,
     }),
   ]);
-  const pendingCount = pending.logs.length + pending.leaves.length + pending.overtime.length;
+  const pendingCount = pending.logs.length + pending.leaves.length + pending.overtime.length + pending.requests.length;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -107,7 +108,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
   const actionLabel = pending.stage
     ? STAGE_ACTION_LABEL[pending.stage]
     : "簽核";
-  const count = pending.logs.length + pending.leaves.length + pending.overtime.length;
+  const count = pending.logs.length + pending.leaves.length + pending.overtime.length + pending.requests.length;
 
   return (
     <section className="mb-8">
@@ -192,6 +193,21 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
               </div>
               <p className="mt-1.5 text-xs text-warning-strong">
                 等你簽核 —— 點開處理，簽好這則就會消失 →
+              </p>
+            </Link>
+          </li>
+        ))}
+        {pending.requests.map((r) => (
+          <li key={r.id}>
+            <Link
+              href={links.request(r.id)}
+              className="block rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3.5 transition-colors hover:border-accent active:bg-surface"
+            >
+              <span className="text-base font-semibold text-primary">
+                {r.applicant} 的{requestTitle(r)}
+              </span>
+              <p className="mt-1.5 text-xs text-warning-strong">
+                {r.status === "approved" ? "已核准，等你匯款" : "等你簽核"} —— 點開處理，處理好這則就會消失 →
               </p>
             </Link>
           </li>

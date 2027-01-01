@@ -9,6 +9,7 @@ import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { isInsuranceMode, type EmployeeInsurance } from "@/lib/payroll/insurance";
 import { isPayItemKind, type MonthPayItem, type PayItem, type RecurringPayItem } from "@/lib/payroll/pay-items";
 import { isMonthClosed } from "@/lib/payroll/month-close-data";
+import { settleOverdueComp } from "@/lib/overtime/settle";
 import { NextStepHint } from "@/components/next-step-hint";
 import { ItemsBoard, type ItemsPerson } from "./items-board";
 import { links } from "@/lib/links";
@@ -30,6 +31,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
   const month = isMonthKey(sp.month) ? sp.month : today.slice(0, 7);
   const { from, to } = monthRange(month);
 
+  await settleOverdueComp(); // 過期的補休先改發,這一頁才看得到那一筆
   const supabase = await createClient();
   const [settings, monthLocked, employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, workedRes] = await Promise.all([
     loadPayrollSettings(createServiceClient()),
@@ -42,7 +44,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
     supabase.from("employee_pay_items").select("id, user_id, item_id, amount, note").limit(2000),
     supabase
       .from("pay_month_items")
-      .select("id, user_id, item_id, amount, note, pay_month")
+      .select("id, user_id, item_id, amount, note, pay_month, request_id")
       .eq("pay_month", month)
       .order("created_at")
       .limit(2000),
@@ -110,6 +112,7 @@ export default async function PayItemsPage({ searchParams }: { searchParams: Sea
     amount: Number(r.amount) || 0,
     note: (r.note as string | null) ?? null,
     pay_month: r.pay_month as string,
+    request_id: (r.request_id as string | null) ?? null,
   }));
 
   const insurance: EmployeeInsurance[] = (insuranceRes.data ?? [])

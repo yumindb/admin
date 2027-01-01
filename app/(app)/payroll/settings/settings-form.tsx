@@ -22,6 +22,7 @@ import {
   type PaydayRules,
   type PayrollSettingSection,
   type PayrollSettings,
+  type RequestRules,
   type WorkRules,
 } from "@/lib/payroll/settings";
 import type { LeaveType } from "@/lib/types";
@@ -294,6 +295,7 @@ export function PayrollSettingsForm({
   const [insurance, setInsurance] = useState<InsuranceRules>(initial.insurance);
   const [dayPay, setDayPay] = useState<DayPayRules>(initial.day_pay);
   const [newPay, setNewPay] = useState<NewPayRules>(initial.new_pay);
+  const [requests, setRequests] = useState<RequestRules>(initial.requests);
   // 級距用一格文字編輯(逗號或換行分隔),存的時候轉回數字陣列
   const [gradesText, setGradesText] = useState(() => initial.insurance.grades.join("、"));
   const insuranceValue: InsuranceRules = {
@@ -311,6 +313,8 @@ export function PayrollSettingsForm({
   return (
     <div className="space-y-6">
       <NewPayCard value={newPay} onChange={setNewPay} holidays={holidays} canEdit={canEditPay} />
+
+      {canEditPay && <RequestsCard value={requests} onChange={setRequests} />}
 
       <SectionCard
         section="work_rules"
@@ -917,6 +921,157 @@ function NewPayCard({
               errors={errors}
               onChange={(rows) => onChange({ ...value, min_monthly: rows })}
             />
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 預支與津貼                                                           */
+/* ------------------------------------------------------------------ */
+
+type RequestNumber = { [K in keyof RequestRules]: RequestRules[K] extends number ? K : never }[keyof RequestRules];
+
+/** 每種津貼:年資滿幾年、多少錢。hint = 金額怎麼用 */
+const ALLOWANCE_ROWS: { name: string; years?: RequestNumber; aid: RequestNumber; hint?: string }[] = [
+  { name: "健檢補助", years: "health_years", aid: "health_aid", hint: "照收據，最多這個金額" },
+  { name: "結婚津貼", years: "marry_years", aid: "marry_aid" },
+  { name: "生育津貼", years: "birth_years", aid: "birth_aid" },
+  { name: "員工旅遊津貼", years: "trip_years", aid: "trip_aid", hint: "辦公室照收據，最多這個金額" },
+  { name: "員工旅遊津貼（專案負責人、主管）", years: "trip_lead_years", aid: "trip_lead_aid" },
+  { name: "子女學費補助", years: "school_years", aid: "school_aid", hint: "只給主管" },
+  { name: "子女學費補助（年資較長）", years: "school_top_years", aid: "school_top_aid" },
+  { name: "運動津貼", aid: "sport_aid", hint: "辦公室，照收據；0 = 沒有上限" },
+  { name: "介紹獎金，滿 3 個月", aid: "refer_3" },
+  { name: "介紹獎金，滿 6 個月", aid: "refer_6" },
+  { name: "介紹獎金，滿 12 個月", aid: "refer_12" },
+];
+
+/** 只有看得到薪資金額的人會拿到這張卡(員工不能知道門檻) */
+function RequestsCard({ value, onChange }: { value: RequestRules; onChange: (v: RequestRules) => void }) {
+  const set = (key: RequestNumber) => (n: number) => onChange({ ...value, [key]: n });
+  const thisYear = new Date().getFullYear();
+  const years = [...new Set([...value.trip_held_years, thisYear - 1, thisYear, thisYear + 1])].sort();
+  return (
+    <SectionCard
+      section="requests"
+      description="改了馬上生效，還沒簽完的津貼也照新的算。門檻只有這裡看得到，員工不會看到"
+      value={value}
+    >
+      {(errors) => (
+        <div className="space-y-6">
+          <div className="space-y-4">
+            <Toggle
+              checked={value.advance_open}
+              onChange={(v) => onChange({ ...value, advance_open: v })}
+              label="開放預支薪水"
+            />
+            <NumField
+              id="advance_pct"
+              label="預支超過多少要寫還款計畫"
+              value={value.advance_pct}
+              min={0}
+              onChange={set("advance_pct")}
+              suffix="%"
+              help="這個月做到今天的薪水，含之前還沒扣回的預支"
+              error={firstError(errors, "advance_pct")}
+            />
+          </div>
+
+          <div className="space-y-4 border-t border-divider pt-5">
+            <Toggle
+              checked={value.allowance_open}
+              onChange={(v) => onChange({ ...value, allowance_open: v })}
+              label="開放申請津貼"
+            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <NumField
+                id="attend_year_days"
+                label="現場人員近一年出勤滿"
+                value={value.attend_year_days}
+                min={0}
+                onChange={set("attend_year_days")}
+                suffix="天"
+                error={firstError(errors, "attend_year_days")}
+              />
+              <NumField
+                id="attend_month_days"
+                label="或平均每月滿"
+                value={value.attend_month_days}
+                min={0}
+                onChange={set("attend_month_days")}
+                suffix="天"
+                error={firstError(errors, "attend_month_days")}
+              />
+              <NumField
+                id="school_month"
+                label="子女學費補助幾月申請"
+                value={value.school_month}
+                step="1"
+                min={1}
+                onChange={set("school_month")}
+                suffix="月"
+                error={firstError(errors, "school_month")}
+              />
+            </div>
+            <ul className="divide-y divide-divider rounded-md border border-divider bg-white">
+              {ALLOWANCE_ROWS.map((r) => (
+                <li key={r.aid} className="grid grid-cols-1 items-start gap-x-6 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_11rem_15rem]">
+                  <span className="text-sm font-medium text-foreground sm:pt-7">{r.name}</span>
+                  {r.years ? (
+                    <NumField
+                      id={r.years}
+                      label="年資滿"
+                      value={value[r.years]}
+                      step="1"
+                      min={0}
+                      onChange={set(r.years)}
+                      suffix="年"
+                      error={firstError(errors, r.years)}
+                    />
+                  ) : (
+                    <span className="max-sm:hidden" />
+                  )}
+                  <NumField
+                    id={r.aid}
+                    label="金額"
+                    value={value[r.aid]}
+                    step="1"
+                    min={0}
+                    onChange={set(r.aid)}
+                    suffix="元"
+                    help={r.hint}
+                    error={firstError(errors, r.aid)}
+                  />
+                </li>
+              ))}
+            </ul>
+            <div>
+              <div className="text-sm font-medium text-foreground">公司有辦員工旅遊的年度</div>
+              <p className="text-xs text-muted-foreground">勾起來的年度不另外發旅遊津貼</p>
+              <div className="mt-1 flex flex-wrap gap-x-6">
+                {years.map((y) => (
+                  <label key={y} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-primary"
+                      checked={value.trip_held_years.includes(y)}
+                      onChange={(e) =>
+                        onChange({
+                          ...value,
+                          trip_held_years: e.target.checked
+                            ? [...value.trip_held_years, y].sort()
+                            : value.trip_held_years.filter((x) => x !== y),
+                        })
+                      }
+                    />
+                    {y} 年
+                  </label>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

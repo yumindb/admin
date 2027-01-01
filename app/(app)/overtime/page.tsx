@@ -13,7 +13,7 @@ import {
   loadWaitingIds,
 } from "@/lib/overtime/data";
 import { OVERTIME_STEP_LABEL } from "@/lib/overtime/form";
-import { compSettleMonth } from "@/lib/overtime/settle";
+import { compSettleMonth, settleOverdueComp } from "@/lib/overtime/settle";
 import { PAYROLL_MONEY_PERM } from "@/lib/payroll/access";
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import { payProfileOn } from "@/lib/payroll/pay-profiles";
@@ -241,6 +241,7 @@ async function CompView({ canSettle }: { canSettle: boolean }) {
   const db = createServiceClient();
   const settings = await loadPayrollSettings(db);
   const today = todayLocalDate();
+  await settleOverdueComp(settings, today);
   const [{ people, missing }, settleMonth] = await Promise.all([
     loadCompPeople(undefined, settings),
     canSettle ? compSettleMonth(db, settings.new_pay.start_month) : null,
@@ -282,7 +283,9 @@ async function CompView({ canSettle }: { canSettle: boolean }) {
                     )}
                   </div>
                   {p.ledger.overdue > 0 && (
-                    <div className="mt-0.5 text-sm text-destructive">過期沒休完 {p.ledger.overdue} 小時，要改發加班費</div>
+                    <div className="mt-0.5 text-sm text-destructive">
+                      過期沒休完 {p.ledger.overdue} 小時，{p.pendingLeaves > 0 ? "補休假單簽完後自動改發加班費" : "還沒改發加班費"}
+                    </div>
                   )}
                   {p.ledger.short > 0 && (
                     <div className="mt-0.5 text-sm text-warning-strong">

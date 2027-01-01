@@ -129,6 +129,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.my-cases",
       "mod.overtime",
       "mod.payslip",
+      "mod.requests",
     ],
     site_supervisor: [
       "approvals.history",
@@ -146,6 +147,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.overtime",
       "mod.payslip",
       "mod.reports",
+      "mod.requests",
       "mod.schedule",
     ],
     office_staff: [
@@ -167,6 +169,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.payroll-attendance",
       "mod.payslip",
       "mod.reports",
+      "mod.requests",
       "mod.schedule",
       "mod.staff",
       "overtime.all",
@@ -182,6 +185,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.logs",
       "mod.messages",
       "mod.overtime",
+      "mod.requests",
     ],
     owner: [
       "approvals.history",
@@ -205,6 +209,7 @@ describe("角色預設權限(現況快照)", () => {
       "mod.payroll",
       "mod.payroll-attendance",
       "mod.reports",
+      "mod.requests",
       "mod.roadmap",
       "mod.schedule",
       "mod.staff",

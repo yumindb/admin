@@ -93,6 +93,11 @@ export function compUsableOn(ledger: CompLedger, date: string): number {
   );
 }
 
+/** 過了期限還沒休完的那幾批(自動改發加班費的就是這些) */
+export function overdueRows(ledger: CompLedger, today: string): CompRow[] {
+  return ledger.rows.filter((r) => r.left > 0 && r.due < today);
+}
+
 /**
  * 沒休完的補休改發多少錢:照加班那天生效的月薪、平日加班的倍數,那天剩幾小時就算幾小時的比例。
  * 合計無條件進位到元。

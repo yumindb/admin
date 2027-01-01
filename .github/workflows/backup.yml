@@ -96,7 +96,7 @@ jobs:
       - name: Mirror Storage buckets
         run: |
           # fonts:PDF 用的 Noto Sans CJK 子集,repo 裡沒有這幾個檔 — 不備份的話換專案 PDF 就產不出來(4 檔 ~50MB)
-          for bucket in daily-photos signatures daily-log-pdfs fonts; do
+          for bucket in daily-photos signatures daily-log-pdfs fonts hr-files; do
             mkdir -p "out/storage/$bucket"
             echo "::group::Mirror $bucket"
             rclone copy "supabase:$bucket" "out/storage/$bucket" \
@@ -113,7 +113,7 @@ jobs:
             "date": "${{ steps.ts.outputs.date }}",
             "workflow_run": "${{ github.run_id }}",
             "trigger": "${{ github.event_name }}",
-            "buckets": ["daily-photos", "signatures", "daily-log-pdfs", "fonts"],
+            "buckets": ["daily-photos", "signatures", "daily-log-pdfs", "fonts", "hr-files"],
             "schema": "public"
           }
           EOF

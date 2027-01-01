@@ -26,6 +26,7 @@ import {
   type Duty,
   type JobRole,
 } from "@/lib/staff/employees";
+import { RANKS, RANK_LABEL, type Rank } from "@/lib/requests/allowance";
 import { createEmployeeAction, deleteEmployeeAction, updateEmployeeAction } from "./actions";
 import type { AccountOption, EmployeeRow } from "./employee-list";
 
@@ -37,6 +38,7 @@ export function EmployeeModal({
   row,
   people,
   orgReady,
+  rankReady,
   canSeePerms,
   payrollAccess,
   freeAccounts,
@@ -47,6 +49,7 @@ export function EmployeeModal({
   people: EmployeeRow[];
   /** 直屬主管、協理、會計的欄位建好了沒 */
   orgReady: boolean;
+  rankReady: boolean;
   /** 打得開「某個人的權限」那一頁 */
   canSeePerms: boolean;
   payrollAccess: boolean;
@@ -70,6 +73,8 @@ export function EmployeeModal({
   const [duties, setDuties] = useState<Duty[]>(row?.duties ?? []);
   const [supervisorId, setSupervisorId] = useState(row?.supervisorId ?? "");
   const [perfBonus, setPerfBonus] = useState(row?.perfBonus ?? true);
+  const [rank, setRank] = useState<Rank>(row?.rank ?? "staff");
+  const [yearDays, setYearDays] = useState(row?.yearDays == null ? "" : String(row.yearDays));
 
   // 選著的帳號是什麼角色(決定預設能用哪些功能)
   const accountRole =
@@ -112,7 +117,7 @@ export function EmployeeModal({
         ...(orgReady
           ? { org: { duties, supervisorId: supervisorId || null, ...(askPerfBonus ? { perfBonus } : {}) } }
           : {}),
-        // 有改才送;伺服器只收核定人的
+        ...(rankReady ? { allowance: { rank, yearDays: yearDays.trim() === "" ? null : Number(yearDays) } } : {}),
       };
       const res = row
         ? await updateEmployeeAction({
@@ -271,7 +276,7 @@ export function EmployeeModal({
                 </div>
               </fieldset>
               <p className="-mt-2 text-sm text-muted-foreground sm:col-span-2">
-                之後加班單、請假簽核會用到；現在只是登記，不會多開權限。
+                加班單、預支和津貼會照這裡的人送簽。工地主任就算登記成會計或協理，也不會收到預支和津貼。
               </p>
               {askPerfBonus && (
                 <label className="flex min-h-11 items-center gap-2.5 text-sm sm:col-span-2 md:min-h-8">
@@ -286,6 +291,35 @@ export function EmployeeModal({
                   </span>
                 </label>
               )}
+            </>
+          )}
+          {rankReady && (
+            <>
+              <div>
+                <Label htmlFor="emp-rank">身分（津貼用）</Label>
+                <select id="emp-rank" className={SELECT} value={rank} onChange={(e) => setRank(e.target.value as Rank)}>
+                  {RANKS.map((r) => (
+                    <option key={r} value={r}>
+                      {RANK_LABEL[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="emp-year-days">近一年出勤天數</Label>
+                <Input
+                  id="emp-year-days"
+                  className="mt-1"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={366}
+                  step={0.5}
+                  value={yearDays}
+                  placeholder="空白＝看出勤登記"
+                  onChange={(e) => setYearDays(e.target.value)}
+                />
+              </div>
             </>
           )}
           <div className="border-t border-divider pt-4 sm:col-span-2">

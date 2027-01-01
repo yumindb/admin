@@ -196,6 +196,7 @@ describe("留底 → 中文", () => {
       "employee_insurance",
       "employee_pay_items",
       "employee_pay_profiles",
+      "hr_requests",
       "pay_month_items",
       "pay_slips",
     ]);

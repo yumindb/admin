@@ -1,7 +1,7 @@
 import { requirePage } from "@/lib/perms/page";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
-import { loadPayrollSettings } from "@/lib/payroll/settings";
+import { RequestRulesSchema, loadPayrollSettings } from "@/lib/payroll/settings";
 import { NextStepHint } from "@/components/next-step-hint";
 import { PayrollSettingsForm } from "./settings-form";
 
@@ -34,7 +34,8 @@ export default async function PayrollSettingsPage() {
       </NextStepHint>
 
       <PayrollSettingsForm
-        initial={settings}
+        // 預支比例、津貼門檻:看不到薪資金額的人,連資料都不能傳到瀏覽器
+        initial={canEditPay ? settings : { ...settings, requests: RequestRulesSchema.parse({}) }}
         holidays={(holidaysRes.data ?? []).map((h) => h.holiday_date as string)}
         canEditPay={canEditPay}
       />

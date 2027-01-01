@@ -34,7 +34,7 @@ import type { UserRole } from "@/lib/types";
  * 「開得了」= 有那一頁的權限,而且頁面自己的檢查(pageOpens,跟 requirePage 同一條)也過。
  * 所以卡片上出現的每一個連結,這個人都點得進去。
  */
-export type CardBadgeSource = "approvals" | "leaves" | "overtime" | "messages";
+export type CardBadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "messages";
 
 export type ModuleCardLink = { href: string; title: string };
 
@@ -121,6 +121,7 @@ function badgeFor(moduleKey: string, role: UserRole): ModuleCardModel["badge"] {
   // 現場人員底下沒有人,沒有假單要簽
   if (moduleKey === "leaves" && role !== "field_assistant") return { source: "leaves", label: "待簽" };
   if (moduleKey === "overtime") return { source: "overtime", label: "待簽" };
+  if (moduleKey === "requests") return { source: "requests", label: "待處理" };
   if (moduleKey === "messages") return { source: "messages", label: "未讀" };
   return undefined;
 }

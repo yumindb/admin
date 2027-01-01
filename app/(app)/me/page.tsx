@@ -37,7 +37,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
   const now = requestNow();
 
   const supabase = await createClient();
-  const [punchOn, events, slips, leavesRes, comp] = await Promise.all([
+  const [punchOn, events, slips, leavesRes, comp, requestsOn] = await Promise.all([
     loadPunchEnabled(),
     // 前後各多抓半天:跨日的下班卡要跟上班那一張放在一起
     loadMyPunches(supabase, actor.id, `${addDays(from, -1)}T12:00:00+08:00`, `${addDays(to, 1)}T12:00:00+08:00`),
@@ -51,6 +51,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
       .limit(3),
     // 月薪人員才有;沒開「加班」給他就不列(點進去也打不開)
     hasPerm(actor, "mod.overtime").then((ok) => (ok ? loadMyComp(actor.id) : null)),
+    hasPerm(actor, "mod.requests"),
   ]);
   const days = groupPunchDays(events, now).filter((d) => d.day.slice(0, 7) === month);
   const leaves = leavesRes.data ?? [];
@@ -90,6 +91,16 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
                 {comp.next && `，${Number(comp.next.due.slice(5, 7))}/${Number(comp.next.due.slice(8))} 到期`}
               </span>
             </span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </Link>
+        )}
+
+        {requestsOn && canApplyLeave(actor.role) && (
+          <Link
+            href="/requests"
+            className="flex min-h-16 items-center gap-3 rounded-md border border-border bg-card px-4 py-3 hover:border-copper"
+          >
+            <span className="min-w-0 flex-1 text-base font-semibold text-primary">預支與津貼</span>
             <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
           </Link>
         )}

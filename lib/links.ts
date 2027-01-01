@@ -58,6 +58,11 @@ export const links = {
   /** 每個人的補休餘額 */
   compBalances: () => "/overtime?view=comp",
 
+  /* ---------- 預支、津貼 ---------- */
+  request: (requestId: string) => `/requests/${requestId}`,
+  /** 會計看一個人現在能申請哪些津貼 */
+  allowanceCheck: (employeeId: string) => `/requests?view=check&person=${employeeId}`,
+
   /* ---------- 打卡 / 排班 ---------- */
   /** 打卡頁,先選好案件 */
   attendanceAt: (caseId: string) => `/attendance?case=${caseId}`,

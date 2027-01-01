@@ -411,7 +411,7 @@ export function checkBeforeClose(input: {
   }
   const negative = names("negative");
   if (negative.length > 0) {
-    blockers.push(`${negative.join("、")} 的實領是負的，先到「加減項與勞健保」調整扣項（扣不完的留到下個月再扣）`);
+    blockers.push(`${negative.join("、")} 的實領是負的，先到「加減項與勞健保」調整扣項（扣不完的留到下個月再扣；預支的扣款到「預支與津貼」那張申請單改）`);
   }
 
   if (inactiveNames.length > 0) {
@@ -424,7 +424,9 @@ export function checkBeforeClose(input: {
   for (const a of input.awol ?? []) warnings.push(`${a.name} 曠職 ${a.dates.length} 天（${md(a.dates)}）`);
   for (const c of input.compLeft ?? []) {
     warnings.push(
-      `${c.name} ${c.left ? "已離職，" : ""}還有 ${c.hours} 小時補休${c.left ? "" : "過期"}沒休完，要改發加班費的話，先到「加班 → 補休餘額」按結清`,
+      c.left
+        ? `${c.name} 已離職，還有 ${c.hours} 小時補休沒休完，先到「加班 → 補休餘額」按結清，改發加班費`
+        : `${c.name} 還有 ${c.hours} 小時過期的補休沒改發加班費。有補休假單在簽核中的話，簽完會自動改發`,
     );
   }
   const weekly = names("weekly_work");

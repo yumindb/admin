@@ -370,6 +370,35 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "requests",
+    title: "預支與津貼",
+    icon: "HandCoins",
+    path: "/requests",
+    desc: "預支薪水、申請津貼，會計、協理、核定人簽過之後自動算進薪水。",
+    permDesc: "送自己的預支和津貼申請、簽輪到自己的。",
+    zone: "hr",
+    ...closeOnly(ALL_ROLES),
+    pages: [
+      {
+        path: "/requests/advance",
+        title: "預支薪水",
+        onlyRoles: [FIELD, SUP, OFFICE],
+        note: "要在員工名冊裡（人事的人員管理）才能送。",
+      },
+      {
+        path: "/requests/allowance",
+        title: "申請津貼",
+        onlyRoles: [FIELD, SUP, OFFICE],
+        note: "要在員工名冊裡（人事的人員管理）才能送。",
+      },
+      {
+        path: "/requests/[id]",
+        title: "預支、津貼申請單",
+        note: "只看得到自己的、輪到自己簽的；會計和可處理薪資的人看得到全部。工地主任看不到別人的。",
+      },
+    ],
+  },
+  {
     key: "messages",
     title: "消息",
     icon: "Bell",

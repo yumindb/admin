@@ -51,8 +51,8 @@ export async function savePayrollSettingAction(input: {
   if (!sectionParsed.success) return fail("不認識的設定分類");
   const section = sectionParsed.data;
 
-  // 計薪方式與季獎金標準:核定人,或被授權處理薪資的人才能改
-  if (section === "new_pay") {
+  // 計薪方式與季獎金標準、預支與津貼的門檻:核定人,或被授權處理薪資的人才能改
+  if (section === "new_pay" || section === "requests") {
     try {
       await requirePayrollAccess();
     } catch (e) {

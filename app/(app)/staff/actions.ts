@@ -6,6 +6,7 @@ import { type Actor } from "@/lib/auth/require-role";
 import { requirePerm } from "@/lib/perms/server";
 import { noteActivity } from "@/lib/monitor/server";
 import { hasPayrollAccess } from "@/lib/payroll/access";
+import { RANKS } from "@/lib/requests/allowance";
 import { setAccountActive } from "@/lib/staff/account-active";
 import { DUTIES, JOB_ROLES, LINK_BLOCK_MESSAGE, linkBlock, makesSupervisorLoop } from "@/lib/staff/employees";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -42,8 +43,21 @@ const Fields = z.object({
       perfBonus: z.boolean().optional(),
     })
     .optional(),
+  /** 津貼用的身分、近一年出勤天數(null = 看出勤登記)。沒給 = 不動 */
+  allowance: z
+    .object({
+      rank: z.enum(RANKS),
+      yearDays: z
+        .number({ message: "近一年出勤天數要填數字" })
+        .min(0, "近一年出勤天數不能是負的")
+        .max(366, "近一年出勤最多 366 天")
+        .multipleOf(0.5, "近一年出勤天數最小單位是半天")
+        .nullable(),
+    })
+    .optional(),
 });
 type Org = NonNullable<z.output<typeof Fields>["org"]>;
+type AllowanceInfo = z.output<typeof Fields>["allowance"];
 const Update = Fields.extend({
   id: z.string().uuid(),
   isActive: z.boolean(),
@@ -82,8 +96,9 @@ async function hasPayData(admin: Admin, employeeId: string): Promise<boolean> {
   const counts = await Promise.all(
     tables.map((t) => admin.from(t).select("id", { count: "exact", head: true }).eq("user_id", employeeId)),
   );
+  const requests = await admin.from("hr_requests").select("id", { count: "exact", head: true }).eq("applicant_id", employeeId);
   // 讀不到就當作有(寧可擋下來)
-  return counts.some((c) => c.error || (c.count ?? 0) > 0);
+  return [...counts, requests].some((c) => c.error || (c.count ?? 0) > 0);
 }
 
 /** 換連結;回傳員工現在的 id */
@@ -122,6 +137,10 @@ async function supervisorProblem(admin: Admin, employeeId: string | null, superv
     return `${boss.full_name}的主管往上找會回到這位員工，兩邊不能互為主管`;
   }
   return null;
+}
+
+function allowanceColumns(a: AllowanceInfo) {
+  return a ? { rank: a.rank, year_days: a.yearDays } : {};
 }
 
 /** 要寫進 employees 的欄位;沒給就什麼都不寫 */
@@ -168,6 +187,7 @@ export async function createEmployeeAction(input: z.input<typeof Fields>): Promi
       hired_on: d.hiredOn,
       note: d.note || null,
       ...orgColumns(d.org),
+      ...allowanceColumns(d.allowance),
     })
     .select("id")
     .single();
@@ -220,6 +240,7 @@ export async function updateEmployeeAction(input: z.input<typeof Update>): Promi
       note: d.note || null,
       is_active: d.isActive,
       ...orgColumns(d.org),
+      ...allowanceColumns(d.allowance),
     })
     .eq("id", id);
   if (error) return fail(dbMessage(error));
