@@ -22,7 +22,7 @@ import type { UserRole } from "@/lib/types";
  *     分區與「全部功能」頁是同一套(功能清單的 zone),順序固定。
  *   - 下層(白色那條)列出**目前這一區**的頁。每一區裡頁的順序也是固定的(ZONE_PAGES),
  *     不分角色;這個人沒有權限的頁不出現,整區都沒有就整區不出現。
- *   - 全部加起來不超過 FLAT_MAX 頁的人(現場人員、審閱人)不分層,直接攤成一排。
+ *   - 全部加起來不超過 FLAT_MAX 頁的人不分層,直接攤成一排(2027-01 起每個角色都超過,都是兩層)。
  *   - 角色只影響「叫什麼」(待核定 / 待審核 / 加簽)與紅色數字掛不掛,不影響順序。
  *   - 個人開通的功能會出現在它那一區;清單裡新加、還沒排位置的功能接在那一區最後面。
  *
@@ -45,6 +45,8 @@ export type NavInput = {
   requestsBadge?: number;
   /** 等這個人簽收的離職單;沒給 = 0 */
   leavingBadge?: number;
+  /** 自己要上傳、要簽的,加上等這個人確認的證照;沒給 = 0 */
+  certsBadge?: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
   /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
@@ -81,10 +83,10 @@ export const ZONE_NAV_LABEL: Record<NavZoneKey, string> = {
 export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["ai"]);
 
 /** 全部的頁不超過這個數字 → 桌機不分層 */
-export const FLAT_MAX = 8;
+export const FLAT_MAX = 6;
 
-/** "hr" = 請假 + 加班 + 預支津貼(手機只有一格的時候) */
-type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "hr";
+/** "hr" = 人事那幾個加起來(手機只有一格的時候) */
+type BadgeSource = "approvals" | "leaves" | "overtime" | "requests" | "leaving" | "certs" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -143,6 +145,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     { path: "/leaves", badge: "leaves", group: "出勤與申請" },
     { path: "/overtime", badge: "overtime", group: "出勤與申請" },
     { path: "/requests", badge: "requests", group: "出勤與申請" },
+    { path: "/certs", badge: "certs", group: "出勤與申請" },
     { path: "/leaving", badge: "leaving", group: "出勤與申請" },
     { path: "/schedule", group: "出勤與申請" },
     // 三步都是金額 → 沒有 payroll.money 的助理看不到這一組
@@ -200,7 +203,7 @@ export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
     { path: "/logs", label: "日誌", icon: "file" },
   ],
   field_assistant: [
-    { path: ALL_MODULES_PATH, label: HOME_TITLE, icon: "home" },
+    { path: ALL_MODULES_PATH, label: HOME_TITLE, icon: "home", badge: "hr" },
     { path: "/attendance", label: "打卡", icon: "clock" },
     { path: "/logs", label: "日誌", icon: "file", via: "leave-proxy" },
     { path: "/field-reports", label: "回報", icon: "camera" },
@@ -238,6 +241,7 @@ function badgeOf(slot: Slot, input: NavInput): number {
   const overtime = input.overtimeBadge ?? 0;
   const requests = input.requestsBadge ?? 0;
   const leaving = input.leavingBadge ?? 0;
+  const certs = input.certsBadge ?? 0;
   switch (slot.badge) {
     case "approvals":
       return input.approvalsBadge;
@@ -249,8 +253,10 @@ function badgeOf(slot: Slot, input: NavInput): number {
       return requests;
     case "leaving":
       return leaving;
+    case "certs":
+      return certs;
     case "hr":
-      return input.leavesBadge + overtime + requests + leaving;
+      return input.leavesBadge + overtime + requests + leaving + certs;
   }
 }
 

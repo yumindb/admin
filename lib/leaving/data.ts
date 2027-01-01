@@ -17,7 +17,7 @@ export function isMissingLeavings(e: { message: string; code?: string } | null |
 }
 
 const COLUMNS =
-  "id, form_no, kind, employee_id, status, step, applied_on, plan_on, last_on, job, reason, note, signature_path, need_days, entered_by, hand, tasks, debt_ok_on, debt_item_id, fire, settled, created_at, employee:employees(full_name)";
+  "id, form_no, kind, employee_id, status, step, applied_on, plan_on, last_on, job, reason, note, signature_path, need_days, entered_by, hand, tasks, debt_ok_on, debt_item_id, fire, settled, train_waived, created_at, employee:employees(full_name)";
 type Row = Omit<Leaving, "name"> & { employee: { full_name: string } | null };
 const toLeaving = ({ employee, ...r }: Row): Leaving => ({ ...r, name: employee?.full_name ?? "—" });
 

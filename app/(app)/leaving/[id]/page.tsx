@@ -13,7 +13,7 @@ import { hrFileUrl } from "@/lib/requests/data";
 import { REQUEST_STEPS, REQUEST_STEP_LABEL } from "@/lib/requests/types";
 import { dayText, monthText, yuan } from "../../requests/ui";
 import { LeavingCrumbs, LeavingPill } from "../ui";
-import { CutDebt, HandoverEdit, LastDay, SignButton, TaskList, UndoLeaving } from "./buttons";
+import { CutDebt, HandoverEdit, LastDay, SignButton, TaskList, TrainEdit, TrainWaive, UndoLeaving } from "./buttons";
 import { LeavingPaper } from "./paper";
 
 export const dynamic = "force-dynamic";
@@ -215,6 +215,12 @@ async function Settlement({ leaving: l }: { leaving: Leaving }) {
   if (comp.amount > 0) rows.push([`沒休完的補休 ${comp.hours} 小時`, comp.amount]);
   for (const c of s?.cuts ?? []) rows.push([`曠職 ${c.days} 天（${monthText(c.month)}）`, -c.amount]);
   if (advance > 0) rows.push(["沒扣完的預支，一次扣回", -advance]);
+  // 公司出錢進修:還沒離職照現在算;離職後看記下來的(可能改過扣多少)
+  const due = plan?.train ?? [];
+  if (!l.train_waived) for (const t of due) rows.push([`進修費用繳回：${t.name}`, -t.back]);
+  const train = s?.train ?? null;
+  const rest = train && !l.train_waived ? train.total - train.cut : 0;
+  if (train && train.cut > 0) rows.push([`進修費用繳回：${train.rows.map((t) => t.name).join("、")}`, -train.cut]);
   return (
     <section>
       <h2 className="mb-3 text-base font-semibold text-primary">
@@ -238,6 +244,24 @@ async function Settlement({ leaving: l }: { leaving: Leaving }) {
           </dl>
         ) : (
           <p className="px-4 py-3 text-base text-muted-foreground">沒有特休、補休、預支要結</p>
+        )}
+        {(due.length > 0 || train) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider px-4 py-2">
+            {train && (
+              <p className={`text-sm tabular-nums ${rest > 0 && !train.repaid_on ? "text-warning-strong" : "text-muted-foreground"}`}>
+                {l.train_waived
+                  ? "公司的原因離職，進修費用不用繳回"
+                  : rest === 0
+                    ? "進修費用全部從薪水扣"
+                    : `進修費用還有 ${yuan(rest)}${train.repaid_on ? `，本人 ${dayText(train.repaid_on)} 還清` : "，要本人另外還"}`}
+              </p>
+            )}
+            {train ? (
+              <TrainEdit id={l.id} train={train} waived={l.train_waived} today={todayLocalDate()} />
+            ) : (
+              <TrainWaive id={l.id} waived={l.train_waived} />
+            )}
+          </div>
         )}
         {annualDays === null && (
           <p className="border-t border-divider px-4 py-3 text-sm text-warning-strong">

@@ -69,6 +69,10 @@ export const links = {
 
   /* ---------- 離職 ---------- */
   leaving: (leavingId: string) => `/leaving/${leavingId}`,
+  /** 訓練服務約定書 */
+  certAgreement: (certId: string) => `/certs/${certId}/agreement`,
+  /** 證照的檔案(n 從 1 開始);會轉到 5 分鐘的暫時連結 */
+  certFile: (certId: string, n: number) => `/certs/${certId}/file/${n}`,
 
   /* ---------- 打卡 / 排班 ---------- */
   /** 打卡頁,先選好案件 */

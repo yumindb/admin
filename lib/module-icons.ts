@@ -1,4 +1,5 @@
 import {
+  Award,
   Bell,
   Calculator,
   CalendarDays,
@@ -41,6 +42,7 @@ import {
  * lib/__tests__/module-cards.test.ts 會失敗。
  */
 export const MODULE_ICONS: Record<string, LucideIcon> = {
+  Award,
   Bell,
   Calculator,
   CalendarDays,

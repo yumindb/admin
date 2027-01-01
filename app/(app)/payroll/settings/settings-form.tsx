@@ -24,6 +24,7 @@ import {
   type PayrollSettingSection,
   type PayrollSettings,
   type RequestRules,
+  type TrainingRules,
   type WorkRules,
 } from "@/lib/payroll/settings";
 import type { LeaveType } from "@/lib/types";
@@ -279,7 +280,7 @@ function TierEditor({
 /* 主表單                                                              */
 /* ------------------------------------------------------------------ */
 
-type RestrictedKey = "requests" | "leave_pay_ratios" | "leave_limits";
+type RestrictedKey = "requests" | "training" | "leave_pay_ratios" | "leave_limits";
 
 export function PayrollSettingsForm({
   initial,
@@ -323,6 +324,7 @@ export function PayrollSettingsForm({
       {restricted && (
         <>
           <RequestsCard initial={restricted.requests} />
+          <TrainingCard initial={restricted.training} />
           <LeaveRatiosCard initial={restricted.leave_pay_ratios} />
           <LeaveLimitsCard initial={restricted.leave_limits} />
         </>
@@ -1002,6 +1004,49 @@ function LeaveLimitsCard({ initial }: { initial: LeaveLimits }) {
               error={firstError(errors, r.key)}
             />
           ))}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+const TRAINING_ROWS = [
+  { amount: "train_hi", years: "years_hi", label: "公司付的費用滿" },
+  { amount: "train_mid", years: "years_mid", label: "滿" },
+] as const;
+
+function TrainingCard({ initial }: { initial: TrainingRules }) {
+  const [value, setValue] = useState(initial);
+  const num = (key: keyof TrainingRules, label: string, suffix: string, errors: Errors) => (
+    <NumField
+      id={`training-${key}`}
+      label={label}
+      value={value[key]}
+      step="1"
+      min={0}
+      onChange={(n) => setValue({ ...value, [key]: n })}
+      suffix={suffix}
+      error={firstError(errors, key)}
+    />
+  );
+  return (
+    <SectionCard
+      section="training"
+      description="專業進修、考證照由公司出錢時，要約定服務幾年。改了只影響之後登記的送訓"
+      value={value}
+    >
+      {(errors) => (
+        <div className="space-y-4">
+          {TRAINING_ROWS.map((r) => (
+            <div key={r.amount} className="grid grid-cols-2 gap-4 sm:max-w-xl">
+              {num(r.amount, r.label, "元", errors)}
+              {num(r.years, "服務", "年", errors)}
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-4 sm:max-w-xl">
+            {num("years_low", "再少的，服務", "年", errors)}
+            {num("soon_days", "證照到期前幾天提醒", "天", errors)}
+          </div>
         </div>
       )}
     </SectionCard>

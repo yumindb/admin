@@ -36,13 +36,17 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/home",
@@ -104,18 +108,23 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/home",
         "label": "首頁",
-        "icon": "home"
+        "icon": "home",
+        "badge": 2
       },
       {
         "href": "/attendance",
@@ -175,13 +184,17 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/home",
@@ -252,18 +265,23 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/home",
         "label": "首頁",
-        "icon": "home"
+        "icon": "home",
+        "badge": 2
       },
       {
         "href": "/attendance",
@@ -322,6 +340,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/me",
@@ -422,6 +444,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
@@ -463,7 +489,8 @@
       {
         "href": "/home",
         "label": "首頁",
-        "icon": "home"
+        "icon": "home",
+        "badge": 2
       },
       {
         "href": "/attendance",
@@ -521,6 +548,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/me",
@@ -630,6 +661,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/me",
             "label": "我的資料"
           }
@@ -671,7 +706,8 @@
       {
         "href": "/home",
         "label": "首頁",
-        "icon": "home"
+        "icon": "home",
+        "badge": 2
       },
       {
         "href": "/attendance",
@@ -752,6 +788,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/schedule",
@@ -848,6 +888,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -940,6 +984,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/schedule",
@@ -1036,6 +1084,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -1128,6 +1180,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/schedule",
@@ -1254,6 +1310,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -1378,6 +1438,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/schedule",
             "label": "排班"
           },
@@ -1500,6 +1564,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/schedule",
@@ -1635,6 +1703,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -1787,6 +1860,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -1932,6 +2010,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -2084,6 +2167,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -2229,6 +2317,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -2401,6 +2494,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -2566,6 +2664,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -2738,6 +2841,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -2882,13 +2990,17 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/leaving",
             "label": "離職"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -2965,13 +3077,17 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/leaving",
             "label": "離職"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -3048,13 +3164,17 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/leaving",
             "label": "離職"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -3131,13 +3251,17 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/leaving",
             "label": "離職"
           }
         ]
       }
     ],
-    "flat": true,
+    "flat": false,
     "mobileTabs": [
       {
         "href": "/approvals",
@@ -3212,6 +3336,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/leaving",
@@ -3327,6 +3455,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/leaving",
             "label": "離職"
           }
@@ -3440,6 +3572,10 @@
             "label": "預支與津貼"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則"
+          },
+          {
             "href": "/leaving",
             "label": "離職"
           }
@@ -3551,6 +3687,10 @@
           {
             "href": "/requests",
             "label": "預支與津貼"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則"
           },
           {
             "href": "/leaving",
@@ -3698,6 +3838,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -3902,6 +4047,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -4099,6 +4249,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -4303,6 +4458,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -4500,6 +4660,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -4708,6 +4873,11 @@
             "group": "出勤與申請"
           },
           {
+            "href": "/certs",
+            "label": "證照與守則",
+            "group": "出勤與申請"
+          },
+          {
             "href": "/leaving",
             "label": "離職",
             "group": "出勤與申請"
@@ -4909,6 +5079,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {
@@ -5114,6 +5289,11 @@
           {
             "href": "/requests",
             "label": "預支與津貼",
+            "group": "出勤與申請"
+          },
+          {
+            "href": "/certs",
+            "label": "證照與守則",
             "group": "出勤與申請"
           },
           {

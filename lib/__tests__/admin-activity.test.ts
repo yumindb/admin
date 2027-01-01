@@ -193,6 +193,7 @@ describe("留底 → 中文", () => {
     for (const [name, t] of Object.entries(AUDIT_TABLES)) expect(moduleByKey(t.module), name).toBeDefined();
     // 跟 audit_logs 的 RLS 同一份名單(migration-2.46)
     expect([...MONEY_TABLES].sort()).toEqual([
+      "employee_certs",
       "employee_insurance",
       "employee_pay_items",
       "employee_pay_profiles",

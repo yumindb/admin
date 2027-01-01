@@ -1,6 +1,7 @@
 import { addDays } from "@/lib/payroll/schedule";
 import { serviceMonths } from "@/lib/requests/allowance";
 import type { RequestStep } from "@/lib/requests/types";
+import type { SettledTrain } from "@/lib/certs/rules";
 
 /** 離職共用的型別、選項與算法(client 也用,不能碰資料庫)。規則是業主定的(2026-12) */
 
@@ -150,6 +151,8 @@ export type SettledLeaving = {
   comp: number;
   cuts?: { month: string; amount: number; days: number }[];
   advances: { id: string; amount: number }[];
+  /** 公司出錢進修要繳回的;沒有就沒有這一格 */
+  train?: SettledTrain | null;
 };
 
 export type Leaving = {
@@ -175,6 +178,8 @@ export type Leaving = {
   debt_item_id: string | null;
   fire: FireInfo | null;
   settled: SettledLeaving | null;
+  /** 公司的原因離職,進修費用不用繳回 */
+  train_waived: boolean;
   created_at: string;
 };
 

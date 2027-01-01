@@ -4,6 +4,7 @@ import { cleanupOldLogs } from "@/lib/retention";
 import { retryPendingNotifications } from "@/lib/notifications/notify";
 import { syncOwnerApprovalMenus } from "@/lib/line/pending-menu";
 import { settleOverdueComp } from "@/lib/overtime/settle";
+import { remindExpiringCerts } from "@/lib/certs/data";
 import { closeDueLeavings } from "@/lib/leaving/settle";
 
 // 三個工作合併:PDF flip 數秒,retention 數秒,通知重試最多 50 則。
@@ -106,6 +107,9 @@ export async function GET(request: Request) {
   // 第六件事:最後上班日過了的人自動離職、結清、關帳號(同上,平常打開離職或月結就會先跑)
   const leavingsClosed = await closeDueLeavings();
 
+  // 第七件事:證照快到期,提醒本人與會計、協理(自己吞例外;同一個到期日只提醒一次)
+  const certsReminded = await remindExpiringCerts();
+
   return NextResponse.json({
     ok: !retentionError && !notifications.error,
     flipped: flippedCount,
@@ -114,5 +118,6 @@ export async function GET(request: Request) {
     notifications,
     compSettled,
     leavingsClosed,
+    certsReminded,
   });
 }

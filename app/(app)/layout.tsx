@@ -36,6 +36,7 @@ import { loadWaitingIds } from "@/lib/overtime/data";
 import { loadWaitingRequestIds } from "@/lib/requests/data";
 import { loadWaitingLeaveIds } from "@/lib/leaves/data";
 import { loadWaitingLeavingIds } from "@/lib/leaving/data";
+import { certTodoCount, loadCertTodo } from "@/lib/certs/data";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -94,12 +95,14 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
+  const [approvalsRes, leaveIds, overtimeIds, requestIds, leavingIds, certTodo, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
     leavesPromise,
     overtimePromise,
     requestsPromise,
     leavingPromise,
+    // 自己的證照、守則,加上等會計確認的(同一個 request 裡,打卡頁、我的資料共用)
+    loadCertTodo(actor.id),
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
     // partial index (profile_id) where read_at is null,查詢很輕;
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
@@ -116,6 +119,7 @@ export default async function AppLayout({
   const overtimeBadge = overtimeIds.length;
   const requestsBadge = requestIds.length;
   const leavingBadge = leavingIds.length;
+  const certsBadge = certTodoCount(certTodo);
 
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
   // 電腦:上層分區 + 下層這一區的頁;手機:常用 4 格 + 全部
@@ -127,6 +131,7 @@ export default async function AppLayout({
     overtimeBadge,
     requestsBadge,
     leavingBadge,
+    certsBadge,
     proxyActive,
     punchOn,
   });
@@ -281,6 +286,7 @@ export default async function AppLayout({
                 overtime: overtimeBadge,
                 requests: requestsBadge,
                 leaving: leavingBadge,
+                certs: certsBadge,
                 messages: unreadMessages,
               }}
             >

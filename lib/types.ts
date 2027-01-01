@@ -390,7 +390,12 @@ export type AppMessageEvent =
   | "request_approved" // 預支、津貼核准 / 退回(migration-2.62)
   | "request_rejected"
   | "request_paid" // 預支已匯款
-  | "leaving_changed"; // 離職單:最後上班日改了 / 撤回(migration-2.63)
+  | "leaving_changed" // 離職單:最後上班日改了 / 撤回(migration-2.63)
+  | "cert_confirmed" // 證照歸檔 / 退回(migration-2.66)
+  | "cert_rejected"
+  | "cert_training" // 公司送訓,要簽約定書或上傳證書
+  | "cert_expiring" // 證照快到期、已過期
+  | "handbook_published"; // 員工守則有新版,要重新簽
 
 export type AppMessage = {
   id: string;

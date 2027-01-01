@@ -17,7 +17,7 @@ import {
   type LoginRow,
   type RequestRow,
 } from "./activity";
-import { MONEY_SETTING, MONEY_TABLES } from "./audit-labels";
+import { MONEY_SETTINGS, MONEY_TABLES } from "./audit-labels";
 
 /**
  * 「網站動態」的讀取(頁面與下載 Excel 共用)。呼叫前要先驗過管理員後台的權限 — 這裡用 service role。
@@ -74,7 +74,7 @@ async function loadAudits(db: Admin, since: string, seesMoney: boolean) {
       if (!seesMoney) {
         q = q
           .not("table_name", "in", `(${MONEY_TABLES.join(",")})`)
-          .or(`table_name.neq.app_settings,before_values->>key.neq."${MONEY_SETTING}"`);
+          .or(`table_name.neq.app_settings,before_values->>key.not.in.(${MONEY_SETTINGS.map((k) => `"${k}"`).join(",")})`);
       }
       return q
         .order("changed_at", { ascending: false })

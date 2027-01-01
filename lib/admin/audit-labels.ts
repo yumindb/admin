@@ -29,6 +29,7 @@ export const AUDIT_TABLES: Record<string, TableInfo> = {
   comp_payouts: { label: "補休結清", module: "overtime" },
   hr_requests: { label: "預支、津貼申請", module: "requests", money: true },
   leavings: { label: "離職單", module: "leaving", money: true },
+  employee_certs: { label: "證照", module: "certs", money: true },
   pay_items: { label: "薪資項目", module: "payroll" },
   pay_runs: { label: "月結", module: "payroll" },
   employee_pay_profiles: { label: "薪制", module: "payroll", money: true },
@@ -42,8 +43,8 @@ export const MONEY_TABLES: readonly string[] = Object.entries(AUDIT_TABLES)
   .filter(([, t]) => t.money)
   .map(([name]) => name);
 
-/** 系統設定裡也有不能給「沒有薪資金額權限」的人看的(門檻、津貼金額;migration-2.62 的 RLS 同一條) */
-export const MONEY_SETTING = "payroll.requests";
+/** 系統設定裡也有不能給「沒有薪資金額權限」的人看的(比例、門檻、上限;migration-2.66 的 RLS 同一份名單) */
+export const MONEY_SETTINGS = ["payroll.requests", "payroll.training", "payroll.leave_pay_ratios", "payroll.leave_limits"] as const;
 
 const FIELD_LABEL: Record<string, string> = {
   role: "角色",
@@ -115,6 +116,7 @@ const SETTING_LABEL: Record<string, string> = {
   "payroll.insurance": "勞健保費率",
   "payroll.day_pay": "日薪算法",
   "payroll.requests": "預支與津貼",
+  "payroll.training": "進修與證照",
   "payroll.leave_limits": "請假天數上限",
 };
 

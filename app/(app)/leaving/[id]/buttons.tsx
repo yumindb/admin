@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/payroll/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { SettledTrain } from "@/lib/certs/rules";
 import type { PersonOption } from "@/lib/leaving/data";
 import { LEAVING_TASKS, type Handover, type LeavingTasks, type LeavingUnit } from "@/lib/leaving/types";
 import type { RequestStep } from "@/lib/requests/types";
@@ -11,6 +12,7 @@ import {
   cutDebtAction,
   saveHandoverAction,
   setLastDayAction,
+  setLeavingTrainAction,
   signLeavingAction,
   undoLeavingAction,
 } from "../actions";
@@ -183,6 +185,92 @@ export function CutDebt({ id, today, total }: { id: string; today: string; total
       )}
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
     </div>
+  );
+}
+
+const WAIVE = "公司的原因離職（例如資遣），不用繳回進修費用";
+
+/** 還沒離職:進修費用要不要繳回 */
+export function TrainWaive({ id, waived }: { id: string; waived: boolean }) {
+  const { run, pending, error } = useRun();
+  return (
+    <div className="print:hidden">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
+        <input
+          type="checkbox"
+          checked={waived}
+          disabled={pending}
+          onChange={(e) => {
+            const on = e.target.checked;
+            run(() => setLeavingTrainAction({ id, waived: on, cut: null, repaidOn: null }), on ? "不用繳回" : "照約定繳回");
+          }}
+          className="size-6 shrink-0 accent-primary"
+        />
+        {WAIVE}
+      </label>
+      {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+/** 已經離職:改從薪水扣多少、其餘的哪天還清 */
+export function TrainEdit({ id, train, waived: initial, today }: { id: string; train: SettledTrain; waived: boolean; today: string }) {
+  const [open, setOpen] = useState(false);
+  const [waived, setWaived] = useState(initial);
+  const [cut, setCut] = useState(String(initial ? train.total : train.cut));
+  const [repaidOn, setRepaidOn] = useState(train.repaid_on ?? "");
+  const { run, pending, error } = useRun();
+  const rest = train.total - Number(cut || 0);
+  return (
+    <span className="print:hidden">
+      <button type="button" onClick={() => setOpen(true)} className={quiet}>
+        改進修扣款
+      </button>
+      <ConfirmDialog
+        open={open}
+        title={`進修費用要繳回 ${train.total.toLocaleString("zh-TW")} 元`}
+        confirmText="儲存"
+        pending={pending}
+        confirmDisabled={!waived && (cut === "" || rest < 0)}
+        onConfirm={() =>
+          run(
+            () =>
+              setLeavingTrainAction({
+                id,
+                waived,
+                cut: waived ? 0 : Number(cut),
+                repaidOn: !waived && rest > 0 && repaidOn ? repaidOn : null,
+              }),
+            "已儲存",
+            () => setOpen(false),
+          )
+        }
+        onCancel={() => setOpen(false)}
+      >
+        <div className="space-y-4">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
+            <input type="checkbox" checked={waived} onChange={(e) => setWaived(e.target.checked)} className="size-6 shrink-0 accent-primary" />
+            {WAIVE}
+          </label>
+          {!waived && (
+            <>
+              <label className={label}>
+                從最後的薪水扣（元）
+                <input inputMode="numeric" value={cut} onChange={(e) => setCut(digits(e.target.value))} className={field} />
+              </label>
+              {rest < 0 && <p className="text-sm text-destructive">不能超過要繳回的金額</p>}
+              {rest > 0 && (
+                <label className={label}>
+                  其餘 {rest.toLocaleString("zh-TW")} 元，本人哪天還清（還沒還就空白）
+                  <input type="date" max={today} value={repaidOn} onChange={(e) => setRepaidOn(e.target.value)} className={field} />
+                </label>
+              )}
+            </>
+          )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </div>
+      </ConfirmDialog>
+    </span>
   );
 }
 

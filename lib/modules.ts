@@ -413,6 +413,31 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "certs",
+    title: "證照與守則",
+    icon: "Award",
+    path: "/certs",
+    desc: "上傳證照和結訓證書、看員工守則並簽名；會計確認歸檔、登記公司送訓，快到期會提醒。",
+    permDesc: "上傳自己的證照、簽員工守則。別人的只有會計、協理、可處理薪資的人看得到。",
+    zone: "hr",
+    ...closeOnly(ALL_ROLES),
+    pages: [
+      { path: "/certs/handbook", title: "員工守則", note: "看完在最下面簽名。" },
+      {
+        path: "/certs/handbook/edit",
+        title: "改員工守則",
+        unlisted: true,
+        handlersOnly: true,
+        note: "只有會計和可處理薪資的人。發布新版，每個人都要重新簽。",
+      },
+      {
+        path: "/certs/[id]/agreement",
+        title: "訓練服務約定書",
+        note: "公司出錢進修、有約定服務期間的才有。本人簽名；會計、協理、可處理薪資的人看得到。",
+      },
+    ],
+  },
+  {
     key: "leaving",
     title: "離職",
     icon: "DoorOpen",

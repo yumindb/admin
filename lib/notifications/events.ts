@@ -770,6 +770,136 @@ export async function messageLeavingChanged(
 }
 
 // ============================================================
+// 證照、送訓、守則(migration-2.66)
+// ============================================================
+
+/** 有證照等確認 → 登記的會計;沒有登記就給核定人(LINE;站內看導覽列的數字) */
+export async function notifyCertReview(certId: string): Promise<void> {
+  const [{ loadCert }, { createServiceClient }] = await Promise.all([
+    import("@/lib/certs/data"),
+    import("@/lib/supabase/server"),
+  ]);
+  const found = await loadCert(certId);
+  if (!found) return;
+  const db = createServiceClient();
+  const signers = async (step: string) =>
+    ((await db.rpc("hr_signers", { p_applicant: found.cert.employee_id, p_step: step })).data ?? []) as string[];
+  const accountants = await signers("accountant");
+  const title = "證照等你確認";
+  await sendNotification({
+    eventType: "cert_submitted",
+    relatedId: certId,
+    recipients: { profileIds: accountants.length > 0 ? accountants : await signers("owner") },
+    altText: title,
+    message: noticeFlex({
+      title,
+      lines: [`${found.cert.person}：${found.cert.name}`],
+      tone: "amber",
+      buttonLabel: "去確認",
+      buttonPath: "/certs?view=todo",
+    }),
+    dedupe: false,
+  });
+}
+
+/** 歸檔、退回、公司送訓 → 告訴本人(站內消息 + LINE) */
+export async function messageCert(
+  certId: string,
+  what: "confirmed" | "rejected" | "training",
+  actorId: string,
+): Promise<void> {
+  const { loadCert } = await import("@/lib/certs/data");
+  const found = await loadCert(certId);
+  if (!found) return;
+  const { cert } = found;
+  const eventType = `cert_${what}` as const;
+  const title = {
+    confirmed: `${cert.name}已歸檔`,
+    rejected: `${cert.name}被退回，請重新上傳`,
+    training: cert.bound ? `公司送訓：${cert.name}，請先簽約定書` : `公司送訓：${cert.name}`,
+  }[what];
+  const body =
+    what === "rejected"
+      ? cert.reject_reason
+      : what === "training" && cert.due_on
+        ? `${cert.due_on.replaceAll("-", "/")} 前要上傳證書`
+        : null;
+  await Promise.all([
+    createAppMessages({ eventType, profileIds: [cert.employee_id], title, body, link: "/certs", relatedId: certId, actorId }),
+    sendNotification({
+      eventType,
+      relatedId: certId,
+      recipients: { profileIds: [cert.employee_id] },
+      altText: title,
+      message: noticeFlex({
+        title,
+        lines: body ? [body] : [],
+        tone: what === "rejected" ? "red" : what === "training" ? "amber" : "green",
+        buttonLabel: "查看",
+        buttonPath: "/certs",
+      }),
+      dedupe: false,
+    }),
+  ]);
+}
+
+/** 證照快到期:本人一張一則;會計、協理(沒登記會計就核定人)合併成一則。其他人不通知(個資) */
+export async function messageCertsExpiring(
+  due: readonly { id: string; name: string; expOn: string; employeeId: string }[],
+  today: string,
+): Promise<void> {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const db = createServiceClient();
+  const nobody = "00000000-0000-0000-0000-000000000000";
+  const signers = async (step: string) =>
+    ((await db.rpc("hr_signers", { p_applicant: nobody, p_step: step })).data ?? []) as string[];
+  const [accountants, deputies] = await Promise.all([signers("accountant"), signers("deputy")]);
+  const office = [...new Set([...(accountants.length > 0 ? accountants : await signers("owner")), ...deputies])];
+  await Promise.all([
+    ...due.flatMap((c) => {
+      const day = c.expOn.replaceAll("-", "/");
+      const title = c.expOn < today ? `${c.name}已經過期` : `${c.name} ${day} 到期`;
+      const body = "請跟會計安排回訓";
+      return [
+        createAppMessages({ eventType: "cert_expiring", profileIds: [c.employeeId], title, body, link: "/certs", relatedId: c.id, actorId: null }),
+        sendNotification({
+          eventType: "cert_expiring",
+          relatedId: c.id,
+          recipients: { profileIds: [c.employeeId] },
+          altText: title,
+          message: noticeFlex({ title, lines: [body], tone: "amber", buttonLabel: "查看", buttonPath: "/certs" }),
+          dedupe: false,
+        }),
+      ];
+    }),
+    createAppMessages({
+      eventType: "cert_expiring",
+      profileIds: office,
+      title: `${due.length} 張證照快到期或已過期`,
+      body: null,
+      link: "/certs?view=todo",
+      relatedId: null,
+      actorId: null,
+    }),
+  ]);
+}
+
+/** 守則有新版 → 要簽的人每人一則站內消息。LINE 不發(一次就吃掉全公司的額度) */
+export async function messageHandbookPublished(handbookId: string, actorId: string): Promise<void> {
+  const { loadHandbookSigners } = await import("@/lib/certs/data");
+  const people = await loadHandbookSigners(handbookId);
+  await createAppMessages({
+    eventType: "handbook_published",
+    profileIds: people.filter((p) => p.account).map((p) => p.id),
+    title: "員工守則有更新，請看完簽名",
+    body: null,
+    link: "/certs/handbook",
+    relatedId: handbookId,
+    actorId,
+  });
+}
+
+// ============================================================
 // 請假代理人(migration-2.43)
 // ============================================================
 //

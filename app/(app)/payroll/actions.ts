@@ -52,7 +52,7 @@ export async function savePayrollSettingAction(input: {
   const section = sectionParsed.data;
 
   // 計薪方式與季獎金標準、預支與津貼的門檻、請假給幾成薪與天數上限:核定人,或被授權處理薪資的人才能改
-  if (section === "new_pay" || section === "requests" || section === "leave_pay_ratios" || section === "leave_limits") {
+  if (section === "new_pay" || section === "requests" || section === "training" || section === "leave_pay_ratios" || section === "leave_limits") {
     try {
       await requirePayrollAccess();
     } catch (e) {

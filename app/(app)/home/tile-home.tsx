@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { NavCountBadge } from "@/components/nav-counts";
 import { ProxyDutyCard } from "@/components/proxy-duty-card";
+import { CertNotice } from "@/components/cert-notice";
 import { loadRecentPunches, requestNow } from "@/lib/attendance/my-punches";
 import type { Actor } from "@/lib/auth/require-role";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -75,6 +76,7 @@ export async function TileHome({
       </h1>
 
       <ProxyDutyCard active={proxy.active} upcoming={proxy.upcoming} today={today} className="mb-4" />
+      <CertNotice actor={actor} className="mb-4" />
 
       <ul className="grid grid-cols-2 gap-3 md:gap-4">
         {punch && (

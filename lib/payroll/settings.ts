@@ -33,6 +33,7 @@ export const PAYROLL_SETTING_KEYS = {
   day_pay: "payroll.day_pay",
   new_pay: "payroll.new_pay",
   requests: "payroll.requests",
+  training: "payroll.training",
   leave_limits: "payroll.leave_limits",
 } as const;
 
@@ -330,6 +331,21 @@ export const RequestRulesSchema = z.object({
   trip_held_years: z.array(z.number().int().min(2020).max(2100)).max(50).default([]),
 });
 
+/**
+ * 公司出錢進修、證照到期提醒(migration-2.66;算法在 lib/certs/rules.ts)。
+ * 金額門檻預設 0 = 還沒設定,不能約定服務期間;實際的數字只在資料庫。
+ */
+export const TrainingRulesSchema = z.object({
+  /** 費用到這裡,約定服務 years_hi 年;到 train_mid 是 years_mid 年;再少是 years_low 年 */
+  train_hi: z.number().int().min(0).max(10_000_000).default(0),
+  years_hi: z.number().int().min(0).max(20).default(0),
+  train_mid: z.number().int().min(0).max(10_000_000).default(0),
+  years_mid: z.number().int().min(0).max(20).default(0),
+  years_low: z.number().int().min(0).max(20).default(0),
+  /** 證照到期前幾天提醒 */
+  soon_days: z.number().int().min(0).max(365).default(60),
+});
+
 export const PAYROLL_SCHEMAS = {
   work_rules: WorkRulesSchema,
   overtime: OvertimeSchema,
@@ -343,6 +359,7 @@ export const PAYROLL_SCHEMAS = {
   day_pay: DayPaySchema,
   new_pay: NewPaySchema,
   requests: RequestRulesSchema,
+  training: TrainingRulesSchema,
   leave_limits: LeaveLimitsSchema,
 } as const;
 
@@ -358,6 +375,7 @@ export type InsuranceRules = z.infer<typeof InsuranceSchema>;
 export type DayPayRules = z.infer<typeof DayPaySchema>;
 export type NewPayRules = z.infer<typeof NewPaySchema>;
 export type RequestRules = z.infer<typeof RequestRulesSchema>;
+export type TrainingRules = z.infer<typeof TrainingRulesSchema>;
 export type LeaveLimits = z.infer<typeof LeaveLimitsSchema>;
 
 export type PayrollSettings = {
@@ -373,6 +391,7 @@ export type PayrollSettings = {
   day_pay: DayPayRules;
   new_pay: NewPayRules;
   requests: RequestRules;
+  training: TrainingRules;
   leave_limits: LeaveLimits;
 };
 
@@ -390,6 +409,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   day_pay: "出勤計薪與加班費",
   new_pay: "2027 年薪資新制",
   requests: "預支與津貼",
+  training: "進修與證照",
   leave_limits: "請假天數上限",
 };
 
@@ -429,6 +449,7 @@ export function defaultPayrollSettings(): PayrollSettings {
     day_pay: DayPaySchema.parse({}),
     new_pay: NewPaySchema.parse({}),
     requests: RequestRulesSchema.parse({}),
+    training: TrainingRulesSchema.parse({}),
     leave_limits: LeaveLimitsSchema.parse({}),
   };
 }

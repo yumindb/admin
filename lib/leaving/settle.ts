@@ -1,3 +1,5 @@
+import { loadTrainDue } from "@/lib/certs/data";
+import type { TrainRow } from "@/lib/certs/rules";
 import { todayLocalDate } from "@/lib/daily-log";
 import { loadAnnual } from "@/lib/leaves/data";
 import { compPayout } from "@/lib/overtime/comp";
@@ -14,6 +16,7 @@ import type { Leaving } from "./types";
  * 離職結清(業主定的規則,2026-12):最後上班日過了自動做,不用人按。
  *   月薪人員:沒休完的特休(月薪 ÷ 30 × 天數)、沒休完的補休,改發在最後一個月的薪水
  *   沒扣完的預支:集中到最後一個月一次扣
+ *   公司出錢進修、約定的服務期間沒做滿:按比例繳回(公司的原因離職不用)
  * 那個月已經鎖定 → 算進下一個還沒鎖定的月份。日薪人員的特休 2027 年起再導入,先不算。
  */
 
@@ -30,10 +33,12 @@ export type SettlePlan = {
   comp: number;
   /** 還沒扣的預支(匯過款的) */
   advance: number;
+  /** 公司出錢進修,照約定要繳回的 */
+  train: TrainRow[];
 };
 
 async function planParts(db: Admin, employeeId: string, lastOn: string, settings: PayrollSettings) {
-  const [pay, comp, annual, month, advances] = await Promise.all([
+  const [pay, comp, annual, month, advances, train] = await Promise.all([
     db
       .from("employee_pay_profiles")
       .select("id, user_id, employment_type, amount, effective_from, note, created_by, created_at")
@@ -43,6 +48,7 @@ async function planParts(db: Admin, employeeId: string, lastOn: string, settings
     loadAnnual(employeeId, lastOn, { strict: true }),
     db.rpc("first_open_pay_month", { p_from: lastOn.slice(0, 7) }),
     db.from("hr_requests").select("id").eq("applicant_id", employeeId).eq("kind", "advance").eq("status", "paid"),
+    loadTrainDue(db, employeeId, lastOn),
   ]);
   const error = pay.error ?? month.error ?? advances.error;
   if (error) throw new Error("讀取離職結清資料失敗：" + error.message);
@@ -63,6 +69,7 @@ async function planParts(db: Admin, employeeId: string, lastOn: string, settings
     compHours: payout.hours,
     comp: payout.amount,
     advance: [...deductions.values()].reduce((t, rows) => t + leftToDeduct(rows), 0),
+    train,
   };
   return { plan, payout, payouts: person?.payouts ?? 0, rate: monthly ? now.amount / divisor : 0 };
 }
@@ -74,7 +81,11 @@ export async function previewSettlement(employeeId: string, lastOn: string): Pro
 }
 
 /** close_leaving / fire_employee 要的 p_pay */
-export async function settlePay(employeeId: string, lastOn: string, cutDays: readonly string[] = []) {
+export async function settlePay(
+  employeeId: string,
+  lastOn: string,
+  { cutDays = [], trainWaived = false }: { cutDays?: readonly string[]; trainWaived?: boolean } = {},
+) {
   const db = createServiceClient();
   const settings = await loadPayrollSettings(db);
   const { plan, payout, payouts, rate } = await planParts(db, employeeId, lastOn, settings);
@@ -86,6 +97,9 @@ export async function settlePay(employeeId: string, lastOn: string, cutDays: rea
     comp_lines: payout.lines,
     comp_seen: payouts,
     cuts: rate > 0 ? await awolCuts(db, cutDays, rate) : [],
+    ...(!trainWaived && plan.train.length > 0
+      ? { train: { total: plan.train.reduce((t, r) => t + r.back, 0), rows: plan.train } }
+      : {}),
   };
 }
 
@@ -117,7 +131,7 @@ export async function banAccount(db: Admin, employeeId: string, off: boolean): P
  */
 export async function closeDueLeavings(today = todayLocalDate()): Promise<number> {
   const db = createServiceClient();
-  const { data, error } = await db.from("leavings").select("id, employee_id, last_on").eq("status", "open").lt("last_on", today);
+  const { data, error } = await db.from("leavings").select("id, employee_id, last_on, train_waived").eq("status", "open").lt("last_on", today);
   if (error) {
     if (!isMissingLeavings(error)) console.error("[leaving] 讀到期的離職單失敗:", error.message);
     return 0;
@@ -125,7 +139,7 @@ export async function closeDueLeavings(today = todayLocalDate()): Promise<number
   let done = 0;
   for (const l of data ?? []) {
     try {
-      const pay = await settlePay(l.employee_id as string, l.last_on as string);
+      const pay = await settlePay(l.employee_id as string, l.last_on as string, { trainWaived: l.train_waived as boolean });
       const res = await db.rpc("close_leaving", { p_id: l.id, p_actor: null, p_pay: pay });
       if (res.error) throw new Error(res.error.message);
       await banAccount(db, l.employee_id as string, true);

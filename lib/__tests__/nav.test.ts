@@ -138,6 +138,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       "/leaves",
       "/overtime",
       "/requests",
+      "/certs",
       "/leaving",
       "/schedule",
       "/payroll/items",
@@ -184,6 +185,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       ["出勤與申請", "請假"],
       ["出勤與申請", "加班"],
       ["出勤與申請", "預支與津貼"],
+      ["出勤與申請", "證照與守則"],
       ["出勤與申請", "離職"],
       ["出勤與申請", "排班"],
       ["每月薪資", "加減項與勞健保"],
@@ -227,33 +229,33 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
     expect(hrefsByZone(denied).finance).toBeUndefined();
   });
 
-  it("工地主任:三區 12 頁", () => {
+  it("工地主任:三區 13 頁", () => {
     const nav = navFor(plain("site_supervisor"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/logs", "/field-reports", "/my-cases"],
       office: ["/cases", "/approvals/history", "/reports"],
-      hr: ["/leaves", "/overtime", "/requests", "/schedule", "/me"],
+      hr: ["/leaves", "/overtime", "/requests", "/certs", "/schedule", "/me"],
     });
     expect(nav.flat).toBe(false);
   });
 
-  it("審閱人:8 頁,不分層", () => {
+  it("審閱人:9 頁,分兩層(攤成一排會跟右邊的圖示重疊)", () => {
     const nav = navFor(plain("reviewer"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/logs"],
       office: ["/approvals", "/cases", "/approvals/history"],
-      hr: ["/leaves", "/overtime", "/requests", "/leaving"],
+      hr: ["/leaves", "/overtime", "/requests", "/certs", "/leaving"],
     });
-    expect(nav.flat).toBe(true);
+    expect(nav.flat).toBe(false);
   });
 
-  it("現場人員:7 頁,不分層;當請假代理人的期間多一格「代理日誌」", () => {
+  it("現場人員:8 頁,分兩層;當請假代理人的期間多一格「代理日誌」", () => {
     const nav = navFor(plain("field_assistant"));
     expect(hrefsByZone(nav)).toEqual({
       field: ["/attendance", "/field-reports", "/my-cases"],
-      hr: ["/leaves", "/overtime", "/requests", "/me"],
+      hr: ["/leaves", "/overtime", "/requests", "/certs", "/me"],
     });
-    expect(nav.flat).toBe(true);
+    expect(nav.flat).toBe(false);
 
     const proxy = navFor(plain("field_assistant", { proxyActive: true }));
     expect(hrefsByZone(proxy).field).toEqual([
@@ -263,7 +265,7 @@ describe("導覽列:每個角色在電腦上看得到哪些頁(寫明,方便對�
       "/my-cases",
     ]);
     expect(proxy.zones[0].pages[1].label).toBe("代理日誌");
-    expect(proxy.flat).toBe(true);
+    expect(proxy.flat).toBe(false);
   });
 
   it("系統管理者的「系統」分區多一頁系統監控;不認得的角色什麼都沒有", () => {

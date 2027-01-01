@@ -6,6 +6,7 @@ import { PunchPanel, type CaseOption } from "./punch-panel";
 import { WeekScheduleCard } from "@/components/week-schedule-card";
 import { DayOffSection } from "@/components/day-off-section";
 import { ProxyDutyCard } from "@/components/proxy-duty-card";
+import { CertNotice } from "@/components/cert-notice";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
@@ -60,6 +61,7 @@ export default async function AttendancePage({
   return (
     <div className="mx-auto max-w-7xl">
       <h1 className="mb-4 text-2xl font-semibold text-primary md:text-3xl">打卡</h1>
+      <CertNotice actor={actor} className="mb-6" />
 
       {proxyDuty && (
         <ProxyDutyCard

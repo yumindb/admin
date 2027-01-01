@@ -282,6 +282,37 @@ export async function cutDebtAction(input: z.input<typeof DebtSchema>): Promise<
   }
 }
 
+const TrainSchema = z.object({
+  id: Id,
+  waived: z.boolean(),
+  /** 從薪水扣多少;還沒離職 = null */
+  cut: z.number().int().min(0).nullable(),
+  repaidOn: day.nullable(),
+});
+
+/** 公司出錢進修的費用:要不要繳回、從薪水扣多少、其餘的哪天還清 */
+export async function setLeavingTrainAction(input: z.input<typeof TrainSchema>): Promise<LeavingResult> {
+  try {
+    const me = await handler();
+    const parsed = TrainSchema.safeParse(input);
+    if (!parsed.success) return fail(first(parsed.error));
+    const { id, waived, cut, repaidOn } = parsed.data;
+    if (repaidOn && repaidOn > todayLocalDate()) return fail("還清的日期還沒到");
+    const { error } = await createServiceClient().rpc("set_leaving_train", {
+      p_id: id,
+      p_actor: me.id,
+      p_waived: waived,
+      p_cut: cut,
+      p_repaid_on: repaidOn,
+    });
+    if (error) return fail(dbMessage(error, "儲存"));
+    done(id);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
+  }
+}
+
 const DateSchema = z.object({ id: Id, lastOn: day });
 
 /** 雙方講好的最後上班日 */
@@ -423,7 +454,7 @@ export async function fireAction(
     const days = fireDays(person, d.on);
     const { data: e } = await db.from("profiles").select("role").eq("id", d.employeeId).maybeSingle();
     if (e?.role === "owner") return fail("核定人不能從這裡列為離職");
-    const pay = await settlePay(d.employeeId, d.on, days);
+    const pay = await settlePay(d.employeeId, d.on, { cutDays: days });
     const { data, error } = await db.rpc("fire_employee", {
       p_employee: d.employeeId,
       p_actor: me.id,
