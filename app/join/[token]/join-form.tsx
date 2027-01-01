@@ -222,7 +222,8 @@ const input =
 /** 四份文件:每份打開看到最後,才能打勾;全部勾了才能簽名送出 */
 function ReadAndSign({ token, docs, onSent }: { token: string; docs: Doc[]; onSent: () => void }) {
   const [read, setRead] = useState<Partial<Record<DocKind, string>>>({});
-  const [agreed, setAgreed] = useState<Partial<Record<DocKind, boolean>>>({});
+  /** 打勾的時間;沒勾 = 空的 */
+  const [agreed, setAgreed] = useState<Partial<Record<DocKind, string>>>({});
   const [open, setOpen] = useState<Doc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -235,7 +236,7 @@ function ReadAndSign({ token, docs, onSent }: { token: string; docs: Doc[]; onSe
     setSending(true);
     setError(null);
     const res = await submitJoinAction(token, {
-      docs: docs.map((d) => ({ kind: d.kind, id: d.id, readAt: read[d.kind]! })),
+      docs: docs.map((d) => ({ kind: d.kind, id: d.id, readAt: read[d.kind]!, checkedAt: agreed[d.kind]! })),
       signature,
     }).catch(() => ({ ok: false as const, error: "網路不穩，請再按一次" }));
     setSending(false);
@@ -254,7 +255,10 @@ function ReadAndSign({ token, docs, onSent }: { token: string; docs: Doc[]; onSe
                 type="checkbox"
                 checked={Boolean(agreed[d.kind])}
                 disabled={!read[d.kind]}
-                onChange={(e) => setAgreed((old) => ({ ...old, [d.kind]: e.target.checked }))}
+                onChange={(e) => {
+                  const at = e.target.checked ? new Date().toISOString() : undefined;
+                  setAgreed((old) => ({ ...old, [d.kind]: at }));
+                }}
                 className="size-6 shrink-0 accent-primary disabled:opacity-40"
               />
               <span>

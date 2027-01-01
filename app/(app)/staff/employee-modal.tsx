@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { GradeHistory } from "@/components/payroll/grade-history";
 import { Modal } from "@/components/payroll/modal";
 import { todayTaipei } from "@/components/payroll/pay-modal";
 import { Button } from "@/components/ui/button";
@@ -407,6 +408,13 @@ export function EmployeeModal({
             <Label htmlFor="emp-note">備註（選填）</Label>
             <Input id="emp-note" className="mt-1" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </div>
+
+          {row && row.grades.length > 0 && (
+            <div className="border-t border-divider pt-4 sm:col-span-2">
+              <p className="mb-1.5 text-sm font-medium">職等紀錄</p>
+              <GradeHistory changes={row.grades} />
+            </div>
+          )}
 
           {row && canLeave && (
             <div className="border-t border-divider pt-4 sm:col-span-2">

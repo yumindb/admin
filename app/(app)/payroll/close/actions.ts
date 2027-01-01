@@ -84,8 +84,8 @@ export async function closePayMonthAction(input: z.input<typeof CloseSchema>): P
   if (missingDaysKey(live.missing) !== missingKey) {
     return fail(
       missingKey === ""
-        ? "有人在該上班的日子沒有出勤紀錄，要先看過、確認才能鎖定。請重新整理頁面"
-        : "沒有出勤紀錄的日子跟你確認的不一樣了。請重新整理頁面，再看一次",
+        ? "有些日子沒有出勤紀錄或還要核對，要先看過、確認才能鎖定。請重新整理頁面"
+        : "要核對的日子跟你確認的不一樣了。請重新整理頁面，再看一次",
     );
   }
 

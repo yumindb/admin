@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadDayCloseRows } from "@/lib/day-check/close";
+import { loadNoShows } from "@/lib/day-check/no-show";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { fullDayLeaveDates } from "@/lib/leave";
 import { leaveCloseChecks } from "@/lib/leaves/close";
@@ -28,6 +29,7 @@ import {
   payoutQuarter,
   quarterInput,
   type AttendanceInput,
+  type MissingDay,
   type StopPeriod,
 } from "./new-pay";
 import type { PayProfile } from "./pay-profiles";
@@ -102,7 +104,7 @@ export function formulaFrom(settings: PayrollSettings): PayFormula {
 }
 
 /** 該有出勤紀錄卻沒有的日子;鎖定前要有人看過 */
-export type MissingDays = { id: string; name: string; dates: string[] }[];
+export type MissingDays = MissingDay[];
 
 export type LiveMonth = {
   slips: Slip[];
@@ -232,6 +234,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     insured,
     comp,
     scheduleRes,
+    noShows,
   ] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
     loadEmployeeRows(supabase),
@@ -281,6 +284,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     newPay
       ? loadPlanBook(createServiceClient(), aroundFrom, aroundTo)
       : { book: planBook([], []), error: null },
+    // 有排班、沒來也沒請假的日子算曠職,那一季沒有績效獎金 → 讀不到就不能算
+    newPay ? loadNoShows({ from: payout?.from ?? current.from, to, today }) : new Map<string, string[]>(),
   ]);
 
   const missingTables = !!(
@@ -403,8 +408,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         around,
         holidays,
         unplanned,
-        quarter: payout ? quarterInput(payout, quarterRows, settings.new_pay) : null,
-        progress: newPay ? quarterInput(current, quarterRows, settings.new_pay, to) : null,
+        quarter: payout ? quarterInput(payout, quarterRows, settings.new_pay, payout.to, noShows.get(id)) : null,
+        progress: newPay ? quarterInput(current, quarterRows, settings.new_pay, to, noShows.get(id)) : null,
         lines,
         insurance: insuranceInMonth(insuranceByUser.get(id) ?? null, { userId: id, leftOn: left_on, monthStart: from }),
       },
@@ -463,7 +468,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     unpaid,
     inactiveNames,
     newPay,
-    leavePunches: [...leavePunches].flatMap(([id, dates]) => named(id, dates)),
+    // 新制的月份放進「要看過才能鎖」的清單(下面的 missing)
+    leavePunches: newPay ? [] : [...leavePunches].flatMap(([id, dates]) => named(id, dates)),
     awol: awolAlerts(
       attendanceRes.data.map((a) => ({ user_id: a.user_id, work_date: a.work_date, days: Number(a.days) || 0, note: a.note ?? null })),
       month,
@@ -487,12 +493,13 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       : undefined,
     days: dayRows
       ? {
-          unconfirmed: namedAll(dayRows.unconfirmed),
           requests: namedAll(dayRows.requests),
           undecided: namedAll(dayRows.undecided),
           todo: namedAll(dayRows.todo),
           fixes: dayRows.fixes,
           unplanned: unplannedDays,
+          otLate: namedAll(dayRows.otLate),
+          noShows: payout ? slips.flatMap((s) => noShowNote(s, noShows.get(s.user_id) ?? [], payout.to)) : [],
         }
       : undefined,
   });
@@ -511,11 +518,56 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     missing:
       today < to
         ? []
-        : missingDays({ month, monthEnd: to, today, people, holidays: new Set(holidays), dailyWorked }),
+        : [
+            ...withoutPunched(
+              missingDays({ month, monthEnd: to, today, people, holidays: new Set(holidays), dailyWorked, off: newPay ? shifts.off : undefined }),
+              dayRows?.unconfirmed,
+            ),
+            ...(newPay ? daysToCheck(people, dayRows?.unconfirmed ?? new Map(), leavePunches, aroundByUser, from, to) : []),
+          ],
     formula,
     settings,
     missingTables,
   };
+}
+
+/** 有打卡的那幾天另外列(「還沒確認出工」),不重複 */
+function withoutPunched(list: MissingDay[], unconfirmed: ReadonlyMap<string, string[]> | undefined): MissingDay[] {
+  return list.flatMap((p) => {
+    const dates = p.dates.filter((d) => !unconfirmed?.get(p.id)?.includes(d));
+    return dates.length > 0 ? [{ ...p, dates }] : [];
+  });
+}
+
+/** 有紀錄、但還沒弄清楚的日子:打了卡沒確認、整天假又有打卡、備註寫「請核對」 */
+function daysToCheck(
+  people: readonly { id: string; name: string }[],
+  unconfirmed: ReadonlyMap<string, string[]>,
+  leavePunches: ReadonlyMap<string, string[]>,
+  rows: ReadonlyMap<string, AttendanceInput[]>,
+  from: string,
+  to: string,
+): MissingDay[] {
+  return people.flatMap(({ id, name }) => {
+    const punched = unconfirmed.get(id) ?? [];
+    const leave = (leavePunches.get(id) ?? []).filter((d) => !punched.includes(d));
+    const noted = (rows.get(id) ?? [])
+      .filter((r) => r.work_date >= from && r.work_date <= to && (r.note ?? "").includes("請核對"))
+      .map((r) => r.work_date)
+      .filter((d) => !leave.includes(d));
+    return [
+      { id, name, dates: punched, why: "有打卡，還沒確認出工" },
+      { id, name, dates: leave, why: "請整天假，但有打卡" },
+      { id, name, dates: noted, why: "備註寫「請核對」" },
+    ].filter((x) => x.dates.length > 0);
+  });
+}
+
+/** 天數夠、只因為沒來也沒請假的日子而沒有績效獎金的人 */
+function noShowNote(s: Slip, days: readonly string[], until: string): { name: string; dates: string[] }[] {
+  const p = s.extra?.perf;
+  const dates = days.filter((d) => d <= until);
+  return p?.absent && p.status === "ok" && p.std > 0 && p.days >= p.std && dates.length > 0 ? [{ name: s.name, dates }] : [];
 }
 
 /** 已鎖定月份的快照。讀不到 / 形狀不對的列略過 */

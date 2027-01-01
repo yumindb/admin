@@ -5,6 +5,7 @@ import { retryPendingNotifications } from "@/lib/notifications/notify";
 import { syncOwnerApprovalMenus } from "@/lib/line/pending-menu";
 import { settleOverdueComp } from "@/lib/overtime/settle";
 import { remindExpiringCerts } from "@/lib/certs/data";
+import { remindStopReturns } from "@/lib/leaves/stop-reminder";
 import { closeDueLeavings } from "@/lib/leaving/settle";
 
 // 三個工作合併:PDF flip 數秒,retention 數秒,通知重試最多 50 則。
@@ -110,6 +111,9 @@ export async function GET(request: Request) {
   // 第七件事:證照快到期,提醒本人與會計、協理(自己吞例外;同一個到期日只提醒一次)
   const certsReminded = await remindExpiringCerts();
 
+  // 第八件事:留職停薪快復職,提醒本人與會計(自己吞例外;前 7 天、前 1 天各一次)
+  const returnsReminded = await remindStopReturns();
+
   return NextResponse.json({
     ok: !retentionError && !notifications.error,
     flipped: flippedCount,
@@ -119,5 +123,6 @@ export async function GET(request: Request) {
     compSettled,
     leavingsClosed,
     certsReminded,
+    returnsReminded,
   });
 }

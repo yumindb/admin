@@ -19,18 +19,21 @@ function toDate(input: DateInput): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** 伺服器和瀏覽器的 zh-TW 格式,日期與時間中間可能是不同的空白字元 → 統一,不然 React 會說兩邊對不上(#418) */
+const plainSpaces = (s: string) => s.replace(/[\u00a0\u2009\u202f]/g, " ");
+
 /** 日期 + 時間。預設 zh-TW 完整格式,可額外覆寫 options。 */
 export function formatTW(input: DateInput, opts?: Intl.DateTimeFormatOptions): string {
   const d = toDate(input);
   if (!d) return "";
-  return d.toLocaleString("zh-TW", { timeZone: TZ, ...opts });
+  return plainSpaces(d.toLocaleString("zh-TW", { timeZone: TZ, ...opts }));
 }
 
 /** 只要日期,不要時間。 */
 export function formatDateTW(input: DateInput, opts?: Intl.DateTimeFormatOptions): string {
   const d = toDate(input);
   if (!d) return "";
-  return d.toLocaleDateString("zh-TW", { timeZone: TZ, ...opts });
+  return plainSpaces(d.toLocaleDateString("zh-TW", { timeZone: TZ, ...opts }));
 }
 
 /**

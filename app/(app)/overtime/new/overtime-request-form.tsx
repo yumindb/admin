@@ -161,7 +161,7 @@ export function OvertimeRequestForm({ context, comp }: { context: OvertimeContex
                   <span className="tabular-nums text-muted-foreground">
                     {c.kind && c.kind !== "weekly" && `${OVERTIME_KIND_LABEL[c.kind]}，`}
                     {c.hours} 小時
-                    {late && <span className="ml-2 font-medium text-warning-strong">會標「未事先申請」</span>}
+                    {late && <span className="ml-2 font-medium text-warning-strong">會標「事後補單」</span>}
                   </span>
                 )}
               </p>

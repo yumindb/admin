@@ -11,7 +11,7 @@ import { CertNotice } from "@/components/cert-notice";
 import { todayLocalDate } from "@/lib/daily-log";
 import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
-import { loadPunchEnabled, loadPunchPlaces } from "@/lib/attendance/settings";
+import { loadPunchPlaces, loadPunchSetting } from "@/lib/attendance/settings";
 import { isCrewLead, loadMyPunchRequests } from "@/lib/day-check/data";
 import { loadMyPlanCard } from "@/lib/shift-plan/data";
 
@@ -23,7 +23,8 @@ export default async function AttendancePage({
   searchParams: Promise<{ case?: string }>;
 }) {
   const { actor, perms } = await requirePage("/attendance");
-  if (!(await loadPunchEnabled())) return <ScheduleOnly userId={actor.id} role={actor.role} />;
+  const setting = await loadPunchSetting();
+  if (!setting.enabled) return <ScheduleOnly userId={actor.id} role={actor.role} />;
   const sp = await searchParams;
 
   const supabase = await createClient();
@@ -88,6 +89,7 @@ export default async function AttendancePage({
         canSetPlaces={perms.has("mod.staff") && !places.some((p) => p.active)}
         initialEvents={events}
         serverNow={requestNow()}
+        rangeOnly={setting.range_only}
         initialCaseId={sp.case}
         canReport={canReport}
         canWriteLog={canWriteLogs(actor.role, perms)}

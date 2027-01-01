@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/print-button";
 import { todayLocalDate } from "@/lib/daily-log";
 import { formatTW } from "@/lib/datetime";
+import { insuredCompanyOn } from "@/lib/payroll/insured";
+import { loadInsuredRows } from "@/lib/payroll/month-close-data";
 import { requirePage } from "@/lib/perms/page";
 import { advancePlan, planText } from "@/lib/requests/advance";
 import { allowanceOf } from "@/lib/requests/allowance";
@@ -19,6 +21,7 @@ import {
 } from "@/lib/requests/data";
 import { recheckAllowance } from "@/lib/requests/recheck";
 import { REQUEST_STEPS, REQUEST_STEP_LABEL, requestTitle } from "@/lib/requests/types";
+import { createServiceClient } from "@/lib/supabase/server";
 import { Crumbs, StatusPill, dayText, monthText, yuan } from "../ui";
 import { CancelRequest, ClearDue, DecideForm, MoveDeduction, PayForm, UndoAllowance } from "./buttons";
 
@@ -53,6 +56,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
   // 證明是個資:簽過的人之後就看不到了
   const proof = mine || handles || myTurn ? await hrFileUrl(r.proof_path) : null;
   const signature = await hrFileUrl(r.signature_path);
+  const payer = toPay ? await payingCompany(r.applicant_id) : null;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -96,6 +100,7 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
             <PayForm
               id={r.id}
               today={todayLocalDate()}
+              transfer={`從${payer ? `「${payer}」` : "公司"}的帳戶，匯 ${yuan(r.amount)} 到本人的薪水帳戶`}
               plan={planText(advancePlan(r.amount, r.per ?? r.amount, await firstOpenMonth(todayLocalDate().slice(0, 7))))}
             />
           )}
@@ -110,6 +115,16 @@ export default async function RequestDetailPage({ params }: { params: Promise<{ 
       </div>
     </div>
   );
+}
+
+/** 預支從哪一家公司的帳戶匯:今天的投保公司,沒登記就看員工名冊 */
+async function payingCompany(employeeId: string): Promise<string | null> {
+  const [insured, person] = await Promise.all([
+    loadInsuredRows(),
+    createServiceClient().from("employees").select("company").eq("id", employeeId).maybeSingle(),
+  ]);
+  const own = insured.filter((x) => x.employee_id === employeeId);
+  return insuredCompanyOn(own, todayLocalDate(), (person.data?.company as string | null | undefined) ?? null);
 }
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {

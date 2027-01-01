@@ -2,6 +2,7 @@ import { canHandleLeaving } from "@/lib/leaving/access";
 import { requirePage } from "@/lib/perms/page";
 import { emailToUsername } from "@/lib/auth/username";
 import { hasPayrollAccess } from "@/lib/payroll/access";
+import { loadGradeChanges } from "@/lib/payroll/grades-data";
 import type { PayProfile } from "@/lib/payroll/pay-profiles";
 import { ROLE_LABEL } from "@/lib/monitor/labels";
 import { parseRank } from "@/lib/requests/allowance";
@@ -19,11 +20,16 @@ export const dynamic = "force-dynamic";
  */
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const { show } = await searchParams;
-  const { actor, opens } = await requirePage("/staff");
+  const { actor, opens, perms } = await requirePage("/staff");
 
   const supabase = await createClient();
   const admin = createServiceClient();
-  const [payrollAccess, canLeave] = await Promise.all([hasPayrollAccess(actor), canHandleLeaving(actor)]);
+  const [payrollAccess, canLeave, grades] = await Promise.all([
+    hasPayrollAccess(actor),
+    canHandleLeaving(actor),
+    // 職等跟薪水有關:看得到薪資總表的人才帶(離職、改月薪的人在「日薪職等」看不到,這裡看)
+    perms.has("payroll.totals") ? loadGradeChanges() : null,
+  ]);
   const [employeesRes, orgRes, placeRes, rankRes, annualRes, profilesRes, usersRes, payRes] = await Promise.all([
     supabase
       .from("employees")
@@ -71,6 +77,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
     isActive: e.is_active !== false,
     account: accountById.get(e.id as string) ?? null,
     payHistory: payByUser.get(e.id as string) ?? [],
+    grades: (grades ?? []).filter((g) => g.employee_id === e.id),
     duties: parseDuties(orgById.get(e.id as string)?.duties),
     supervisorId: (orgById.get(e.id as string)?.supervisor_id as string | null | undefined) ?? null,
     perfBonus: orgById.get(e.id as string)?.perf_bonus !== false,

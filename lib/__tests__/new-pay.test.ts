@@ -10,6 +10,7 @@ import {
   perfPay,
   perfStatus,
   perfStdDays,
+  quarterInput,
   splitRate,
 } from "../payroll/new-pay";
 import type { PayProfile } from "../payroll/pay-profiles";
@@ -203,6 +204,21 @@ describe("月薪", () => {
   });
 });
 
+describe("一季的出勤加總", () => {
+  const rules = defaultPayrollSettings().new_pay;
+  const q = currentQuarter("2027-02");
+  const rows = [
+    { work_date: "2027-01-04", days: 1 },
+    { work_date: "2027-01-05", days: 0, note: "病假" },
+  ];
+  it("有排班沒來也沒請假的日子算曠職;別季的、還沒到的不算", () => {
+    expect(quarterInput(q, rows, rules)).toMatchObject({ days: 1, absent: false });
+    expect(quarterInput(q, rows, rules, q.to, ["2026-12-31", "2027-04-01"]).absent).toBe(false);
+    expect(quarterInput(q, rows, rules, "2027-01-31", ["2027-02-01"]).absent).toBe(false);
+    expect(quarterInput(q, rows, rules, q.to, ["2027-01-06"])).toMatchObject({ absent: true, absent_dates: ["2027-01-06"] });
+  });
+});
+
 describe("沒有出勤紀錄的日子", () => {
   const person = (id: string, type: "daily" | "monthly", recorded: string[], employment = {}) => ({
     id,
@@ -219,6 +235,16 @@ describe("沒有出勤紀錄的日子", () => {
       missingDays({ ...base, today: "2027-01-05", people, dailyWorked: new Set(dailyWorked) }).map((p) => p.dates);
     expect(dates([])).toEqual([["2027-01-05"], ["2027-01-05"]]);
     expect(dates(["2027-01-02"])).toEqual([["2027-01-02", "2027-01-05"], ["2027-01-05"]]);
+  });
+  it("班表排休的不問；原因不一樣就是不一樣的清單", () => {
+    const people = [person("a", "daily", [])];
+    const off = (_: string, d: string) => d === "2027-01-04";
+    expect(missingDays({ ...base, today: "2027-01-05", people, dailyWorked: new Set(), off })[0].dates).toEqual(["2027-01-05"]);
+    const one = { id: "a", dates: ["2027-01-05"] };
+    expect(missingDaysKey([one])).not.toBe(missingDaysKey([{ ...one, why: "備註寫「請核對」" }]));
+    // 同一個人好幾列,順序不影響
+    const two = { ...one, why: "x" };
+    expect(missingDaysKey([one, two])).toBe(missingDaysKey([two, one]));
   });
   it("到職前不問；補了紀錄，確認過的清單就不算數", () => {
     const list = (recorded: string[]) =>

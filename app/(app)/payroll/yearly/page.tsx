@@ -19,14 +19,13 @@ export const dynamic = "force-dynamic";
  * 看得到的人:核定人、登記的會計與協理(payroll.totals)。資料用 service role 讀,權限先由 requirePage 擋。
  */
 export default async function YearlyPage({ searchParams }: { searchParams: Promise<{ year?: string; by?: string }> }) {
-  const { perms } = await requirePage("/payroll/yearly");
+  await requirePage("/payroll/yearly");
   const today = todayLocalDate();
   const thisYear = Number(today.slice(0, 4));
   const { year, by } = parseYear(await searchParams, thisYear);
   const [{ months }, settings] = await Promise.all([loadYear(year, by, today), loadPayrollSettings(createServiceClient())]);
   const groups = buildYear(months);
   const all = groups.flatMap((g) => g.rows);
-  const canOpen = perms.has("payroll.money");
   const payday = settings.payday.day_of_month;
   const hasTrial = months.some((m) => m.state === "trial");
 
@@ -75,7 +74,7 @@ export default async function YearlyPage({ searchParams }: { searchParams: Promi
                 {g.company ?? "沒填公司"}
                 <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">{g.rows.length} 人</span>
               </h2>
-              <YearTable months={months} rows={g.rows} payday={payday} canOpen={canOpen} />
+              <YearTable months={months} rows={g.rows} payday={payday} canOpen />
             </section>
           ))}
           {groups.length > 1 && (
@@ -144,7 +143,7 @@ function YearTable({
   /** 合計那一列加哪些人;沒給 = 上面列出來的 */
   sum?: readonly YearRow[];
   payday: number;
-  /** 看得到薪資金額的人,點月份那一格可以開那張薪資單 */
+  /** 點月份那一格開那個人的薪資單;合計那張表沒有 */
   canOpen: boolean;
 }) {
   const cell = "whitespace-nowrap px-2 py-2.5 text-right tabular-nums";

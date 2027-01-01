@@ -7,6 +7,7 @@ import {
   modPerm,
   pageByPath,
   type ModuleZone,
+  hasPagePerm,
 } from "@/lib/modules";
 import type { PermSet } from "@/lib/perms/effective";
 import type { UserRole } from "@/lib/types";
@@ -158,8 +159,8 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     // 三步都是金額 → 沒有 payroll.money 的助理看不到這一組
     { path: "/payroll/items", group: "每月薪資" },
     { path: "/payroll/close", group: "每月薪資" },
+    // 會計、協理不一定有薪資金額的權限,兩張總表另外開(payroll.totals)
     { path: "/payroll/slips", group: "每月薪資" },
-    // 會計、協理不一定有薪資金額的權限,這兩頁另外開(payroll.totals)
     { path: "/payroll/yearly", group: "每月薪資" },
     { path: "/staff", group: "人員與設定" },
     { path: "/onboarding", badge: "onboarding", group: "人員與設定" },
@@ -238,10 +239,10 @@ function slotVisible(slot: Slot, input: NavInput): boolean {
   if (slot.via === "leave-proxy") {
     // 代理只發生在現場人員身上;其他角色照權限
     return (
-      (input.role === "field_assistant" && input.proxyActive) || input.perms.has(page.perm)
+      (input.role === "field_assistant" && input.proxyActive) || hasPagePerm(page, input.perms)
     );
   }
-  return input.perms.has(page.perm);
+  return hasPagePerm(page, input.perms);
 }
 
 function badgeOf(slot: Slot, input: NavInput): number {

@@ -388,13 +388,16 @@ export type CloseCheck = {
 
 export type NamedDates = { name: string; dates: readonly string[] };
 export type DayCloseChecks = {
-  unconfirmed: readonly NamedDates[];
   requests: readonly NamedDates[];
   undecided: readonly NamedDates[];
   todo: readonly NamedDates[];
   fixes: number;
   /** 班表沒排、所以沒給假日工資的國定假日 */
   unplanned: readonly NamedDates[];
+  /** 會計記的出勤,之後才核准的加班單時數比較多 */
+  otLate: readonly NamedDates[];
+  /** 這個月要發的績效獎金,因為有排班沒來也沒請假的日子而不發 */
+  noShows: readonly NamedDates[];
 };
 
 /**
@@ -447,21 +450,23 @@ export function checkBeforeClose(input: {
   if (inactiveNames.length > 0) {
     warnings.push(`${inactiveNames.join("、")} 已離職，但這個月有出勤或加減項，所以照樣列入。月薪人員要填離職日，底薪才會照在職天數算`);
   }
-  const md = (dates: readonly string[]) => dates.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`).join("、");
   for (const p of input.leavePunches ?? []) {
-    warnings.push(`${p.name} ${md(p.dates)} 請整天假，但是有打卡，請確認那天算請假還是上班`);
+    warnings.push(`${p.name} ${shortDates(p.dates)} 請整天假，但是有打卡，請確認那天算請假還是上班`);
   }
   if (input.days) {
-    const { unconfirmed, requests, undecided, todo, fixes, unplanned } = input.days;
-    const who = (list: readonly NamedDates[]) => list.map((p) => `${p.name}（${md(p.dates)}）`).join("、");
-    if (unconfirmed.length > 0) warnings.push(`有打卡、還沒確認出工：${who(unconfirmed)}。沒確認的那幾天不會算薪水`);
+    const { requests, undecided, todo, fixes, unplanned, otLate, noShows } = input.days;
+    const who = (list: readonly NamedDates[]) => list.map((p) => `${p.name}（${shortDates(p.dates)}）`).join("、");
     if (requests.length > 0) warnings.push(`補打卡還在等主管：${who(requests)}`);
     if (undecided.length > 0) warnings.push(`沒排班來上班，主管還沒選改班或核准：${who(undecided)}`);
-    if (todo.length > 0) warnings.push(`假單核准時這個月已經鎖定，出勤登記還沒改：${who(todo)}`);
+    if (todo.length > 0) warnings.push(`假單或加班單核准時這個月已經鎖定，出勤登記還沒改：${who(todo)}`);
+    if (otLate.length > 0) warnings.push(`加班單核准的時數比出勤登記多，請到「出勤登記」核對：${who(otLate)}`);
+    if (noShows.length > 0) {
+      warnings.push(`有排班、沒來也沒請假，這一季的績效獎金不發：${who(noShows)}。不是曠職的話，到「出勤登記」補紀錄；那個月已經鎖定的，用「加減項」補獎金`);
+    }
     if (unplanned.length > 0) warnings.push(`國定假日班表沒有排，沒給假日工資：${who(unplanned)}`);
     if (fixes > 0) warnings.push(`這個月改過 ${fixes} 筆出勤，原因在「出勤登記 → 整月總表」最下面`);
   }
-  for (const a of input.awol ?? []) warnings.push(`${a.name} 曠職 ${a.dates.length} 天（${md(a.dates)}）`);
+  for (const a of input.awol ?? []) warnings.push(`${a.name} 曠職 ${a.dates.length} 天（${shortDates(a.dates)}）`);
   for (const c of input.compLeft ?? []) {
     warnings.push(
       c.left
@@ -472,7 +477,7 @@ export function checkBeforeClose(input: {
   if (input.leaves) {
     const { pending, half, uncut } = input.leaves;
     if (pending.length > 0) warnings.push(`${pending.join("、")} 這個月有假單還在簽核中`);
-    for (const h of half) warnings.push(`${h.name} ${md(h.dates)} 請半天假，出勤登記還沒記成半天，請核對`);
+    for (const h of half) warnings.push(`${h.name} ${shortDates(h.dates)} 請半天假，出勤登記還沒記成半天，請核對`);
     for (const u of uncut) warnings.push(`${u.name} 的${u.title}還沒記扣項，照法令最多可扣 ${ntd(u.amount)} 元。要扣的話到那張假單按「記扣項」`);
   }
   const weekly = names("weekly_work");
@@ -529,6 +534,9 @@ export function describeBase(s: Pick<Slip, "employment_type" | "rate" | "days" |
 const num = (v: number) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
 const ntd = (v: number) => Math.round(v).toLocaleString("zh-TW");
 
+/** 2027-01-05、2027-01-06 → 「1/5、1/6」 */
+const shortDates = (dates: readonly string[]) => dates.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`).join("、");
+
 /** 績效獎金那一行的說明:有發 → 怎麼算;沒發 → 為什麼 */
 export function perfHint(x: NewDailyExtra): string {
   const p = x.perf;
@@ -536,7 +544,7 @@ export function perfHint(x: NewDailyExtra): string {
   if (p.status === "none") return "沒有這一項";
   if (p.status === "newcomer") return "做滿一整季後開始算";
   if (x.perf_pay > 0) return `${p.label}上班 ${num(p.days)} 天${x.perf_rate ? ` × ${ntd(x.perf_rate)}` : ""}`;
-  if (p.absent) return `${p.label}有曠職`;
+  if (p.absent) return `${p.label}有曠職${p.absent_dates?.length ? `（${shortDates(p.absent_dates)}）` : ""}`;
   if (!(p.std > 0)) return `${p.label}還沒設定標準天數`;
   return `${p.label}上班 ${num(p.days)} 天，標準 ${num(p.std)} 天`;
 }

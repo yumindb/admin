@@ -271,7 +271,7 @@ function progressText(p: PerfInfo, month: number): string {
   if (!(p.std > 0)) return `${head}標準天數還沒公布`;
   const left = p.std - p.days;
   const sofar = `標準 ${formatDays(p.std)} 天，到 ${month} 月底你已經上班 ${formatDays(p.days)} 天`;
-  if (p.absent) return `${head}${sofar}，有曠職，這一季沒有`;
+  if (p.absent) return `${head}${sofar}，有曠職${p.absent_dates?.length ? `（${p.absent_dates.map((d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`).join("、")}）` : ""}，這一季沒有`;
   return `${head}${sofar}，${left > 0 ? `還差 ${formatDays(left)} 天` : "已達標"}`;
 }
 

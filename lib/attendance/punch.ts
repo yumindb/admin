@@ -77,7 +77,7 @@ export type PunchState = {
   forgotten: PunchEvent | null;
   /**
    * 今天已經收工的那一張下班卡。下班卡一天只能打一次(2026-12-27 Phil),有這張今天就不能再打;
-   * 真的又回來上班由辦公室補登。早上下班的夜班不算,當天還可以再上班
+   * 真的又回來上班,本人申請補打卡。早上下班的夜班不算,當天還可以再上班
    */
   done: PunchEvent | null;
 };
@@ -150,7 +150,7 @@ export function punchActions(
   };
 }
 
-export const DONE_MESSAGE = "今天已經打過下班卡，不能再打卡。真的又回來上班，請辦公室補登";
+export const DONE_MESSAGE = "今天已經打過下班卡，不能再打卡。真的又回來上班，請申請補打卡";
 
 /** 上班不到這麼久就按下班 → 再問一次(下班卡打了,今天就不能再打) */
 const EARLY_OUT_HOURS = 7;

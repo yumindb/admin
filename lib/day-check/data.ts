@@ -467,7 +467,9 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
         if (mark === "weekly") alerts.push({ kind: "weekly", id: p.id, name: p.name, date: d, clock: clockText(clock) });
         else if (shifts.off(p.id, d)) alerts.push({ kind: "unscheduled", id: p.id, name: p.name, date: d, clock: clockText(clock) });
       }
-      if (clock?.out && (!saved(d) || saved(d)!.source === "leave")) waiting.set(d, (waiting.get(d) ?? 0) + 1);
+      const s = saved(d);
+      // 還沒確認的,和確認之後打卡或加班單又變了的
+      if (clock?.out && (!s || s.source === "leave" || (s.source === "punch" && isStale(s, win.factsOf(p, d))))) waiting.set(d, (waiting.get(d) ?? 0) + 1);
     }
     if (inWindow) {
       const run = absentRun(

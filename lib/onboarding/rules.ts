@@ -296,8 +296,8 @@ export function docsFor(type: EmploymentType): DocKind[] {
   return [type === "daily" ? "contract_daily" : "contract_monthly", "handbook", "job", "privacy"];
 }
 
-/** 簽過的那一份:哪一版、什麼時候看完 */
-export type SignedDoc = { kind: DocKind; id: string; version: string; read_at: string };
+/** 簽過的那一份:哪一版、什麼時候看完、什麼時候打勾同意 */
+export type SignedDoc = { kind: DocKind; id: string; version: string; read_at: string; checked_at?: string };
 
 export const DOC_MAX = 20_000;
 export const DOC_BLANKS = ["{公司}", "{姓名}", "{單位}", "{職稱}"] as const;

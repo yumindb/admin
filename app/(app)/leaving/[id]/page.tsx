@@ -229,6 +229,11 @@ async function Settlement({ leaving: l }: { leaving: Leaving }) {
           算進 {monthText(month)}薪水
         </Link>
       </h2>
+      {month > l.last_on.slice(0, 7) && (
+        <p className="mb-3 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3 text-sm text-foreground">
+          {monthText(l.last_on.slice(0, 7))}的薪水已經鎖定，改排在 {monthText(month)}補發，請核定人確認。
+        </p>
+      )}
       <div className="rounded-lg border border-border bg-card">
         {rows.length > 0 ? (
           <dl className="divide-y divide-divider">

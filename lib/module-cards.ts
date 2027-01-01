@@ -4,6 +4,7 @@ import {
   ALL_ROLES,
   MODULES,
   ZONE_LABEL,
+  hasPagePerm,
   modPerm,
   pageOpens,
   permDef,
@@ -157,7 +158,7 @@ export function buildModuleCards(input: ModuleCardsInput): ModuleCards {
 
   const opens = (page: ResolvedPage): boolean => {
     if (punchOff && PUNCH_ONLY_PAGES.has(page.path)) return false;
-    if (!input.perms.has(page.perm)) return false;
+    if (!hasPagePerm(page, input.perms)) return false;
     return role !== null && pageOpens(page, { role, perms: input.perms, systemAdmin: input.systemAdmin });
   };
 

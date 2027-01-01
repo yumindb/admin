@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   agreementClauses,
+  expiringCerts,
   expiryOf,
   handbookParts,
   serviceUntil,
@@ -60,6 +61,20 @@ describe("證照到期", () => {
     expect(expiryOf(filed("2027-03-03"), "2027-01-01", 60)).toBeNull();
     expect(expiryOf(filed(null), "2027-01-01", 60)).toBeNull();
     expect(expiryOf({ status: "review", exp_on: "2020-01-01" }, "2027-01-01", 60)).toBeNull();
+  });
+});
+
+describe("首頁的到期提醒", () => {
+  const c = (name: string, exp_on: string | null, status = "filed") => ({ name, exp_on, status });
+  const names = (list: ReturnType<typeof c>[]) => expiringCerts(list, "2027-01-01", 60).map((x) => x.name);
+  it("快到期與過期 30 天內的,早到期的在前", () => {
+    expect(names([c("甲", "2027-02-09"), c("乙", "2026-12-20"), c("丙", "2026-11-01"), c("丁", "2027-06-01"), c("戊", null)])).toEqual(["乙", "甲"]);
+  });
+  it("同名的換過新的就不提醒;新的還在等會計確認也一樣", () => {
+    expect(names([c("甲", "2027-01-10"), c("甲", "2030-01-10")])).toEqual([]);
+    expect(names([c("甲", "2027-01-10"), c("甲", "2030-01-10", "review")])).toEqual([]);
+    expect(names([c("甲", "2027-01-10"), c("甲", null, "review")])).toEqual([]);
+    expect(names([c("甲", "2027-01-10"), c("甲", "2024-01-10")])).toEqual(["甲"]);
   });
 });
 

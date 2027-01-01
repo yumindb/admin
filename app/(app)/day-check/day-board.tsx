@@ -171,7 +171,7 @@ function Row({
         {edit && r.stay > 0 && (
           <button type="button" aria-pressed={!!picked.stay} onClick={() => onPick({ stay: !picked.stay })} className={chip(!!picked.stay)}>
             {picked.stay && <Check className="mr-1 size-4" aria-hidden />}
-            多待的 {r.stay} 小時算加班
+            上班時間以外的 {r.stay} 小時算加班
           </button>
         )}
         {r.state === "stale" && <p className="text-sm text-warning">打卡或加班單後來有變，請重新確認</p>}

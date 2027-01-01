@@ -37,7 +37,7 @@ export function ItemLine({ item }: { item: OvertimeItem }) {
   );
 }
 
-export const LATE_LABEL = "未事先申請";
+export const LATE_LABEL = "事後補單";
 
 /** highlight = 輪到自己簽的那張 */
 export function FormCard({ form, showName, highlight }: { form: OvertimeForm; showName?: boolean; highlight?: boolean }) {

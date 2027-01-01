@@ -627,7 +627,7 @@ export const MODULES: readonly ModuleDef[] = [
       {
         key: "payroll.totals",
         label: "薪資總表與職等",
-        desc: "看年度薪資總表、日薪人員的職等與日薪。登記成會計、協理的人自動開通。",
+        desc: "看每月與年度的薪資總表、每個人的薪資單、日薪人員的職等。登記成會計、協理的人自動開通。",
         ...switchable([OWNER]),
       },
     ],
@@ -660,11 +660,12 @@ export const MODULES: readonly ModuleDef[] = [
       },
       {
         path: "/payroll/slips",
-        title: "薪資單",
-        desc: "每個人一個月一張，可以列印；還沒結算的月份先看預覽。",
+        title: "每月薪資總表",
+        desc: "一個月所有人一張表：日薪、月薪小計，各公司要發多少。點名字看那個人的薪資單，可以列印。",
         icon: "ReceiptText",
         perm: "payroll.money",
-        note: "還沒鎖定的月份是預覽，員工看不到。",
+        orPerms: ["payroll.totals"],
+        note: "登記成會計、協理的人也看得到。還沒鎖定的月份是預覽，員工看不到。",
       },
       {
         path: "/payroll/yearly",
@@ -1044,9 +1045,12 @@ export function pageOpens(
   if (page.systemAdmin && who.systemAdmin) return true;
   const role = (who.role ?? "") as UserRole;
   if (page.onlyRoles && !page.onlyRoles.includes(role)) return false;
-  return (
-    who.perms.has(page.perm) || page.orPerms.some((k) => who.perms.has(k)) || page.alsoOpenTo.includes(role)
-  );
+  return hasPagePerm(page, who.perms) || page.alsoOpenTo.includes(role);
+}
+
+/** 有那一頁的權限(主要的那個,或 orPerms 裡任何一個) */
+export function hasPagePerm(page: ResolvedPage, perms: ReadonlySet<string>): boolean {
+  return perms.has(page.perm) || page.orPerms.some((k) => perms.has(k));
 }
 
 /** 功能底下「跟著一起關」的細項 */

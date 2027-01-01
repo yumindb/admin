@@ -457,7 +457,7 @@ export function NewReportForm({ cases, accountId, presetCaseId, reportId, initia
           className="block w-full resize-y rounded-lg border-2 border-border bg-white px-4 py-4 text-lg lg:min-h-64 leading-relaxed outline-none focus-visible:border-accent"
         />
         <p id="report-note-rule" className="mt-1.5 text-sm text-muted-foreground">
-          說明一定要寫，只有照片不算回報。
+          以說明為主，照片為輔。只有照片、說明看不出做了什麼，不算回報。
         </p>
       </div>
 

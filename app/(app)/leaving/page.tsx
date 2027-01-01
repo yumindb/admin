@@ -2,11 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { todayLocalDate } from "@/lib/daily-log";
 import { canHandleLeaving } from "@/lib/leaving/access";
-import { loadAllLeavings, loadAwolPeople, loadLeavingsByIds, loadWaitingLeavingIds } from "@/lib/leaving/data";
+import { loadAllLeavings, loadAwolPeople, loadLeavingsByIds, loadNoShowPeople, loadWaitingLeavingIds } from "@/lib/leaving/data";
 import { closeDueLeavings } from "@/lib/leaving/settle";
 import { requirePage } from "@/lib/perms/page";
 import { Empty } from "../requests/ui";
-import { AwolCard } from "./awol-card";
+import { AwolCard, NoShowCard } from "./awol-card";
 import { LeavingCards, hasLeftovers } from "./ui";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +19,8 @@ export default async function LeavingPage({ searchParams }: { searchParams: Prom
   if (awolView && !handles) redirect("/leaving");
   if (handles) await closeDueLeavings(); // 最後上班日過了的先結清,清單才是現在的
   const today = todayLocalDate();
-  const awol = handles ? await loadAwolPeople(undefined, today) : [];
-  const due = awol.filter((p) => p.hit).length;
+  const [awol, noShows] = handles ? await Promise.all([loadAwolPeople(undefined, today), loadNoShowPeople(undefined, today)]) : [[], []];
+  const due = awol.filter((p) => p.hit).length + noShows.length;
   const tabs = [
     { key: "leaving", label: "離職", href: "/leaving", count: 0 },
     { key: "awol", label: "曠職", href: "/leaving?view=awol", count: due },
@@ -67,16 +67,35 @@ export default async function LeavingPage({ searchParams }: { searchParams: Prom
         </nav>
       )}
       {awolView ? (
-        awol.length === 0 ? (
+        awol.length + noShows.length === 0 ? (
           <Empty title="近 30 天沒有人曠職" />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {awol.map((p) => (
-              <li key={p.id}>
-                <AwolCard person={p} today={today} />
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-8">
+            {noShows.length > 0 && (
+              <section>
+                <h2 className="mb-3 text-lg font-semibold text-primary">沒來、也沒請假，先聯絡本人</h2>
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  {noShows.map((p) => (
+                    <li key={p.id}>
+                      <NoShowCard person={p} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {awol.length > 0 && (
+              <section>
+                {noShows.length > 0 && <h2 className="mb-3 text-lg font-semibold text-primary">已經記成曠職</h2>}
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  {awol.map((p) => (
+                    <li key={p.id}>
+                      <AwolCard person={p} today={today} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         )
       ) : (
         <LeavingLists userId={actor.id} handles={handles} />

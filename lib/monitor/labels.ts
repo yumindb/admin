@@ -93,7 +93,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   "/payroll/attendance": "出勤登記",
   "/payroll/items": "加減項與勞健保",
   "/payroll/close": "月結",
-  "/payroll/slips": "薪資單",
+  "/payroll/slips": "每月薪資總表",
   "/payroll/yearly": "年度薪資總表",
   "/finance": "財務系統",
   "/bid": "投標估價",
@@ -231,6 +231,7 @@ export const ACTION_LABELS: Record<string, string> = {
   setLastDayAction: "定實際離職日",
   undoLeavingAction: "撤回或撤銷離職",
   excuseAwolAction: "曠職改為有正當理由",
+  markNoShowAction: "登記沒來的日子",
   setAwolAccountAction: "停用或恢復帳號（曠職）",
   fireAction: "曠職列為離職",
   // 案件 / 工項 / 合約
@@ -304,6 +305,7 @@ export const ACTION_LABELS: Record<string, string> = {
   setPersonPermAction: "調整個人權限",
   savePunchPlaceAction: "儲存打卡地點",
   setPunchPlaceActiveAction: "停用／啟用打卡地點",
+  setPunchRangeOnlyAction: "切換範圍外能不能打卡",
   setPunchEnabledAction: "開關打卡功能",
   exportActivityXlsxAction: "下載網站動態 Excel",
   // 測試站回報 / 系統監控

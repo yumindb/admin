@@ -243,7 +243,7 @@ export function CloseBoard({
             <div className="flex items-start gap-2.5 rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-2.5 text-sm text-foreground">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
               <span>
-                {missingDays.length} 人共 {missingTotal} 天沒有出勤紀錄，鎖定時會列出來請你確認。漏登的先到
+                {new Set(missingDays.map((p) => p.id)).size} 人共 {missingTotal} 天沒有出勤紀錄或還要核對，鎖定時會列出來請你確認。漏登的先到
                 <Link href={links.payrollAttendance(month, "month")} className="mx-0.5 text-primary underline underline-offset-4 hover:text-accent">
                   出勤登記
                 </Link>
@@ -405,13 +405,13 @@ export function CloseBoard({
             </ul>
             {missingTotal > 0 && (
               <div className="rounded-md border border-border border-l-4 border-l-warning bg-card px-3 py-2.5">
-                <p className="font-medium">這些日子沒有出勤紀錄</p>
+                <p className="font-medium">這些日子沒有出勤紀錄，或還要核對</p>
                 <ul className="mt-1.5 max-h-52 space-y-1 overflow-y-auto pr-1">
                   {missingDays.map((p) => (
-                    <li key={p.id} className="flex gap-3">
+                    <li key={`${p.id}|${p.why ?? ""}`} className="flex gap-3">
                       <span className="w-20 shrink-0 truncate">{p.name}</span>
                       <span className="min-w-0 flex-1 text-muted-foreground tabular-nums">
-                        {p.dates.length} 天：{dayRanges(p.dates)}
+                        {p.why ?? "沒有紀錄"}：{dayRanges(p.dates)}
                       </span>
                     </li>
                   ))}
@@ -423,7 +423,7 @@ export function CloseBoard({
                     onChange={(e) => setMissingOk(e.target.checked)}
                     className="size-5 shrink-0 accent-primary"
                   />
-                  我看過了，這些日子不是漏登
+                  我看過了，這些日子照現在的算
                 </label>
               </div>
             )}

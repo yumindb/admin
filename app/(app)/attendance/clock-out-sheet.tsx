@@ -249,7 +249,7 @@ export function ClockOutSheet({
           className={`text-lg ${logHref && !retrying ? "mt-1.5" : "mt-4"}`}
         />
         <p id="site-report-rule" className="mt-1.5 text-sm text-muted-foreground">
-          說明一定要寫，只有照片不算回報。
+          以說明為主，照片為輔。只有照片、說明看不出做了什麼，不算回報。
         </p>
 
         {askSubs && (

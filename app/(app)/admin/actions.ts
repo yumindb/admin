@@ -9,7 +9,7 @@ import { permEnabled } from "@/lib/admin/perm-view";
 import { setAccess } from "@/lib/perms/admin";
 import { requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
-import { PUNCH_SETTING_KEY } from "@/lib/attendance/settings";
+import { PUNCH_SETTING_KEY, parsePunchSetting, type PunchSetting } from "@/lib/attendance/settings";
 import { ADMIN_PERM } from "./admin-ui";
 
 const Input = z.object({
@@ -44,9 +44,20 @@ export async function setPersonPermAction(
   return { ok: true };
 }
 
-/** 開 / 關打卡功能(全公司)。app_settings 沒有寫入 policy,用 service role 寫。 */
-export async function setPunchEnabledAction(
-  enabled: boolean,
+/** 開 / 關打卡功能(全公司) */
+export async function setPunchEnabledAction(enabled: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  return savePunchSetting({ enabled }, enabled ? "打開打卡功能" : "關閉打卡功能");
+}
+
+/** 不在工地範圍內能不能打卡 */
+export async function setPunchRangeOnlyAction(rangeOnly: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  return savePunchSetting({ range_only: rangeOnly }, rangeOnly ? "不在工地範圍內不能打卡" : "不在工地範圍內也能打卡");
+}
+
+/** 只改有給的那一格,另一格照舊。app_settings 沒有寫入 policy,用 service role 寫。 */
+async function savePunchSetting(
+  patch: Partial<PunchSetting>,
+  detail: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   let actorId: string;
   try {
@@ -54,13 +65,18 @@ export async function setPunchEnabledAction(
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "權限不足" };
   }
-  if (typeof enabled !== "boolean") return { ok: false, error: "資料格式不對，請重新整理再試" };
+  if (Object.values(patch).some((v) => typeof v !== "boolean")) {
+    return { ok: false, error: "資料格式不對，請重新整理再試" };
+  }
 
-  void noteActivity({ target: "/admin/settings", detail: enabled ? "打開打卡功能" : "關閉打卡功能" });
-  const { error } = await createServiceClient().from("app_settings").upsert(
+  void noteActivity({ target: "/admin/settings", detail });
+  const db = createServiceClient();
+  const now = await db.from("app_settings").select("value").eq("key", PUNCH_SETTING_KEY).maybeSingle();
+  if (now.error) return { ok: false, error: "讀取失敗：" + now.error.message };
+  const { error } = await db.from("app_settings").upsert(
     {
       key: PUNCH_SETTING_KEY,
-      value: { enabled },
+      value: { ...parsePunchSetting(now.data?.value), ...patch },
       description: "打卡功能開關（結構見 lib/attendance/settings.ts）",
       updated_by: actorId,
       updated_at: new Date().toISOString(),

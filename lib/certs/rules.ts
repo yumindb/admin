@@ -70,6 +70,20 @@ export function expiryOf(c: Pick<Cert, "status" | "exp_on">, today: string, soon
  * pro = 專業進修、考證照,可以約定服務期間;
  * basic = 法定安衛訓練、一般在職訓練,依規定不能約定服務期間、也不能要求繳回費用。
  */
+/** 快到期與過期 30 天內的,到期日早的在前。同名的已經換了新的(到期日更晚、沒有期限,或新的等會計確認)不算 */
+export function expiringCerts(
+  list: readonly { name: string; exp_on: string | null; status: string }[],
+  today: string,
+  soonDays: number,
+): { name: string; exp_on: string }[] {
+  return list
+    .filter((c): c is { name: string; exp_on: string; status: string } => c.status === "filed" && c.exp_on !== null)
+    .filter((c) => c.exp_on <= addDays(today, soonDays) && c.exp_on >= addDays(today, -30))
+    .filter((c) => !list.some((x) => x.name === c.name && (x.exp_on === null ? x !== c : x.exp_on > c.exp_on)))
+    .map((c) => ({ name: c.name, exp_on: c.exp_on }))
+    .sort((a, b) => a.exp_on.localeCompare(b.exp_on));
+}
+
 export type TrainingType = "pro" | "basic";
 export const TRAINING_TYPES: { key: TrainingType; label: string }[] = [
   { key: "pro", label: "專業進修、考證照" },

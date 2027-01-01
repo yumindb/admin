@@ -1,4 +1,5 @@
 import { todayLocalDate } from "@/lib/daily-log";
+import { loadNoShows } from "@/lib/day-check/no-show";
 import { awolAlerts, AWOL_ALERT, NOTE_AWOL } from "@/lib/payroll/attendance-days";
 import { isoWeekday } from "@/lib/payroll/holidays";
 import { shiftMonth } from "@/lib/payroll/pay-items";
@@ -181,6 +182,25 @@ export type AwolPerson = {
   /** 最後一次曠職之後、到今天還沒登記出勤的上班日 */
   blank: string[];
 };
+
+export type NoShowPerson = { id: string; name: string; phone: string | null; dates: string[] };
+
+/** 近 30 天該來沒來、沒請假,會計還沒登記成曠職的人(在職、沒有在辦離職) */
+export async function loadNoShowPeople(only?: string, today = todayLocalDate()): Promise<NoShowPerson[]> {
+  const days = await loadNoShows({ from: addDays(today, -FIRE_WITHIN_DAYS), to: today, today, monthly: true, employeeId: only });
+  if (days.size === 0) return [];
+  const db = createServiceClient();
+  const ids = [...days.keys()];
+  const [emps, open] = await Promise.all([
+    db.from("employees").select("id, full_name, phone").in("id", ids).order("full_name"),
+    db.from("leavings").select("employee_id").eq("status", "open").in("employee_id", ids),
+  ]);
+  if (emps.error) throw new Error("讀取員工失敗：" + emps.error.message);
+  const busy = new Set((open.data ?? []).map((l) => l.employee_id as string));
+  return (emps.data ?? [])
+    .filter((e) => !busy.has(e.id as string))
+    .map((e) => ({ id: e.id as string, name: e.full_name as string, phone: (e.phone as string | null) ?? null, dates: days.get(e.id as string)! }));
+}
 
 /** 近 30 天有曠職、還在職、沒有在辦離職的人 */
 export async function loadAwolPeople(only?: string, today = todayLocalDate()): Promise<AwolPerson[]> {

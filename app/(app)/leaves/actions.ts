@@ -260,7 +260,8 @@ export async function decideLeaveAction(input: z.input<typeof DecideSchema>): Pr
 
     const next = data as string;
     after(async () => {
-      const { notifyLeaveResolved, notifyLeaveWaiting } = await import("@/lib/notifications/events");
+      const { messageStopInsurance, notifyLeaveResolved, notifyLeaveWaiting } = await import("@/lib/notifications/events");
+      if (next === "approved") await messageStopInsurance(id, me.id);
       if (next === "approved" || next === "rejected") await notifyLeaveResolved(id, next, comment, me.id);
       else await notifyLeaveWaiting(id, false);
     });

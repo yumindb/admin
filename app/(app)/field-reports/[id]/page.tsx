@@ -240,7 +240,7 @@ export default async function FieldReportDetailPage({
         {r.note ? (
           <>
             <p className="whitespace-pre-line text-sm">{r.note}</p>
-            <p className="mt-2 text-xs text-muted-foreground">回報以說明為主，照片為輔</p>
+            <p className="mt-2 text-xs text-muted-foreground">回報以說明為主，照片為輔；說明看不出做了什麼，主管會退回</p>
           </>
         ) : (
           <p className="border-l-4 border-warning pl-3 text-sm text-foreground">只有照片、沒有說明，不算回報</p>

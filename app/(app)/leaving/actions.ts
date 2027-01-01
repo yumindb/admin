@@ -7,7 +7,7 @@ import { tryGetActor } from "@/lib/auth/require-role";
 import { todayLocalDate } from "@/lib/daily-log";
 import { canApplyLeave } from "@/lib/leave";
 import { HANDLER_ONLY, canHandleLeaving } from "@/lib/leaving/access";
-import { isMissingLeavings, loadAwolPeople, loadLeavingDetail } from "@/lib/leaving/data";
+import { isMissingLeavings, loadAwolPeople, loadLeavingDetail, loadNoShowPeople } from "@/lib/leaving/data";
 import { banAccount, closeDueLeavings, respreadAdvances, settlePay } from "@/lib/leaving/settle";
 import {
   FIRE_HOW,
@@ -400,6 +400,40 @@ export async function excuseAwolAction(input: z.input<typeof ExcuseSchema>): Pro
       .select("id");
     if (error) return fail(error.code === "YM001" ? "那幾天的薪資已經結算鎖定，要先到月結重新開啟" : dbMessage(error, "儲存"));
     if (!data?.length) return fail("那幾天剛剛已經改過了，請重新整理");
+    done(null);
+    return { ok: true };
+  } catch (e) {
+    return fail(message(e));
+  }
+}
+
+const NoShowSchema = z.object({
+  employeeId: Id,
+  days: z.array(day).min(1, "要選哪幾天").max(31),
+  /** 空的 = 曠職;有寫 = 有正當理由 */
+  reason: z.string().trim().max(60, "原因最多 60 個字"),
+});
+
+/** 該來沒來的那幾天:登記成曠職,或寫下正當理由。只寫現在還沒有紀錄的日子 */
+export async function markNoShowAction(input: z.input<typeof NoShowSchema>): Promise<LeavingResult> {
+  try {
+    const me = await handler();
+    const parsed = NoShowSchema.safeParse(input);
+    if (!parsed.success) return fail(first(parsed.error));
+    const { employeeId, days, reason } = parsed.data;
+    if (reason !== "" && reason.length < 2) return fail("要寫原因（至少 2 個字）");
+    if (reason.includes(NOTE_AWOL)) return fail(`原因不能寫「${NOTE_AWOL}」，不然還是會算進去`);
+    const [person] = await loadNoShowPeople(employeeId);
+    const open = days.filter((d) => person?.dates.includes(d));
+    if (open.length !== days.length) return fail("有幾天剛剛已經登記過了，請重新整理");
+    const { error } = await createServiceClient().rpc("save_attendance", {
+      p_rows: open.map((date) => ({ user_id: employeeId, date, days: 0, ot_hours: 0, sites: [], note: reason || NOTE_AWOL })),
+      p_actor: me.id,
+      p_source: "manual",
+      p_reason: null,
+      p_strict: true,
+    });
+    if (error) return fail(error.code === "YM001" ? "那幾天的薪資已經結算鎖定，要先到月結重新開啟" : dbMessage(error, "儲存"));
     done(null);
     return { ok: true };
   } catch (e) {

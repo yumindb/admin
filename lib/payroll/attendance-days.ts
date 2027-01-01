@@ -511,11 +511,14 @@ export function prefillDraft(
 /** 連續曠職滿幾個工作日、一個月滿幾天要提醒(勞基法 12 條的門檻)。只提醒,帳號要不要停用由人決定 */
 export const AWOL_ALERT = { streak: 3, month: 6 } as const;
 
+/** 出勤登記寫這些 = 那天本來就不用上班 */
+const OFF_NOTE = /沒排班|排休|休息日|例假|國定假日|放假|颱風/;
+
 export type AwolAlert = { user_id: string; dates: string[]; reason: "streak" | "month" };
 
 /**
  * 看出勤登記的「曠職」。rows 可以含上個月底的幾天(連續的判斷要跨月);month = 要提醒的月份 YYYY-MM。
- * 連續 = 中間沒有別的出勤紀錄(沒登記的日子,例:假日,不算中斷)。
+ * 連續 = 中間沒有上班也沒有請假。沒登記、休假日、沒排班的日子不算中斷。
  */
 export function awolAlerts(
   rows: readonly { user_id: string; work_date: string; days: number; note: string | null }[],
@@ -531,6 +534,7 @@ export function awolAlerts(
     const inMonth: string[] = [];
     for (const r of list) {
       const awol = r.days === 0 && (r.note ?? "").includes(NOTE_AWOL);
+      if (!awol && r.days === 0 && OFF_NOTE.test(r.note ?? "")) continue;
       run = awol ? [...run, r.work_date] : [];
       if (awol && r.work_date.startsWith(month)) {
         inMonth.push(r.work_date);

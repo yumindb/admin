@@ -76,13 +76,14 @@ export function DecideForm({ id, step, final }: { id: string; step: RequestStep;
 }
 
 /** 核准後:會計匯完錢按這裡,扣款就排進薪水 */
-export function PayForm({ id, today, plan }: { id: string; today: string; plan: string }) {
+export function PayForm({ id, today, plan, transfer }: { id: string; today: string; plan: string; /** 從哪裡匯多少 */ transfer: string }) {
   const [paidOn, setPaidOn] = useState(today);
   const [returning, setReturning] = useState(false);
   const [comment, setComment] = useState("");
   const { run, pending, error, setError } = useRun();
   return (
     <section className="rounded-lg border border-border bg-card p-4 print:hidden">
+      <p className="mb-3 text-base font-medium tabular-nums text-primary">{transfer}</p>
       <label className="block text-sm font-medium text-foreground">
         匯款日期
         <input type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} className={field} />

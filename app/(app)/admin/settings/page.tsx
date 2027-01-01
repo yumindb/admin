@@ -1,4 +1,4 @@
-import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { loadPunchSetting } from "@/lib/attendance/settings";
 import { AdminHeader, LinkList, openLinks, requireAdminConsole, type LinkItem } from "../admin-ui";
 import { PunchSwitch } from "./punch-switch";
 
@@ -18,12 +18,12 @@ const SETTINGS: LinkItem[] = [
 
 export default async function AdminSettingsPage() {
   const who = await requireAdminConsole();
-  const punchOn = await loadPunchEnabled();
+  const punch = await loadPunchSetting();
   return (
     <div className="mx-auto max-w-7xl">
       <AdminHeader active="settings" />
       <h2 className="mb-3 text-lg font-semibold text-primary">功能開關</h2>
-      <PunchSwitch enabled={punchOn} />
+      <PunchSwitch enabled={punch.enabled} rangeOnly={punch.range_only} />
       <h2 className="mb-3 mt-8 text-lg font-semibold text-primary">各項設定</h2>
       <LinkList items={openLinks(SETTINGS, who)} />
     </div>

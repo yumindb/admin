@@ -134,6 +134,17 @@ export async function decideOvertimeAction(input: z.input<typeof DecideSchema>):
   void noteActivity({ target: links.overtime(id) });
   after(async () => {
     const { notifyOvertimeResolved, notifyOvertimeWaiting } = await import("@/lib/notifications/events");
+    if (next === "approved") {
+      const { data: form } = await createServiceClient()
+        .from("overtime_requests")
+        .select("applicant_id, overtime_items(work_date)")
+        .eq("id", id)
+        .maybeSingle<{ applicant_id: string; overtime_items: { work_date: string }[] }>();
+      if (form) {
+        const { refreshOvertime } = await import("@/lib/day-check/refresh");
+        await refreshOvertime(form.applicant_id, form.overtime_items.map((i) => i.work_date), me.id);
+      }
+    }
     if (next === "approved" || next === "rejected") await notifyOvertimeResolved(id, next, comment, me.id);
     else await notifyOvertimeWaiting(id, false);
   });

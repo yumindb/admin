@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { Modal } from "@/components/payroll/modal";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { NOTE_AWOL } from "@/lib/payroll/attendance-days";
-import type { AwolPerson } from "@/lib/leaving/data";
+import type { AwolPerson, NoShowPerson } from "@/lib/leaving/data";
 import { FIRE_HOW, FIRE_REASONS, FIRE_WITHIN_DAYS, LEAVING_NOTE_MAX, fireDays, fireMessage } from "@/lib/leaving/types";
 import { links } from "@/lib/links";
-import { excuseAwolAction, fireAction, setAwolAccountAction } from "./actions";
+import { excuseAwolAction, fireAction, markNoShowAction, setAwolAccountAction } from "./actions";
 import { area, field, label, main, quiet, useRun } from "./controls";
 
 const short = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
@@ -61,19 +61,72 @@ export function AwolCard({ person: p, today }: { person: AwolPerson; today: stri
   );
 }
 
-function Excuse({ person: p, onClose }: { person: AwolPerson; onClose: () => void }) {
+/** 該來沒來、還沒登記的人:第 1 天就列出來,會計聯絡過再按 */
+export function NoShowCard({ person: p }: { person: NoShowPerson }) {
+  const [open, setOpen] = useState<"awol" | "excuse" | null>(null);
+  const { run, pending, error } = useRun();
+  const close = () => setOpen(null);
+  return (
+    <div className="h-full rounded-lg border border-border border-l-4 border-l-warning bg-card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-base font-semibold text-primary">{p.name}</h3>
+        {p.phone ? (
+          <a href={`tel:${p.phone}`} className="text-sm tabular-nums text-accent underline underline-offset-4">
+            {p.phone}
+          </a>
+        ) : (
+          <span className="text-sm text-muted-foreground">沒有電話</span>
+        )}
+      </div>
+      <p className="mt-1 text-base tabular-nums text-foreground">
+        {p.dates.length} 天：{p.dates.map(short).join("、")}
+      </p>
+      <div className="mt-3 flex gap-2 max-sm:*:flex-1 max-sm:*:px-1">
+        <button type="button" onClick={() => setOpen("excuse")} className={quiet}>
+          有正當理由
+        </button>
+        <button type="button" onClick={() => setOpen("awol")} className={quiet}>
+          記成曠職
+        </button>
+      </div>
+      {open === "awol" && (
+        <ConfirmDialog
+          open
+          title={`把${p.name}這 ${p.dates.length} 天記成曠職？`}
+          description={`${p.dates.map(short).join("、")}。曠職沒有薪水，那一季也沒有績效獎金。`}
+          confirmText="記成曠職"
+          cancelText="先不要"
+          danger
+          pending={pending}
+          onCancel={close}
+          onConfirm={() => run(() => markNoShowAction({ employeeId: p.id, days: p.dates, reason: "" }), "已記成曠職", close)}
+        >
+          {error && <p className="text-sm text-destructive">{error}</p>}
+        </ConfirmDialog>
+      )}
+      {open === "excuse" && <Excuse person={p} fresh onClose={close} />}
+    </div>
+  );
+}
+
+/** fresh = 出勤登記還沒寫的日子(寫一筆沒來加原因);不是 = 已經記成曠職,把備註改掉 */
+function Excuse({ person: p, fresh = false, onClose }: { person: Pick<AwolPerson, "id" | "name" | "dates">; fresh?: boolean; onClose: () => void }) {
   const [days, setDays] = useState<string[]>(p.dates);
   const [reason, setReason] = useState("");
   const { run, pending, error, setError } = useRun();
   function save() {
     if (days.length === 0) return setError("要選哪幾天");
     if (reason.trim().length < 2) return setError("要寫原因（至少 2 個字）");
-    run(() => excuseAwolAction({ employeeId: p.id, days, reason }), "已改好，請本人補請假單", onClose);
+    run(
+      () => (fresh ? markNoShowAction : excuseAwolAction)({ employeeId: p.id, days, reason }),
+      fresh ? "已登記" : "已改好，請本人補請假單",
+      onClose,
+    );
   }
   return (
     <Modal
       title={`${p.name}有正當理由`}
-      subtitle={`出勤登記的「${NOTE_AWOL}」會改成這個原因`}
+      subtitle={fresh ? "出勤登記會記那幾天沒來，並寫上這個原因" : `出勤登記的「${NOTE_AWOL}」會改成這個原因`}
       onClose={pending ? () => {} : onClose}
       footer={
         <button type="button" disabled={pending} onClick={save} className={`${main} w-full`}>

@@ -36,6 +36,8 @@ export type QuarterInput = {
   std: number;
   /** 有曠職就整季沒有 */
   absent: boolean;
+  /** 曠職是哪幾天 */
+  absent_dates?: string[];
 };
 
 export type DayKind = "work" | "rest" | "weekly" | "holiday";
@@ -201,14 +203,21 @@ export function quarterInput(
   rows: readonly { work_date: string; days: number; note?: string | null }[],
   rules: NewPayRules,
   until: string = q.to,
+  /** 有排班、沒來也沒請假、還沒登記的日子 */
+  noShows: readonly string[] = [],
 ): QuarterInput {
   const list = rows.filter((r) => r.work_date >= q.from && r.work_date <= q.to && r.work_date <= until);
+  const absent = [
+    ...list.filter((r) => r.days === 0 && (r.note ?? "").includes(NOTE_AWOL)).map((r) => r.work_date),
+    ...noShows.filter((d) => d >= q.from && d <= q.to && d <= until),
+  ].sort();
   return {
     label: q.label,
     start: q.from,
     days: list.reduce((t, r) => t + r.days, 0),
     std: perfStdDays(rules, q.year, q.quarter),
-    absent: list.some((r) => r.days === 0 && (r.note ?? "").includes(NOTE_AWOL)),
+    absent: absent.length > 0,
+    ...(absent.length > 0 ? { absent_dates: absent } : {}),
   };
 }
 
@@ -253,7 +262,7 @@ export function perfPay(status: PerfStatus, quarter: QuarterInput | null | undef
 
 /* ---------------- 日薪新制的一個月 ---------------- */
 
-export type PerfInfo = { label: string; days: number; std: number; status: PerfStatus; absent: boolean };
+export type PerfInfo = { label: string; days: number; std: number; status: PerfStatus; absent: boolean; absent_dates?: string[] };
 
 export type NewDailyExtra = {
   /** 第 6 天上班(休息日)幾天、加給多少 */
@@ -389,6 +398,7 @@ export function newDailyMonth(input: {
           std: q.std,
           status: perfStatus(input.perfEligible, employment.hired_on, q.start),
           absent: q.absent,
+          ...(q.absent_dates ? { absent_dates: q.absent_dates } : {}),
         }
       : null;
   const perf = info(input.quarter);
@@ -522,9 +532,12 @@ export function monthlyOtPay(input: {
 
 /* ---------------- 沒有出勤紀錄的日子 ---------------- */
 
+/** 鎖定前要看過的日子。why 沒寫 = 沒有出勤紀錄;有寫 = 有打卡還沒確認、備註寫了要核對…同一個人可以有好幾列 */
+export type MissingDay = { id: string; name: string; dates: string[]; why?: string };
+
 /**
  * 該有紀錄卻沒有的日子(月結前要有人看過):週日不算;週六和國定假日只問日薪人員,而且那天有別的日薪人員上班才問。
- * 記了「沒來」(days = 0)的算有紀錄。
+ * 記了「沒來」(days = 0)的算有紀錄;班表排休的不問。
  */
 export function missingDays(input: {
   month: string;
@@ -541,15 +554,17 @@ export function missingDays(input: {
   holidays: ReadonlySet<string>;
   /** 那天有日薪人員上班 */
   dailyWorked: ReadonlySet<string>;
-}): { id: string; name: string; dates: string[] }[] {
-  const { month, monthEnd, today, people, holidays, dailyWorked } = input;
+  /** 班表那天排休 */
+  off?: (id: string, date: string) => boolean;
+}): MissingDay[] {
+  const { month, monthEnd, today, people, holidays, dailyWorked, off } = input;
   const last = Number(monthEnd.slice(8));
-  const out: { id: string; name: string; dates: string[] }[] = [];
+  const out: MissingDay[] = [];
   for (const p of people) {
     const dates: string[] = [];
     for (let n = 1; n <= last; n++) {
       const d = `${month}-${String(n).padStart(2, "0")}`;
-      if (d > today || p.recorded.has(d)) continue;
+      if (d > today || p.recorded.has(d) || off?.(p.id, d)) continue;
       const { hired_on, left_on } = p.employment;
       if ((hired_on && d < hired_on) || (left_on && d > left_on) || isStopped(p.employment, d)) continue;
       const pay = payProfileOn(p.payProfiles, d);
@@ -565,9 +580,9 @@ export function missingDays(input: {
 }
 
 /** 確認的那一份清單;之後有人補了紀錄或又多一天,就要重新確認 */
-export function missingDaysKey(list: readonly { id: string; dates: readonly string[] }[]): string {
-  return [...list]
-    .sort((a, b) => (a.id < b.id ? -1 : 1))
-    .map((p) => `${p.id}:${p.dates.join(",")}`)
+export function missingDaysKey(list: readonly { id: string; dates: readonly string[]; why?: string }[]): string {
+  return list
+    .map((p) => `${p.id}${p.why ? `(${p.why})` : ""}:${p.dates.join(",")}`)
+    .sort()
     .join("|");
 }

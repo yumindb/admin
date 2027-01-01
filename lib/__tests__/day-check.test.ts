@@ -8,6 +8,7 @@ import {
   dayChoices,
   isStale,
   oddEntry,
+  overtimePatch,
   punchFits,
   reportedPatch,
   rowTips,
@@ -65,6 +66,22 @@ describe("出工核對:按確認會記成什麼", () => {
     expect(confirmDay(late, { stay: true })!.ot_hours).toBe(0.5);
     expect(stayHours({ ...late, form: { pending: false } })).toBe(0);
     expect(stayHours({ ...late, form: { pending: true } })).toBe(0.5);
+  });
+  it("早到也算上班時間以外,跟晚走加在一起;辦公室只認加班單", () => {
+    expect(stayHours(facts({ clock: { ...full, in: "07:00" } }))).toBe(1);
+    expect(stayHours(facts({ clock: { ...full, in: "07:40", out: "17:15" } }))).toBe(0.5);
+    expect(stayHours(facts({ clock: { ...full, in: "07:45" } }))).toBe(0);
+    // 夜班:整段都在上班時間以外
+    expect(stayHours(facts({ clock: { ...full, in: "19:00", out: "21:00" } }))).toBe(2);
+    expect(stayHours(facts({ group: "office", clock: { ...full, out: "19:00" } }))).toBe(0);
+  });
+  it("確認後加班單才核准:照單子補加班,只加不減;補休結清過的留一句核對", () => {
+    const f = facts({ clock: { ...full, out: "19:05", otHours: 2 }, form: { pending: false } });
+    expect(overtimePatch({ days: 1, ot_hours: 0, note: null }, f)).toEqual({ ot_hours: 2, note: null });
+    expect(overtimePatch({ days: 1, ot_hours: 2, note: null }, f)).toBeNull();
+    expect(overtimePatch({ days: 1, ot_hours: 3, note: null }, f)).toBeNull();
+    expect(overtimePatch({ days: 0.5, ot_hours: 0, note: null }, f)).toEqual(null);
+    expect(overtimePatch({ days: 1, ot_hours: 0, note: "下雨" }, { ...f, settled: 1 })!.note).toMatch(/^下雨；補休結清後/);
   });
   it("時數不上不下:要選;選了不在選項裡的不算數", () => {
     const f = facts({ clock: { ...full, out: "15:00", hours: 6, unsure: true } });
@@ -213,11 +230,11 @@ describe("國定假日班表沒排、月結提醒", () => {
   });
   it("打卡沒確認、補打卡、沒排班、待更正都列出來;都沒有就不多話", () => {
     const input = { today: "2027-02-05", monthEnd: "2027-01-31", slips: [], unpaid: [] };
-    const none = { unconfirmed: [], requests: [], undecided: [], todo: [], fixes: 0, unplanned: [] };
+    const none = { otLate: [], noShows: [], requests: [], undecided: [], todo: [], fixes: 0, unplanned: [] };
     expect(checkBeforeClose({ ...input, days: none }).warnings).toEqual(checkBeforeClose(input).warnings);
     const one = [{ name: "甲", dates: ["2027-01-04", "2027-01-05"] }];
-    const { warnings } = checkBeforeClose({ ...input, days: { ...none, unconfirmed: one, requests: one, undecided: one, todo: one, unplanned: one, fixes: 2 } });
-    expect(warnings).toHaveLength(6);
-    expect(warnings[0]).toBe("有打卡、還沒確認出工：甲（1/4、1/5）。沒確認的那幾天不會算薪水");
+    const { warnings } = checkBeforeClose({ ...input, days: { ...none, otLate: one, noShows: one, requests: one, undecided: one, todo: one, unplanned: one, fixes: 2 } });
+    expect(warnings).toHaveLength(7);
+    expect(warnings.filter((w) => w.includes("甲（1/4、1/5）"))).toHaveLength(6);
   });
 });

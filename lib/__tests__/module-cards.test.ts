@@ -235,7 +235,7 @@ describe("全部功能:子頁的小連結", () => {
     const monthly = [
       ["每月薪資", "加減項與勞健保", "/payroll/items"],
       ["每月薪資", "月結", "/payroll/close"],
-      ["每月薪資", "薪資單", "/payroll/slips"],
+      ["每月薪資", "每月薪資總表", "/payroll/slips"],
     ];
     const yearly = ["每月薪資", "年度薪資總表", "/payroll/yearly"];
     const grades = ["人員與設定", "日薪職等", "/staff/grades"];
@@ -253,14 +253,14 @@ describe("全部功能:子頁的小連結", () => {
     ).toEqual([...daily, ...monthly, ...setup, own]);
     expect(
       hr(cardsFor("owner", { overrides: [{ perm_key: "payroll.money", effect: "deny" }] })),
-    ).toEqual([...daily, yearly, ...setup.slice(0, 2), grades, ...setup.slice(2)]);
-    // 登記成會計、協理的人(自動開通 payroll.totals):多總表與職等,沒有月結
+    ).toEqual([...daily, monthly[2], yearly, ...setup.slice(0, 2), grades, ...setup.slice(2)]);
+    // 登記成會計、協理的人(自動開通 payroll.totals):多兩張總表與職等,沒有加減項、月結
     expect(
       hr(cardsFor("office_staff", { overrides: [{ perm_key: "payroll.totals", effect: "grant" }] })),
-    ).toEqual([...daily, yearly, ...setup.slice(0, 2), grades, ...setup.slice(2), own]);
+    ).toEqual([...daily, monthly[2], yearly, ...setup.slice(0, 2), grades, ...setup.slice(2), own]);
     expect(
       hr(cardsFor("reviewer", { overrides: [{ perm_key: "payroll.totals", effect: "grant" }] })).map((k) => k[2]),
-    ).toEqual(expect.arrayContaining(["/payroll/yearly", "/staff/grades"]));
+    ).toEqual(expect.arrayContaining(["/payroll/slips", "/payroll/yearly", "/staff/grades"]));
     // 工地主任只有出勤與申請那一組的幾頁 → 不分組
     expect(hr(cardsFor("site_supervisor")).map((x) => x[0])).toEqual(Array(6).fill(undefined));
   });

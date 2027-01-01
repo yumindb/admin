@@ -11,7 +11,7 @@ import { addDays } from "@/lib/payroll/schedule";
 import { field, label, main, quiet, useRun } from "../leaving/controls";
 import { cancelPunchRequestAction, requestPunchAction } from "./punch-request-actions";
 
-const REASONS = ["忘記打卡", "手機沒電", "沒有訊號"];
+const REASONS = ["忘記打卡", "手機沒電", "沒有訊號", "收工後又回來"];
 const PLACE_PREFIX = "place:";
 const STATUS: Record<PunchRequest["status"], { text: string; cls: string }> = {
   pending: { text: "等主管確認", cls: "text-warning" },

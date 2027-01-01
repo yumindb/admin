@@ -142,8 +142,9 @@ export async function dropJoinFileAction(token: string, key: FileKey): Promise<J
   }
 }
 
+const When = z.string().datetime({ message: "時間不對" });
 const Submit = z.object({
-  docs: z.array(z.object({ kind: z.string().refine(isDocKind), id: z.string().uuid(), readAt: z.string().datetime({ message: "時間不對" }) })).max(4),
+  docs: z.array(z.object({ kind: z.string().refine(isDocKind), id: z.string().uuid(), readAt: When, checkedAt: When })).max(4),
   signature: z
     .string()
     .regex(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/, "還沒簽名")
@@ -151,7 +152,7 @@ const Submit = z.object({
 });
 
 /** 四份文件都看完、勾了,簽名送出 */
-export async function submitJoinAction(token: string, input: { docs: { kind: string; id: string; readAt: string }[]; signature: string }): Promise<JoinResult> {
+export async function submitJoinAction(token: string, input: { docs: { kind: string; id: string; readAt: string; checkedAt: string }[]; signature: string }): Promise<JoinResult> {
   try {
     const me = await requireGuest(String(token));
     const parsed = Submit.safeParse(input);
@@ -170,7 +171,7 @@ export async function submitJoinAction(token: string, input: { docs: { kind: str
       if (!doc) return fail("公司的文件還沒放齊，請聯絡公司");
       if (!read) return fail("四份文件都要看完、打勾");
       if (read.id !== doc.id) return fail("文件剛剛有更新，請重新整理，再看一次");
-      docs.push({ kind, id: doc.id, version: doc.version, read_at: read.readAt });
+      docs.push({ kind, id: doc.id, version: doc.version, read_at: read.readAt, checked_at: read.checkedAt });
     }
     const db = createServiceClient();
     const sign = await storeProof(db, joinFolder(me.id), {

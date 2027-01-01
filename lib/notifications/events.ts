@@ -560,6 +560,50 @@ export async function notifyLeaveResolved(
   );
 }
 
+/** 留職停薪核准 → 會計辦勞健保續保或退保。其他假別什麼都不做 */
+export async function messageStopInsurance(requestId: string, actorId: string): Promise<void> {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const { data } = await createServiceClient()
+    .from("leave_requests")
+    .select("applicant_id, leave_type, date_from, date_to")
+    .eq("id", requestId)
+    .maybeSingle();
+  if (data?.leave_type !== "unpaid") return;
+  const name = await employeeName(data.applicant_id as string);
+  const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
+  await createAppMessages({
+    eventType: "stop_insurance",
+    profileIds: await officeIds(),
+    title: `${name}留職停薪，勞健保要辦續保或退保`,
+    body: `${md(data.date_from as string)} 到 ${md(data.date_to as string)}`,
+    link: links.leave(requestId),
+    relatedId: requestId,
+    actorId,
+    dedupe: false,
+  });
+}
+
+/** 留職停薪快結束 → 本人與會計。backOn = 復職那天 */
+export async function messageStopReturn(s: { id: string; employeeId: string; backOn: string }): Promise<void> {
+  const day = `${Number(s.backOn.slice(5, 7))}/${Number(s.backOn.slice(8))}`;
+  const common = { eventType: "stop_return" as const, link: links.leave(s.id), relatedId: s.id, actorId: null };
+  await Promise.all([
+    createAppMessages({ ...common, profileIds: [s.employeeId], title: `你 ${day} 復職`, body: "那天起照常上班、打卡。日期要改，先跟會計說" }),
+    createAppMessages({
+      ...common,
+      profileIds: (await officeIds()).filter((id) => id !== s.employeeId),
+      title: `${await employeeName(s.employeeId)} ${day} 復職`,
+      body: "先聯絡本人確認，勞健保也要辦",
+    }),
+  ]);
+}
+
+async function employeeName(id: string): Promise<string> {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const { data } = await createServiceClient().from("employees").select("full_name").eq("id", id).maybeSingle();
+  return (data?.full_name as string | undefined) ?? "員工";
+}
+
 export async function notifyLeaveChanged(requestId: string, text: string, actorId: string): Promise<void> {
   await tellLeaveApplicant(requestId, actorId, "leave_changed", "假單有變動", text);
 }

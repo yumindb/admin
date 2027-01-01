@@ -66,11 +66,17 @@ export const NOTE_REPORT_MISSING = "回報還沒做完，請核對";
 
 const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 
-/** 下班後多待、但沒有算進加班的小時數(滿半小時才有);有核准的加班單就照單子,不問 */
+/**
+ * 現場人員在上班時間以外、但沒有算進加班的小時數(早到+晚走,滿半小時才有)。
+ * 主管按「算加班」才算;有核准的加班單就照單子;辦公室一律只認加班單。
+ */
 export function stayHours(f: Pick<DayFacts, "group" | "clock" | "form">): number {
   const { clock, form } = f;
-  if (!clock?.out || clock.otHours === null || clock.otHours > 0 || (form && !form.pending)) return 0;
-  const over = minutesOf(clock.out) - CLOCK_DAY[f.group].end;
+  if (f.group === "office" || !clock?.in || !clock.out || clock.otHours === null || clock.otHours > 0 || (form && !form.pending)) return 0;
+  const { start, end } = CLOCK_DAY[f.group];
+  const [from, to] = [minutesOf(clock.in), minutesOf(clock.out)];
+  if (to <= from) return 0;
+  const over = Math.max(0, Math.min(start, to) - from) + Math.max(0, to - Math.max(end, from));
   return over >= 30 ? Math.floor(over / 30) / 2 : 0;
 }
 
@@ -103,7 +109,8 @@ export function confirmDay(f: DayFacts, choice: Choice = {}): ConfirmedDay | nul
   };
 }
 
-export const settledNote = (from: number, to: number) => `補休結清後加班時數從 ${from} 改成 ${to} 小時，差額請核對`;
+export const SETTLED_NOTE = "補休結清後加班時數";
+export const settledNote = (from: number, to: number) => `${SETTLED_NOTE}從 ${from} 改成 ${to} 小時，差額請核對`;
 
 /** 回報補好了 / 又被改成不合格 → 確認過的那一天跟著改。沒有要改 = null */
 export function reportedPatch(
@@ -113,6 +120,18 @@ export function reportedPatch(
   if (!(row.days > 0) || row.reported === ok) return null;
   const rest = (row.note ?? "").split("；").filter((s) => s && s !== NOTE_REPORT_MISSING);
   return { reported: ok, note: (ok ? rest : [...rest, NOTE_REPORT_MISSING]).join("；") || null };
+}
+
+/**
+ * 出工先確認、加班單後來才核准 → 那一天的加班照單子重算。只會加,不會減:
+ * 變少、或連天數都變了,留給主管自己重新確認。沒有要改 = null
+ */
+export function overtimePatch(row: { days: DayValue; ot_hours: number; note: string | null }, f: DayFacts): { ot_hours: number; note: string | null } | null {
+  const now = confirmDay(f, { days: row.days });
+  if (!now || now.days !== row.days || now.ot_hours <= row.ot_hours) return null;
+  const rest = (row.note ?? "").split("；").filter((s) => s && !s.startsWith(SETTLED_NOTE));
+  if (f.settled !== undefined && f.settled !== now.ot_hours) rest.push(settledNote(f.settled, now.ot_hours));
+  return { ot_hours: now.ot_hours, note: rest.join("；") || null };
 }
 
 /** 確認過之後,打卡或加班單變了(補打卡、加班單核准):記的跟現在算出來的每一種選法都對不上 */

@@ -3,7 +3,7 @@ import { todayLocalDate } from "@/lib/daily-log";
 import { addDays } from "@/lib/payroll/schedule";
 import { loadPayrollSettings } from "@/lib/payroll/settings";
 import { createServiceClient } from "@/lib/supabase/server";
-import { trainBack, type Cert, type Handbook, type TrainRow } from "./rules";
+import { expiringCerts, trainBack, type Cert, type Handbook, type TrainRow } from "./rules";
 
 /**
  * 證照與守則的讀取(migration-2.66),全部 service role — 登入者的連線讀不到這三張表。
@@ -106,6 +106,23 @@ export async function loadTrainDue(db: Admin, employeeId: string, leftOn: string
     }))
     .filter((r) => r.back > 0);
 }
+
+/**
+ * 自己快到期、剛過期(30 天內)的證照。換過新的(同名、到期日更晚或等會計確認)就不算。
+ * 首頁與打卡頁每次都會查,讀不到就當沒有。
+ */
+export const loadMyExpiring = cache(async (employeeId: string, today: string): Promise<{ name: string; exp_on: string }[]> => {
+  const db = createServiceClient();
+  const [{ training }, { data, error }] = await Promise.all([
+    loadPayrollSettings(db),
+    db.from("employee_certs").select("name, exp_on, status").eq("employee_id", employeeId).in("status", ["filed", "review"]),
+  ]);
+  if (error) {
+    if (!isMissingCerts(error)) console.error("[certs] 讀自己快到期的證照失敗:", error.message);
+    return [];
+  }
+  return expiringCerts((data ?? []) as { name: string; exp_on: string | null; status: string }[], today, training.soon_days);
+});
 
 /* ------------------------------------------------------------------ */
 /* 守則                                                                 */

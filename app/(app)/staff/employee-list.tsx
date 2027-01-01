@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { PayModal, PaySummary, todayTaipei } from "@/components/payroll/pay-modal";
 import { Button } from "@/components/ui/button";
 import { getCompanyShort } from "@/lib/companies";
+import type { GradeChange } from "@/lib/payroll/grades";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import {
   DUTY_LABEL,
@@ -34,6 +35,8 @@ export type EmployeeRow = {
   account: { username: string; isActive: boolean; role: UserRole } | null;
   /** 看不到薪資金額的人一律空的 */
   payHistory: PayProfile[];
+  /** 調整職等的紀錄;看不到薪資總表的人是空的 */
+  grades: GradeChange[];
   /** 協理、會計(只是登記,不給權限) */
   duties: Duty[];
   /** 直屬主管的員工 id */

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/payroll/modal";
+import { GradeHistory } from "@/components/payroll/grade-history";
 import { PayModal } from "@/components/payroll/pay-modal";
 import { NoticeText } from "@/components/notice-text";
 import { GRADES, GRADE_REASON_MAX, gradeName, type GradeChange } from "@/lib/payroll/grades";
@@ -277,21 +278,7 @@ function GradeDialog({
           {p.changes.length === 0 ? (
             <p className="text-sm text-muted-foreground">還沒有紀錄</p>
           ) : (
-            <ul className="divide-y divide-divider rounded-md border border-border">
-              {p.changes.map((c) => (
-                <li key={c.id} className="px-4 py-2.5 text-sm">
-                  <p className="text-foreground">
-                    {gradeName(c.from)} → {gradeName(c.to)}
-                    <span className="ml-2 text-muted-foreground">{c.reason}</span>
-                  </p>
-                  <p className="tabular-nums text-muted-foreground">
-                    {day(c.proposedOn)} {c.proposedBy ?? "—"} 提出
-                    {c.decidedOn && `，${day(c.decidedOn)} ${c.decidedBy ?? "—"} ${c.status === "approved" ? "核定" : "退回"}`}
-                    {c.status === "pending" && "，等核定"}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <GradeHistory changes={p.changes} />
           )}
         </div>
       </div>

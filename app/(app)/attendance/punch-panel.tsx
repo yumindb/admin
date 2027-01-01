@@ -12,6 +12,7 @@ import { CasePicker, type CasePickerExtraOption } from "@/components/case-picker
 import { OfflineOthersNote } from "@/components/offline-others-note";
 import { PunchList } from "@/components/punch-list";
 import { useGeolocation, type GeoFix } from "@/lib/use-geolocation";
+import { OUT_OF_RANGE_MESSAGE, outOfRange } from "@/lib/attendance/range";
 import { evaluateGeofence, formatDistance } from "@/lib/geo";
 import {
   isEarlyOut,
@@ -72,6 +73,7 @@ export function PunchPanel({
   places,
   initialEvents,
   serverNow,
+  rangeOnly,
   initialCaseId,
   canReport,
   canWriteLog,
@@ -85,6 +87,8 @@ export function PunchPanel({
   places: PunchPlace[];
   initialEvents: PunchEvent[];
   serverNow: number;
+  /** 不在工地範圍內不能打卡(系統 → 設定) */
+  rangeOnly: boolean;
   /** 從案場卡「打卡」按鈕帶進來的預選案件(?case=) */
   initialCaseId?: string;
   /** 能不能送現場回報(辦公室助理不行) */
@@ -271,6 +275,14 @@ export function PunchPanel({
       toast.error("寫一下現在在哪裡（例：回公司的路上）");
       return;
     }
+    if (rangeOnly) {
+      const spot = spots.find((s) => s.key === key);
+      // 不在清單上的(已結案、停用的地點)交給伺服器判斷
+      if ((spot || key === NO_SITE) && outOfRange(spot ? { ...spot, geofence_radius_m: spot.radius } : null, fix)) {
+        toast.error(OUT_OF_RANGE_MESSAGE);
+        return;
+      }
+    }
     const label =
       action.site === "current" ? state.current!.label : key === NO_SITE ? note.trim() : nameOf(key);
     const clock = buildClock(action.type, { case_id: site.case_id, place_id: site.place_id }, label, fix);
@@ -335,7 +347,7 @@ export function PunchPanel({
 
   const extraOptions: CasePickerExtraOption[] = [
     ...places.map((p) => ({ id: PLACE_PREFIX + p.id, label: p.name })),
-    { id: NO_SITE, label: "不在任何工地", description: "在路上、去買材料" },
+    ...(rangeOnly ? [] : [{ id: NO_SITE, label: "不在任何工地", description: "在路上、去買材料" }]),
   ];
   // 上班中的案件可能已經結案、地點可能已經停用,不在清單裡 → 還是要看得到名字
   if (state.current?.place_id && !places.some((p) => p.id === state.current!.place_id)) {
@@ -390,7 +402,14 @@ export function PunchPanel({
 
         {!actions ? (
           <p className="mt-3 text-base text-foreground">
-            下班卡一天只能打一次，今天不能再打了。真的又回來上班，請跟辦公室說，由辦公室補登。
+            下班卡一天只能打一次，今天不能再打了。真的又回來上班，做完再{" "}
+            <button
+              type="button"
+              onClick={() => setAsk({ missing: "both", date: today })}
+              className="inline-flex min-h-11 items-center text-accent underline underline-offset-2"
+            >
+              申請補打卡
+            </button>
           </p>
         ) : (
         <>
@@ -413,7 +432,7 @@ export function PunchPanel({
             還沒設辦公室、倉庫這些打卡地點，去設定
           </Link>
         )}
-        <LocationLine geo={geo} spot={spots.find((s) => s.key === selectedKey) ?? null} />
+        <LocationLine geo={geo} spot={spots.find((s) => s.key === selectedKey) ?? null} rangeOnly={rangeOnly} />
 
         {showNote ? (
           <Textarea
@@ -575,7 +594,7 @@ const DAY_FMT = new Intl.DateTimeFormat("zh-TW", {
 const formatDay = (iso: string) => DAY_FMT.format(new Date(iso));
 
 /** 定位狀態:一行字,有問題才變成一塊 */
-function LocationLine({ geo, spot }: { geo: ReturnType<typeof useGeolocation>; spot: Spot | null }) {
+function LocationLine({ geo, spot, rangeOnly }: { geo: ReturnType<typeof useGeolocation>; spot: Spot | null; rangeOnly: boolean }) {
   const retry = (
     <button
       type="button"
@@ -596,7 +615,11 @@ function LocationLine({ geo, spot }: { geo: ReturnType<typeof useGeolocation>; s
       >
         <div className="flex items-center gap-2">
           <span className="font-medium text-foreground">
-            {canPunch ? "抓不到位置，一樣可以打卡，會標註「沒有定位」" : geo.message}
+            {!canPunch
+              ? geo.message
+              : rangeOnly
+                ? "抓不到位置，還不能打卡"
+                : "抓不到位置，一樣可以打卡，會標註「沒有定位」"}
           </span>
           {retry}
         </div>
@@ -613,7 +636,9 @@ function LocationLine({ geo, spot }: { geo: ReturnType<typeof useGeolocation>; s
         ? "這個地點還沒設座標，不會算距離"
         : ev.withinGeofence
           ? "在範圍內"
-          : `離這裡約 ${formatDistance(ev.distanceM)}，一樣可以打卡，會標註`;
+          : rangeOnly && outOfRange({ ...spot, geofence_radius_m: spot.radius }, geo.fix)
+            ? `離這裡約 ${formatDistance(ev.distanceM)}，到了才能打卡`
+            : `離這裡約 ${formatDistance(ev.distanceM)}，一樣可以打卡，會標註`;
   }
   return (
     <div className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">

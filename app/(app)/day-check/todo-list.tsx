@@ -106,7 +106,7 @@ export function TodoList({ alerts, requests, plans, changes, date }: Props) {
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {a.kind === "absent"
                   ? `${dayLabel(a.date)} 沒打卡也沒請假${a.run > 1 ? `，已經連續 ${a.run} 個上班日` : ""}。會計會聯絡本人`
-                  : `${dayLabel(a.date)} ${a.clock}${a.kind === "weekly" ? "。例假只有天災、突發狀況才能上班，之後要補休一天" : ""}`}
+                  : `${dayLabel(a.date)} ${a.clock}${a.kind === "weekly" ? "。例假不能排班，請確認為什麼來。薪水照休息日的加給算" : ""}`}
               </p>
             </div>
             {a.kind === "weekly" && (
