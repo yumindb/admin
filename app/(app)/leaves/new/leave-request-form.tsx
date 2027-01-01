@@ -3,7 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { submitLeaveAction } from "../actions";
-import { LEAVE_TYPE_LABEL, leaveHours, type LeaveDay } from "@/lib/leave";
+import { LEAVE_TYPE_LABEL, compSlotHours, leaveHours, type LeaveDay } from "@/lib/leave";
+import { compUsableOn, type CompLedger } from "@/lib/overtime/comp";
 import type { LeaveType } from "@/lib/types";
 import { links } from "@/lib/links";
 
@@ -26,6 +27,8 @@ function setHour(d: Date, hour: number): Date {
 }
 /** 8 → 08、8.5 → 08:30 */
 const hourLabel = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}${h % 1 ? ":30" : ""}`;
+/** 8.5 → 08:30 */
+const hm = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
 function formatLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -34,14 +37,19 @@ function formatLocalInput(d: Date): string {
 export function LeaveRequestForm({
   day,
   proxyCandidates,
+  comp = null,
+  initialType = "personal",
 }: {
   /** 這個人一天的上班時間(現場、辦公室不一樣) */
   day: LeaveDay;
   /** 工地主任才有:可以指定為代理人的現場人員(沒給 = 不顯示代理人欄) */
   proxyCandidates?: { id: string; name: string }[];
+  /** 月薪人員的補休餘額;null = 沒有補休這個假別 */
+  comp?: CompLedger | null;
+  initialType?: LeaveType;
 }) {
   const router = useRouter();
-  const [leaveType, setLeaveType] = useState<LeaveType>("personal");
+  const [leaveType, setLeaveType] = useState<LeaveType>(initialType);
   const [proxyId, setProxyId] = useState("");
   const [startAt, setStartAt] = useState(() => formatLocalInput(setHour(new Date(), day.start)));
   const [endAt, setEndAt] = useState(() => formatLocalInput(setHour(new Date(), day.end)));
@@ -49,12 +57,16 @@ export function LeaveRequestForm({
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  const isComp = leaveType === "comp" && comp !== null;
+  const compUsable = isComp && startAt ? compUsableOn(comp, startAt.slice(0, 10)) : 0;
+
   const hoursPreview = useMemo(() => {
     if (!startAt || !endAt) return null;
+    if (leaveType === "comp") return compSlotHours(startAt, endAt, day) || null;
     // 欄位填的是台灣時間,跟 server 一樣當 +08:00 算
     const h = leaveHours(`${startAt}:00+08:00`, `${endAt}:00+08:00`, day);
     return h > 0 ? h : null;
-  }, [startAt, endAt, day]);
+  }, [startAt, endAt, day, leaveType]);
 
   function submit() {
     setError(null);
@@ -63,7 +75,11 @@ export function LeaveRequestForm({
       return;
     }
     if (hoursPreview === null) {
-      setError("起迄時間不對，請再看一下");
+      setError(isComp ? "請選全天、上午或下午" : "起迄時間不對，請再看一下");
+      return;
+    }
+    if (isComp && hoursPreview > compUsable) {
+      setError(`那天可以用的補休是 ${compUsable} 小時，不夠 ${hoursPreview} 小時`);
       return;
     }
     const fd = new FormData();
@@ -82,6 +98,18 @@ export function LeaveRequestForm({
     });
   }
 
+  /** 補休一次只能一天:換假別、換日期時整個改成那一天的全天 */
+  function pickType(t: LeaveType) {
+    setError(null);
+    setLeaveType(t);
+    if (t === "comp" && !compSlotHours(startAt, endAt, day)) pickPreset("full");
+  }
+  function pickCompDate(date: string) {
+    if (!date) return;
+    setStartAt(`${date}${startAt.slice(10)}`);
+    setEndAt(`${date}${endAt.slice(10)}`);
+  }
+
   function pickPreset(preset: "half_am" | "half_pm" | "full") {
     const base = new Date(startAt);
     setStartAt(formatLocalInput(setHour(base, preset === "half_pm" ? day.lunchEnd : day.start)));
@@ -97,11 +125,11 @@ export function LeaveRequestForm({
           假別
         </label>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {TYPES.map((t) => (
+          {(comp ? [...TYPES, "comp" as const] : TYPES).map((t) => (
             <button
               key={t}
               type="button"
-              onClick={() => setLeaveType(t)}
+              onClick={() => pickType(t)}
               aria-pressed={leaveType === t}
               className={`min-h-[44px] rounded-md border px-3 text-sm transition-colors ${
                 leaveType === t
@@ -121,19 +149,36 @@ export function LeaveRequestForm({
           快速選
         </label>
         <div className="flex flex-wrap gap-2">
-          <PresetButton onClick={() => pickPreset("half_am")}>
+          <PresetButton active={isComp && endAt.slice(11) === hm(day.lunchStart)} onClick={() => pickPreset("half_am")}>
             上午（{hourLabel(day.start)}–{hourLabel(day.lunchStart)}）
           </PresetButton>
-          <PresetButton onClick={() => pickPreset("half_pm")}>
+          <PresetButton active={isComp && startAt.slice(11) === hm(day.lunchEnd)} onClick={() => pickPreset("half_pm")}>
             下午（{hourLabel(day.lunchEnd)}–{hourLabel(day.end)}）
           </PresetButton>
-          <PresetButton onClick={() => pickPreset("full")}>
+          <PresetButton active={isComp && hoursPreview === 8} onClick={() => pickPreset("full")}>
             整天（{hourLabel(day.start)}–{hourLabel(day.end)}）
           </PresetButton>
         </div>
       </div>
 
+      {/* 補休:選哪一天就好,全天或半天用上面的快速選 */}
+      {isComp && (
+        <div>
+          <label htmlFor="leave-comp-date" className="mb-2 block text-sm font-medium text-foreground">
+            哪一天
+          </label>
+          <input
+            id="leave-comp-date"
+            type="date"
+            value={startAt.slice(0, 10)}
+            onChange={(e) => pickCompDate(e.target.value)}
+            className="block h-12 w-full rounded-md border border-border bg-white px-3 text-base outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/30"
+          />
+        </div>
+      )}
+
       {/* 起迄時間 */}
+      {!isComp && (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <label
@@ -167,6 +212,8 @@ export function LeaveRequestForm({
         </div>
       </div>
 
+      )}
+
       {/* 時數預覽 */}
       <div className="rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <span className="text-muted-foreground">合計時數：</span>
@@ -174,7 +221,7 @@ export function LeaveRequestForm({
           {hoursPreview === null ? "—" : `${hoursPreview} 小時`}
         </span>
         <span className="ml-2 text-xs text-muted-foreground">
-          （一天 8 小時，午休 12:00–13:00 不算）
+          {isComp ? `（那天可以用的補休 ${compUsable} 小時）` : "（一天 8 小時，午休 12:00–13:00 不算）"}
         </span>
       </div>
 
@@ -248,9 +295,11 @@ export function LeaveRequestForm({
 }
 
 function PresetButton({
+  active = false,
   onClick,
   children,
 }: {
+  active?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -258,7 +307,12 @@ function PresetButton({
     <button
       type="button"
       onClick={onClick}
-      className="min-h-[40px] rounded-full border border-accent/40 bg-white px-4 text-sm text-foreground transition-colors hover:border-accent hover:bg-surface"
+      aria-pressed={active}
+      className={`min-h-11 rounded-full border px-4 text-sm transition-colors ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-accent/40 bg-white text-foreground hover:border-accent hover:bg-surface"
+      }`}
     >
       {children}
     </button>

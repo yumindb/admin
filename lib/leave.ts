@@ -28,6 +28,7 @@ export const LEAVE_TYPE_LABEL: Record<LeaveType, string> = {
   bereavement: "喪假",
   marriage: "婚假",
   other: "其他",
+  comp: "補休",
 };
 
 export const LEAVE_STATUS_LABEL: Record<LeaveStatus, string> = {
@@ -99,6 +100,18 @@ export const OFFICE_LEAVE_DAY: LeaveDay = { ...LEAVE_DAY, start: 8.5, end: 17.5 
 
 export function leaveDayOf(role: UserRole): LeaveDay {
   return role === "field_assistant" || role === "site_supervisor" ? LEAVE_DAY : OFFICE_LEAVE_DAY;
+}
+
+/**
+ * 補休只能請全天(8 小時)、上午或下午(各 4 小時;辦公室上午 3.5、下午 4.5 也都算 4)。
+ * start / end = datetime-local 的字串;不是這三種 → 0
+ */
+export function compSlotHours(start: string, end: string, day: LeaveDay): 0 | 4 | 8 {
+  if (start.slice(0, 10) !== end.slice(0, 10)) return 0;
+  const hour = (s: string) => Number(s.slice(11, 13)) + Number(s.slice(14, 16)) / 60;
+  const [a, b] = [hour(start), hour(end)];
+  if (a === day.start && b === day.end) return 8;
+  return (a === day.start && b === day.lunchStart) || (a === day.lunchEnd && b === day.end) ? 4 : 0;
 }
 
 const HOUR_MS = 60 * 60 * 1000;

@@ -32,6 +32,7 @@ import { AttendanceBoard, type BoardPerson } from "./attendance-board";
 import { links } from "@/lib/links";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
 import { crewHalfOf, crewOf } from "@/lib/logs/crew";
+import { indexDayForms, loadFormsBetween } from "@/lib/overtime/data";
 
 export const dynamic = "force-dynamic";
 
@@ -97,7 +98,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     const res = await loadRows(`${ROW_COLUMNS}, reported, ot_comp`);
     return res.error ? { ...(await loadRows(ROW_COLUMNS)), hasNew: false } : { ...res, hasNew: true };
   };
-  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn, prevRes] = await Promise.all([
+  const [settings, monthLocked, employeesRes, profilesRes, rowsRes, casesRes, holidaysRes, leavesRes, logsRes, reportsRes, clocksRes, payRes, punchOn, prevRes, otForms] = await Promise.all([
     loadPayrollSettings(createServiceClient()),
     isMonthClosed(supabase, month),
     supabase.from("employees").select("id, full_name, role, is_active").order("full_name"),
@@ -158,6 +159,11 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       .gte("work_date", addDays(from, -10))
       .lt("work_date", from)
       .limit(1000),
+    // 加班單(service role;上面已確認有「出勤登記」)。讀不到不擋點名
+    loadFormsBetween(from, to).catch((e: Error) => {
+      console.error("[attendance] 讀加班單失敗:", e.message);
+      return [];
+    }),
   ]);
 
   const caseLabelById = new Map((casesRes.data ?? []).map((c) => [c.id as string, c.name as string]));
@@ -206,7 +212,8 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
     })),
   ];
   const evidence = buildEvidence(sources, (id) => caseLabelById.get(id));
-  // 打卡時間:上班卡 = 有來、下班卡 = 建議的加班小時(帶入時一起填,會計可改)
+  const dayForms = indexDayForms(otForms);
+  // 打卡時間:上班卡 = 有來、下班卡 = 建議的加班小時(帶入時一起填,會計可改);有核准的加班單照單子上的時段算
   const clockDays = summarizeClocks(
     monthClocks.map((c) => ({
       user_id: (c.user_id as string | null) ?? null,
@@ -214,6 +221,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
       created_at: c.created_at as string,
     })),
     (id) => rosterGroupOf(roleById.get(id) ?? "field_assistant"),
+    Object.fromEntries(Object.entries(dayForms).filter(([, f]) => !f.pending)),
   );
 
   // 打卡跟主任的上工名單對不起來的人(排最上面);打卡功能關掉就不比
@@ -377,6 +385,7 @@ export default async function AttendanceSheetPage({ searchParams }: { searchPara
           .map((c) => ({ id: c.id as string, label: c.name as string, code: (c.code as string | null) ?? null }))}
         evidence={evidence}
         clockDays={clockDays}
+        dayForms={dayForms}
         logChecks={logChecks}
         mismatches={mismatches}
         holidays={(holidaysRes.data ?? []) as Holiday[]}

@@ -51,6 +51,13 @@ export const links = {
   /* ---------- 請假 ---------- */
   leave: (leaveId: string) => `/leaves/${leaveId}`,
 
+  /* ---------- 加班 ---------- */
+  overtime: (requestId: string) => `/overtime/${requestId}`,
+  /** 全部人的加班單(某個月) */
+  overtimeMonth: (month: string) => `/overtime?view=all&month=${month}`,
+  /** 每個人的補休餘額 */
+  compBalances: () => "/overtime?view=comp",
+
   /* ---------- 打卡 / 排班 ---------- */
   /** 打卡頁,先選好案件 */
   attendanceAt: (caseId: string) => `/attendance?case=${caseId}`,

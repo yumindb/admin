@@ -39,6 +39,8 @@ export type NavInput = {
   perms: PermSet;
   approvalsBadge: number;
   leavesBadge: number;
+  /** 輪到這個人簽的加班單;沒給 = 0 */
+  overtimeBadge?: number;
   /** 現場人員正在當請假代理人(要能進日誌) */
   proxyActive: boolean;
   /** 打卡功能開著沒(lib/attendance/settings.ts);沒給 = 開 */
@@ -75,9 +77,10 @@ export const ZONE_NAV_LABEL: Record<NavZoneKey, string> = {
 export const STANDALONE_ZONES: ReadonlySet<NavZoneKey> = new Set<NavZoneKey>(["ai"]);
 
 /** 全部的頁不超過這個數字 → 桌機不分層 */
-export const FLAT_MAX = 6;
+export const FLAT_MAX = 7;
 
-type BadgeSource = "approvals" | "leaves";
+/** "hr" = 請假 + 加班(手機只有一格的時候) */
+type BadgeSource = "approvals" | "leaves" | "overtime" | "hr";
 
 type Slot = {
   /** 清單裡某一頁的網址 */
@@ -134,6 +137,7 @@ export const ZONE_PAGES: Record<NavZoneKey, readonly Slot[]> = {
     // 原本月結、加減項、規則都收在「薪資」一頁裡,要多點一層;現在直接列在左側選單(components/side-menu.tsx),/payroll 只負責轉址
     { path: "/payroll/attendance", group: "出勤" },
     { path: "/leaves", badge: "leaves", group: "出勤" },
+    { path: "/overtime", badge: "overtime", group: "出勤" },
     { path: "/schedule", group: "出勤" },
     // 三步都是金額 → 沒有 payroll.money 的助理看不到這一組
     { path: "/payroll/items", group: "每月薪資" },
@@ -169,8 +173,8 @@ type MobileSlot = Slot & { label: string; icon: IconName };
  */
 export const MOBILE_TABS: Record<UserRole, readonly MobileSlot[]> = {
   site_supervisor: [
-    // 請假收進首頁,待簽的數字跟著掛在首頁
-    { path: ALL_MODULES_PATH, label: HOME_TITLE, icon: "home", badge: "leaves" },
+    // 請假、加班收進首頁,待簽的數字跟著掛在首頁
+    { path: ALL_MODULES_PATH, label: HOME_TITLE, icon: "home", badge: "hr" },
     { path: "/attendance", label: "打卡", icon: "clock" },
     { path: "/logs", label: "日誌", icon: "file" },
     { path: "/field-reports", label: "回報", icon: "camera" },
@@ -225,7 +229,17 @@ function badgeOf(slot: Slot, input: NavInput): number {
   if (slot.badgeRoles && !(slot.badgeRoles as readonly string[]).includes(input.role ?? "")) {
     return 0;
   }
-  return slot.badge === "approvals" ? input.approvalsBadge : input.leavesBadge;
+  const overtime = input.overtimeBadge ?? 0;
+  switch (slot.badge) {
+    case "approvals":
+      return input.approvalsBadge;
+    case "leaves":
+      return input.leavesBadge;
+    case "overtime":
+      return overtime;
+    case "hr":
+      return input.leavesBadge + overtime;
+  }
 }
 
 /** 打卡功能關掉時,打卡頁只剩班表與排休,導覽列上改叫這個 */

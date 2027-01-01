@@ -108,6 +108,8 @@ export const LeavePayRatiosSchema = z.object({
   bereavement: ratio().default(1),
   marriage: ratio().default(1),
   other: ratio().default(0),
+  /** 補休本來就是拿加班換的,一律全薪;設定頁不列 */
+  comp: ratio().default(1),
 }) satisfies z.ZodType<Record<LeaveType, number>, unknown>;
 
 export const BonusSchema = z.object({
@@ -248,6 +250,11 @@ export const NewPaySchema = z.object({
   ]),
   /** 月薪人員的加班可以選「給加班費」。關(預設)= 一律換補休 */
   monthly_ot_payable: z.boolean().default(false),
+  /** 加班單:加班過了幾天內還能補 */
+  ot_late_days: z.number().int().min(0).max(31).default(7),
+  /** 加班單:平日、假日一天最多幾小時 */
+  ot_weekday_cap: z.number().min(0.5).max(24).default(4),
+  ot_offday_cap: z.number().min(0.5).max(24).default(12),
 });
 
 export const PAYROLL_SCHEMAS = {

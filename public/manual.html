@@ -401,6 +401,7 @@
         <li><a href="#f-clock">GPS 打卡</a></li>
         <li><a href="#f-report">現場回報（拍照）</a></li>
         <li><a href="#c-leave">請假</a></li>
+        <li><a href="#c-overtime">加班單</a></li>
         <li><a href="#c-leave-proxy">主任請假時代送日誌</a></li>
         <li><a href="#f-mycases">我的案場</a></li>
         <li><a href="#f-me">我的資料（打卡紀錄、薪資單）</a></li>
@@ -415,6 +416,7 @@
         <li><a href="#f-clock">GPS 打卡</a></li>
         <li><a href="#f-report">現場回報</a></li>
         <li><a href="#c-leave">請假／簽核假單</a></li>
+        <li><a href="#c-overtime">加班單／簽核</a></li>
         <li><a href="#c-leave-proxy">請假時指定代理人</a></li>
       </ul>
     </div>
@@ -428,6 +430,7 @@
         <li><a href="#o-close">結案</a></li>
         <li><a href="#o-staff">人員與帳號</a></li>
         <li><a href="#o-backfill">補登打卡</a></li>
+        <li><a href="#c-comp">加班單與補休</a></li>
         <li><a href="#o-reports">報表</a></li>
       </ul>
     </div>
@@ -452,6 +455,7 @@
     <a href="#s-copy"><b>今天做的跟昨天差不多</b> → 複製日誌</a>
     <a href="#s-reject"><b>我的日誌被退回了</b> → 看原因改重送</a>
     <a href="#c-leave"><b>我要請假</b> → 手機就能送</a>
+    <a href="#c-overtime"><b>我要加班</b> → 先送加班單</a>
     <a href="#c-leave-proxy"><b>主任請假，日誌誰送</b> → 指定代理人</a>
     <a href="#o-import"><b>我要把標單放進系統</b> → 匯入</a>
     <a href="#o-money"><b>現場追加了工作</b> → 記一筆未簽約</a>
@@ -803,7 +807,7 @@
 </section>
 
 <!-- ================= 第 7 章 大家都會用到 ================= -->
-<section class="chap" id="common" data-title="共同功能：請假、PDF、Excel、紅色數字、案件大事記">
+<section class="chap" id="common" data-title="共同功能：請假、加班單、補休、PDF、Excel、紅色數字、案件大事記">
   <div class="chap-head"><span class="cnum">第 7 章</span><h2>大家都會用到的</h2><button class="speak" type="button">🔈 朗讀</button></div>
 
   <h3 id="c-leave"><span class="role-dot"></span>請假<button class="speak" type="button">🔈 朗讀</button></h3>
@@ -834,6 +838,24 @@
     <figcaption>你只要送出，系統會自己一關一關往上送，不用打電話追。</figcaption>
   </figure>
   <p>輪到你簽別人的假時，「請假」字樣旁會出現紅色數字。</p>
+
+  <h3 id="c-overtime"><span class="role-dot"></span>加班單<button class="speak" type="button">🔈 朗讀</button></h3>
+  <p>要加班<b>先送單</b>，簽過才算。</p>
+  <ol class="bigsteps">
+    <li>「<b>加班</b>」（電腦在上方「人事」裡；手機在首頁下方）→ 按「<b>申請加班</b>」。</li>
+    <li>選日期、開始和結束時間，寫要做什麼。好幾天都要加班，按「<b>再加一天</b>」，一張最多 10 天。<span class="then">時數和平日、假日系統會自己算，中午 12:00–13:00 不算。</span></li>
+    <li>按「<b>送出</b>」。單子會照順序送：<b>直屬主管 → 協理 → 核定人</b>。<span class="then">准了或退回，右上角鈴鐺會通知你；還沒簽完可以自己取消。</span></li>
+  </ol>
+  <div class="tip"><b>臨時加班來不及先送：</b><span>7 天內可以補單。那天要有上下班打卡，事由要寫清楚是誰交代的。單子會標「未事先申請」。</span></div>
+  <p>輪到你簽別人的加班單時，「加班」旁邊會出現紅色數字；退回一定要寫原因。</p>
+
+  <h3 id="c-comp"><span class="role-dot"></span>補休（月薪人員）<button class="speak" type="button">🔈 朗讀</button></h3>
+  <p>月薪人員的加班換補休，1 小時換 1 小時。還有幾小時、哪天到期，在「<b>加班</b>」和「<b>我的資料</b>」都看得到。</p>
+  <ol class="bigsteps">
+    <li>在「加班」按「<b>請補休</b>」（或新請假時假別選「補休」）。</li>
+    <li>選哪一天，<b>全天、上午或下午</b>，寫事由 → 送出。<span class="then">跟一般請假一樣往上簽。</span></li>
+  </ol>
+  <div class="tip"><b>到期：</b><span>加班那一年的 12/31 以前要休完，沒休完的改發加班費。</span></div>
 
   <h3 id="c-leave-proxy"><span class="role-dot"></span>主任請假：指定代理人幫你送日誌<button class="speak" type="button">🔈 朗讀</button></h3>
   <p><b>工地主任</b>請假時，可以指定一位<b>現場人員</b>當代理人。請假那幾天，工地的施工日誌由代理人寫、簽名送出，一樣走辦公室審核 → 核定。</p>

@@ -342,6 +342,34 @@ export const MODULES: readonly ModuleDef[] = [
     ],
   },
   {
+    key: "overtime",
+    title: "加班",
+    icon: "Timer",
+    path: "/overtime",
+    desc: "要加班先送加班單，主管、協理、核定人簽過才算；月薪人員的加班換補休，還有幾小時可以休也在這裡。",
+    permDesc: "送加班單、簽輪到自己的加班單、看自己的補休。",
+    zone: "hr",
+    ...closeOnly(ALL_ROLES),
+    actions: [
+      {
+        key: "overtime.all",
+        label: "全部人的加班單與補休",
+        desc: "看每個人的加班單，和誰還有補休沒休完。",
+        ...switchable(MANAGERS),
+        withModule: true,
+      },
+    ],
+    pages: [
+      {
+        path: "/overtime/new",
+        title: "申請加班",
+        onlyRoles: [FIELD, SUP, OFFICE],
+        note: "要在員工名冊裡（人事的人員管理）才能送。",
+      },
+      { path: "/overtime/[id]", title: "加班單", note: "只看得到自己的、輪到自己簽的；有「全部人」權限的看得到全部。" },
+    ],
+  },
+  {
     key: "messages",
     title: "消息",
     icon: "Bell",

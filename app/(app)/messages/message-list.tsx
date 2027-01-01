@@ -115,7 +115,7 @@ export function MessageList({
                   </p>
                 )}
                 {m.link && (
-                  <p className="mt-2 text-xs text-accent">點開看這份日誌 →</p>
+                  <p className="mt-2 text-xs text-accent">點開看 →</p>
                 )}
               </button>
             </li>

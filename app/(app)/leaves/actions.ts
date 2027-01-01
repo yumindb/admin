@@ -12,6 +12,7 @@ import {
   canActOnLeave,
   canApplyLeave,
   getApprovalChain,
+  compSlotHours,
   leaveDayOf,
   leaveHours,
   nextStep,
@@ -20,6 +21,9 @@ import { canBeProxy, canDesignateProxy, isLeaveOver } from "@/lib/leave-proxy";
 import { isProxyFeatureReady } from "@/lib/logs/proxy";
 import type { LeaveStatus, LeaveType, UserRole } from "@/lib/types";
 import { links } from "@/lib/links";
+import { compUsableOn } from "@/lib/overtime/comp";
+import { loadCompPeople } from "@/lib/overtime/data";
+import { payProfileOn } from "@/lib/payroll/pay-profiles";
 
 const LEAVE_TYPES = [
   "personal",
@@ -30,6 +34,7 @@ const LEAVE_TYPES = [
   "bereavement",
   "marriage",
   "other",
+  "comp",
 ] as const satisfies readonly LeaveType[];
 
 const SubmitSchema = z.object({
@@ -84,6 +89,25 @@ function announceProxyAssigned(requestId: string, actorId: string) {
       events.notifyLeaveProxyAssigned(requestId),
     ]);
   });
+}
+
+/** 補休能不能請。回 null = 可以 */
+async function checkCompLeave(userId: string, date: string, hours: number): Promise<string | null> {
+  if (hours === 0) return "補休只能請全天、上午或下午，一次一天";
+  let people: Awaited<ReturnType<typeof loadCompPeople>>;
+  try {
+    people = await loadCompPeople([userId]);
+  } catch (e) {
+    return (e as Error).message;
+  }
+  if (people.missing) return "補休還沒啟用，請先跟系統管理員說";
+  const person = people.people[0];
+  if (!person || payProfileOn(person.payProfiles, date)?.employment_type !== "monthly") {
+    return "補休是月薪人員拿加班換的，目前不能請";
+  }
+  const usable = compUsableOn(person.ledger, date);
+  if (hours > usable) return `那天可以用的補休是 ${usable} 小時，不夠 ${hours} 小時`;
+  return null;
 }
 
 export type SubmitResult =
@@ -143,14 +167,23 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   if (new Date(endISO).getTime() <= new Date(startISO).getTime()) {
     return { ok: false, error: "結束時間必須晚於起始時間" };
   }
-  const total = leaveHours(startISO, endISO, leaveDayOf(me.role));
-  if (total <= 0) {
+  const total =
+    leave_type === "comp"
+      ? compSlotHours(start_at, end_at, leaveDayOf(me.role))
+      : leaveHours(startISO, endISO, leaveDayOf(me.role));
+  if (total <= 0 && leave_type !== "comp") {
     return { ok: false, error: "這段時間是午休，不用請假" };
   }
   // 用原始時間差比,不用四捨五入後的時數 — 資料庫的請假單守門(migration-2.43)也是這樣算,
   // 不然 30 天又幾分鐘會這裡放行、資料庫擋下
   if (new Date(endISO).getTime() - new Date(startISO).getTime() > 30 * 24 * 60 * 60 * 1000) {
     return { ok: false, error: "單次請假最多 30 天，請拆成多筆送出" };
+  }
+
+  // 補休:月薪人員拿加班換的,一次半天,不能超過餘額(先賺的先用,同一年、那天以前的加班)
+  if (leave_type === "comp") {
+    const compError = await checkCompLeave(me.id, start_at.slice(0, 10), total);
+    if (compError) return { ok: false, error: compError };
   }
 
   const chain = getApprovalChain(me.role);
@@ -191,7 +224,8 @@ export async function submitLeaveAction(formData: FormData): Promise<SubmitResul
   // 沒選代理人就不帶這個 key — migration-2.43 還沒跑時一般請假照常送得出去
   if (proxyId) insertRow.proxy_id = proxyId;
 
-  const { data, error } = await supabase
+  // 補休只能由這裡寫(資料庫擋登入者直接新增),餘額上面查過了
+  const { data, error } = await (leave_type === "comp" ? createServiceClient() : supabase)
     .from("leave_requests")
     .insert(insertRow)
     .select("id")

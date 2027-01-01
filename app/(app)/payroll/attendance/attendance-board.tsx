@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, ChevronLeft, ChevronRight, FileText, Minus, Plus, Users, X } from "lucide-react";
@@ -43,6 +44,8 @@ import {
 import { savePayrollSettingAction } from "../actions";
 import { saveDayAttendanceAction } from "./actions";
 import { links } from "@/lib/links";
+import { formatHm } from "@/lib/overtime/form";
+import type { DayForm } from "@/lib/overtime/data";
 
 /** 看得到薪制的人照薪制分組,其他人照職務分(頁面決定,一次只會是其中一套) */
 export type BoardGroup = PayGroup | RosterGroup;
@@ -83,6 +86,7 @@ export function AttendanceBoard({
   leaveMarks,
   evidence = {},
   clockDays = {},
+  dayForms = {},
   logChecks = {},
   mismatches = {},
   roster,
@@ -105,6 +109,8 @@ export function AttendanceBoard({
   evidence?: Record<string, Evidence[]>;
   /** 「人|日期」→ 那天的打卡時間與建議加班(帶入時一起填) */
   clockDays?: Record<string, ClockDay>;
+  /** 「人|日期」→ 那天的加班單(核准的,或還在簽核的) */
+  dayForms?: Record<string, DayForm>;
   /** 日期 → 那天送出的施工日誌(對照出工人數) */
   logChecks?: Record<string, LogCheck[]>;
   /** 「人|日期」→ 打卡跟上工名單哪裡對不起來 */
@@ -355,6 +361,7 @@ export function AttendanceBoard({
         leaveMark={leaveMarks[k]}
         evidence={evidence[k]}
         clock={clockDays[k]}
+        form={dayForms[k]}
         lastSites={lastSites.get(p.id)}
         siteOptions={buildSiteOptions({
           evidence: evidence[k] ?? [],
@@ -671,6 +678,7 @@ function PersonRow({
   leaveMark,
   evidence,
   clock,
+  form,
   lastSites,
   siteOptions,
   extra,
@@ -689,6 +697,7 @@ function PersonRow({
   leaveMark?: string;
   evidence?: Evidence[];
   clock?: ClockDay;
+  form?: DayForm;
   lastSites?: AttendanceSite[];
   /** 這個人的案場選單,最可能的排前面 */
   siteOptions: SiteOptions;
@@ -723,6 +732,18 @@ function PersonRow({
         onChange={(otComp) => onChange({ otComp })}
       />
     ) : null;
+  // 加班單、打卡算出來的加班跟這一格不一樣:說清楚,讓會計按一下帶入(不自動改已經存的)
+  const formOt = clock?.otHours ?? null;
+  const otHint =
+    form && !form.pending
+      ? formOt === null
+        ? "有核准的加班單，但打卡不完整，請自己判斷加班幾小時"
+        : draft.days !== null && formOt !== draft.otHours
+          ? `照加班單和打卡是 ${formOt} 小時`
+          : null
+      : clock?.noForm
+        ? `下班後待了 ${clock.noForm} 小時，沒有加班單，先不算加班`
+        : null;
   const noteShown = draft.days !== null && (noteOpen || draft.note !== "" || draft.days === 0);
   // 一鍵帶入:優先用施工日誌 / 現場回報 / 打卡的線索(還沒點名也給),其次才是「同上次」
   const hint: SiteHint | undefined =
@@ -821,7 +842,7 @@ function PersonRow({
       {/* 備註:平常收起來;沒來的(要填原因)和已經有寫的直接顯示。
           開不開都留同樣的寬度,上下列的案場、加班才對得齊(手機一欄一列,沒東西就不佔位) */}
       <div
-        className={`col-span-2 flex w-full items-center gap-1 sm:w-auto sm:flex-1 ${extraCell ? (noteShown ? "sm:min-w-[18rem]" : "sm:min-w-fit") : "min-w-[9rem]"} ${draft.days === null || (readOnly && !draft.note && !extraCell) ? "max-sm:hidden" : ""}`}
+        className={`col-span-2 flex w-full items-center gap-2 sm:w-auto sm:flex-1 ${extraCell ? (noteShown ? "sm:min-w-[18rem]" : "sm:min-w-fit") : "min-w-[9rem]"} ${draft.days === null || (readOnly && !draft.note && !extraCell) ? "max-sm:hidden" : ""}`}
       >
         {extraCell}
         {draft.days === null ? null : noteShown ? (
@@ -856,6 +877,27 @@ function PersonRow({
 
       {problems && (
         <p className="col-span-2 basis-full text-sm text-warning-strong">{problems.join("；")}</p>
+      )}
+
+      {(form || otHint) && (
+        <div className="col-span-2 flex basis-full flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          {form && (
+            <Link href={links.overtime(form.id)} className="tabular-nums text-muted-foreground underline underline-offset-4 hover:text-accent">
+              加班單 {form.windows.map(([a, b]) => `${formatHm(a)}–${formatHm(b)}`).join("、")}
+              {form.pending && "（簽核中，還不算）"}
+            </Link>
+          )}
+          {otHint && <span className="text-warning-strong">{otHint}</span>}
+          {otHint && !readOnly && form && !form.pending && formOt !== null && (
+            <button
+              type="button"
+              onClick={() => onChange({ otHours: formOt })}
+              className="inline-flex min-h-8 items-center rounded border border-accent/60 bg-accent/[0.06] px-2 text-accent hover:bg-accent/10"
+            >
+              改成 {formOt} 小時
+            </button>
+          )}
+        </div>
       )}
 
       {/* 日誌、打卡有線索(或上次去的地方):一鍵帶入 */}

@@ -67,6 +67,7 @@
 | 62 | [`migration-2.58.sql`](migration-2.58.sql) | **員工的系統權限級別**：`employees` 加 `tier`（1–4，預設 1）。只登記，現在沒有程式或 RLS 看它；4 不等於核定人；只有核定人能改（server action 擋）。只加不改，程式還是舊的也沒關係。需先跑 2.54。測試站、正式站都在 2026-12-31 已套。 |
 | 63 | [`migration-2.59.sql`](migration-2.59.sql) | **每項功能可以對個人單獨打開／關掉**：寫入規則改成「角色對，而且這個人有這項權限」— 案件、工項、追加合約、標單匯入看 `cases.manage`，主任與助理寫日誌看 `logs.write`／`mod.approvals`，五種簽名看各自的簽核權限，現場回報看 `field-reports.create`，打卡與排休看 `mod.attendance`；員工名冊、出勤登記、月結紀錄、排班、排休、操作紀錄的讀取也改問權限。`role_perm_defaults` 補一列（辦公室助理預設有打卡）；`trg_profiles_payroll_perm` 改成欄位真的有變才同步，不會蓋掉個人設定。假單、profiles、代理人規則沒動。案件、日誌、回報、打卡紀錄的**讀取**仍是登入者都讀得到。需先跑 2.48、2.54、2.55、2.57。**只套了測試站（2026-12-31），正式站還沒**；先套再部署程式。 |
 | 64 | [`migration-2.60.sql`](migration-2.60.sql) | **薪資規則只有伺服器讀得到**：`app_settings` 的讀取規則改成 `payroll.*` 以外才開放給登入者。⚠ **程式先上線、再套這支**：舊程式用登入者的連線讀薪資規則，讀不到會安靜地改用預設值。需先跑 2.34。**正式站還沒套，要 Evelyn 同意**。 |
+| 65 | [`migration-2.61.sql`](migration-2.61.sql) | **加班單、補休**：`overtime_requests`／`overtime_items`／`overtime_approvals`（一張單、每一列、簽核紀錄）、`comp_payouts`（沒休完的補休改發加班費，綁在那筆當月加減項上，刪掉加減項時數就還回去）；`leave_type` 加 `comp`。寫入只走 `submit_overtime`／`decide_overtime`／`cancel_overtime`／`settle_comp`（只給 service role），登入者只讀得到自己的單、`comp_payouts` 完全讀不到；補休假單只收伺服器寫的（`guard_comp_leave`）。加減項目錄加「未休補休工資」，`role_perm_defaults` 補 `mod.overtime`、`overtime.all`（只補不刪）。**先套再上程式**（只加不改，舊程式照常）。需先跑 2.23、2.45、2.46、2.48、2.54、2.57。還原見檔頭（enum 的值拿不掉，留著不影響）。測試站 ✅ 2027-01-01 已套（自我檢查通過；套完查過：authenticated 不能寫、anon 讀不到、函式只有 service role 能執行）。**正式站還沒套，要 Evelyn 同意**。 |
 
 ## 排錯
 

@@ -583,6 +583,74 @@ export async function notifyLeaveResolved(
 }
 
 // ============================================================
+// 加班單(migration-2.61)
+// ============================================================
+
+/** 送出、推進到下一關 → 通知現在可以簽的人(LINE);待簽的清單在消息頁與加班頁 */
+export async function notifyOvertimeWaiting(requestId: string, first: boolean): Promise<void> {
+  const { loadFormDetail, formHours } = await import("@/lib/overtime/data");
+  const d = await loadFormDetail(requestId);
+  if (!d || d.signers.length === 0) return;
+  await sendNotification({
+    eventType: first ? "overtime_submitted" : "overtime_advanced",
+    relatedId: requestId,
+    recipients: { profileIds: d.signers.map((s) => s.id) },
+    altText: "加班單待你簽核",
+    message: noticeFlex({
+      title: "加班單待你簽核",
+      lines: [
+        `申請人：${d.form.applicant}`,
+        `日期：${[...new Set(d.form.items.map((i) => `${Number(i.date.slice(5, 7))}/${Number(i.date.slice(8))}`))].join("、")}`,
+        `共 ${formHours(d.form)} 小時${d.form.items.some((i) => i.late) ? "（事後補單）" : ""}`,
+      ],
+      tone: "amber",
+      buttonLabel: "去簽核",
+      buttonPath: links.overtime(requestId),
+    }),
+  });
+}
+
+/** 核准 / 退回 → 告訴申請人(站內消息 + LINE;現場人員多半沒綁 LINE) */
+export async function notifyOvertimeResolved(
+  requestId: string,
+  decision: "approved" | "rejected",
+  comment: string | undefined,
+  actorId: string,
+): Promise<void> {
+  const { loadFormDetail, formHours } = await import("@/lib/overtime/data");
+  const d = await loadFormDetail(requestId);
+  if (!d) return;
+  const approved = decision === "approved";
+  const eventType = approved ? "overtime_approved" : "overtime_rejected";
+  const title = approved ? "加班單已核准" : "加班單被退回";
+  const what = `${d.form.form_no}，共 ${formHours(d.form)} 小時`;
+  await Promise.all([
+    createAppMessages({
+      eventType,
+      profileIds: [d.form.applicant_id],
+      title,
+      body: truncateBody(comment ? `${what}。${comment}` : what),
+      link: links.overtime(requestId),
+      relatedId: requestId,
+      actorId,
+    }),
+    sendNotification({
+      eventType,
+      relatedId: requestId,
+      recipients: { profileIds: [d.form.applicant_id] },
+      altText: title,
+      message: noticeFlex({
+        title,
+        lines: [what, ...(comment ? [`${approved ? "意見" : "原因"}：${truncate(comment, 60)}`] : [])],
+        tone: approved ? "green" : "red",
+        buttonLabel: "查看加班單",
+        buttonPath: links.overtime(requestId),
+      }),
+    }),
+  ]);
+}
+
+// ============================================================
 // 請假代理人(migration-2.43)
 // ============================================================
 //

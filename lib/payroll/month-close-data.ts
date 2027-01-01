@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { fullDayLeaveDates } from "@/lib/leave";
+import { loadCompPeople } from "@/lib/overtime/data";
 import { createServiceClient } from "@/lib/supabase/server";
 import { awolAlerts, isOnMonthRoster, rosterGroupOf } from "./attendance-days";
 import { isInsuranceMode, type EmployeeInsurance } from "./insurance";
@@ -196,7 +197,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
   const payout = newPay ? payoutQuarter(month) : null;
   const current = currentQuarter(month);
 
-  const [employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes, holidaysRes, quarterRes, leavePunches] = await Promise.all([
+  const [employeesRes, payRes, itemsRes, recurringRes, monthRes, insuranceRes, attendanceRes, holidaysRes, quarterRes, leavePunches, comp] = await Promise.all([
     // 離職的也撈:這個月有出勤 / 當月加減項的離職員工一樣要結(isOnMonthRoster)
     loadEmployeeRows(supabase),
     supabase
@@ -232,6 +233,13 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         )
       : { data: [], error: null },
     loadLeavePunches(supabase, from, to),
+    // 只是提醒:讀不到不擋結算
+    newPay
+      ? loadCompPeople(undefined, settings).catch((e: Error) => {
+          console.error("[close] 讀補休失敗:", e.message);
+          return { people: [] };
+        })
+      : { people: [] },
   ]);
 
   const missingTables = !!(
@@ -389,6 +397,10 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       attendanceRes.data.map((a) => ({ user_id: a.user_id, work_date: a.work_date, days: Number(a.days) || 0, note: a.note ?? null })),
       month,
     ).flatMap((a) => named(a.user_id, a.dates)),
+    compLeft: comp.people.flatMap((p) => {
+      const hours = p.active ? p.ledger.overdue : p.ledger.left + p.ledger.overdue;
+      return hours > 0 ? [{ name: p.name, hours, left: !p.active }] : [];
+    }),
   });
   const noQuarter = payout ? slips.filter((s) => s.extra?.perf?.status === "ok" && s.extra.perf.days === 0) : [];
   if (payout && noQuarter.length > 0) {

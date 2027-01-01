@@ -9,6 +9,7 @@ import {
   type PendingSignables,
 } from "@/lib/approvals/pending-signables";
 import { LEAVE_TYPE_LABEL } from "@/lib/leave";
+import { formHours } from "@/lib/overtime/data";
 import { formatDateTW, formatTW } from "@/lib/datetime";
 import { NextStepHint } from "@/components/next-step-hint";
 import { MessageList } from "./message-list";
@@ -49,7 +50,7 @@ export default async function MessagesPage() {
       role: actor.role as UserRole,
     }),
   ]);
-  const pendingCount = pending.logs.length + pending.leaves.length;
+  const pendingCount = pending.logs.length + pending.leaves.length + pending.overtime.length;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -81,7 +82,7 @@ export default async function MessagesPage() {
                 目前沒有消息，也沒有等你簽的文件
               </p>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                有日誌或請假等你簽核、或簽核的人留意見/退回時，這裡會跳紅點
+                有日誌、請假或加班單等你簽核、或簽核的人留意見/退回時，這裡會跳紅點
               </p>
             </div>
             <NextStepHint tone="muted">
@@ -106,7 +107,7 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
   const actionLabel = pending.stage
     ? STAGE_ACTION_LABEL[pending.stage]
     : "簽核";
-  const count = pending.logs.length + pending.leaves.length;
+  const count = pending.logs.length + pending.leaves.length + pending.overtime.length;
 
   return (
     <section className="mb-8">
@@ -169,6 +170,24 @@ function PendingSection({ pending }: { pending: PendingSignables }) {
                     minute: "2-digit",
                   })}
                   {` · ${r.total_hours} 小時`}
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-warning-strong">
+                等你簽核 —— 點開處理，簽好這則就會消失 →
+              </p>
+            </Link>
+          </li>
+        ))}
+        {pending.overtime.map((f) => (
+          <li key={f.id}>
+            <Link
+              href={links.overtime(f.id)}
+              className="block rounded-md border border-border border-l-4 border-l-warning bg-card px-4 py-3.5 transition-colors hover:border-accent active:bg-surface"
+            >
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-base font-semibold text-primary">{f.applicant} 的加班單</span>
+                <span className="text-sm tabular-nums text-muted-foreground">
+                  {[...new Set(f.items.map((i) => formatDateTW(i.date)))].join("、")} · {formHours(f)} 小時
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-warning-strong">

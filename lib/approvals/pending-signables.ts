@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { STAGE_FOR_ROLE } from "@/lib/approvals/stages";
+import { loadForms, loadWaitingIds, type OvertimeForm } from "@/lib/overtime/data";
 import type { ApprovalStage, LeaveType, UserRole } from "@/lib/types";
 
 /**
@@ -39,6 +40,8 @@ export type PendingSignables = {
   stage: ApprovalStage | null;
   logs: PendingSignableLog[];
   leaves: PendingSignableLeave[];
+  /** 加班單:直屬主管、協理是登記的人,跟角色無關 */
+  overtime: OvertimeForm[];
 };
 
 type LogRow = {
@@ -95,7 +98,13 @@ export async function listPendingSignables(
         .limit(LIST_LIMIT)
     : null;
 
-  const [logsRes, leavesRes] = await Promise.all([logsPromise, leavesPromise]);
+  const overtimePromise = loadWaitingIds(actor.id)
+    .then((ids) => loadForms(ids.slice(0, LIST_LIMIT)))
+    .catch((e: Error) => {
+      console.error("[messages] 待簽加班單查詢失敗:", e.message);
+      return [];
+    });
+  const [logsRes, leavesRes, overtime] = await Promise.all([logsPromise, leavesPromise, overtimePromise]);
 
   if (logsRes?.error) {
     console.error("[messages] 待簽日誌查詢失敗:", logsRes.error.message);
@@ -123,5 +132,6 @@ export async function listPendingSignables(
       total_hours: r.total_hours,
       applicantName: r.applicant?.full_name ?? null,
     })),
+    overtime,
   };
 }

@@ -27,7 +27,8 @@ import {
 import type { LeaveType } from "@/lib/types";
 import { savePayrollSettingAction } from "../actions";
 
-const LEAVE_TYPES = Object.keys(LEAVE_TYPE_LABEL) as LeaveType[];
+/** 補休是拿加班換的,一律全薪,不用設 */
+const LEAVE_TYPES = (Object.keys(LEAVE_TYPE_LABEL) as LeaveType[]).filter((t) => t !== "comp");
 
 /* ------------------------------------------------------------------ */
 /* 小元件                                                              */
@@ -785,6 +786,34 @@ function NewPayCard({
             help="關著：月薪人員的加班一律換補休。打開後，出勤登記可以選這一天換補休還是給加班費"
           />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <NumField
+              id="ot_late_days"
+              label="加班單可以補幾天前的"
+              value={value.ot_late_days}
+              min={0}
+              onChange={(n) => onChange({ ...value, ot_late_days: n })}
+              suffix="天"
+              help="0 = 不能事後補單"
+              error={firstError(errors, "ot_late_days")}
+            />
+            <NumField
+              id="ot_weekday_cap"
+              label="平日加班一天最多"
+              value={value.ot_weekday_cap}
+              min={0.5}
+              onChange={(n) => onChange({ ...value, ot_weekday_cap: n })}
+              suffix="小時"
+              error={firstError(errors, "ot_weekday_cap")}
+            />
+            <NumField
+              id="ot_offday_cap"
+              label="假日加班一天最多"
+              value={value.ot_offday_cap}
+              min={0.5}
+              onChange={(n) => onChange({ ...value, ot_offday_cap: n })}
+              suffix="小時"
+              error={firstError(errors, "ot_offday_cap")}
+            />
             <NumField
               id="quota_pct"
               label="日薪裡的定額假日工資"

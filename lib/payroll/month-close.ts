@@ -390,6 +390,8 @@ export function checkBeforeClose(input: {
   leavePunches?: readonly { name: string; dates: readonly string[] }[];
   /** 曠職滿 3 個工作日(連續)或一個月 6 天的人 */
   awol?: readonly { name: string; dates: readonly string[] }[];
+  /** 過期或離職、還沒結清的補休 */
+  compLeft?: readonly { name: string; hours: number; left: boolean }[];
 }): CloseCheck {
   const { today, monthEnd, slips, unpaid, inactiveNames = [] } = input;
   const blockers: string[] = [];
@@ -420,6 +422,11 @@ export function checkBeforeClose(input: {
     warnings.push(`${p.name} ${md(p.dates)} 請整天假，但是有打卡，請確認那天算請假還是上班`);
   }
   for (const a of input.awol ?? []) warnings.push(`${a.name} 曠職 ${a.dates.length} 天（${md(a.dates)}）`);
+  for (const c of input.compLeft ?? []) {
+    warnings.push(
+      `${c.name} ${c.left ? "已離職，" : ""}還有 ${c.hours} 小時補休${c.left ? "" : "過期"}沒休完，要改發加班費的話，先到「加班 → 補休餘額」按結清`,
+    );
+  }
   const weekly = names("weekly_work");
   if (weekly.length > 0) warnings.push(`${weekly.join("、")} 有一週第 7 天上班，照休息日的方式計算，請主管確認原因`);
   const part = names("part_month");

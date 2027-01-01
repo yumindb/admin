@@ -330,6 +330,15 @@ export type ClockDay = {
   hours: number | null;
   /** 時數不上不下(不到半天,或超過半天但不到全天)→ 先往上算,請人確認 */
   unsure: boolean;
+  /** 辦公室:下班一小時後才打卡、又沒有加班單的那幾小時。不會自己算加班,標出來讓會計問 */
+  noForm?: number;
+};
+
+/** 那天核准的加班單:時段(從 0 點起算的分鐘) */
+export type OtForm = {
+  windows: readonly (readonly [number, number])[];
+  /** 月薪人員在休息日、國定假日來加班:單子上的時段整段都是加班,不另外算出勤 */
+  off?: boolean;
 };
 
 /**
@@ -338,6 +347,7 @@ export type ClockDay = {
  *   上班時間內做滿 7.5 小時 = 全天;3.5–4.5 小時 = 半天;其他時數先往上算,請人確認。
  *   早到、下班後一小時內才打卡都不算加班;超過一小時才下班的,從下班時間起算,每滿半小時算一次。
  *   辦公室的加班要另外申請,不從打卡帶。
+ *   有核准的加班單(2027-01):單子上的時段裡實際有打卡的都算,早上提早來、下班一小時內的也算。
  */
 const LUNCH = [12 * 60, 13 * 60] as const;
 export const CLOCK_DAY: Record<RosterGroup, { start: number; end: number; autoOt: boolean }> = {
@@ -352,23 +362,37 @@ const overlap = (a: number, b: number, from: number, to: number) => Math.max(0, 
 export function convertClockDay(
   spans: readonly (readonly [number, number])[],
   group: RosterGroup,
-): Pick<ClockDay, "days" | "otHours" | "hours" | "unsure"> {
+  form?: OtForm,
+): Pick<ClockDay, "days" | "otHours" | "hours" | "unsure" | "noForm"> {
   const { start, end, autoOt } = CLOCK_DAY[group];
   const last = spans.reduce((n, [, to]) => Math.max(n, to), 0);
-  const countOt = autoOt && last > end + OT_BUFFER_MIN;
+  const stayed = last > end + OT_BUFFER_MIN;
+  const countOt = autoOt && stayed;
+  const windows = form?.windows ?? [];
+  const inWindows = (a: number, b: number, from: number, to: number) =>
+    windows.reduce((t, [x, y]) => t + overlap(a, b, Math.max(x, from), Math.min(y, to)), 0);
   let normal = 0;
   let late = 0;
+  let stay = 0;
   let done = 0; // 重疊的時間只算一次
   for (const [from, to] of [...spans].sort((a, b) => a[0] - b[0])) {
     const a = Math.max(from, done);
     done = Math.max(done, to);
     if (to <= a) continue;
+    if (form?.off) {
+      late += inWindows(a, to, 0, LUNCH[0]) + inWindows(a, to, LUNCH[1], Number.POSITIVE_INFINITY);
+      continue;
+    }
     normal += overlap(a, to, start, end) - overlap(a, to, LUNCH[0], LUNCH[1]);
-    if (countOt) late += overlap(a, to, end, Number.POSITIVE_INFINITY);
+    const after = overlap(a, to, end, Number.POSITIVE_INFINITY);
+    late += inWindows(a, to, 0, start) + (countOt ? after : inWindows(a, to, end, Number.POSITIVE_INFINITY));
+    stay += after;
   }
   const hours = Math.round((normal / 60) * 100) / 100;
   const otHours = Math.floor(late / 30) / 2;
+  const noForm = !autoOt && stayed && windows.length === 0 ? Math.floor(stay / 30) / 2 : 0;
   return {
+    ...(noForm > 0 ? { noForm } : {}),
     hours,
     days: hours > 4.5 ? 1 : hours > 0 ? 0.5 : 0,
     otHours,
@@ -393,7 +417,33 @@ const tpeParts = (iso: string) => {
 export function summarizeClocks(
   events: readonly ClockEventLite[],
   groupOf: (userId: string) => RosterGroup,
+  /** 「人|日期」→ 那天核准的加班單 */
+  forms: Readonly<Record<string, OtForm>> = {},
 ): Record<string, ClockDay> {
+  const out: Record<string, ClockDay> = {};
+  for (const [k, d] of pairClocks(events)) {
+    out[k] = {
+      in: d.in,
+      out: d.out,
+      ...(d.complete
+        ? convertClockDay(d.spans, groupOf(k.slice(0, k.indexOf("|"))), forms[k])
+        : { otHours: null, days: null, hours: null, unsure: false }),
+    };
+  }
+  return out;
+}
+
+export type PairedDay = {
+  in?: string;
+  out?: string;
+  /** 一段 = 上班卡到下一張卡(從 0 點起算的分鐘) */
+  spans: [number, number][];
+  /** 上下班都有打 */
+  complete: boolean;
+};
+
+/** 「人|日期」→ 那天的打卡配成一段一段 */
+export function pairClocks(events: readonly ClockEventLite[]): Map<string, PairedDay> {
   const byDay = new Map<string, { hm: string; ms: number; type: string }[]>();
   for (const e of events) {
     if (!e.user_id || (e.event_type !== "clock_in" && e.event_type !== "clock_out")) continue;
@@ -402,7 +452,7 @@ export function summarizeClocks(
     (byDay.get(k) ?? byDay.set(k, []).get(k)!).push({ hm: p.hm, ms: p.ms, type: e.event_type });
   }
   const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3));
-  const out: Record<string, ClockDay> = {};
+  const out = new Map<string, PairedDay>();
   for (const [k, list] of byDay) {
     list.sort((a, b) => a.ms - b.ms);
     const firstIn = list.find((e) => e.type === "clock_in");
@@ -415,13 +465,7 @@ export function summarizeClocks(
     }
     // 最後一張是上班卡 = 還沒下班,或忘了打
     const complete = firstIn !== undefined && lastOut !== undefined && lastOut.ms > firstIn.ms && from === null;
-    out[k] = {
-      in: firstIn?.hm,
-      out: lastOut?.hm,
-      ...(complete
-        ? convertClockDay(spans, groupOf(k.slice(0, k.indexOf("|"))))
-        : { otHours: null, days: null, hours: null, unsure: false }),
-    };
+    out.set(k, { in: firstIn?.hm, out: lastOut?.hm, spans, complete });
   }
   return out;
 }

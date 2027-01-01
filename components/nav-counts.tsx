@@ -11,12 +11,13 @@ import { createContext, useContext } from "react";
 export type NavCounts = {
   approvals: number;
   leaves: number;
+  overtime: number;
   messages: number;
 };
 
 export type NavCountSource = keyof NavCounts;
 
-const NavCountsContext = createContext<NavCounts>({ approvals: 0, leaves: 0, messages: 0 });
+const NavCountsContext = createContext<NavCounts>({ approvals: 0, leaves: 0, overtime: 0, messages: 0 });
 
 export function NavCountsProvider({
   value,

@@ -5,11 +5,12 @@ import { NextStepHint } from "@/components/next-step-hint";
 import { ROLE_LABEL, canApplyLeave, getApprovalChain, leaveDayOf } from "@/lib/leave";
 import { canDesignateProxy } from "@/lib/leave-proxy";
 import { isProxyFeatureReady, loadProxyCandidates } from "@/lib/logs/proxy";
+import { loadMyComp } from "@/lib/overtime/data";
 import { LeaveRequestForm } from "./leave-request-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewLeavePage() {
+export default async function NewLeavePage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const me = await tryGetActor();
   if (!me) redirect("/login");
   if (!canApplyLeave(me.role)) {
@@ -28,6 +29,9 @@ export default async function NewLeavePage() {
     ]);
     if (ready) proxyCandidates = candidates;
   }
+
+  // 補休:月薪人員才有(其他人 null,表單就不列這個假別)
+  const [comp, sp] = await Promise.all([loadMyComp(me.id), searchParams]);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -61,7 +65,12 @@ export default async function NewLeavePage() {
         </NextStepHint>
       </div>
 
-      <LeaveRequestForm day={leaveDayOf(me.role)} proxyCandidates={proxyCandidates} />
+      <LeaveRequestForm
+        day={leaveDayOf(me.role)}
+        proxyCandidates={proxyCandidates}
+        comp={comp}
+        initialType={sp.type === "comp" && comp ? "comp" : undefined}
+      />
     </div>
   );
 }

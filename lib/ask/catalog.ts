@@ -179,7 +179,7 @@ export const ASK_TABLES: readonly CatalogTable[] = [
       { name: "applicant_role", desc: "申請人角色" },
       {
         name: "leave_type",
-        desc: "personal 事假／sick 病假／official 公假／annual 特休／menstrual 生理假／bereavement 喪假／marriage 婚假／other",
+        desc: "personal 事假／sick 病假／official 公假／annual 特休／menstrual 生理假／bereavement 喪假／marriage 婚假／comp 補休／other",
       },
       { name: "start_at", desc: "開始 timestamptz" },
       { name: "end_at", desc: "結束 timestamptz" },

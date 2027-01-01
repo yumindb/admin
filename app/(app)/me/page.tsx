@@ -10,6 +10,8 @@ import { formatTW } from "@/lib/datetime";
 import { todayLocalDate } from "@/lib/daily-log";
 import { LEAVE_STATUS_CLS, LEAVE_STATUS_LABEL, LEAVE_TYPE_LABEL, canApplyLeave } from "@/lib/leave";
 import { links } from "@/lib/links";
+import { loadMyComp } from "@/lib/overtime/data";
+import { hasPerm } from "@/lib/perms/server";
 import { listMySlipMonths } from "@/lib/payroll/payslip-data";
 import { addDays } from "@/lib/payroll/schedule";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
@@ -35,7 +37,7 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
   const now = requestNow();
 
   const supabase = await createClient();
-  const [punchOn, events, slips, leavesRes] = await Promise.all([
+  const [punchOn, events, slips, leavesRes, comp] = await Promise.all([
     loadPunchEnabled(),
     // 前後各多抓半天:跨日的下班卡要跟上班那一張放在一起
     loadMyPunches(supabase, actor.id, `${addDays(from, -1)}T12:00:00+08:00`, `${addDays(to, 1)}T12:00:00+08:00`),
@@ -47,6 +49,8 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
       .neq("status", "cancelled")
       .order("start_at", { ascending: false })
       .limit(3),
+    // 月薪人員才有;沒開「加班」給他就不列(點進去也打不開)
+    hasPerm(actor, "mod.overtime").then((ok) => (ok ? loadMyComp(actor.id) : null)),
   ]);
   const days = groupPunchDays(events, now).filter((d) => d.day.slice(0, 7) === month);
   const leaves = leavesRes.data ?? [];
@@ -73,6 +77,22 @@ export default async function MyDataPage({ searchParams }: { searchParams: Promi
           </span>
           <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
         </Link>
+
+        {comp && (
+          <Link
+            href="/overtime"
+            className="flex min-h-16 items-center gap-3 rounded-md border border-border bg-card px-4 py-3 hover:border-copper"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold text-primary">補休</span>
+              <span className="block text-sm tabular-nums text-muted-foreground">
+                還有 {comp.left} 小時可以休
+                {comp.next && `，${Number(comp.next.due.slice(5, 7))}/${Number(comp.next.due.slice(8))} 到期`}
+              </span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-faint" aria-hidden />
+          </Link>
+        )}
 
         {canApplyLeave(actor.role) && (
           <section className="rounded-md border border-border bg-card">

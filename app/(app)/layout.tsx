@@ -32,6 +32,7 @@ import { buildNav } from "@/lib/nav";
 import { SIDE_MENU_COOKIE } from "@/lib/nav-locate";
 import { getPerms } from "@/lib/perms/server";
 import { loadPunchEnabled } from "@/lib/attendance/settings";
+import { loadWaitingIds } from "@/lib/overtime/data";
 
 const ROLE_LABEL: Record<string, string> = {
   office_staff: "辦公室助理",
@@ -59,7 +60,7 @@ export default async function AppLayout({
   const company = getCompanyShort(actor.company ?? "裕民");
   const testAccount = currentTestAccount(actor.email);
 
-  // 兩個 badge 彼此無關 — 平行跑,不要排隊等對方
+  // 幾個 badge 彼此無關 — 平行跑,不要排隊等對方
   const stage = STAGE_FOR_ROLE[actor.role] ?? null;
 
   const approvalsCountPromise = stage
@@ -81,6 +82,9 @@ export default async function AppLayout({
           .neq("applicant_id", actor.id)
       : null;
 
+  // 輪到這個人簽的加班單:直屬主管、協理是在人員管理登記的,跟帳號角色無關 → 每個人都查(只掃簽核中的幾張)
+  const overtimePromise = loadWaitingIds(actor.id);
+
   // 請假代理人(現場人員,migration-2.43):代理期間(含補寫寬限)導覽列多一個「代理日誌」。
   // loadMyDelegations 包了 cache(),頁面上的代理卡片同一個 request 不會再查一次;
   // 只有現場人員會查,migration 沒跑時回空陣列。
@@ -91,9 +95,10 @@ export default async function AppLayout({
         )
       : Promise.resolve(false);
 
-  const [approvalsRes, leavesRes, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
+  const [approvalsRes, leavesRes, overtimeIds, unreadMessages, proxyActive, perms, punchOn] = await Promise.all([
     approvalsCountPromise,
     leavesCountPromise,
+    overtimePromise,
     // 站內消息未讀數(2026-08:簽核意見要在 App 裡看得到)。
     // partial index (profile_id) where read_at is null,查詢很輕;
     // migration-2.33 還沒跑時回 0,不會讓整個 layout 掛掉。
@@ -107,6 +112,7 @@ export default async function AppLayout({
   ]);
   const approvalsBadge = approvalsRes?.count ?? 0;
   const leavesBadge = leavesRes?.count ?? 0;
+  const overtimeBadge = overtimeIds.length;
 
   // 導覽列內容集中在 lib/nav.ts(有基準測試釘住每個角色的輸出)
   // 電腦:上層分區 + 下層這一區的頁;手機:常用 4 格 + 全部
@@ -115,6 +121,7 @@ export default async function AppLayout({
     perms,
     approvalsBadge,
     leavesBadge,
+    overtimeBadge,
     proxyActive,
     punchOn,
   });
@@ -263,7 +270,7 @@ export default async function AppLayout({
           <main className="flex-1 px-4 pt-6 pb-8 md:px-8 md:py-10 lg:px-12">
             {/* 上面算好的三個待辦數字往下傳:頁面要顯示同一個數字時不用再查一次(全部功能頁的卡片) */}
             <NavCountsProvider
-              value={{ approvals: approvalsBadge, leaves: leavesBadge, messages: unreadMessages }}
+              value={{ approvals: approvalsBadge, leaves: leavesBadge, overtime: overtimeBadge, messages: unreadMessages }}
             >
               {children}
             </NavCountsProvider>

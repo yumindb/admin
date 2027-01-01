@@ -28,13 +28,13 @@ export const NOTIFICATION_CATEGORIES = [
   },
   {
     key: "leaves_to_review",
-    label: "請假待簽核",
-    description: "有請假單等這個人簽核時通知",
+    label: "請假、加班待簽核",
+    description: "有請假單、加班單等這個人簽核時通知",
   },
   {
     key: "leave_results",
-    label: "請假結果",
-    description: "自己送出的請假被核准或退回時通知",
+    label: "請假、加班結果",
+    description: "自己送出的請假、加班被核准或退回時通知",
   },
   {
     key: "field_reports",
@@ -68,6 +68,10 @@ export const EVENT_CATEGORY: Record<string, NotificationCategory> = {
   leave_advanced: "leaves_to_review",
   leave_approved: "leave_results",
   leave_rejected: "leave_results",
+  overtime_submitted: "leaves_to_review",
+  overtime_advanced: "leaves_to_review",
+  overtime_approved: "leave_results",
+  overtime_rejected: "leave_results",
   leave_proxy_assigned: "leave_proxy",
   leave_proxy_ended: "leave_proxy",
   field_report_created: "field_reports",
