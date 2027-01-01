@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadDayCloseRows } from "@/lib/day-check/close";
-import { isUnscheduled } from "@/lib/day-check/rules";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { fullDayLeaveDates } from "@/lib/leave";
 import { leaveCloseChecks } from "@/lib/leaves/close";
 import { loadLeavesBetween, type LeaveForm } from "@/lib/leaves/data";
 import { loadCompPeople } from "@/lib/overtime/data";
+import { loadPlanBook } from "@/lib/shift-plan/rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import { awolAlerts, isOnMonthRoster, rosterGroupOf } from "./attendance-days";
 import { insuranceInMonth, isInsuranceMode, type EmployeeInsurance } from "./insurance";
@@ -33,6 +33,7 @@ import {
 import type { PayProfile } from "./pay-profiles";
 import { addDays } from "./schedule";
 import { loadPayrollSettings, type PayrollSettings } from "./settings";
+import { planBook } from "./shift-plan";
 import { monthRange } from "./work-hours-data";
 
 /**
@@ -278,17 +279,8 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
       : { people: [] },
     // 國定假日班表沒排的不給假日工資 → 讀不到就不能算
     newPay
-      ? fetchAllRows<{ user_id: string; work_date: string }>((lo, hi) =>
-          createServiceClient()
-            .from("schedule_entries")
-            .select("id, user_id, work_date")
-            .gte("work_date", aroundFrom)
-            .lte("work_date", aroundTo)
-            .order("work_date")
-            .order("id")
-            .range(lo, hi),
-        )
-      : { data: [], error: null },
+      ? loadPlanBook(createServiceClient(), aroundFrom, aroundTo)
+      : { book: planBook([], []), error: null },
   ]);
 
   const missingTables = !!(
@@ -303,8 +295,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     quarterRes.error ||
     scheduleRes.error
   );
-  const scheduled = new Map<string, Set<string>>();
-  for (const s of scheduleRes.data) (scheduled.get(s.user_id) ?? scheduled.set(s.user_id, new Set()).get(s.user_id)!).add(s.work_date);
+  const shifts = scheduleRes.book;
 
   const items: PayItem[] = (itemsRes.data ?? [])
     .filter((i) => isPayItemKind(i.kind))
@@ -394,8 +385,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
     const stops = stopsByUser.get(id) ?? [];
     const quarterRows = quarterByUser.get(id) ?? [];
     const lines = buildPayLines(id, items, recurring, monthItems);
-    const plan = scheduled.get(id);
-    const unplanned = plan ? holidays.filter((d) => isUnscheduled(d, plan)) : [];
+    const unplanned = holidays.filter((d) => shifts.off(id, d));
     const slip = computeSlip(
       {
         user: {
@@ -459,7 +449,7 @@ export async function loadLiveSlips(supabase: SupabaseClient, month: string, tod
         today,
         recorded: new Set(attendanceRes.data.map((a) => `${a.user_id}|${a.work_date}`)),
         worked: attendanceRes.data.filter((a) => Number(a.days) > 0 && a.work_date >= from && a.work_date <= to),
-        scheduled,
+        off: shifts.off,
       }).catch((e: Error) => {
         // 只是提醒:讀不到不擋結算
         console.error("[close] 讀出工核對失敗:", e.message);

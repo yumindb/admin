@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePage } from "@/lib/perms/page";
-import { createClient } from "@/lib/supabase/server";
+import { loadConfirmedPlans } from "@/lib/shift-plan/rows";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { todayLocalDate } from "@/lib/daily-log";
 import {
   addDays,
@@ -36,7 +37,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   const dates = weekDates(weekStart);
 
   const supabase = await createClient();
-  const [staff, tplRes, entryRes, caseRes, holidayRes, dayOffRes] = await Promise.all([
+  const [staff, tplRes, entryRes, caseRes, holidayRes, dayOffRes, plans] = await Promise.all([
     // 在職員工,沒有登入帳號的也列。走 service role(上面已擋掉其他角色):主任讀不到員工名冊(RLS)。
     // 班表 / 排休本身主任讀得到全部。
     loadEmployeeDirectory({ activeOnly: true }),
@@ -68,7 +69,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
       .select("user_id, off_date, note")
       .gte("off_date", dates[0])
       .lte("off_date", dates[6]),
+    loadConfirmedPlans(createServiceClient(), dates[0], dates[6]),
   ]);
+  const confirmed = staff.flatMap((s) => dates.filter((d) => plans.confirmed(s.id, d)).map((d) => `${s.id}|${d}`));
   const dayOffs = (dayOffRes.data ?? []).map((r) => ({
     userId: r.user_id as string,
     date: r.off_date as string,
@@ -143,6 +146,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
           cases={cases}
           holidays={holidays}
           dayOffs={dayOffs}
+          confirmed={confirmed}
           canEdit={canEdit}
         />
       )}

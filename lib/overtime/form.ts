@@ -72,6 +72,8 @@ export type DayContext = {
   holidays: ReadonlyMap<string, boolean>;
   /** 出勤登記已經有的天數(日期 → 0 / 0.5 / 1) */
   recorded: ReadonlyMap<string, number>;
+  /** 日薪人員雙方確認過的班表(日期 → 有沒有排);沒有確認過的月份不在裡面 */
+  planned?: ReadonlyMap<string, boolean>;
 };
 
 /**
@@ -79,22 +81,26 @@ export type DayContext = {
  *   國定假日 → holiday、補班日 → 平日。
  *   月薪:週日一定要休息、週六是假日加班。
  *   日薪:跟薪水同一套 — 一週先算 5 天平日(國定假日占 1 天),再來 1 天是假日加班,第 7 天一定要休息。
- *         還沒登記出勤的日子,週一到週五當成有上班。
+ *         還沒登記出勤的日子看班表;沒有確認過的班表,週一到週五當成有上班。
+ *         班表上沒有排班的日子來上班 → 假日加班;加上那天就滿 7 天的 → 一定要休息。
  */
 export function overtimeDayKind(date: string, payType: PayType, ctx: DayContext): OvertimeDayKind {
   const h = ctx.holidays.get(date);
   if (h !== undefined) return h ? "weekday" : "holiday";
   const wd = weekday(date);
   if (payType === "monthly") return wd === 0 ? "weekly" : wd === 6 ? "rest" : "weekday";
-  let before = 0;
-  for (let i = (wd + 6) % 7; i > 0; i--) {
-    const d = shift(date, -i);
+  const off = ctx.planned?.get(date) === false;
+  let others = 0;
+  for (let i = 0, n = (wd + 6) % 7; i < 7; i++) {
+    const d = shift(date, i - n);
+    // 沒排班的日子要連那一週後面的一起看;其他的只看前面幾天
+    if (i === n || (i > n && !off)) continue;
     const days = ctx.recorded.get(d);
-    if (ctx.holidays.get(d) === false) before += 1;
-    else if (days !== undefined) before += days > 0 ? 1 : 0;
-    else before += weekday(d) >= 1 && weekday(d) <= 5 ? 1 : 0;
+    if (ctx.holidays.get(d) === false) others += 1;
+    else if (days !== undefined) others += days > 0 ? 1 : 0;
+    else others += (ctx.planned?.get(d) ?? (weekday(d) >= 1 && weekday(d) <= 5)) ? 1 : 0;
   }
-  return before >= 6 ? "weekly" : before === 5 ? "rest" : "weekday";
+  return others >= 6 ? "weekly" : others === 5 || off ? "rest" : "weekday";
 }
 
 export type OvertimeRow = { date: string; start: number; end: number; reason: string };

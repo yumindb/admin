@@ -2,7 +2,6 @@ import { taipeiDay } from "@/lib/attendance/punch";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { addDays } from "@/lib/payroll/schedule";
 import { createServiceClient } from "@/lib/supabase/server";
-import { isUnscheduled } from "./rules";
 
 /** 月結前,打卡與出勤登記之間還沒處理完的事(migration-2.68)。呼叫前先確認薪資權限 */
 export type DayCloseRows = {
@@ -35,9 +34,10 @@ export async function loadDayCloseRows(input: {
   recorded: ReadonlySet<string>;
   /** 有上班的「人|日期」 */
   worked: readonly { user_id: string; work_date: string }[];
-  scheduled: ReadonlyMap<string, ReadonlySet<string>>;
+  /** 那天本來就沒有排班 */
+  off: (userId: string, date: string) => boolean;
 }): Promise<DayCloseRows> {
-  const { from, to, today, recorded, scheduled } = input;
+  const { from, to, today, recorded, off } = input;
   const db = createServiceClient();
   const [punches, fixes, requests, duties] = await Promise.all([
     fetchAllRows<{ user_id: string | null; created_at: string }>((a, b) =>
@@ -71,7 +71,7 @@ export async function loadDayCloseRows(input: {
     requests: group((requests.data ?? []).map((r) => ({ user_id: r.user_id as string, date: r.work_date as string }))),
     undecided: group(
       input.worked
-        .filter((w) => isUnscheduled(w.work_date, scheduled.get(w.user_id) ?? new Set()) && !decided.has(`${w.user_id}|${w.work_date}`))
+        .filter((w) => off(w.user_id, w.work_date) && !decided.has(`${w.user_id}|${w.work_date}`))
         .map((w) => ({ user_id: w.user_id, date: w.work_date })),
     ),
   };

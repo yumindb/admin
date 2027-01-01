@@ -24,6 +24,8 @@ export const AUDIT_TABLES: Record<string, TableInfo> = {
   extra_contracts: { label: "追加合約", module: "cases" },
   daily_logs: { label: "施工日誌", module: "logs" },
   schedule_entries: { label: "班表", module: "schedule" },
+  shift_plans: { label: "每月班表", module: "day-check" },
+  shift_changes: { label: "改班", module: "day-check" },
   attendance_days: { label: "出勤登記", module: "payroll-attendance" },
   overtime_requests: { label: "加班單", module: "overtime" },
   comp_payouts: { label: "補休結清", module: "overtime" },

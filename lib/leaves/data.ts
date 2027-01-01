@@ -8,6 +8,7 @@ import type { StopPeriod } from "@/lib/payroll/new-pay";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { addDays } from "@/lib/payroll/schedule";
 import { loadPayrollSettings, type PayrollSettings } from "@/lib/payroll/settings";
+import { loadPlannedDays } from "@/lib/shift-plan/rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import type { LeaveDecision, LeaveStatus, LeaveType, UserRole } from "@/lib/types";
 import {
@@ -375,12 +376,13 @@ export async function loadLeaveContext(
     .in("status", ["pending", "approved"])
     .gte("end_at", `${addDays(today, -800)}T00:00:00+08:00`);
   if (except) pastQ = pastQ.neq("id", except);
-  const [[person], offs, past] = await Promise.all([
+  const [[person], offs, past, planned] = await Promise.all([
     loadPeople(db, today, holidays, { ids: [userId], except }),
     db.from("day_off_requests").select("off_date").eq("user_id", userId).gte("off_date", addDays(today, -400)).limit(1000),
     pastQ.limit(1000),
+    loadPlannedDays(db, userId, addDays(today, -400)),
   ]);
-  const error = offs.error ?? past.error;
+  const error = offs.error ?? past.error ?? planned.error;
   if (error) throw new Error("讀取請假資料失敗：" + error.message);
   if (!person || !person.active) return null;
   const payType = given ?? payTypeOf(person, today);
@@ -393,7 +395,11 @@ export async function loadLeaveContext(
       today,
       work: leaveDayOf(person.role),
       holidays,
-      dayOffs: new Set((offs.data ?? []).map((o) => o.off_date as string)),
+      // 標過排休的,加上班表雙方確認過、本來就沒有排班的
+      dayOffs: new Set([
+        ...(offs.data ?? []).map((o) => o.off_date as string),
+        ...[...planned.days].filter(([, on]) => !on).map(([d]) => d),
+      ]),
       limits: settings.leave_limits,
       past: (past.data ?? []).map(
         (l): PastLeave => ({

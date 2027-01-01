@@ -40,6 +40,7 @@ export default async function NewLeavePage({ searchParams }: { searchParams: Pro
         <LeaveRequestForm
           ctx={{ payType: ctx.rules.payType, holidays: ctx.rules.holidays, dayOffs: ctx.rules.dayOffs }}
           today={ctx.rules.today}
+          selfPlan={ctx.settings.day_off.self_plan}
           work={ctx.rules.work}
           annual={ctx.rules.payType === "monthly" ? ctx.rules.annual : null}
           comp={ctx.rules.comp}

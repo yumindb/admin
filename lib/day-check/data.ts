@@ -29,6 +29,7 @@ import { weekMark } from "@/lib/payroll/new-pay";
 import { payProfileOn, type PayProfile } from "@/lib/payroll/pay-profiles";
 import { addDays, weekStartOf } from "@/lib/payroll/schedule";
 import { loadPayrollSettings, type PayrollSettings } from "@/lib/payroll/settings";
+import { loadPlanBook, loadPlanTodos, type ChangeTodo, type PlanTodo } from "@/lib/shift-plan/rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   absentRun,
@@ -36,7 +37,6 @@ import {
   confirmDay,
   dayChoices,
   isStale,
-  isUnscheduled,
   rowTips,
   siteMinutes,
   splitToSites,
@@ -58,15 +58,15 @@ export function isMissingDayCheck(e: { message: string; code?: string } | null |
   return e?.code === "42P01" || e?.code === "PGRST205" || e?.code === "PGRST202" || e?.code === "42703";
 }
 
-/** 導覽列的紅色數字:等這個人處理的補打卡+還沒確認的人次。讀不到就當沒有 */
+/** 導覽列的紅色數字:等這個人處理的補打卡、班表、改班+還沒確認的人次。讀不到就當沒有 */
 export async function loadDayCheckTodo(userId: string): Promise<number> {
   const { data, error } = await createServiceClient().rpc("day_check_todo", { p_uid: userId });
   if (error) {
     if (!isMissingDayCheck(error)) console.error("[day-check] 讀待辦失敗:", error.message);
     return 0;
   }
-  const t = data as { requests?: number; days?: number } | null;
-  return (t?.requests ?? 0) + (t?.days ?? 0);
+  const t = data as { requests?: number; days?: number; plans?: number; changes?: number } | null;
+  return (t?.requests ?? 0) + (t?.days ?? 0) + (t?.plans ?? 0) + (t?.changes ?? 0);
 }
 
 /** 主任,或有人登記他是直屬主管(領班)→ 回報時要記下包廠商 */
@@ -305,6 +305,9 @@ export type DayCheckView = {
   away: { id: string; name: string; text: string; pending: boolean }[];
   alerts: AlertView[];
   requests: RequestView[];
+  /** 等我確認的班表、員工提出的改班 */
+  plans: PlanTodo[];
+  changes: ChangeTodo[];
   /** 往回 14 天裡還有人沒確認的日子 */
   waiting: { date: string; count: number }[];
 };
@@ -334,9 +337,7 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
     isMonthClosed(db, date.slice(0, 7)),
     db.from("punch_requests").select(REQUEST_COLUMNS).eq("status", "pending").order("created_at").limit(200).returns<RequestRow[]>(),
     db.from("duty_decisions").select("user_id, work_date").gte("work_date", from).lte("work_date", today).limit(1000),
-    fetchAllRows<{ user_id: string; work_date: string }>((a, b) =>
-      db.from("schedule_entries").select("id, user_id, work_date").gte("work_date", weekFrom).lte("work_date", weekTo).order("work_date").order("id").range(a, b),
-    ),
+    loadPlanBook(db, from, today),
     db.from("employee_pay_profiles").select("user_id, employment_type, effective_from, created_at").limit(1000),
     db.from("holidays").select("holiday_date, is_workday").gte("holiday_date", weekFrom).lte("holiday_date", weekTo),
   ]);
@@ -347,8 +348,8 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
   const people = actor.rollCall ? onList : onList.filter((p) => canConfirm(actor, p));
   const facts = own ?? win;
 
-  const scheduled = new Map<string, Set<string>>();
-  for (const s of scheduleRes.data) (scheduled.get(s.user_id) ?? scheduled.set(s.user_id, new Set()).get(s.user_id)!).add(s.work_date);
+  const shifts = scheduleRes.book;
+  const shownShifts = inWindow ? shifts : (await loadPlanBook(db, date, date)).book;
   const holidays = new Set((holidaysRes.data ?? []).filter((h) => !h.is_workday).map((h) => h.holiday_date as string));
   const makeup = new Set((holidaysRes.data ?? []).filter((h) => h.is_workday).map((h) => h.holiday_date as string));
   const isOff = (d: string) => holidays.has(d) || (isoWeekday(d) >= 6 && !makeup.has(d));
@@ -374,7 +375,7 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
     const calc = confirmDay(f);
     const working = date === today && f.clock !== undefined && f.clock.days === null;
     const daily = typeOn(p.id, date) === "daily";
-    const unscheduled = isUnscheduled(date, scheduled.get(p.id) ?? new Set());
+    const unscheduled = shownShifts.off(p.id, date);
     const byChecker = saved?.source === "punch";
     const stale = byChecker && f.clock !== undefined && isStale(saved, f);
     const state: RowState = saved && saved.source !== "leave" && !stale ? (byChecker ? "done" : "recorded") : !calc ? "open" : stale ? "stale" : "todo";
@@ -445,7 +446,6 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
   const alerts: AlertView[] = [];
   const waiting = new Map<string, number>();
   for (const p of mine) {
-    const mySchedule = scheduled.get(p.id) ?? new Set<string>();
     const punched = (d: string) => win.punchesByDay.has(key(p.id, d));
     const saved = (d: string) => win.savedDays.get(key(p.id, d));
     const everPunched = [...Array(LOOK_BACK_DAYS + 1)].some((_, i) => punched(addDays(today, -i)));
@@ -465,7 +465,7 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
             })
           : null;
         if (mark === "weekly") alerts.push({ kind: "weekly", id: p.id, name: p.name, date: d, clock: clockText(clock) });
-        else if (isUnscheduled(d, mySchedule)) alerts.push({ kind: "unscheduled", id: p.id, name: p.name, date: d, clock: clockText(clock) });
+        else if (shifts.off(p.id, d)) alerts.push({ kind: "unscheduled", id: p.id, name: p.name, date: d, clock: clockText(clock) });
       }
       if (clock?.out && (!saved(d) || saved(d)!.source === "leave")) waiting.set(d, (waiting.get(d) ?? 0) + 1);
     }
@@ -477,7 +477,7 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
           group: p.group,
           since: from,
           planned: (d) =>
-            mySchedule.has(d) ? true : isUnscheduled(d, mySchedule) ? false : typeOn(p.id, d) === "monthly" && everPunched ? !isOff(d) : null,
+            shifts.has(p.id, d) ? true : shifts.off(p.id, d) ? false : typeOn(p.id, d) === "monthly" && everPunched ? !isOff(d) : null,
           accounted: (d) => {
             const k = key(p.id, d);
             return punched(d) || win.savedDays.has(k) || pendingPunch.has(k) || win.dayForms[k] !== undefined || win.leavesOn(p.id, d).length > 0;
@@ -489,6 +489,7 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
     }
   }
   const mineIds = new Set(mine.map((p) => p.id));
+  const todos = await loadPlanTodos(mine);
 
   return {
     date,
@@ -498,6 +499,7 @@ export async function loadDayCheck(actor: Checker, date: string): Promise<DayChe
     away,
     alerts: alerts.sort((a, b) => a.date.localeCompare(b.date)),
     requests: (requestsRes.data ?? []).filter((r) => mineIds.has(r.user_id)).map((r) => ({ ...toRequest(r), name: names.get(r.user_id) ?? "—" })),
+    ...todos,
     waiting: [...waiting].map(([d, count]) => ({ date: d, count })).sort((a, b) => a.date.localeCompare(b.date)),
   };
 }

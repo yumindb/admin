@@ -413,7 +413,11 @@ export type AppMessageEvent =
   | "punch_request" // 補打卡申請等你確認(migration-2.68)
   | "punch_decided" // 補打卡被核准 / 退回
   | "report_failed" // 主管說回報不合格,要改
-  | "report_fixed"; // 不合格的回報改好了
+  | "report_fixed" // 不合格的回報改好了
+  | "shift_plan_sent" // 日薪人員送出下個月的班表(migration-2.70)
+  | "shift_plan_decided" // 班表被確認 / 退回
+  | "shift_change_asked" // 對方提出改班,等同意
+  | "shift_change_decided"; // 改班有回覆了
 
 export type AppMessage = {
   id: string;

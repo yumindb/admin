@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Modal } from "@/components/payroll/modal";
+import { ChangeButtons } from "@/components/shift-plan/change-list";
 import { taipeiClock } from "@/lib/attendance/punch";
 import { dayLabel } from "@/lib/leaves/rules";
 import type { AlertView, RequestView } from "@/lib/day-check/data";
+import { links } from "@/lib/links";
+import type { ChangeTodo, PlanTodo } from "@/lib/shift-plan/rows";
 import { area, label, main, quiet, useRun } from "../leaving/controls";
 import { decideDutyAction, decidePunchRequestAction } from "./actions";
 
@@ -13,12 +17,14 @@ const act =
 const go =
   "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50";
 
-/** 要處理的:補打卡申請、例假或沒排班來上班、該來沒來。沒有就整塊不出現 */
-export function TodoList({ alerts, requests, date }: { alerts: AlertView[]; requests: RequestView[]; date: string }) {
+type Props = { alerts: AlertView[]; requests: RequestView[]; plans: PlanTodo[]; changes: ChangeTodo[]; date: string };
+
+/** 要處理的:每月班表、改班、補打卡申請、例假或沒排班來上班、該來沒來。沒有就整塊不出現 */
+export function TodoList({ alerts, requests, plans, changes, date }: Props) {
   const { run, pending, error } = useRun();
   const [reject, setReject] = useState<RequestView | null>(null);
   const [note, setNote] = useState("");
-  if (alerts.length === 0 && requests.length === 0) return null;
+  if ([alerts, requests, plans, changes].every((l) => l.length === 0)) return null;
 
   const duty = (a: AlertView & { kind: "weekly" | "unscheduled" }, decision: "ok" | "swap", text: string) =>
     run(() => decideDutyAction({ userId: a.id, date: a.date, kind: a.kind, decision }), text);
@@ -32,6 +38,29 @@ export function TodoList({ alerts, requests, date }: { alerts: AlertView[]; requ
         </p>
       )}
       <ul className="divide-y divide-divider rounded-md border border-border bg-card">
+        {plans.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+            <p className="min-w-0 flex-1 basis-64 text-foreground">
+              <span className="font-semibold text-primary">{p.name}</span> 送出 {Number(p.month.slice(5))} 月班表，上班 {p.days} 天
+            </p>
+            <Link href={links.shiftPlan(p.userId, p.month)} className={go}>
+              看班表
+            </Link>
+          </li>
+        ))}
+        {changes.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center gap-x-4 px-4 py-3">
+            <div className="min-w-0 flex-1 basis-64">
+              <p className="text-foreground">
+                <span className="font-semibold text-primary">{c.name}</span> 要改班：{dayLabel(c.date)} 改成{c.toWork ? "上班" : "不上班"}
+              </p>
+              <p className="mt-0.5 break-words text-sm text-muted-foreground">{c.reason}</p>
+            </div>
+            <div>
+              <ChangeButtons change={c} side="company" />
+            </div>
+          </li>
+        ))}
         {requests.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
             <div className="min-w-0 flex-1 basis-64">

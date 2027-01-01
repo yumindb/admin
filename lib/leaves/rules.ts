@@ -89,11 +89,11 @@ export type DayContext = {
   payType: PayType;
   /** 假日行事曆:日期 → 是不是補班日(false = 放假) */
   holidays: ReadonlyMap<string, boolean>;
-  /** 本人標的排休 */
+  /** 本人標的排休,以及班表雙方確認過、沒有排班的日子 */
   dayOffs: ReadonlySet<string>;
 };
 
-/** 這一天本來要不要上班。月薪:週一到週五扣掉放假、加上補班;日薪:沒有標排休的每一天 */
+/** 這一天本來要不要上班。月薪:週一到週五扣掉放假、加上補班;日薪:沒有標排休、也不是班表上沒排的每一天 */
 export function worksOn(date: string, ctx: DayContext): boolean {
   if (ctx.payType === "daily") return !ctx.dayOffs.has(date);
   const makeup = ctx.holidays.get(date);

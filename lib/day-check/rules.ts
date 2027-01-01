@@ -9,7 +9,7 @@ import {
   type Evidence,
   type RosterGroup,
 } from "@/lib/payroll/attendance-days";
-import { addDays, weekDates, weekStartOf } from "@/lib/payroll/schedule";
+import { addDays } from "@/lib/payroll/schedule";
 
 /**
  * 出工核對的規則(純函式)— 主管每天看打卡對不對,按確認才記成出勤。
@@ -176,11 +176,6 @@ export function absentRun(i: AbsentInput, date: string): number {
     n += 1;
   }
   return n;
-}
-
-/** 那一週有排班、這天卻沒有排 */
-export function isUnscheduled(date: string, scheduled: ReadonlySet<string>): boolean {
-  return !scheduled.has(date) && weekDates(weekStartOf(date)).some((d) => scheduled.has(d));
 }
 
 /* ---------------- 補打卡 ---------------- */

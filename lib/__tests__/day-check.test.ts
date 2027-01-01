@@ -7,7 +7,6 @@ import {
   confirmDay,
   dayChoices,
   isStale,
-  isUnscheduled,
   oddEntry,
   punchFits,
   reportedPatch,
@@ -116,11 +115,6 @@ describe("出工核對:該來沒來、沒排班來上班", () => {
   });
   it("不知道那天該不該來(沒有班表的日薪人員)不算", () => {
     expect(absentRun({ ...base, planned: () => null, accounted: () => false }, "2027-01-05")).toBe(0);
-  });
-  it("那一週有排班、這天沒排才算沒排班;整週都沒排 = 不知道", () => {
-    expect(isUnscheduled("2027-01-06", new Set(["2027-01-04"]))).toBe(true);
-    expect(isUnscheduled("2027-01-04", new Set(["2027-01-04"]))).toBe(false);
-    expect(isUnscheduled("2027-01-06", new Set(["2027-01-11"]))).toBe(false);
   });
 });
 

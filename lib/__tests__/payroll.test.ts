@@ -162,6 +162,6 @@ describe("排休規則", () => {
 
   it("預設值:開放、不限上限、不限截止", () => {
     const d = defaultPayrollSettings().day_off;
-    expect(d).toEqual({ enabled: true, monthly_cap: 0, deadline_day: 0, min_days_ahead: 1 });
+    expect(d).toEqual({ self_plan: true, enabled: true, monthly_cap: 0, deadline_day: 0, min_days_ahead: 1 });
   });
 });

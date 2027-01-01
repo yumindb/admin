@@ -1235,6 +1235,128 @@ export async function notifyPunchDecided(input: { requestId: string; userId: str
   ]);
 }
 
+/* ---------------- 每個月的班表、改班 ---------------- */
+
+type ShiftNotice = {
+  eventType: "shift_plan_sent" | "shift_plan_decided" | "shift_change_asked" | "shift_change_decided";
+  relatedId: string;
+  profileIds: string[];
+  title: string;
+  lines: string[];
+  path: string;
+  tone: "amber" | "green" | "red";
+  button: string;
+  actorId: string;
+};
+async function sendShiftNotice(n: ShiftNotice): Promise<void> {
+  const lines = n.lines.filter(Boolean);
+  await Promise.all([
+    createAppMessages({
+      eventType: n.eventType,
+      profileIds: n.profileIds,
+      title: n.title,
+      body: lines.join("。"),
+      link: n.path,
+      relatedId: n.relatedId,
+      actorId: n.actorId,
+    }),
+    sendNotification({
+      eventType: n.eventType,
+      relatedId: n.relatedId,
+      recipients: { profileIds: n.profileIds },
+      altText: n.title,
+      message: noticeFlex({ title: n.title, lines, tone: n.tone, buttonLabel: n.button, buttonPath: n.path }),
+      dedupe: false,
+    }),
+  ]);
+}
+
+async function checkersOf(userId: string): Promise<string[]> {
+  const { data } = await createServiceClient().rpc("day_checkers", { p_user: userId });
+  return (data ?? []) as string[];
+}
+
+/** 日薪人員送出班表 → 可以確認的主管 */
+export async function notifyShiftPlanSent(input: { planId: string; userId: string; name: string; month: string; days: number }): Promise<void> {
+  await sendShiftNotice({
+    eventType: "shift_plan_sent",
+    relatedId: input.planId,
+    profileIds: await checkersOf(input.userId),
+    title: `${input.name}送出 ${Number(input.month.slice(5))} 月班表`,
+    lines: [`上班 ${input.days} 天，等你確認`],
+    path: links.shiftPlan(input.userId, input.month),
+    tone: "amber",
+    button: "去確認",
+    actorId: input.userId,
+  });
+}
+
+/** 班表確認 / 退回 → 本人 */
+export async function notifyShiftPlanDecided(input: { planId: string; userId: string; month: string; ok: boolean; note: string | null; actorId: string }): Promise<void> {
+  const m = `${Number(input.month.slice(5))} 月班表`;
+  await sendShiftNotice({
+    eventType: "shift_plan_decided",
+    relatedId: input.planId,
+    profileIds: [input.userId],
+    title: input.ok ? `${m}確認了` : `${m}被退回，改好再送`,
+    lines: [input.ok ? "照班表上班。要改的話，點那一天提出改班" : (input.note ?? "")],
+    path: links.myPlan(input.month),
+    tone: input.ok ? "green" : "red",
+    button: "看班表",
+    actorId: input.actorId,
+  });
+}
+
+/** 提出改班 → 對方 */
+export async function notifyShiftChangeAsked(input: {
+  changeId: string;
+  userId: string;
+  name: string;
+  text: string;
+  month: string;
+  reason: string;
+  side: "employee" | "company";
+  actorId: string;
+}): Promise<void> {
+  const company = input.side === "company";
+  await sendShiftNotice({
+    eventType: "shift_change_asked",
+    relatedId: input.changeId,
+    profileIds: company ? [input.userId] : await checkersOf(input.userId),
+    title: company ? "公司想改你的班，等你同意" : `${input.name}要改班，等你同意`,
+    lines: [input.text, input.reason],
+    path: company ? links.myPlan(input.month) : links.shiftPlan(input.userId, input.month),
+    tone: "amber",
+    button: "去回覆",
+    actorId: input.actorId,
+  });
+}
+
+/** 改班有回覆 → 提出的人 */
+export async function notifyShiftChangeDecided(input: {
+  changeId: string;
+  to: string;
+  text: string;
+  /** 公司提出的才帶:員工的名字 */
+  name: string | null;
+  path: string;
+  ok: boolean;
+  note: string | null;
+  actorId: string;
+}): Promise<void> {
+  await sendShiftNotice({
+    eventType: "shift_change_decided",
+    relatedId: input.changeId,
+    profileIds: [input.to],
+    title: `${input.name ?? "主管"}${input.ok ? "同意改班了" : "不同意改班"}`,
+    lines: [input.text, input.note ?? ""],
+    path: input.path,
+    tone: input.ok ? "green" : "red",
+    button: "看班表",
+    actorId: input.actorId,
+  });
+}
+
 /** 主管說回報不合格 → 本人。已經併進日誌的改不了,請他另外送一份 */
 export async function notifyReportFailed(input: { reportId: string; userId: string; site: string; day: string; editPath: string; actorId: string }): Promise<void> {
   const title = "回報要再補一下";

@@ -90,6 +90,7 @@ const entries = <T extends string>(map: Record<T, string>) =>
 export function LeaveRequestForm({
   ctx,
   today,
+  selfPlan,
   work,
   annual,
   comp,
@@ -101,6 +102,8 @@ export function LeaveRequestForm({
 }: {
   ctx: DayContext;
   today: string;
+  /** 日薪人員每個月自己排班(換日子休要走改班) */
+  selfPlan: boolean;
   /** 這個人一天的上班時間(現場、辦公室不一樣) */
   work: LeaveDay;
   /** 月薪人員才有 */
@@ -215,7 +218,11 @@ export function LeaveRequestForm({
           onChange={pickType}
           options={typesFor(ctx.payType).map((t) => ({ value: t, text: typeLabel(t, ctx.payType), sub: leftOf(t, { annual, comp, today }) }))}
         />
-        {!monthly && <p className="text-sm text-muted-foreground">要換日子休，到「打卡」那一頁標排休就好，不用填這張。</p>}
+        {!monthly && (
+          <p className="text-sm text-muted-foreground">
+            {selfPlan ? "要換日子休，到「打卡」那一頁的每月班表改班就好，不用填這張。" : "要換日子休，到「打卡」那一頁標排休就好，不用填這張。"}
+          </p>
+        )}
 
         {type === null ? (
           <p className="rounded-lg border border-dashed border-border bg-card px-5 py-10 text-center text-base text-muted-foreground">

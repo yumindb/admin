@@ -10,10 +10,15 @@ import { links } from "@/lib/links";
 import { canSeeFirstAid } from "@/lib/onboarding/access";
 import { shiftMonth } from "@/lib/payroll/pay-items";
 import { addDays, isIsoDate } from "@/lib/payroll/schedule";
+import { loadPayrollSettings } from "@/lib/payroll/settings";
+import { PLAN_MONTHS_AHEAD, nextMonth } from "@/lib/payroll/shift-plan";
 import { isMonthKey, monthRange } from "@/lib/payroll/work-hours-data";
 import { requirePage } from "@/lib/perms/page";
+import { loadPlanList } from "@/lib/shift-plan/data";
+import { createServiceClient } from "@/lib/supabase/server";
 import { DayBoard } from "./day-board";
 import { DatePick } from "./date-pick";
+import { PlanListView } from "./plan-list";
 import { TodoList } from "./todo-list";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +26,7 @@ export const dynamic = "force-dynamic";
 const step =
   "inline-flex size-11 items-center justify-center rounded-md border border-border bg-white text-muted-foreground hover:border-copper hover:text-foreground";
 
-/** 出工核對:主管每天看打卡與回報對不對,按確認才記成出勤;另一頁是各案場的工數 */
+/** 出工核對:主管每天看打卡與回報對不對,按確認才記成出勤;另外兩頁是日薪人員的每月班表、各案場的工數 */
 export default async function DayCheckPage({
   searchParams,
 }: {
@@ -33,12 +38,20 @@ export default async function DayCheckPage({
   // 領班(登記成直屬主管的現場人員)只看自己帶的人;全公司的工數給主任以上
   const canSites = actor.role !== "field_assistant";
   const sites = canSites && q.view === "sites";
+  const selfPlan = (await loadPayrollSettings(createServiceClient())).day_off.self_plan;
+  const plans = selfPlan && q.view === "plans";
+  const me: Checker = { id: actor.id, role: actor.role, rollCall: perms.has("mod.payroll-attendance") };
   const date = isIsoDate(q.date) && q.date <= today ? q.date : today;
   const month = isMonthKey(q.month) ? q.month : date.slice(0, 7);
+  const thisMonth = today.slice(0, 7);
+  const lastPlan = nextMonth(thisMonth, PLAN_MONTHS_AHEAD);
+  // 班表看的是接下來的月份,沒指定 = 下個月
+  const planMonth = isMonthKey(q.month) && q.month >= thisMonth && q.month <= lastPlan ? q.month : nextMonth(thisMonth);
   const tabs = [
-    { label: "每天核對", href: links.dayCheck(), on: !sites },
-    { label: "各案場工數", href: links.siteWork(month), on: sites },
-  ].slice(0, canSites ? 2 : 1);
+    { label: "每天核對", href: links.dayCheck(), on: !sites && !plans, show: true },
+    { label: "每月班表", href: links.planList(nextMonth(thisMonth)), on: plans, show: selfPlan },
+    { label: "各案場工數", href: links.siteWork(plans ? thisMonth : month), on: sites, show: canSites },
+  ].filter((t) => t.show);
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -54,7 +67,7 @@ export default async function DayCheckPage({
           </Link>
         )}
       </div>
-      <nav hidden={!canSites} className="mb-6 flex gap-1 overflow-x-auto border-b border-border [&[hidden]]:hidden" aria-label="出工核對的分頁">
+      <nav hidden={tabs.length < 2} className="mb-6 flex gap-1 overflow-x-auto border-b border-border [&[hidden]]:hidden" aria-label="出工核對的分頁">
         {tabs.map((t) => (
           <Link
             key={t.label}
@@ -69,13 +82,12 @@ export default async function DayCheckPage({
         ))}
       </nav>
       {sites ? (
-        <SiteWork month={month} thisMonth={today.slice(0, 7)} />
+        <SiteWork month={month} thisMonth={thisMonth} />
+      ) : plans ? (
+        <PlanListView list={await loadPlanList(me, planMonth)} />
       ) : (
         <Daily
-          view={await loadDayCheck(
-            { id: actor.id, role: actor.role, rollCall: perms.has("mod.payroll-attendance") } satisfies Checker,
-            date,
-          )}
+          view={await loadDayCheck(me, date)}
           punchOn={await loadPunchEnabled()}
           openReports={opens("/field-reports/[id]")}
         />
@@ -134,7 +146,7 @@ function Daily({ view, punchOn, openReports }: { view: DayCheckView; punchOn: bo
       )}
 
       <div className="space-y-8">
-        <TodoList alerts={view.alerts} requests={view.requests} date={date} />
+        <TodoList alerts={view.alerts} requests={view.requests} plans={view.plans} changes={view.changes} date={date} />
         <DayBoard key={date} date={date} rows={view.rows} locked={view.locked} openReports={openReports} />
         {view.away.length > 0 && (
           <section>

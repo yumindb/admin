@@ -95,7 +95,14 @@ export const links = {
   /** 各案場工數 */
   siteWork: (month: string) => `/day-check?view=sites&month=${month}`,
 
+  /** 每個月的班表:我可以確認的日薪人員各排到哪裡 */
+  planList: (month: string) => `/day-check?view=plans&month=${month}`,
+  /** 某個人某個月的班表(主管看) */
+  shiftPlan: (userId: string, month: string) => `/day-check/plan/${userId}?month=${month}`,
+
   /* ---------- 打卡 / 排班 ---------- */
+  /** 自己排某個月的班(日薪人員) */
+  myPlan: (month: string) => `/attendance/plan?month=${month}`,
   /** 打卡頁,先選好案件 */
   attendanceAt: (caseId: string) => `/attendance?case=${caseId}`,
   /** 排班表的某一週(week = 那週週一,YYYY-MM-DD) */

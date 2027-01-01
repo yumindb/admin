@@ -5,6 +5,7 @@ import { loadRecentPunches, loadReportSources, requestNow } from "@/lib/attendan
 import { PunchPanel, type CaseOption } from "./punch-panel";
 import { WeekScheduleCard } from "@/components/week-schedule-card";
 import { DayOffSection } from "@/components/day-off-section";
+import { AskedChanges, MyPlanCardView } from "@/components/shift-plan/my-plan-card";
 import { ProxyDutyCard } from "@/components/proxy-duty-card";
 import { CertNotice } from "@/components/cert-notice";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -12,6 +13,7 @@ import { splitDelegations } from "@/lib/leave-proxy";
 import { loadMyDelegations } from "@/lib/logs/proxy";
 import { loadPunchEnabled, loadPunchPlaces } from "@/lib/attendance/settings";
 import { isCrewLead, loadMyPunchRequests } from "@/lib/day-check/data";
+import { loadMyPlanCard } from "@/lib/shift-plan/data";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,7 @@ export default async function AttendancePage({
   const supabase = await createClient();
   const canReport = perms.has("field-reports.create");
 
-  const [{ data: caseRows }, places, events, sources, requests, askSubs] = await Promise.all([
+  const [{ data: caseRows }, places, events, sources, requests, askSubs, planCard] = await Promise.all([
     // active + paused 案件給打卡選擇(closed 案件不該再打卡)
     supabase
       .from("cases")
@@ -41,6 +43,7 @@ export default async function AttendancePage({
     canReport ? loadReportSources(supabase, actor.id) : Promise.resolve({ reports: [], logs: [] }),
     loadMyPunchRequests(actor.id),
     canReport ? isCrewLead(actor) : false,
+    loadMyPlanCard(actor.id),
   ]);
 
   const cases: CaseOption[] = (caseRows ?? []).map((c) => ({
@@ -65,6 +68,7 @@ export default async function AttendancePage({
     <div className="mx-auto max-w-7xl">
       <h1 className="mb-4 text-2xl font-semibold text-primary md:text-3xl">打卡</h1>
       <CertNotice actor={actor} className="mb-6" />
+      <AskedChanges card={planCard} />
 
       {proxyDuty && (
         <ProxyDutyCard
@@ -97,8 +101,8 @@ export default async function AttendancePage({
       {/* 本週班表(排班 Phase B):工人 / 主任手機沒有第六個 tab,班表放在打卡頁。
           沒排班或表不存在時整張卡不顯示。 */}
       <WeekScheduleCard userId={actor.id} />
-      {/* 排休:在班表排出來前標「這天不能上」(不簽核,給排班的人看) */}
-      <DayOffSection userId={actor.id} />
+      {/* 日薪人員自己排整個月的班;其他人標排休(在班表排出來前標「這天不能上」,不簽核) */}
+      {planCard ? <MyPlanCardView card={planCard} /> : <DayOffSection userId={actor.id} />}
       </div>
       </div>
     </div>
@@ -108,12 +112,16 @@ export default async function AttendancePage({
 /** 打卡功能關掉時(系統 → 設定),這一頁只剩班表、排休與請假代理的任務 */
 async function ScheduleOnly({ userId, role }: { userId: string; role: string }) {
   const today = todayLocalDate();
-  const proxyDuty =
-    role === "field_assistant" ? splitDelegations(await loadMyDelegations(userId), today) : null;
+  const [delegations, planCard] = await Promise.all([
+    role === "field_assistant" ? loadMyDelegations(userId) : null,
+    loadMyPlanCard(userId),
+  ]);
+  const proxyDuty = delegations && splitDelegations(delegations, today);
   return (
     <div className="mx-auto max-w-7xl">
       <h1 className="mb-2 text-2xl font-semibold text-primary md:text-3xl">我的班表</h1>
-      <p className="mb-6 text-sm text-muted-foreground">排好的班會出現在這裡；還沒排班的日子可以先標排休。</p>
+      {!planCard && <p className="mb-6 text-sm text-muted-foreground">排好的班會出現在這裡；還沒排班的日子可以先標排休。</p>}
+      <AskedChanges card={planCard} />
       {proxyDuty && (
         <ProxyDutyCard
           active={proxyDuty.active}
@@ -124,7 +132,7 @@ async function ScheduleOnly({ userId, role }: { userId: string; role: string }) 
       )}
       <div className="max-w-xl">
         <WeekScheduleCard userId={userId} />
-        <DayOffSection userId={userId} />
+        {planCard ? <MyPlanCardView card={planCard} /> : <DayOffSection userId={userId} />}
       </div>
     </div>
   );

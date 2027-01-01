@@ -1,3 +1,4 @@
+import { loadPlannedDays } from "@/lib/shift-plan/rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/db/fetch-all";
 import { todayLocalDate } from "@/lib/daily-log";
@@ -212,7 +213,7 @@ export async function loadOvertimeContext(
   const monthStart = `${back.slice(0, 7)}-01`;
   const from = addDays(back, -6);
   const to = addDays(today, MAX_DAYS_AHEAD);
-  const [emp, pay, holidays, attendance, items, punchOn, punches] = await Promise.all([
+  const [emp, pay, holidays, attendance, items, punchOn, punches, planned] = await Promise.all([
     db.from("employees").select("id, role, is_active").eq("id", userId).maybeSingle(),
     db.from("employee_pay_profiles").select(PAY_COLUMNS).eq("user_id", userId).returns<PayProfile[]>(),
     db.from("holidays").select("holiday_date, is_workday").gte("holiday_date", from).lte("holiday_date", to),
@@ -234,8 +235,9 @@ export async function loadOvertimeContext(
       .gte("created_at", `${back}T00:00:00+08:00`)
       .order("created_at")
       .limit(1000),
+    loadPlannedDays(db, userId, from),
   ]);
-  const error = emp.error ?? pay.error ?? holidays.error ?? attendance.error ?? items.error ?? punches.error;
+  const error = emp.error ?? pay.error ?? holidays.error ?? attendance.error ?? items.error ?? punches.error ?? planned.error;
   if (error) throw new Error("讀取加班資料失敗：" + error.message);
   if (!emp.data || emp.data.is_active === false) return null;
   const group = rosterGroupOf(emp.data.role as string);
@@ -252,6 +254,7 @@ export async function loadOvertimeContext(
       workDay: { start: CLOCK_DAY[group].start, end: CLOCK_DAY[group].end },
       holidays: new Map((holidays.data ?? []).map((h) => [h.holiday_date as string, h.is_workday === true])),
       recorded: new Map((attendance.data ?? []).map((a) => [a.work_date as string, Number(a.days) || 0])),
+      planned: planned.days,
       existing: (items.data ?? []).map(
         (i): ExistingRow => ({
           date: i.work_date as string,

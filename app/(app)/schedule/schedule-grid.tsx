@@ -62,6 +62,7 @@ export function ScheduleGrid({
   cases,
   holidays,
   dayOffs = [],
+  confirmed = [],
   canEdit,
 }: {
   weekStart: string;
@@ -75,8 +76,11 @@ export function ScheduleGrid({
   cases: CaseOpt[];
   holidays: Holiday[];
   dayOffs: DayOff[];
+  /** 本人排、主管確認過的日子(人|日期):上班日不能直接改 */
+  confirmed?: string[];
   canEdit: boolean;
 }) {
+  const confirmedSet = useMemo(() => new Set(confirmed), [confirmed]);
   const dayOffByKey = useMemo(() => {
     const m = new Map<string, DayOff>();
     for (const d of dayOffs) m.set(`${d.userId}|${d.date}`, d);
@@ -215,6 +219,7 @@ export function ScheduleGrid({
                     const h = holidayByDate.get(d);
                     const off = h ? !h.is_workday : isoWeekday(d) >= 6;
                     const dayOff = dayOffByKey.get(`${s.id}|${d}`);
+                    const agreed = confirmedSet.has(`${s.id}|${d}`);
                     return (
                       <td key={d} className={`p-1 align-top ${off ? "bg-surface-hover/40" : ""}`}>
                         <button
@@ -230,11 +235,13 @@ export function ScheduleGrid({
                                 ? "border-dashed border-warning/50 bg-warning-soft/60"
                                 : "border-dashed border-border/80 bg-transparent"
                           }`}
-                          title={dayOff ? `本人排休${dayOff.note ? `:${dayOff.note}` : ""}` : canEdit ? "點一下排班" : undefined}
+                          title={dayOff ? `本人排休${dayOff.note ? `:${dayOff.note}` : ""}` : agreed ? "班表雙方確認過" : canEdit ? "點一下排班" : undefined}
                         >
                           {list.length === 0 ? (
                             dayOff ? (
                               <span className="text-[11px] text-warning-strong">休{dayOff.note ? "・" + dayOff.note : ""}</span>
+                            ) : agreed ? (
+                              <span className="text-xs text-muted-foreground">休</span>
                             ) : (
                               <span className="text-[11px] text-muted-foreground/60">{canEdit ? "＋" : "—"}</span>
                             )
@@ -287,6 +294,7 @@ export function ScheduleGrid({
           date={editing.date}
           existing={grouped.get(editing.staff.id)?.get(editing.date) ?? []}
           dayOff={dayOffByKey.get(`${editing.staff.id}|${editing.date}`) ?? null}
+          agreed={confirmedSet.has(`${editing.staff.id}|${editing.date}`)}
           templates={activeTemplates}
           templatesById={templatesById}
           cases={cases}
@@ -355,6 +363,7 @@ function DayEditor({
   date,
   existing,
   dayOff,
+  agreed,
   templates,
   templatesById,
   cases,
@@ -365,12 +374,16 @@ function DayEditor({
   date: string;
   existing: ScheduleEntry[];
   dayOff: DayOff | null;
+  /** 班表雙方確認過:只能改班別和案件 */
+  agreed: boolean;
   templates: ShiftTemplate[];
   templatesById: Map<string, ShiftTemplate>;
   cases: CaseOpt[];
   onClose: () => void;
   onSaved: () => void;
 }) {
+  /** 確認過而且這天沒排班:這裡沒有東西可以改,只留說明 */
+  const offAgreed = agreed && existing.length === 0;
   const [confirmDayOff, setConfirmDayOff] = useState(false);
   const defaultTemplate = templates[0]?.id ?? null;
   const [rows, setRows] = useState<DraftEntry[]>(() =>
@@ -418,7 +431,16 @@ function DayEditor({
   return (
     <Modal title={`${staff.name}・${WEEKDAY_LABEL[isoWeekday(date)]} ${shortDateLabel(date)}`} onClose={onClose}>
       <div className="space-y-4">
-        {dayOff && (
+        {agreed && (
+          <p className="border-l-4 border-warning-line pl-3 text-sm text-foreground">
+            這個月的班表雙方確認過了{existing.length > 0 ? "，這裡只能改班別和案件" : "，這天沒有排班"}。上班日要改，
+            <Link href={links.shiftPlan(staff.id, date.slice(0, 7))} className="text-accent underline underline-offset-4">
+              到每月班表提出改班
+            </Link>
+            。
+          </p>
+        )}
+        {dayOff && !offAgreed && (
           <NextStepHint tone="warning" title="本人這天有標排休">
             {dayOff.note ? `原因：${dayOff.note}。` : ""}可以照排，但存檔前會再確認一次；排了記得跟本人說。
           </NextStepHint>
@@ -429,90 +451,96 @@ function DayEditor({
           </div>
         )}
 
-        <div className="space-y-2">
-          {rows.map((r, i) => (
-            <div key={r.key} className="space-y-2 rounded-md border border-divider bg-white p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">第 {i + 1} 段</span>
+        {!offAgreed && (
+          <>
+            <div className="space-y-2">
+              {rows.map((r, i) => (
+                <div key={r.key} className="space-y-2 rounded-md border border-divider bg-white p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground">第 {i + 1} 段</span>
+                    <button
+                      type="button"
+                      onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
+                      className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs text-destructive hover:bg-danger-soft"
+                    >
+                      <Trash2 className="size-3" /> 移除
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                    <div>
+                      <Label>班別</Label>
+                      <select
+                        value={r.shiftTemplateId ?? "custom"}
+                        onChange={(e) => update(r.key, { shiftTemplateId: e.target.value === "custom" ? null : e.target.value })}
+                        className={`mt-1 ${selectCls}`}
+                      >
+                        {templates.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name} {t.start_time}–{t.end_time}
+                          </option>
+                        ))}
+                        <option value="custom">自訂時間…</option>
+                      </select>
+                    </div>
+                    <div>
+                      <Label>案件（選填）</Label>
+                      <select
+                        value={r.caseId ?? ""}
+                        onChange={(e) => update(r.key, { caseId: e.target.value || null })}
+                        className={`mt-1 ${selectCls}`}
+                      >
+                        <option value="">不指定</option>
+                        {cases.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}{c.paused ? "（暫停）" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  {r.shiftTemplateId === null && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label htmlFor={`st-${r.key}`}>上班</Label>
+                        <Input id={`st-${r.key}`} type="time" value={r.startTime} onChange={(e) => update(r.key, { startTime: e.target.value })} className="mt-1 h-10 md:h-10" />
+                      </div>
+                      <div>
+                        <Label htmlFor={`et-${r.key}`}>下班</Label>
+                        <Input id={`et-${r.key}`} type="time" value={r.endTime} onChange={(e) => update(r.key, { endTime: e.target.value })} className="mt-1 h-10 md:h-10" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {rows.length < 4 && (
                 <button
                   type="button"
-                  onClick={() => setRows(rows.filter((x) => x.key !== r.key))}
-                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs text-destructive hover:bg-danger-soft"
+                  onClick={() =>
+                    setRows([...rows, { key: Date.now(), shiftTemplateId: defaultTemplate, startTime: "", endTime: "", caseId: null }])
+                  }
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
                 >
-                  <Trash2 className="size-3" /> 移除
+                  <Plus className="size-3" /> 再加一段（兩頭班）
                 </button>
-              </div>
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                <div>
-                  <Label>班別</Label>
-                  <select
-                    value={r.shiftTemplateId ?? "custom"}
-                    onChange={(e) => update(r.key, { shiftTemplateId: e.target.value === "custom" ? null : e.target.value })}
-                    className={`mt-1 ${selectCls}`}
-                  >
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} {t.start_time}–{t.end_time}
-                      </option>
-                    ))}
-                    <option value="custom">自訂時間…</option>
-                  </select>
-                </div>
-                <div>
-                  <Label>案件（選填）</Label>
-                  <select
-                    value={r.caseId ?? ""}
-                    onChange={(e) => update(r.key, { caseId: e.target.value || null })}
-                    className={`mt-1 ${selectCls}`}
-                  >
-                    <option value="">不指定</option>
-                    {cases.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}{c.paused ? "（暫停）" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              {r.shiftTemplateId === null && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <Label htmlFor={`st-${r.key}`}>上班</Label>
-                    <Input id={`st-${r.key}`} type="time" value={r.startTime} onChange={(e) => update(r.key, { startTime: e.target.value })} className="mt-1 h-10 md:h-10" />
-                  </div>
-                  <div>
-                    <Label htmlFor={`et-${r.key}`}>下班</Label>
-                    <Input id={`et-${r.key}`} type="time" value={r.endTime} onChange={(e) => update(r.key, { endTime: e.target.value })} className="mt-1 h-10 md:h-10" />
-                  </div>
-                </div>
               )}
             </div>
-          ))}
-          {rows.length < 4 && (
-            <button
-              type="button"
-              onClick={() =>
-                setRows([...rows, { key: Date.now(), shiftTemplateId: defaultTemplate, startTime: "", endTime: "", caseId: null }])
-              }
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-white px-2.5 py-1 text-xs text-foreground hover:border-accent hover:text-accent"
-            >
-              <Plus className="size-3" /> 再加一段（兩頭班）
-            </button>
-          )}
-        </div>
 
-        <div>
-          <Label htmlFor="day-note">備註（選填）</Label>
-          <Input id="day-note" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="例：支援 A 案、下午請假" className="mt-1 h-10 md:h-10" />
-        </div>
+            <div>
+              <Label htmlFor="day-note">備註（選填）</Label>
+              <Input id="day-note" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} placeholder="例：支援 A 案、下午請假" className="mt-1 h-10 md:h-10" />
+            </div>
+          </>
+        )}
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          <Button type="button" variant="outline" onClick={() => save([])} disabled={isPending || existing.length === 0} className="text-destructive">
-            清掉這天
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>取消</Button>
-            {dayOff && !confirmDayOff ? (
+          {!agreed && (
+            <Button type="button" variant="outline" onClick={() => save([])} disabled={isPending || existing.length === 0} className="text-destructive">
+              清掉這天
+            </Button>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>{offAgreed ? "關閉" : "取消"}</Button>
+            {offAgreed ? null : dayOff && !confirmDayOff ? (
               <Button type="button" onClick={() => setConfirmDayOff(true)} disabled={isPending || rows.length === 0}>
                 儲存
               </Button>
@@ -672,7 +700,7 @@ function CopyWeekDialog({
           <span className="font-medium">{shortDateLabel(to[0])}–{shortDateLabel(to[6])}</span>。
         </p>
         <NextStepHint tone="warning">
-          上週有排班的人，這週會整週被覆寫成跟上週一樣；上週沒排的人不動。
+          上週有排班的人，這週會整週被覆寫成跟上週一樣；上週沒排的人、雙方確認過的班表不動。
         </NextStepHint>
         <div className="flex items-center justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>取消</Button>

@@ -184,8 +184,10 @@ export const PaydaySchema = z.object({
   day_of_month: z.number().int().min(1).max(28).default(5),
 });
 
-/** 排休(migration-2.42):員工在排班前標「這天不能上」 */
+/** 排班與排休。自己排班(migration-2.70)開著時,日薪人員不用標排休(migration-2.42),直接排整個月 */
 export const DayOffSchema = z.object({
+  /** 日薪人員每個月自己排班、主管確認 */
+  self_plan: z.boolean().default(true),
   /** 關掉 = 員工端不顯示排休卡 */
   enabled: z.boolean().default(true),
   /** 每月最多標幾天;0 = 不限 */
@@ -421,7 +423,7 @@ export const PAYROLL_SECTION_LABEL: Record<PayrollSettingSection, string> = {
   leave_pay_ratios: "請假給薪比例",
   bonus: "季績效獎金",
   payday: "發薪日",
-  day_off: "排休",
+  day_off: "排班與排休",
   roster: "出勤名單",
   insurance: "勞健保",
   day_pay: "出勤計薪與加班費",

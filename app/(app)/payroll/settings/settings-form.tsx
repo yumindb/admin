@@ -516,14 +516,20 @@ export function PayrollSettingsForm({
         )}
       </SectionCard>
 
-      <SectionCard section="day_off" description="員工在班表排出來前標「這天不能上」；不簽核，只是給排班的人看" value={dayOff}>
+      <SectionCard section="day_off" description="日薪人員怎麼排班，其他人要不要標「這天不能上」" value={dayOff}>
         {(errors) => (
           <div className="space-y-4">
+            <Toggle
+              checked={dayOff.self_plan}
+              onChange={(v) => setDayOff({ ...dayOff, self_plan: v })}
+              label="日薪人員每個月自己排班"
+              help="本人排、主管確認才算數；確認後要改，雙方同意。關掉後由辦公室在「排班」排"
+            />
             <Toggle
               checked={dayOff.enabled}
               onChange={(v) => setDayOff({ ...dayOff, enabled: v })}
               label="開放員工標排休"
-              help="關掉後打卡頁不顯示排休卡；已標的保留"
+              help="給不用自己排班的人。關掉後打卡頁不顯示排休卡；已標的保留"
             />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <NumField

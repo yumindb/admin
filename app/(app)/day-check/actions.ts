@@ -6,12 +6,12 @@ import { z } from "zod";
 import { loadMyPunches } from "@/lib/attendance/my-punches";
 import { taipeiClock, taipeiDay } from "@/lib/attendance/punch";
 import { todayLocalDate } from "@/lib/daily-log";
+import { personIMayConfirm, requireChecker } from "@/lib/day-check/checker";
 import { isMissingDayCheck, loadCheckPeople, loadFactsFor } from "@/lib/day-check/data";
-import { canConfirm, confirmDay, dayChoices, isStale, punchFits, type Checker, type CheckPerson } from "@/lib/day-check/rules";
+import { canConfirm, confirmDay, dayChoices, isStale, punchFits } from "@/lib/day-check/rules";
 import { links } from "@/lib/links";
 import { noteActivity } from "@/lib/monitor/server";
 import { isIsoDate, shortDateLabel, tooLongRun, addDays, MAX_RUN_DAYS, weekDates, weekStartOf } from "@/lib/payroll/schedule";
-import { getPerms, requirePerm } from "@/lib/perms/server";
 import { createServiceClient } from "@/lib/supabase/server";
 
 /**
@@ -36,18 +36,6 @@ function done(target: string) {
   revalidatePath("/", "layout");
 }
 
-async function checker(): Promise<Checker> {
-  const actor = await requirePerm("mod.day-check");
-  return { id: actor.id, role: actor.role, rollCall: (await getPerms(actor)).has("mod.payroll-attendance") };
-}
-
-async function personIMayConfirm(me: Checker, userId: string): Promise<CheckPerson> {
-  const [person] = await loadCheckPeople([userId]);
-  if (!person) throw new Error("找不到這位員工，請重新整理");
-  if (!canConfirm(me, person)) throw new Error(person.id === me.id ? "自己的要請別人確認" : "這位不是由你確認");
-  return person;
-}
-
 const date = z.string().refine(isIsoDate, "日期格式錯誤");
 
 /* ---------------- 確認出工 ---------------- */
@@ -69,7 +57,7 @@ const Confirm = z.object({
 
 export async function confirmDaysAction(input: z.input<typeof Confirm>): Promise<DayCheckResult> {
   try {
-    const me = await checker();
+    const me = await requireChecker();
     const parsed = Confirm.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
     const { date, entries } = parsed.data;
@@ -128,7 +116,7 @@ const Judge = z.object({ reportId: z.string().uuid(), passed: z.boolean() });
 
 export async function judgeReportAction(input: z.input<typeof Judge>): Promise<DayCheckResult> {
   try {
-    const me = await checker();
+    const me = await requireChecker();
     const parsed = Judge.safeParse(input);
     if (!parsed.success) return fail("找不到這份回報，請重新整理");
     const db = createServiceClient();
@@ -178,7 +166,7 @@ const Decide = z.object({ id: z.string().uuid(), ok: z.boolean(), note: z.string
 
 export async function decidePunchRequestAction(input: z.input<typeof Decide>): Promise<DayCheckResult> {
   try {
-    const me = await checker();
+    const me = await requireChecker();
     const parsed = Decide.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "有欄位填得不對");
     const { id, ok, note } = parsed.data;
@@ -227,7 +215,7 @@ const Duty = z.object({
 
 export async function decideDutyAction(input: z.input<typeof Duty>): Promise<DayCheckResult> {
   try {
-    const me = await checker();
+    const me = await requireChecker();
     const parsed = Duty.safeParse(input);
     if (!parsed.success) return fail("有欄位填得不對，請重新整理");
     const { userId, date, kind, decision } = parsed.data;
@@ -247,18 +235,32 @@ export async function decideDutyAction(input: z.input<typeof Duty>): Promise<Day
       if (near?.some((e) => e.work_date === date)) return fail("那天已經排了班，請重新整理");
       const gap = (d: string) => Math.abs(Date.parse(d) - Date.parse(date));
       const like = (near ?? []).filter((e) => week.includes(e.work_date as string)).sort((a, b) => gap(a.work_date as string) - gap(b.work_date as string))[0];
-      if (!like) return fail("那一週的班表已經清掉了，請重新整理");
       const run = tooLongRun((near ?? []).map((e) => e.work_date as string), [date]);
       if (run) return fail(`排進班表會連續上班 ${run.days} 天，最多 ${MAX_RUN_DAYS} 天。請選「核准上班」，再到排班表調整其他天`);
-      const ins = await db.from("schedule_entries").insert({
+      const ins = like
+        ? await db.from("schedule_entries").insert({
+            user_id: userId,
+            work_date: date,
+            shift_template_id: like.shift_template_id,
+            start_time: like.start_time,
+            end_time: like.end_time,
+            note: "出工核對改班",
+          })
+        : await db.rpc("put_on_schedule", { p_user: userId, p_dates: [date], p_actor: me.id });
+      if (ins.error) return fail(dbMessage(ins.error, "改班"));
+      // 本人來上班了、主管也同意 → 跟其他改班放在同一份紀錄
+      const log = await db.from("shift_changes").insert({
         user_id: userId,
         work_date: date,
-        shift_template_id: like.shift_template_id,
-        start_time: like.start_time,
-        end_time: like.end_time,
-        note: "出工核對改班",
+        to_work: true,
+        side: "employee",
+        reason: "沒排班那天來上班",
+        status: "done",
+        asked_by: userId,
+        decided_by: me.id,
+        decided_at: new Date().toISOString(),
       });
-      if (ins.error) return fail(dbMessage(ins.error, "改班"));
+      if (log.error) console.error("[day-check] 留改班紀錄失敗:", log.error.message);
     }
     const { error } = await db
       .from("duty_decisions")

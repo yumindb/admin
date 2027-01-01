@@ -6,6 +6,7 @@ import { noteActivity } from "@/lib/monitor/server";
 import { z } from "zod";
 import { requirePerm } from "@/lib/perms/server";
 import { loadEmployeeNames } from "@/lib/employees";
+import { loadConfirmedPlans } from "@/lib/shift-plan/rows";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   MAX_RUN_DAYS,
@@ -49,9 +50,12 @@ function revalidateSchedule() {
 
 /**
  * 排下去會不會有人連續超過 6 天。added = 這次要排的「人 → 日子」;
- * replaced = 這次會整天重寫的日子(舊的班不算)。有的話回一句說明,沒有就 null
+ * replaced = 這次會整天重寫的(舊的班不算)。有的話回一句說明,沒有就 null
  */
-async function longRunMessage(added: ReadonlyMap<string, readonly string[]>, replaced: readonly string[] = []): Promise<string | null> {
+async function longRunMessage(
+  added: ReadonlyMap<string, readonly string[]>,
+  replaced: (userId: string, date: string) => boolean = () => false,
+): Promise<string | null> {
   const dates = [...added.values()].flat().sort();
   if (dates.length === 0) return null;
   const { data, error } = await createServiceClient()
@@ -61,10 +65,9 @@ async function longRunMessage(added: ReadonlyMap<string, readonly string[]>, rep
     .gte("work_date", addDays(dates[0], -MAX_RUN_DAYS))
     .lte("work_date", addDays(dates[dates.length - 1], MAX_RUN_DAYS));
   if (error) return "讀取班表失敗：" + error.message;
-  const gone = new Set(replaced);
   const hits: { userId: string; run: NonNullable<ReturnType<typeof tooLongRun>> }[] = [];
   for (const [userId, days] of added) {
-    const existing = (data ?? []).filter((e) => e.user_id === userId && !gone.has(e.work_date as string)).map((e) => e.work_date as string);
+    const existing = (data ?? []).filter((e) => e.user_id === userId && !replaced(userId, e.work_date as string)).map((e) => e.work_date as string);
     const run = tooLongRun(existing, days);
     if (run) hits.push({ userId, run });
   }
@@ -226,6 +229,18 @@ export async function setDayScheduleAction(
       return true;
     });
 
+  const { confirmed, error: planErr } = await loadConfirmedPlans(admin, d.workDate, d.workDate);
+  if (planErr) return fail("讀取每月班表失敗：" + planErr.message);
+  if (confirmed(d.userId, d.workDate)) {
+    const { count, error } = await admin
+      .from("schedule_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", d.userId)
+      .eq("work_date", d.workDate);
+    if (error) return fail("讀取班表失敗：" + error.message);
+    if ((count ?? 0) > 0 !== rows.length > 0) return fail("這個月的班表雙方確認過了，上班日要改請到「出工核對」的每月班表提出改班");
+  }
+
   if (rows.length > 0) {
     const tooLong = await longRunMessage(new Map([[d.userId, [d.workDate]]]));
     if (tooLong) return fail(tooLong);
@@ -264,7 +279,7 @@ const WeekFillSchema = z.object({
 });
 
 /**
- * 快速排班:把某個班別填進這些人、這些星期幾 — **只填還沒排的日子**,已排的與本人排休的都不動。
+ * 快速排班:把某個班別填進這些人、這些星期幾 — **只填還沒排的日子**,已排的、本人排休的、班表雙方確認過的都不動。
  * 裕民每週一次「全員週一到週五日班」就靠這個。
  */
 export async function fillWeekScheduleAction(
@@ -286,7 +301,7 @@ export async function fillWeekScheduleAction(
   if (!tpl || !tpl.is_active) return fail("班別已停用或不存在");
 
   const dates = weekDates(d.weekStart).filter((_, i) => d.weekdays.includes(i + 1));
-  const [{ data: existing, error: exErr }, dayOffRes] = await Promise.all([
+  const [{ data: existing, error: exErr }, dayOffRes, plans] = await Promise.all([
     admin
       .from("schedule_entries")
       .select("user_id, work_date")
@@ -298,15 +313,17 @@ export async function fillWeekScheduleAction(
       .select("user_id, off_date")
       .in("user_id", d.userIds)
       .in("off_date", dates),
+    loadConfirmedPlans(admin, dates[0], dates[dates.length - 1]),
   ]);
   if (exErr) return fail("讀取班表失敗：" + exErr.message);
+  if (plans.error) return fail("讀取每月班表失敗：" + plans.error.message);
   const taken = new Set((existing ?? []).map((e) => `${e.user_id}|${e.work_date}`));
   for (const r of dayOffRes.data ?? []) taken.add(`${r.user_id}|${r.off_date}`);
 
   const rows = [];
   for (const userId of d.userIds) {
     for (const date of dates) {
-      if (taken.has(`${userId}|${date}`)) continue;
+      if (taken.has(`${userId}|${date}`) || plans.confirmed(userId, date)) continue;
       rows.push({
         user_id: userId,
         work_date: date,
@@ -333,7 +350,7 @@ const CopyWeekSchema = z.object({
 });
 
 /**
- * 複製整週:來源週有排班的人,目標週**整週覆寫**成一樣的;來源週沒排的人不動。
+ * 複製整週:來源週有排班的人,目標週**整週覆寫**成一樣的;來源週沒排的人、班表雙方確認過的日子不動。
  */
 export async function copyWeekScheduleAction(
   input: z.input<typeof CopyWeekSchema>,
@@ -354,28 +371,35 @@ export async function copyWeekScheduleAction(
   if (srcErr) return fail("讀取來源週失敗：" + srcErr.message);
   if (!source || source.length === 0) return fail("來源週沒有任何排班，沒東西可複製");
 
-  const userIds = Array.from(new Set(source.map((e) => e.user_id as string)));
+  const toDates = weekDates(toWeekStart);
+  const { confirmed, error: planErr } = await loadConfirmedPlans(admin, toDates[0], toDates[6]);
+  if (planErr) return fail("讀取每月班表失敗：" + planErr.message);
   const offset = Math.round(
     (new Date(`${toWeekStart}T00:00:00Z`).getTime() - new Date(`${fromWeekStart}T00:00:00Z`).getTime()) /
       86_400_000,
   );
 
+  const people = Array.from(new Set(source.map((e) => e.user_id as string)));
+  const copied = source.filter((e) => !confirmed(e.user_id as string, addDays(e.work_date as string, offset)));
+  if (copied.length === 0) return fail("這一週大家的班表都雙方確認過了，沒有可以複製的");
   const added = new Map<string, string[]>();
-  for (const e of source) {
+  for (const e of copied) {
     const id = e.user_id as string;
     added.set(id, [...(added.get(id) ?? []), addDays(e.work_date as string, offset)]);
   }
-  const tooLong = await longRunMessage(added, weekDates(toWeekStart));
+  const tooLong = await longRunMessage(added, (id, d) => toDates.includes(d) && !confirmed(id, d));
   if (tooLong) return fail(tooLong);
 
-  const del = await admin
-    .from("schedule_entries")
-    .delete()
-    .in("user_id", userIds)
-    .in("work_date", weekDates(toWeekStart));
-  if (del.error) return fail("清目標週失敗：" + del.error.message);
+  const cleared = await Promise.all(
+    toDates.map((d) => {
+      const ids = people.filter((id) => !confirmed(id, d));
+      return ids.length > 0 ? admin.from("schedule_entries").delete().in("user_id", ids).eq("work_date", d) : { error: null };
+    }),
+  );
+  const delErr = cleared.find((r) => r.error)?.error;
+  if (delErr) return fail("清目標週失敗：" + delErr.message);
 
-  const rows = source.map((e) => ({
+  const rows = copied.map((e) => ({
     user_id: e.user_id as string,
     work_date: addDays(e.work_date as string, offset),
     shift_template_id: (e.shift_template_id as string | null) ?? null,
@@ -389,5 +413,5 @@ export async function copyWeekScheduleAction(
   if (ins.error) return fail("寫入目標週失敗：" + ins.error.message);
 
   revalidateSchedule();
-  return { ok: true, copied: rows.length, users: userIds.length };
+  return { ok: true, copied: rows.length, users: added.size };
 }
